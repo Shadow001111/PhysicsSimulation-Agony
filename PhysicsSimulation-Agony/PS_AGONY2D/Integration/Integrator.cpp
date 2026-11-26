@@ -261,7 +261,7 @@ namespace PS_AGONY2D::Integrator
     {
         TRACY_SCOPE_NC("Compute rotation cos/sin", PS_AGONY2D::Profiling::Color::Teal);
 
-        FastCosSin::order5Array(
+        FastCosSin::array(
             bodies.rotation.data() + range.begin,
             bodies.rotationCos.data() + range.begin,
             bodies.rotationSin.data() + range.begin,

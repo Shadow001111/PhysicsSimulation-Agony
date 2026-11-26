@@ -727,7 +727,7 @@ namespace PS_AGONY2D
         wrapColliderRotations(objectManager.colliders, colliderRange);
 
         // Compute cos/sin.
-        FastCosSin::order5Array(
+        FastCosSin::array(
             objectManager.colliders.worldRotation.data() + colliderRange.begin,
             objectManager.colliders.worldRotationCos.data() + colliderRange.begin,
             objectManager.colliders.worldRotationSin.data() + colliderRange.begin,
