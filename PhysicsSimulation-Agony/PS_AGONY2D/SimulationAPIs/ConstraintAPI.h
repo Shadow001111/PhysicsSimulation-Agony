@@ -7,12 +7,8 @@
 
 namespace PS_AGONY2D
 {
-	// Non-owning facade over the constraint systems.
-	// Handles are persistent (valid across swap-and-pop, stale after destroy); dense indices are not.
-	// Modifications and destruction are deferred: queued and applied on flush. Stale handles are dropped.
 	class ConstraintAPI
 	{
-	private:
 		ObjectManager& objectManager;
 		IConstraintSystem** systemsArray = nullptr;
 	public:

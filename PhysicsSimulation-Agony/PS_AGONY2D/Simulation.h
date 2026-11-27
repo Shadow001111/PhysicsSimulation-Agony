@@ -9,6 +9,7 @@
 #include "CollisionDetection/Broad/BroadPhaseCollisionDetector.h"
 #include "CollisionDetection/Narrow/NarrowPhaseCollisionDetector.h"
 #include "CollisionDetection/CCD/ContinuousCollisionDetector.h"
+#include "CollisionDetection/Raycast/Raycast.h"
 
 #include "Solving/ConstraintScheduler.h"
 #include "Solving/BodyCollisionSolver.h"
@@ -25,6 +26,7 @@
 
 #include "SimulationAPIs/ObjectAPI.h"
 #include "SimulationAPIs/ConstraintAPI.h"
+#include "SimulationAPIs/QueryAPI.h"
 
 #include <vector>
 #include <optional>
@@ -93,9 +95,13 @@ namespace PS_AGONY2D
 		ConstraintScheduler constraintScheduler;
 		ConstraintSystemArray constraintSystems{}; // Indexed by ConstraintType, which is also the solving order.
 
+		//
+		Raycaster raycaster;
+
 		// Non-owning facades. Must be declared after everything they reference.
-		ObjectAPI objectAPI{ objectManager, constraintSystems };
+		ObjectAPI objectAPI{ objectManager };
 		ConstraintAPI constraintAPI{ objectManager, constraintSystems.data() };
+		QueryAPI queryAPI{ raycaster };
 
 		// Settings.
 		SimulationSettings simulationSettings;
@@ -200,6 +206,9 @@ namespace PS_AGONY2D
 		const ObjectAPI& objects() const noexcept { return objectAPI; }
 		ConstraintAPI& constraints() noexcept { return constraintAPI; }
 		const ConstraintAPI& constraints() const noexcept { return constraintAPI; }
+		QueryAPI& queries() noexcept { return queryAPI; }
+		const QueryAPI& queries() const noexcept { return queryAPI; }
+
 		IslandManager& islands() noexcept { return islandManager; }
 		const IslandManager& islands() const noexcept { return islandManager; }
 	private:

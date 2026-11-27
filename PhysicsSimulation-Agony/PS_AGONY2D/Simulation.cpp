@@ -371,6 +371,14 @@ namespace PS_AGONY2D
             ColliderSoAViewer(objectManager.colliders),
             materialManager.getMaterials().data()
         );
+
+        raycaster.setDataViewers(
+            ColliderSoAViewer(objectManager.colliders),
+            CircleSoAViewer(objectManager.circles),
+            BoxSoAViewer(objectManager.boxes),
+            PolygonSoAViewer(objectManager.polygons),
+            CapsuleSoAViewer(objectManager.capsules)
+        );
     }
 
     void Simulation::integrateAndApplyConstraints(Real deltaTime)

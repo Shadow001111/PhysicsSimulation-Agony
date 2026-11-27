@@ -1,23 +1,18 @@
 #pragma once
-#include "PS_AGONY2D/SimulationImpl/AllConstraintSystem.h"
-
-#include "PS_AGONY2D/Types/Types.h"
-
 #include "PS_AGONY2D/SimulationImpl/ObjectManager.h"
+#include "PS_AGONY2D/Types/Types.h"
 
 #include <optional>
 #include <span>
 
 namespace PS_AGONY2D
 {
-	// Non-owning facade over ObjectManager.
 	class ObjectAPI
 	{
-	private:
 		ObjectManager& objectManager;
 	public:
-		ObjectAPI(ObjectManager& objectManager, ConstraintSystemArray& constraintSystems) noexcept
-			: objectManager(objectManager)
+		ObjectAPI(ObjectManager& objectManager) noexcept :
+			objectManager(objectManager)
 		{
 		}
 
