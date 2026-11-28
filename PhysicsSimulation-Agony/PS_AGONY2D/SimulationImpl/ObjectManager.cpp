@@ -179,19 +179,24 @@ namespace PS_AGONY2D
         }
 
         bodyIndex = wakeBody(bodyIndex);
-        // Placing later pieces moves colliders between groups, so track the first piece by handle.
-        const Handle firstHandle = colliders.handleAt(createConvexPolygonColliderInternal(
-            bodyIndex, params.localOffset, params.localRotation, materialIndex, std::move(convexPieces[0])
-        ));
-        for (size_t i = 1; i < convexPieces.size(); ++i)
+
+        std::vector<Handle> handles;
+        handles.resize(convexPieces.size());
+        for (size_t i = 0; i < convexPieces.size(); i++)
         {
-            createConvexPolygonColliderInternal(
+            handles[i] = colliders.handleAt(createConvexPolygonColliderInternal(
                 bodyIndex, params.localOffset, params.localRotation, materialIndex, std::move(convexPieces[i])
-            );
+            ));
         }
 
-        // Pieces are not guaranteed to have consecutive dense indices (grouping moves colliders).
-        return PolygonColliderCreateResult{ colliders.indexOfUnchecked(firstHandle), convexPieces.size() };
+        std::vector<ObjectDenseIndex> indices;
+        indices.resize(handles.size());
+        for (size_t i = 0; i < handles.size(); i++)
+        {
+            indices[i] = colliders.indexOfUnchecked(handles[i]);
+        }
+
+        return PolygonColliderCreateResult{ std::move(indices) };
     }
 
     std::optional<ObjectDenseIndex> ObjectManager::createCapsuleCollider(const CapsuleColliderCreateParams& params)
