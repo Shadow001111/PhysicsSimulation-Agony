@@ -244,8 +244,9 @@ namespace PS_AGONY2D
 			return rayPolygon(shapeIndex, q0, dl, best);
 		case ColliderShapeType::Capsule:
 			return rayCapsule(shapeIndex, q0, dl, best);
+		default: [[unlikely]]
+			return {};
 		}
-		return {};
 	}
 
 	template <bool StopOnFirstHit>

@@ -21,7 +21,7 @@ namespace PS_AGONY2D
 			const RaycastFilter& filter = {}
 		) const
 		{
-			raycaster.raycast(ray, tree, filter);
+			return raycaster.raycast(ray, tree, filter);
 		}
 
 		bool raycastAny(
@@ -30,7 +30,7 @@ namespace PS_AGONY2D
 			const RaycastFilter& filter = {}
 		) const
 		{
-			raycaster.raycastAny(ray, tree, filter);
+			return raycaster.raycastAny(ray, tree, filter);
 		}
 	};
 }
