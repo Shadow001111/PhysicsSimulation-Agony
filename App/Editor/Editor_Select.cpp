@@ -141,7 +141,7 @@ namespace PS_AGONY_EDITOR
 		std::erase_if(sim.getMainBodyHolder().heldBodies, [&](const auto& held) { return !api.isBodyValid(held.body); });
 
 		sim.getMainBodyHolder().setPosition(mouseWorld, dt);
-		if (io.MouseWheel != 0.0f) sim.mainBodyHolderIncreaseAngularVelocity(io.MouseWheel * 3.0);
+		if (io.MouseWheel != 0.0f) sim.mainBodyHolderRotateAroundPivot(io.MouseWheel * 0.15);
 	}
 
 	// Ends the drag and releases all held bodies.

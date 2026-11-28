@@ -179,15 +179,40 @@ namespace PS_AGONY2D
         collisionCallbackManager.invoke(events, *this);
     }
 
-    void Simulation::mainBodyHolderIncreaseAngularVelocity(Real radiansSpeedUp)
+    void Simulation::mainBodyHolderRotateAroundPivot(Real deltaRadians)
     {
-        for (const Interactivity::BodyHolder::HeldBody& held : mainBodyHolder.heldBodies)
+        if (!mainBodyHolder.isHolding() || deltaRadians == Real(0)) return;
+
+        const Real c = std::cos(deltaRadians);
+        const Real s = std::sin(deltaRadians);
+
+        bool anyRotated = false;
+        for (Interactivity::BodyHolder::HeldBody& held : mainBodyHolder.heldBodies)
         {
             ObjectDenseIndex bodyIndex = objectManager.bodies.indexOfUnchecked(held.body);
             if (bodyIndex >= objectManager.bodies.getCount()) continue;
 
+            if (objectManager.bodies.invMass[bodyIndex] == Real(0)) continue;
+
             bodyIndex = objectManager.wakeBody(bodyIndex);
-            objectManager.bodies.angularVelocity[bodyIndex] += radiansSpeedUp;
+
+            // Rotate the target anchor offset around the holder (mouse) position.
+            const Real ox = held.targetOffset.x;
+            const Real oy = held.targetOffset.y;
+            held.targetOffset.x = ox * c - oy * s;
+            held.targetOffset.y = ox * s + oy * c;
+
+            // Rotate the body's own orientation around its COM so the rigid assembly turns as a whole.
+            objectManager.bodies.rotation[bodyIndex] += deltaRadians;
+            anyRotated = true;
+        }
+
+        if (anyRotated)
+        {
+            const IndexRange dynamicRange = objectManager.bodies.range(BodyGroup::Dynamic);
+            wrapBodyRotations(objectManager.bodies, dynamicRange);
+            Integrator::computeRotationCosSin(objectManager.bodies, dynamicRange);
+            objectManager.spatialDirty = true;
         }
     }
 

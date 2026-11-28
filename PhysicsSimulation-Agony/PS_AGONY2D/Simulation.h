@@ -184,7 +184,7 @@ namespace PS_AGONY2D
 		// Returns false for an invalid collider, a dead callback id, or a non-positive threshold.
 		bool setColliderCollisionCallback(ObjectDenseIndex colliderIndex, CollisionCallbackIndex callbackIndex, Real impulseThreshold);
 
-		void mainBodyHolderIncreaseAngularVelocity(Real radiansSpeedUp);
+		void mainBodyHolderRotateAroundPivot(Real deltaRadians);
 
 		const BroadPhaseCollisionDetector& getBroadPhaseCollisionDetector() const noexcept { return broadPhaseCollisionDetector; };
 		const NarrowPhaseCollisionDetector& getNarrowPhaseCollisionDetector() const noexcept { return narrowPhaseCollisionDetector; };
