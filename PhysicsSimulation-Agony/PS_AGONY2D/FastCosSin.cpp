@@ -101,16 +101,6 @@ namespace PS_AGONY2D::FastCosSin
 		size_t size
 	)
 	{
-		// Constants.
-		const RealSimd coeff0V(coeff0);
-		const RealSimd coeff1V(coeff1);
-		const RealSimd coeff2V(coeff2);
-		const RealSimd coeff3V(coeff3);
-		const RealSimd coeff4V(coeff4);
-
-		const RealSimd halfPiV(Constants::HALF_PI);
-		const RealSimd invHalfPiV(Constants::INV_HALF_PI);
-
 		// Main loop.
 		constexpr size_t LANES = RealSimd::lanes;
 

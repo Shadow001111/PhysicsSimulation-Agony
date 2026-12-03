@@ -178,7 +178,6 @@ static void renderCCDSettings(CCDSettings& ccd)
     sliderReal("Fast factor", ccd.fastFactor, 0.0f, 10.0f, "%.2f");
     helpMarker("Body is 'fast' when displacement > factor * min extent.");
 
-    sliderReal("Core fraction", ccd.coreFraction, 0.05f, 1.0f, "%.2f");
     ImGui::Unindent();
 }
 
@@ -461,7 +460,7 @@ static bool createFramebuffer(
     };
 
     framebuffer.createColorAttachment("color", GL_RGBA8, params, bindless);
-    framebuffer.createDepthAttachment("depth", GL_DEPTH_COMPONENT32F, params, bindless);
+    //framebuffer.createDepthAttachment("depth", GL_DEPTH_COMPONENT32F, params, bindless);
     framebuffer.createColorAttachment("id", GL_R32UI, idParams, /*bindless*/ false);
 
     if (!framebuffer.isComplete())

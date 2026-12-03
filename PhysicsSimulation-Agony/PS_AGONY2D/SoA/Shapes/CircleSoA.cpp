@@ -47,7 +47,7 @@ namespace PS_AGONY2D
 	}
 
 	CircleSoAViewer::CircleSoAViewer(const CircleSoA& data) noexcept :
-		count(data.getCount())
+		count(data.getCount()), groups(data.groups)
 	{
 		#define INIT_VIEWER_FIELD(name, type) name = data.name.data();
 		PS_AGONY_CIRCLE_SOA_SCALAR_FIELDS(INIT_VIEWER_FIELD)

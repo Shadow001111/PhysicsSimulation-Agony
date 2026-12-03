@@ -45,6 +45,7 @@ namespace PS_AGONY2D
 	class CircleSoAViewer
 	{
 		size_t count = 0;
+		GroupRanges groups;
 	public:
 		#define DECLARE_VIEWER_FIELD(name, type) const type* name = nullptr;
 		PS_AGONY_CIRCLE_SOA_SCALAR_FIELDS(DECLARE_VIEWER_FIELD)
@@ -52,6 +53,9 @@ namespace PS_AGONY2D
 
 		CircleSoAViewer() = default;
 		explicit CircleSoAViewer(const CircleSoA& data) noexcept;
+
+		IndexRange range(BodyGroup group) const noexcept { return groups.range(group, getCount()); }
+		IndexRange liveRange() const noexcept { return groups.liveRange(); }
 
 		size_t getCount() const noexcept { return count; }
 	};

@@ -63,9 +63,6 @@
     <ClCompile Include="PS_AGONY2D\SimulationImpl\PhysicsGeometry.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SimulationImpl\FixedClock.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
     <ClCompile Include="PS_AGONY2D\Solving\PrismaticJointSolver.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>

@@ -17,7 +17,6 @@ namespace PS_AGONY2D
 		}
 	};
 
-	// Tracks stable handles for an external dense array that uses swap-and-pop.
 	class HandleTable
 	{
 		struct Slot
@@ -25,11 +24,11 @@ namespace PS_AGONY2D
 			uint32_t index;
 			uint32_t generation;
 		};
-		std::vector<Slot> slots; // Sparse, indexed by Handle::slot.
+		std::vector<Slot> slots; // Indexed by Handle::slot.
 		std::vector<uint32_t> denseToSlot;
 		uint32_t freeHead = Handle::NULL_DENSE_INDEX;
 	public:
-		// Registers a new element at the back of the dense array.
+		// Registers a new element.
 		Handle push()
 		{
 			uint32_t s;

@@ -287,7 +287,6 @@
     <ClCompile Include="PS_AGONY2D\Solving\ConstraintScheduler.cpp" />
     <ClCompile Include="PS_AGONY2D\Solving\MotorSolver.cpp" />
     <ClCompile Include="PS_AGONY2D\Solving\RevoluteJointSolver.cpp" />
-    <ClCompile Include="PS_AGONY2D\SimulationImpl\FixedClock.cpp" />
     <ClCompile Include="PS_AGONY2D\SimulationImpl\ObjectManager.cpp" />
     <ClCompile Include="PS_AGONY2D\Integration\Integrator.cpp" />
     <ClCompile Include="PS_AGONY2D\SimulationImpl\PhysicsGeometry.cpp" />

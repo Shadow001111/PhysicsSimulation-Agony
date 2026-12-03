@@ -50,7 +50,7 @@ namespace PS_AGONY2D
 	}
 
 	CapsuleSoAViewer::CapsuleSoAViewer(const CapsuleSoA& data) noexcept :
-		count(data.getCount())
+		count(data.getCount()), groups(data.groups)
 	{
 		#define INIT_VIEWER_FIELD(name, type) name = data.name.data();
 		PS_AGONY_CAPSULE_SOA_SCALAR_FIELDS(INIT_VIEWER_FIELD)
