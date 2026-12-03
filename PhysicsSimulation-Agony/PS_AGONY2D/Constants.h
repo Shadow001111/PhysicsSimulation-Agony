@@ -1,9 +1,11 @@
 #pragma once
 #include "Types/Types.h"
 
+#include <numbers>
+
 namespace PS_AGONY2D::Constants
 {
-	constexpr double FULL_PI = 3.14159265358979323846;
+	constexpr double FULL_PI = std::numbers::pi;
 
 	constexpr Real PI = FULL_PI;
 	constexpr Real INV_PI = 1.0 / FULL_PI;

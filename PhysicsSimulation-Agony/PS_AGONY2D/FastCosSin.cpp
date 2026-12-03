@@ -7,15 +7,17 @@ namespace PS_AGONY2D::FastCosSin
 {
 	namespace
 	{
-		constexpr Real coeff0 = 9.9999999999953215e-01;
-		constexpr Real coeff1 = -1.6666666534403832e-01;
-		constexpr Real coeff2 = 8.3332302391869520e-03;
-		constexpr Real coeff3 = -1.9818200679665358e-04;
-		constexpr Real coeff4 = 2.6182346015248291e-06;
+		constexpr Real coeff1 = -0.16666660917225948f;
+		constexpr Real coeff2 = 0.0083330598295938887f;
+		constexpr Real coeff3 = -0.000198071543858497f;
+		constexpr Real coeff4 = 2.5977184259406059e-06f;
 
 		constexpr int signMaskShift = sizeof(Real) * 8 - 2;
 
-		// Other.
+		constexpr int quadrantSignShift = sizeof(Real) * 8 - 2;
+		constexpr int paritySignShift = sizeof(Real) * 8 - 1;
+
+		constexpr Real shifter = sizeof(Real) == 4 ? 12582912.0f : 6755399441055744.0;
 
 		using IntSimd = std::conditional_t<sizeof(Real) == 8,
 			Ecstasy::Core::Simd<int64_t>,
@@ -27,69 +29,57 @@ namespace PS_AGONY2D::FastCosSin
 	void simd(const RealSimd& inAngle, RealSimd& outCos, RealSimd& outSin)
 	{
 		// Constants.
-		const RealSimd coeff0V(coeff0);
 		const RealSimd coeff1V(coeff1);
 		const RealSimd coeff2V(coeff2);
 		const RealSimd coeff3V(coeff3);
 		const RealSimd coeff4V(coeff4);
 
-		const RealSimd halfPiV(Constants::HALF_PI);
-		const RealSimd invHalfPiV(Constants::INV_HALF_PI);
+		const RealSimd piV(Constants::PI);
+		const RealSimd invPiV(Constants::INV_PI);
+		//const RealSimd halfPiV(Constants::HALF_PI);
+		//const RealSimd invHalfPiV(Constants::INV_HALF_PI);
 
-		{
-			const RealSimd& x = inAngle;
+		const RealSimd shifterV(shifter);
 
-			IntSimd quadrantIndex = (x * invHalfPiV).realToSmallNonNegativeInteger();
+		RealSimd shifted = (inAngle * invPiV + shifterV).doNotOptimize();
+		RealSimd quadrantF = (shifted - shifterV).doNotOptimize();
+		RealSimd r = inAngle - quadrantF * piV;
 
-			RealSimd u = RealSimd::negMulAdd(quadrantIndex.to<RealSimd>(), halfPiV, x);
+		RealSimd sign = (shifted.as<IntSimd>() << paritySignShift).as<RealSimd>();
 
-			RealSimd mirror = (quadrantIndex & IntSimd(1)).to<RealSimd>();
+		RealSimd r2 = r * r;
+		RealSimd sinMag = coeff4V;
+		sinMag = sinMag * r2 + coeff3V;
+		sinMag = sinMag * r2 + coeff2V;
+		sinMag = sinMag * r2 + coeff1V;
+		sinMag = r2 * r * sinMag + r;
 
-			RealSimd a = mirror * (halfPiV - RealSimd(2) * u) + u;
+		// TODO: try clamp with mib
+		RealSimd cosMag = RealSimd::sqrt(RealSimd(1) - RealSimd::min(sinMag * sinMag, RealSimd(1)));
 
-			RealSimd sinMask = ((quadrantIndex & IntSimd(2)) << signMaskShift).as<RealSimd>();
-			RealSimd cosMask = (((quadrantIndex + IntSimd(1)) & IntSimd(2)) << signMaskShift).as<RealSimd>();
-
-			RealSimd a2 = a * a;
-			RealSimd sinMag = coeff4V;
-			sinMag = sinMag * a2 + coeff3V;
-			sinMag = sinMag * a2 + coeff2V;
-			sinMag = sinMag * a2 + coeff1V;
-			sinMag = sinMag * a2 + coeff0V;
-			sinMag = sinMag * a;
-			sinMag = RealSimd::min(sinMag, RealSimd(1));
-
-			RealSimd cosMag = RealSimd::sqrt(RealSimd(1) - sinMag * sinMag);
-
-			outSin = sinMag ^ sinMask;
-			outCos = cosMag ^ cosMask;
-		}
+		outSin = sign ^ sinMag;
+		outCos = sign ^ cosMag;
 	}
 
-	std::pair<Real, Real> single(const Real x)
+	std::pair<Real, Real> single(const Real angle)
 	{
-		int quadrantIndex = (int)(x * Constants::INV_HALF_PI);
-		Real u = x - quadrantIndex * Constants::HALF_PI;
+		int quadrantIndex = (int)std::lrintf(angle * Constants::INV_PI);
+		Real quadrantF = Real(quadrantIndex);
+		Real a = angle - quadrantF * Constants::PI;
 
-		Real mirror = Real(quadrantIndex & 1);
-		Real a = u + mirror * (Real(Constants::HALF_PI) - Real(2) * u);
-
-		Real sinSign = Real(1) - Real(2) * Real(quadrantIndex >> 1);
-		Real cosSign = Real(1) - Real(2) * Real(((quadrantIndex + 1) >> 1) & 1);
+		Real sign = Real(1) - Real(2) * Real(quadrantIndex & 1);
 
 		Real a2 = a * a;
 		Real sinMag = coeff4;
 		sinMag = sinMag * a2 + coeff3;
 		sinMag = sinMag * a2 + coeff2;
 		sinMag = sinMag * a2 + coeff1;
-		sinMag = sinMag * a2 + coeff0;
-		sinMag = sinMag * a;
-		sinMag = std::fmin(sinMag, Real(1));
+		sinMag = a2 * a * sinMag + a;
 
-		Real cosMag = std::sqrt(Real(1) - sinMag * sinMag);
+		Real cosMag = std::sqrt(Real(1) - std::fmin(sinMag * sinMag, Real(1)));
 
-		Real sin = sinSign * sinMag;
-		Real cos = cosSign * cosMag;
+		Real sin = sign * sinMag;
+		Real cos = sign * cosMag;
 
 		return { cos, sin };
 	}

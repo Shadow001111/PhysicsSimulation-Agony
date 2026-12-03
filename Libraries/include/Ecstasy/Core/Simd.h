@@ -116,5 +116,14 @@ namespace Ecstasy::Core
         #include "SimdImpl/Simd_Horizontal.inl"
         #include "SimdImpl/Simd_Cast.inl"
         #include "SimdImpl/Simd_Reinterpret.inl"
+
+        [[nodiscard]] Simd doNotOptimize() const
+        {
+            Simd out(*this);
+            #if defined(__clang__) || defined(__GNUC__)
+            __asm__("" : "+x"(out.reg));
+            #endif
+            return out;
+        }
     };
 }
