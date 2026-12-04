@@ -267,6 +267,8 @@ namespace PS_AGONY2D
 
         memoryTracking.createNode("CCD", continuousCollisionDetector.getMemoryUsage(), root);
 
+        memoryTracking.createNode("Updater manager", updaterManager.getMemoryUsage(), root);
+
         const size_t otherBytes =
             getVectorMemoryUsage(broadPhaseColliders) +
             getVectorMemoryUsage(narrowPhaseColliders) +
@@ -414,6 +416,7 @@ namespace PS_AGONY2D
             // Integration first phase.
             Integrator::integrateVelocities_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
             Integrator::dampAngularVelocities(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
+            updaterManager.run(*this, objectManager.bodies, deltaTime);
 
             // Solve constraints.
             applyBodyHolderConstraint(deltaTime, mainBodyHolder);
@@ -429,6 +432,7 @@ namespace PS_AGONY2D
             // Integration first phase.
             Integrator::integratePhase1_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
             Integrator::dampAngularVelocities(objectManager.bodies, dynamicRange, halfDT, simulationSettings.integratorSettings);
+            updaterManager.run(*this, objectManager.bodies, deltaTime);
 
             // Solve constraints.
             applyBodyHolderConstraint(deltaTime, mainBodyHolder);
@@ -485,6 +489,7 @@ namespace PS_AGONY2D
 
     void Simulation::flushCommands()
     {
+        updaterManager.flush();
         objectManager.flushCommands();
         wakeIslandsOfEditedStatics();
         setDataViewers();

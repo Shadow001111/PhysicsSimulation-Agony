@@ -274,6 +274,7 @@
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\CircleCircle.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\PolygonCapsule.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\PolygonPolygon.cpp" />
+    <ClCompile Include="PS_AGONY2D\SimulationImpl\UpdaterManager.cpp" />
     <ClCompile Include="PS_AGONY2D\SoA\ColliderSoA.cpp" />
     <ClCompile Include="PS_AGONY2D\SoA\Constraints\MotorSoA.cpp" />
     <ClCompile Include="PS_AGONY2D\SoA\Constraints\PrismaticJointSoA.cpp" />
@@ -330,6 +331,7 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\Constants.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\HelperMethods.h" />
     <ClInclude Include="PS_AGONY2D\SimulationImpl\ObjectCreateParams.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationImpl\UpdaterManager.h" />
     <ClInclude Include="PS_AGONY2D\Types\CollisionEvent.h" />
     <ClInclude Include="PS_AGONY2D\Limits.h" />
     <ClInclude Include="PS_AGONY2D\SimulationImpl\CollisionCallbackManager.h" />
@@ -383,6 +385,9 @@
     <ClInclude Include="PS_AGONY2D\Solving\WaveRunner.h" />
     <ClInclude Include="PS_AGONY2D\Solving\SolverBase.h" />
     <ClInclude Include="PS_AGONY2D\Solving\SpringSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\BodyUpdater.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\LinearDragUpdater.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\WallFrictionUpdater.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

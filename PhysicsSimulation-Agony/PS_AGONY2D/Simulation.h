@@ -21,12 +21,14 @@
 #include "SimulationImpl/MaterialManager.h"
 #include "SimulationImpl/CollisionCallbackManager.h"
 #include "SimulationImpl/ObjectManager.h"
+#include "SimulationImpl/UpdaterManager.h"
 #include "SimulationImpl/FixedClock.h"
 #include "SimulationImpl/AllConstraintSystem.h"
 
 #include "SimulationAPIs/ObjectAPI.h"
 #include "SimulationAPIs/ConstraintAPI.h"
 #include "SimulationAPIs/QueryAPI.h"
+#include "SimulationAPIs/UpdaterAPI.h"
 
 #include <vector>
 #include <optional>
@@ -84,6 +86,7 @@ namespace PS_AGONY2D
 		// Internal helpers.
 		ObjectManager objectManager;
 		FixedClock clock;
+		UpdaterManager updaterManager;
 
 		// Constraints. Each system owns its SoA and solver.
 		SpringConstraintSystem springConstraintSystem;
@@ -102,6 +105,7 @@ namespace PS_AGONY2D
 		ObjectAPI objectAPI{ objectManager };
 		ConstraintAPI constraintAPI{ objectManager, constraintSystems.data() };
 		QueryAPI queryAPI{ raycaster };
+		UpdaterAPI updaterAPI{ updaterManager };
 
 		// Settings.
 		SimulationSettings simulationSettings;
@@ -208,6 +212,8 @@ namespace PS_AGONY2D
 		const ConstraintAPI& constraints() const noexcept { return constraintAPI; }
 		QueryAPI& queries() noexcept { return queryAPI; }
 		const QueryAPI& queries() const noexcept { return queryAPI; }
+		UpdaterAPI& updaters() noexcept { return updaterAPI; }
+		const UpdaterAPI& updaters() const noexcept { return updaterAPI; }
 
 		IslandManager& islands() noexcept { return islandManager; }
 		const IslandManager& islands() const noexcept { return islandManager; }
