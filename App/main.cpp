@@ -44,6 +44,140 @@ static std::string formatSizeBinary(size_t value)
     return oss.str();
 }
 
+int runSimdTests()
+{
+    int total = 0;
+    int failed = 0;
+
+    auto report = [&](const char* name, const char* typeName, int bits, bool ok, int imm = -1)
+        {
+            ++total;
+            if (!ok)
+            {
+                ++failed;
+            }
+
+            std::cout << name << "<" << typeName << ", " << bits;
+            if (imm >= 0)
+            {
+                std::cout << ", 0x" << std::hex << imm << std::dec;
+            }
+            std::cout << ">: " << (ok ? "PASSED" : "FAILED") << "\n";
+        };
+
+    // Shuffle: in-lane, same pattern in each 128-bit lane.
+    auto testShuffle = [&]<typename T, int Bits, int Imm>(const char* typeName)
+    {
+        using SimdT = Ecstasy::Core::Simd<T, Bits>;
+        static_assert(sizeof(SimdT) == Bits / 8, "Simd must only contain the register.");
+
+        constexpr int N = Bits / 8 / sizeof(T);
+        constexpr int PerLane = 16 / sizeof(T);
+
+        T in[N];
+        for (int i = 0; i < N; ++i)
+        {
+            in[i] = static_cast<T>(i + 1);
+        }
+
+        T expected[N];
+        for (int i = 0; i < N; ++i)
+        {
+            const int lane = i / PerLane;
+            const int pos = i % PerLane;
+            int sel = 0;
+            if constexpr (sizeof(T) == 4)
+            {
+                sel = (Imm >> (2 * pos)) & 3;
+            }
+            else
+            {
+                sel = (Imm >> pos) & 1;
+            }
+            expected[i] = in[lane * PerLane + sel];
+        }
+
+        SimdT a;
+        std::memcpy(&a, in, sizeof(in));
+        SimdT r = SimdT::template shuffle<Imm>(a);
+
+        T out[N];
+        std::memcpy(out, &r, sizeof(out));
+
+        report("shuffle", typeName, Bits, std::memcmp(out, expected, sizeof(out)) == 0, Imm);
+    };
+
+    auto testShuffles = [&]<typename T, int Bits>(const char* typeName)
+    {
+        if constexpr (sizeof(T) == 4)
+        {
+            [&] <int... Is>(std::integer_sequence<int, Is...>)
+            {
+                (testShuffle.template operator() < T, Bits, Is > (typeName), ...);
+            }(std::integer_sequence<int, 0x00, 0x1B, 0x4E, 0xB1, 0xE4, 0xFF>{});
+        }
+        else
+        {
+            [&] <int... Is>(std::integer_sequence<int, Is...>)
+            {
+                (testShuffle.template operator() < T, Bits, Is > (typeName), ...);
+            }(std::integer_sequence<int, 0x0, 0x1, 0x2, 0x3>{});
+        }
+    };
+
+    // Horizontal add / min / max with scrambled input.
+    auto testHorizontal = [&]<typename T, int Bits>(const char* typeName)
+    {
+        using SimdT = Ecstasy::Core::Simd<T, Bits>;
+        constexpr int N = Bits / 8 / sizeof(T);
+
+        T in[N];
+        for (int i = 0; i < N; ++i)
+        {
+            in[i] = static_cast<T>((i * 5 + 2) % 11 + 1);
+        }
+
+        T sum = 0;
+        T mn = in[0];
+        T mx = in[0];
+        for (int i = 0; i < N; ++i)
+        {
+            sum += in[i];
+            mn = in[i] < mn ? in[i] : mn;
+            mx = in[i] > mx ? in[i] : mx;
+        }
+
+        SimdT a;
+        std::memcpy(&a, in, sizeof(in));
+
+        report("horizontalAdd", typeName, Bits, SimdT::horizontalAdd(a) == sum);
+        report("horizontalMin", typeName, Bits, SimdT::horizontalMin(a) == mn);
+        report("horizontalMax", typeName, Bits, SimdT::horizontalMax(a) == mx);
+    };
+
+    auto testType = [&]<typename T, int Bits>(const char* typeName)
+    {
+        testShuffles.template operator() < T, Bits > (typeName);
+        testHorizontal.template operator() < T, Bits > (typeName);
+    };
+
+    testType.template operator() < std::int32_t, 128 > ("i32");
+    testType.template operator() < std::int64_t, 128 > ("i64");
+    testType.template operator() < std::uint32_t, 128 > ("u32");
+    testType.template operator() < std::uint64_t, 128 > ("u64");
+    testType.template operator() < float, 128 > ("f32");
+    testType.template operator() < double, 128 > ("f64");
+
+    testType.template operator() < std::int32_t, 256 > ("i32");
+    testType.template operator() < std::int64_t, 256 > ("i64");
+    testType.template operator() < std::uint32_t, 256 > ("u32");
+    testType.template operator() < std::uint64_t, 256 > ("u64");
+    testType.template operator() < float, 256 > ("f32");
+    testType.template operator() < double, 256 > ("f64");
+
+    std::cout << "Total: " << total << ", passed: " << (total - failed) << ", failed: " << failed << "\n";
+    return failed;
+}
 
 struct DebugData
 {
@@ -588,6 +722,8 @@ static int gameFunc()
     // Debug data.
     DebugData debugData;
     PS_AGONY2D::MemoryUsageTracking memoryTracking;
+
+    //runSimdTests();
 
     // Main loop.
     double lastTime = glfwGetTime();

@@ -434,13 +434,13 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			Ecstasy::Core::Simd<Real, 256>
 		>;
 
-		using InternalUintSimd = std::conditional_t<
+		using InternalIntSimd = std::conditional_t<
 			std::is_same_v<Real, float>,
-			Ecstasy::Core::Simd<uint32_t, 128>,
-			Ecstasy::Core::Simd<uint64_t, 256>
+			Ecstasy::Core::Simd<int32_t, 128>,
+			Ecstasy::Core::Simd<int64_t, 256>
 		>;
 
-		const InternalRealSimd minMaxBlendMask = InternalUintSimd::set(-1, 0, -1, 0).as<InternalRealSimd>();
+		const InternalRealSimd minMaxBlendMask = InternalIntSimd::set(-1, 0, -1, 0).as<InternalRealSimd>();
 
 		const ObjectDenseIndex* ECSTASY_RESTRICT indicesPtr = colliderIndices.data();
 		const Real* ECSTASY_RESTRICT bodyMinXPtr = aabbs.minX;
@@ -499,32 +499,87 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			Real* ECSTASY_RESTRICT leafMinYPtr = reinterpret_cast<Real*>(leafAABBs.minY.data() + node.leafIndex);
 			Real* ECSTASY_RESTRICT leafMaxYPtr = reinterpret_cast<Real*>(leafAABBs.maxY.data() + node.leafIndex);
 
-			node.minX = DEAD_MIN;
-			node.maxX = DEAD_MAX;
-			node.minY = DEAD_MIN;
-			node.maxY = DEAD_MAX;
-
 			const uint32_t nodeStart = node.start;
 			const uint32_t nodeRange = node.end - nodeStart;
 
-			for (uint32_t k = 0; k < nodeRange; k++)
+			// TODO: Check if it will cause compiler error without AVX2.
+			// Note: Indices break when most significant bit is 1.
+			if constexpr (InternalIntSimd::isGatherAvailable())
 			{
-				const ObjectDenseIndex colliderIndex = indicesPtr[nodeStart + k];
+				InternalRealSimd nodeMinX(DEAD_MIN);
+				InternalRealSimd nodeMaxX(DEAD_MAX);
+				InternalRealSimd nodeMinY(DEAD_MIN);
+				InternalRealSimd nodeMaxY(DEAD_MAX);
 
-				const Real bodyMinX = bodyMinXPtr[colliderIndex];
-				const Real bodyMaxX = bodyMaxXPtr[colliderIndex];
-				const Real bodyMinY = bodyMinYPtr[colliderIndex];
-				const Real bodyMaxY = bodyMaxYPtr[colliderIndex];
+				uint32_t k = 0;
+				for (; k + InternalRealSimd::lanes <= nodeRange; k += InternalRealSimd::lanes)
+				{
+					const InternalIntSimd colliderIndex = InternalIntSimd::loadu(reinterpret_cast<const int32_t*>(indicesPtr) + nodeStart + k);
 
-				leafMinXPtr[k] = bodyMinX;
-				leafMaxXPtr[k] = bodyMaxX;
-				leafMinYPtr[k] = bodyMinY;
-				leafMaxYPtr[k] = bodyMaxY;
+					const InternalRealSimd bodyMinX = InternalRealSimd::gather(bodyMinXPtr, colliderIndex);
+					const InternalRealSimd bodyMaxX = InternalRealSimd::gather(bodyMaxXPtr, colliderIndex);
+					const InternalRealSimd bodyMinY = InternalRealSimd::gather(bodyMinYPtr, colliderIndex);
+					const InternalRealSimd bodyMaxY = InternalRealSimd::gather(bodyMaxYPtr, colliderIndex);
 
-				node.minX = std::fmin(node.minX, bodyMinX);
-				node.maxX = std::fmax(node.maxX, bodyMaxX);
-				node.minY = std::fmin(node.minY, bodyMinY);
-				node.maxY = std::fmax(node.maxY, bodyMaxY);
+					bodyMinX.storeu(leafMinXPtr + k);
+					bodyMaxX.storeu(leafMaxXPtr + k);
+					bodyMinY.storeu(leafMinYPtr + k);
+					bodyMaxY.storeu(leafMaxYPtr + k);
+
+					nodeMinX = InternalRealSimd::min(nodeMinX, bodyMinX);
+					nodeMaxX = InternalRealSimd::max(nodeMaxX, bodyMaxX);
+					nodeMinY = InternalRealSimd::min(nodeMinY, bodyMinY);
+					nodeMaxY = InternalRealSimd::max(nodeMaxY, bodyMaxY);
+				}
+				node.minX = InternalRealSimd::horizontalMin(nodeMinX);
+				node.maxX = InternalRealSimd::horizontalMax(nodeMaxX);
+				node.minY = InternalRealSimd::horizontalMin(nodeMinY);
+				node.maxY = InternalRealSimd::horizontalMax(nodeMaxY);
+				for (; k < nodeRange; k++)
+				{
+					const ObjectDenseIndex colliderIndex = indicesPtr[nodeStart + k];
+
+					const Real bodyMinX = bodyMinXPtr[colliderIndex];
+					const Real bodyMaxX = bodyMaxXPtr[colliderIndex];
+					const Real bodyMinY = bodyMinYPtr[colliderIndex];
+					const Real bodyMaxY = bodyMaxYPtr[colliderIndex];
+
+					leafMinXPtr[k] = bodyMinX;
+					leafMaxXPtr[k] = bodyMaxX;
+					leafMinYPtr[k] = bodyMinY;
+					leafMaxYPtr[k] = bodyMaxY;
+
+					node.minX = std::fmin(node.minX, bodyMinX);
+					node.maxX = std::fmax(node.maxX, bodyMaxX);
+					node.minY = std::fmin(node.minY, bodyMinY);
+					node.maxY = std::fmax(node.maxY, bodyMaxY);
+				}
+			}
+			else
+			{
+				node.minX = DEAD_MIN;
+				node.maxX = DEAD_MAX;
+				node.minY = DEAD_MIN;
+				node.maxY = DEAD_MAX;
+				for (uint32_t k = 0; k < nodeRange; k++)
+				{
+					const ObjectDenseIndex colliderIndex = indicesPtr[nodeStart + k];
+
+					const Real bodyMinX = bodyMinXPtr[colliderIndex];
+					const Real bodyMaxX = bodyMaxXPtr[colliderIndex];
+					const Real bodyMinY = bodyMinYPtr[colliderIndex];
+					const Real bodyMaxY = bodyMaxYPtr[colliderIndex];
+
+					leafMinXPtr[k] = bodyMinX;
+					leafMaxXPtr[k] = bodyMaxX;
+					leafMinYPtr[k] = bodyMinY;
+					leafMaxYPtr[k] = bodyMaxY;
+
+					node.minX = std::fmin(node.minX, bodyMinX);
+					node.maxX = std::fmax(node.maxX, bodyMaxX);
+					node.minY = std::fmin(node.minY, bodyMinY);
+					node.maxY = std::fmax(node.maxY, bodyMaxY);
+				}
 			}
 		}
 	}
