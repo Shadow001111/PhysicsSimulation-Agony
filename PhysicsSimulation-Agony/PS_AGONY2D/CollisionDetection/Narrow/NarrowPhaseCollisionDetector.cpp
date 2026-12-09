@@ -647,6 +647,7 @@ namespace PS_AGONY2D
             // TODO: Maybe do it with handle slots, not dense indices. If yes, then we need to rollback from optimization and return to branches.
 
             TRACY_SCOPE_N("Partition");
+            auto pairsDA = chunkData.pairs.getDirectAccess();
             for (size_t i = chunkData.start; i < chunkData.end; i++)
             {
                 auto [colliderIndexA, colliderIndexB] = pairs[i];
@@ -670,10 +671,12 @@ namespace PS_AGONY2D
                 // Unpack data.
                 const uint64_t typeMin = min >> 32;
                 const uint64_t typeMax = max >> 32;
-                const uint64_t colliderIndexMin = min & UINT_MAX;
-                const uint64_t colliderIndexMax = max & UINT_MAX;
 
-                chunkData.pairs(typeMin, typeMax).emplace_back(colliderIndexMin, colliderIndexMax);
+                // Cast to 32-bit throws upper bits away.
+                const ObjectDenseIndex colliderIndexMin = min;
+                const ObjectDenseIndex colliderIndexMax = max;
+
+                pairsDA[chunkData.pairs.unsafeIndex(typeMax, typeMin)].emplace_back(colliderIndexMin, colliderIndexMax);
             }
         }
 
@@ -767,7 +770,7 @@ namespace PS_AGONY2D
             for (uint32_t i = 0; i < currData.contactCount; i++)
             {
                 const uint32_t id = currData.contactIds[i];
-                if (prevContactCount > 0 && id == prevData.contactIds[0])
+                if (id == prevData.contactIds[0])
                     currData.persistentContactData[i] = prevData.persistentContactData[0];
                 else if (prevContactCount > 1 && id == prevData.contactIds[1])
                     currData.persistentContactData[i] = prevData.persistentContactData[1];

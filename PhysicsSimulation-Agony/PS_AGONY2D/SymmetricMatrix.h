@@ -8,14 +8,21 @@ class SymmetricMatrix
 {
 public:
     static constexpr size_t STORED_COUNT = N * (N + 1) / 2;
-private:
-    std::array<T, STORED_COUNT> mData{};
 
     static constexpr size_t index(size_t r, size_t c) noexcept
     {
-        if (r < c) std::swap(r, c);
+        size_t min = std::min(r, c);
+        size_t max = std::max(r, c);
+        return ((max * (max + 1)) >> 1) + min;
+    }
+
+    // 'r' must be >= 'c'.
+    static constexpr size_t unsafeIndex(size_t r, size_t c) noexcept
+    {
         return ((r * (r + 1)) >> 1) + c;
     }
+private:
+    std::array<T, STORED_COUNT> mData{};
 public:
     static constexpr size_t size = N;
 
