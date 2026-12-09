@@ -344,6 +344,8 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		radixPass(24, b, a, counts[3]);
 
 		// Write sorted collider indices and keys back.
+		// Note: Tried to write directly to final arrays instead of scattering in last pass,
+		//       But for some reason, it was slower.
 		ObjectDenseIndex* ECSTASY_RESTRICT outIndexPtr = colliderIndices.data();
 		for (uint32_t i = 0; i < count; i++)
 		{

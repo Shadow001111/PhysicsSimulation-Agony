@@ -1815,7 +1815,7 @@ void load_GranularPatterns(
     // 3: Updater for wall friction.
     {
         auto& updaters = simulation.updaters();
-
+    
         const auto friction = updaters.create<PS_AGONY2D::WallFrictionUpdater>(0, containerHandle, cfg.dragAcceleration);
         for (const auto body : beadHandles)
         {
@@ -1933,17 +1933,16 @@ void loadScene(PS_AGONY2D::Simulation& simulation, int scene)
             .beadSizes = { 0.1f, 0.2f },
 
             .containerVertexCount = 3,
-            .containerRadius = 100.0f,
+            .containerRadius = 30.0f, // Goal maybe 100? Lol. FUk me.
             .froudeNumber = 1.0e-3f
         };
         auto params = computeGranularParams(cfg);
         cfg.dragAcceleration = params.dragAcceleration;
         load_GranularPatterns(simulation, randomGenerator, cfg);
-
-        simulation.getSimulationSettings().integratorSettings.gravity = { 0, 0 };
     }
     else if (scene == 8)
     {
         load_NonOverlappingCircles(simulation, randomGenerator, 128'000);
+        //load_NonOverlappingCircles(simulation, randomGenerator, 1'000);
     }
 }

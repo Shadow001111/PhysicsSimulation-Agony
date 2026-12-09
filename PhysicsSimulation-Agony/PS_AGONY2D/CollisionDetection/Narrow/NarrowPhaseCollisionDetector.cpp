@@ -10,13 +10,12 @@
 #include <tuple>
 #include <algorithm>
 #include <xmmintrin.h>
-#include <iostream>
 
 /*
  * NARROW PHASE: DESIGN NOTES
  *
  * Pipeline
- *   processPairs partitions pairs by (typeA <= typeB) into per-type vectors (same type: higher collider index
+ *   processPairs partitions pairs by (typeA <= typeB) into per-type vectors (same type: smaller collider index
  *   first), then dispatches one collision method per non-empty group via 'collisionFuncs'. Every method
  *   therefore sees one shape-type combination: no per-pair type branching. Methods only append to
  *   'outCollisionData'; warm-start data is attached afterwards by contact id.
@@ -645,26 +644,36 @@ namespace PS_AGONY2D
 
         // Partition the given range into type-specific vectors.
         {
+            // TODO: Maybe do it with handle slots, not dense indices. If yes, then we need to rollback from optimization and return to branches.
+
             TRACY_SCOPE_N("Partition");
             for (size_t i = chunkData.start; i < chunkData.end; i++)
             {
                 auto [colliderIndexA, colliderIndexB] = pairs[i];
 
-                ColliderShapeType typeA = shapeTypePtr[colliderIndexA];
-                ColliderShapeType typeB = shapeTypePtr[colliderIndexB];
+                // Cast to u64 for indexing into matrix and for bitwise operations.
+                const uint64_t typeA = uint64_t(shapeTypePtr[colliderIndexA]);
+                const uint64_t typeB = uint64_t(shapeTypePtr[colliderIndexB]);
+                
+                // Combine type and collider index into single number.
+                // Type will occupy higher bits, so it will matter more for comparision.
+                // Collider index will only matter if types are the same.
+                const uint64_t compA = (typeA << 32) | colliderIndexA;
+                const uint64_t compB = (typeB << 32) | colliderIndexB;
 
-                if (typeA > typeB)
-                {
-                    std::swap(colliderIndexA, colliderIndexB);
-                    std::swap(typeA, typeB);
-                }
-                else if (typeA == typeB && colliderIndexB > colliderIndexA)
-                {
-                    // TODO: Maybe do it with handle slots, not dense indices.
-                    std::swap(colliderIndexA, colliderIndexB);
-                }
+                // Canonizes.
+                // If types are different, 'min' gets smaller type and collider index with it.
+                // If types are same, 'min' gets smaller collider index.
+                const uint64_t min = std::min(compA, compB);
+                const uint64_t max = std::max(compA, compB);
 
-                chunkData.pairs((size_t)typeA, (size_t)typeB).emplace_back(colliderIndexA, colliderIndexB);
+                // Unpack data.
+                const uint64_t typeMin = min >> 32;
+                const uint64_t typeMax = max >> 32;
+                const uint64_t colliderIndexMin = min & UINT_MAX;
+                const uint64_t colliderIndexMax = max & UINT_MAX;
+
+                chunkData.pairs(typeMin, typeMax).emplace_back(colliderIndexMin, colliderIndexMax);
             }
         }
 
