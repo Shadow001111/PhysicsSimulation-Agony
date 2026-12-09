@@ -59,6 +59,8 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	{
 		nodes.clear();
 		colliderIndices.clear();
+		baselinePerimeterSum = 0;
+		perimeterSum = 0;
 	}
 
 	BvhTreeView BvhTree::view() const noexcept
@@ -162,8 +164,8 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		Real* ECSTASY_RESTRICT sumYPtr = centroidY.data();
 
 		AABB b{
-			.minX =  std::numeric_limits<Real>::max(),
-			.minY =  std::numeric_limits<Real>::max(),
+			.minX = std::numeric_limits<Real>::max(),
+			.minY = std::numeric_limits<Real>::max(),
 			.maxX = -std::numeric_limits<Real>::max(),
 			.maxY = -std::numeric_limits<Real>::max()
 		};
@@ -477,6 +479,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			}
 		}
 
+		Real sum = 0;
 		for (size_t idx = nodeCount; idx-- > 0; ) // Reverse order.
 		{
 			BvhNode& node = nodes[idx];
@@ -492,6 +495,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 				const auto maxV = InternalRealSimd::max(leftV, rightV);
 				const auto result = InternalRealSimd::blendv(minV, maxV, minMaxBlendMask);
 				result.storeu(&node.minX);
+				sum += (node.maxX - node.minX) + (node.maxY - node.minY);
 				continue;
 			}
 
@@ -583,6 +587,11 @@ namespace PS_AGONY2D::BroadPhaseInternal
 					node.maxY = std::fmax(node.maxY, bodyMaxY);
 				}
 			}
+
+			sum += (node.maxX - node.minX) + (node.maxY - node.minY);
 		}
+
+		perimeterSum = sum;
+		if (isRebuild) baselinePerimeterSum = sum;
 	}
 }

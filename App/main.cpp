@@ -352,6 +352,18 @@ static void renderIntegratorSettings(PS_AGONY2D::Simulation::SimulationSettings&
     }
 }
 
+static void renderBroadPhaseSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
+{
+    ImGui::SeparatorText("Broad phase");
+
+    ImGui::Checkbox("Adaptive tree refit", &settings.adaptiveTreeRefit);
+    if (settings.adaptiveTreeRefit)
+    {
+        ImGui::SameLine(160.0f);
+        sliderReal("Ratio", settings.adpativeTreeRebuildRatio, 1.0f, 2.0f, "%.2f");
+    }
+}
+
 static void renderSimulationSettings(PS_AGONY2D::Simulation& simulation)
 {
     auto& settings = simulation.getSimulationSettings();
@@ -360,6 +372,7 @@ static void renderSimulationSettings(PS_AGONY2D::Simulation& simulation)
     renderSolverSettings(simulation, settings);
     renderCollisionSettings(settings);
     renderIntegratorSettings(settings);
+    renderBroadPhaseSettings(settings);
 }
 
 static void renderPhysicsDiagnostics(PS_AGONY2D::Simulation& simulation, const DebugData& debugData)

@@ -584,11 +584,12 @@ namespace PS_AGONY2D
 
         TreesUpdateParams params{};
 
-        params.types[size_t(BroadPhaseInternal::BvhTreeType::Dynamic)] = TreeUpdate::Rebuild;
+        params.types[size_t(BroadPhaseInternal::BvhTreeType::Dynamic)] =
+            simulationSettings.adaptiveTreeRefit ? TreeUpdate::RefitAdaptive : TreeUpdate::Rebuild;
+        params.adaptiveRebuildRatio = simulationSettings.adpativeTreeRebuildRatio;
         params.types[size_t(BroadPhaseInternal::BvhTreeType::Static)] = TreeUpdate::None;
         params.types[size_t(BroadPhaseInternal::BvhTreeType::Sleeping)] = TreeUpdate::None;
 
-        // TODO: BroadPhase must take IndexRange (contiguous collider ranges) instead of ID spans.
         params.ranges[size_t(BroadPhaseInternal::BvhTreeType::Dynamic)] = objectManager.colliders.range(BodyGroup::Dynamic);
         params.ranges[size_t(BroadPhaseInternal::BvhTreeType::Static)] = objectManager.colliders.range(BodyGroup::Static);
         params.ranges[size_t(BroadPhaseInternal::BvhTreeType::Sleeping)] = objectManager.colliders.range(BodyGroup::Sleeping);

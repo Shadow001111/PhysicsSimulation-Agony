@@ -1933,7 +1933,7 @@ void loadScene(PS_AGONY2D::Simulation& simulation, int scene)
             .beadSizes = { 0.1f, 0.2f },
 
             .containerVertexCount = 3,
-            .containerRadius = 30.0f, // Goal maybe 100? Lol. FUk me.
+            .containerRadius = 40.0f, // Goal maybe 100? Lol. FUk me.
             .froudeNumber = 1.0e-3f
         };
         auto params = computeGranularParams(cfg);

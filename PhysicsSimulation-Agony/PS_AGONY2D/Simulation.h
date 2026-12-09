@@ -75,6 +75,10 @@ namespace PS_AGONY2D
 			Real sleepSpeedThreshold = 0.1f;
 			Real sleepTimeThreshold = 0.5f;
 
+			// BVH.
+			bool adaptiveTreeRefit = false;
+			Real adpativeTreeRebuildRatio = Real(1.5);
+
 			// Debug.
 			bool trackBodyCollisionSolverConstraintErrors = false;
 		};

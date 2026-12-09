@@ -672,7 +672,7 @@ namespace PS_AGONY2D
                 const uint64_t typeMin = min >> 32;
                 const uint64_t typeMax = max >> 32;
 
-                // Cast to 32-bit throws upper bits away.
+                // Cast to 32-bit throws higher bits away.
                 const ObjectDenseIndex colliderIndexMin = min;
                 const ObjectDenseIndex colliderIndexMax = max;
 

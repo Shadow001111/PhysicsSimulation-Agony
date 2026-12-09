@@ -24,6 +24,7 @@ namespace PS_AGONY2D
 	{
 		None,
 		Refit,
+		RefitAdaptive, // Refit, but rebuild once the tree quality degrades.
 		Rebuild
 	};
 
@@ -39,6 +40,7 @@ namespace PS_AGONY2D
 	{
 		std::array<TreeUpdate, 3> types{};
 		std::array<IndexRange, 3> ranges{};
+		Real adaptiveRebuildRatio = Real(1.5);
 	};
 
 	// NOTE: This detector operates over COLLIDER AABBs, not body AABBs.
@@ -180,7 +182,7 @@ namespace PS_AGONY2D
 
 		size_t getMemoryUsage() const;
 	private:
-		void updateTree(BroadPhaseInternal::BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange);
+		void updateTree(BroadPhaseInternal::BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio);
 
 		void queryPairs();
 		void queryPairsThreaded();

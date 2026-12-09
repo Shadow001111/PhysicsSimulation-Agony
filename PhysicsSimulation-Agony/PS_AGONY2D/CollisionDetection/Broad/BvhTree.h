@@ -55,6 +55,9 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		const BvhNode* nodeData() const noexcept { return nodes.data(); }
 		const ObjectDenseIndex* colliderIndexData() const noexcept { return colliderIndices.data(); }
 
+		// Whether the perimeter sum grew past 'ratio' times its value at the last build.
+		bool isDegraded(Real ratio) const noexcept { return perimeterSum > baselinePerimeterSum * ratio; }
+
 		BvhTreeView view() const noexcept;
 
 		void getLeafNodeAABBs(std::vector<AABB>& outAABBs) const;
@@ -98,6 +101,9 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		std::vector<BvhNode> nodes;
 		CacheLineAlignedVector<ObjectDenseIndex> colliderIndices; // Collider indices, sorted by Morton code.
 		LeafAABBSoA leafAABBs;
+
+		Real baselinePerimeterSum = 0;
+		Real perimeterSum = 0;
 
 		// Build scratch.
 		CacheLineAlignedVector<Real> centroidX;

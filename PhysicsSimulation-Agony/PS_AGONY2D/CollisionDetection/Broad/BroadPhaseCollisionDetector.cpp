@@ -91,7 +91,7 @@ namespace PS_AGONY2D
 
 		for (size_t i = 0; i < params.ranges.size(); i++)
 		{
-			updateTree(trees[i], params.types[i], params.ranges[i]);
+			updateTree(trees[i], params.types[i], params.ranges[i], params.adaptiveRebuildRatio);
 		}
 	}
 
@@ -176,13 +176,14 @@ namespace PS_AGONY2D
 		return total;
 	}
 
-	void BroadPhaseCollisionDetector::updateTree(BroadPhaseInternal::BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange)
+	void BroadPhaseCollisionDetector::updateTree(BroadPhaseInternal::BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio)
 	{
 		if (updateType == TreeUpdate::None) return;
 
 		const bool rebuild =
 			updateType == TreeUpdate::Rebuild ||
-			tree.colliderCount() != colliderRange.size();
+			tree.colliderCount() != colliderRange.size() ||
+			(updateType == TreeUpdate::RefitAdaptive && tree.isDegraded(adaptiveRebuildRatio));
 
 		if (rebuild)
 		{
