@@ -54,7 +54,7 @@ namespace PS_AGONY2D::FastCosSin
 		sinMag = sinMag * r2 + coeff1V;
 		sinMag = r2 * r * sinMag + r;
 
-		// TODO: try clamp with mib
+		// TODO: try clamp with min. Because now fused mul-add is impossible.
 		RealSimd cosMag = RealSimd::sqrt(RealSimd(1) - RealSimd::min(sinMag * sinMag, RealSimd(1)));
 
 		outSin = sign ^ sinMag;

@@ -229,6 +229,12 @@ namespace PS_AGONY2D
 		// Only contacts of pairs with the same collider order and matching contact ids are copied.
 		void finalizeResults(size_t firstResult, std::span<BodyCollisionData> results);
 
+		// Signed distance from the collider surface to the query circle center, or the max Real if the circle is rejected early.
+		Real sdfCircle(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const;
+		Real sdfBox(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const;
+		Real sdfPolygon(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const;
+		Real sdfCapsule(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const;
+
 		void collisionCircleCircle(std::span<const ObjectPair> pairs, CacheLineAlignedVector<BodyCollisionData>& outCollisionData);
 		void collisionCircleBox(std::span<const ObjectPair> pairs, CacheLineAlignedVector<BodyCollisionData>& outCollisionData);
 		void collisionCirclePolygon(std::span<const ObjectPair> pairs, CacheLineAlignedVector<BodyCollisionData>& outCollisionData);
