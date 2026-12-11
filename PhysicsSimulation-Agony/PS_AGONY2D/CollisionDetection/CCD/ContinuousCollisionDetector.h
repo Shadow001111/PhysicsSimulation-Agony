@@ -6,17 +6,17 @@
 
 namespace PS_AGONY2D
 {
-	// Continuous collision: fast DYNAMIC colliders vs STATIC colliders only.
+	// Continuous collision: fast DYNAMIC colliders vs STATIC and SLEEPING colliders only.
 	//
 	// Translation only:
 	//   Each fast collider is represented by a "core" circle at the collider origin (radius = CORE_FRACTION * min extent).
-	//   The core is swept from its previous to its current position against the static BVH. On the earliest hit the body
+	//   The core is swept from its previous to its current position against the static and sleeping BVHs. On the earliest hit the body
 	//   is moved back along its own displacement to that time of impact. Velocity and rotation are kept: the narrow phase
 	//   then sees a normal (overlapping) contact and the existing solver resolves it in the same step.
 	//
 	// Pipeline contract (per physics step):
 	//   1. snapshotPoses()  after bodies were woken/reordered, BEFORE integration.
-	//   2. resolve()        after collider world positions + static/dynamic trees are valid, BEFORE the broad phase pairs.
+	//   2. resolve()        after collider world positions + static/sleeping/dynamic trees are valid, BEFORE the broad phase pairs.
 	//                       Returns true when any body moved: caller must rebuild dynamic AABBs and refit the dynamic tree.
 	//
 	// Limits: no rotational CCD, no dynamic-vs-dynamic. Collider origin must lie inside its shape (polygons whose origin
@@ -45,14 +45,15 @@ namespace PS_AGONY2D
 			const BoxSoA& boxes,
 			const PolygonSoA& polygons,
 			const CapsuleSoA& capsules,
-			const BroadPhaseInternal::BvhTree& staticTree
+			const BroadPhaseInternal::BvhTree* staticTree = nullptr,
+			const BroadPhaseInternal::BvhTree* sleepingTree = nullptr
 		);
 
 		size_t getMemoryUsage() const;
 	private:
 		struct StaticSweepData;
 
-		// Sweeps the cores of all fast dynamic colliders of one shape type against the static tree.
+		// Sweeps the cores of all fast dynamic colliders of one shape type against the static and sleeping trees.
 		void processShapeRange(
 			IndexRange shapeRange,
 			const ObjectDenseIndex* ECSTASY_RESTRICT colliderIndexPtr,

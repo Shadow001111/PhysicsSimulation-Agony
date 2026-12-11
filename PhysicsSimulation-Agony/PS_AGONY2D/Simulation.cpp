@@ -327,20 +327,21 @@ namespace PS_AGONY2D
         if (continuousCollision)
         {
             const auto* staticTreePtr = broadPhaseCollisionDetector.getTree(BroadPhaseInternal::BvhTreeType::Static);
-            if (staticTreePtr) [[likely]]
+            const auto* sleepingTreePtr = broadPhaseCollisionDetector.getTree(BroadPhaseInternal::BvhTreeType::Sleeping);
+
+            bool const anyHit = continuousCollisionDetector.resolve(
+                objectManager.bodies, objectManager.colliders,
+                objectManager.circles,
+                objectManager.boxes,
+                objectManager.polygons,
+                objectManager.capsules,
+                staticTreePtr,
+                sleepingTreePtr
+            );
+            if (anyHit)
             {
-                bool const anyHit = continuousCollisionDetector.resolve(
-                    objectManager.bodies, objectManager.colliders,
-                    objectManager.circles,
-                    objectManager.boxes,
-                    objectManager.polygons,
-                    objectManager.capsules,
-                    *staticTreePtr);
-                if (anyHit)
-                {
-                    buildColliderAABBs(false);
-                    broadPhaseCollisionDetector.refitTrees(BroadPhaseInternal::BvhTreeTypeFlag::Dynamic);
-                }
+                buildColliderAABBs(false);
+                broadPhaseCollisionDetector.refitTrees(BroadPhaseInternal::BvhTreeTypeFlag::Dynamic);
             }
         }
 

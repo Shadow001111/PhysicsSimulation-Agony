@@ -14,7 +14,7 @@
 /*
  * CONTINUOUS COLLISION: DESIGN NOTES
  *
- * Sweep = ray of the core circle center vs the static shape inflated by the core radius (Minkowski sum with a disk):
+ * Sweep = ray of the core circle center vs the static or sleeping shape inflated by the core radius (Minkowski sum with a disk):
  *   circle  -> circle (R + rc)
  *   capsule -> two end circles + two side slabs (capsule local x axis = collider rotation, like the narrow phase)
  *   box/polygon (convex) -> per edge: offset line hit inside the edge span, per vertex: circle (rc) hit. Exact.
@@ -239,7 +239,7 @@ namespace PS_AGONY2D
 			return std::fmin(castCircle(q0.x - halfLength, q0.y, dl.x, dl.y, dd, inflated, t), t);
 		}
 
-		// Earliest hit time of the core against static collider 'colliderIndex'. Only hits earlier than 'best' matter.
+		// Earliest hit time of the core against static or sleeping collider 'colliderIndex'. Only hits earlier than 'best' matter.
 		Real castCore(const StaticShapes& s, ObjectDenseIndex colliderIndex, Vec2 start, Vec2 d, Real dd, Real coreRadius, Real best)
 		{
 			const Real cs = s.cosR[colliderIndex];
@@ -271,6 +271,81 @@ namespace PS_AGONY2D
 			}
 			return result;
 		}
+
+		struct CoreSweep
+		{
+			Vec2 start;
+			Vec2 d;
+			Real dd;
+			Real coreRadius;
+			Real minX;
+			Real maxX;
+			Real minY;
+			Real maxY;
+		};
+
+		// Earliest hit time of the core against all colliders of 'tree'. Only hits earlier than 'best' matter.
+		Real sweepTree(const BroadPhaseInternal::BvhTreeView& tree, const StaticShapes& shapes, const CoreSweep& sweep, Real best)
+		{
+			using Node = BroadPhaseInternal::BvhNode;
+			using RealSimd = Ecstasy::Core::Simd<Real>;
+
+			const Node* ECSTASY_RESTRICT nodes = tree.nodes;
+			const ObjectDenseIndex* ECSTASY_RESTRICT treeColliders = tree.indices;
+
+			const RealSimd vSweepMinX(sweep.minX);
+			const RealSimd vSweepMaxX(sweep.maxX);
+			const RealSimd vSweepMinY(sweep.minY);
+			const RealSimd vSweepMaxY(sweep.maxY);
+
+			uint32_t stack[TRAVERSAL_STACK_SIZE];
+			uint32_t stackSize = 0;
+			stack[stackSize++] = 0;
+
+			while (stackSize != 0)
+			{
+				const Node& node = nodes[stack[--stackSize]];
+				if (node.maxX < sweep.minX || node.minX > sweep.maxX || node.maxY < sweep.minY || node.minY > sweep.maxY) continue;
+
+				if (node.leftChildIndex != Node::INVALID_INDEX) // Has children.
+				{
+					stack[stackSize++] = node.leftChildIndex + 1;
+					stack[stackSize++] = node.leftChildIndex;
+					continue;
+				}
+
+				// Leaf node.
+				const uint32_t srcIndex = node.leafIndex * Node::KD_LEAF_SIZE;
+				const Real* ECSTASY_RESTRICT leafMinXPtr = tree.leafMinX + srcIndex;
+				const Real* ECSTASY_RESTRICT leafMinYPtr = tree.leafMinY + srcIndex;
+				const Real* ECSTASY_RESTRICT leafMaxXPtr = tree.leafMaxX + srcIndex;
+				const Real* ECSTASY_RESTRICT leafMaxYPtr = tree.leafMaxY + srcIndex;
+
+				uint32_t mask = 0;
+				for (uint32_t j = 0; j < Node::KD_LEAF_SIZE; j += RealSimd::lanes)
+				{
+					const RealSimd vMinX = RealSimd::load(leafMinXPtr + j);
+					const RealSimd vMaxX = RealSimd::load(leafMaxXPtr + j);
+					const RealSimd vMinY = RealSimd::load(leafMinYPtr + j);
+					const RealSimd vMaxY = RealSimd::load(leafMaxYPtr + j);
+
+					const RealSimd overlap =
+						(vSweepMinX < vMaxX) & (vSweepMaxX > vMinX) &
+						(vSweepMinY < vMaxY) & (vSweepMaxY > vMinY);
+
+					mask |= overlap.movemask() << j;
+				}
+				while (mask)
+				{
+					const uint32_t lane = std::countr_zero(mask);
+					mask &= mask - 1;
+
+					const ObjectDenseIndex collider = treeColliders[node.start + lane];
+					best = std::fmin(best, castCore(shapes, collider, sweep.start, sweep.d, sweep.dd, sweep.coreRadius, best));
+				}
+			}
+			return best;
+		}
 	}
 
 	void ContinuousCollisionDetector::snapshotPoses(const BodySoA& bodies, const ColliderSoA& colliders)
@@ -301,7 +376,10 @@ namespace PS_AGONY2D
 	struct ContinuousCollisionDetector::StaticSweepData
 	{
 		StaticShapes shapes;
-		BroadPhaseInternal::BvhTreeView treeView;
+		BroadPhaseInternal::BvhTreeView staticView;
+		BroadPhaseInternal::BvhTreeView sleepingView;
+		bool hasStatic;
+		bool hasSleeping;
 	};
 
 	void ContinuousCollisionDetector::processShapeRange(
@@ -312,9 +390,6 @@ namespace PS_AGONY2D
 		const StaticSweepData& data
 	)
 	{
-		using Node = BroadPhaseInternal::BvhNode;
-		using RealSimd = Ecstasy::Core::Simd<Real>;
-
 		const ObjectDenseIndex* ECSTASY_RESTRICT ownerPtr = colliders.bodyIndex.data();
 		const Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
 		const Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
@@ -328,16 +403,11 @@ namespace PS_AGONY2D
 		const Real* ECSTASY_RESTRICT prevColliderXPtr = prevColliderX.data();
 		const Real* ECSTASY_RESTRICT prevColliderYPtr = prevColliderY.data();
 
-		const Node* ECSTASY_RESTRICT nodes = data.treeView.nodes;
-		const ObjectDenseIndex* ECSTASY_RESTRICT treeColliders = data.treeView.indices;
-
 		const ObjectDenseIndex bodyRangeBegin = bodies.range(BodyGroup::Dynamic).begin;
 		Real* ECSTASY_RESTRICT shiftedHitTimePtr = bodyHitTime.data() - bodyRangeBegin;
 
 		const Real fastFactor = settings.fastFactor;
 		const Real coreFraction = settings.coreFraction;
-
-		uint32_t stack[TRAVERSAL_STACK_SIZE];
 
 		for (size_t shapeIndex = shapeRange.begin; shapeIndex < shapeRange.end; shapeIndex++)
 		{
@@ -371,64 +441,17 @@ namespace PS_AGONY2D
 
 			const Real coreRadius = coreFraction * minExtent;
 
-			// Swept AABB of the core.
-			const Real sweepMinX = std::fmin(start.x, end.x) - coreRadius;
-			const Real sweepMaxX = std::fmax(start.x, end.x) + coreRadius;
-			const Real sweepMinY = std::fmin(start.y, end.y) - coreRadius;
-			const Real sweepMaxY = std::fmax(start.y, end.y) + coreRadius;
+			const CoreSweep sweep = {
+				start, d, dd, coreRadius,
+				std::fmin(start.x, end.x) - coreRadius,
+				std::fmax(start.x, end.x) + coreRadius,
+				std::fmin(start.y, end.y) - coreRadius,
+				std::fmax(start.y, end.y) + coreRadius
+			};
 
-			const RealSimd vSweepMinX(sweepMinX);
-			const RealSimd vSweepMaxX(sweepMaxX);
-			const RealSimd vSweepMinY(sweepMinY);
-			const RealSimd vSweepMaxY(sweepMaxY);
-
-			// Static tree traversal.
 			Real bestTime = 1;
-			uint32_t stackSize = 0;
-			stack[stackSize++] = 0;
-
-			while (stackSize != 0)
-			{
-				const Node& node = nodes[stack[--stackSize]];
-				if (node.maxX < sweepMinX || node.minX > sweepMaxX || node.maxY < sweepMinY || node.minY > sweepMaxY) continue;
-
-				if (node.leftChildIndex != Node::INVALID_INDEX) // Has children.
-				{
-					stack[stackSize++] = node.leftChildIndex + 1;
-					stack[stackSize++] = node.leftChildIndex;
-					continue;
-				}
-
-				// Leaf node.
-				const uint32_t srcIndex = node.leafIndex * Node::KD_LEAF_SIZE;
-				const Real* ECSTASY_RESTRICT leafMinXPtr = data.treeView.leafMinX + srcIndex;
-				const Real* ECSTASY_RESTRICT leafMinYPtr = data.treeView.leafMinY + srcIndex;
-				const Real* ECSTASY_RESTRICT leafMaxXPtr = data.treeView.leafMaxX + srcIndex;
-				const Real* ECSTASY_RESTRICT leafMaxYPtr = data.treeView.leafMaxY + srcIndex;
-
-				uint32_t mask = 0;
-				for (uint32_t j = 0; j < Node::KD_LEAF_SIZE; j += RealSimd::lanes)
-				{
-					const RealSimd vMinX = RealSimd::load(leafMinXPtr + j);
-					const RealSimd vMaxX = RealSimd::load(leafMaxXPtr + j);
-					const RealSimd vMinY = RealSimd::load(leafMinYPtr + j);
-					const RealSimd vMaxY = RealSimd::load(leafMaxYPtr + j);
-
-					const RealSimd overlap =
-						(vSweepMinX < vMaxX) & (vSweepMaxX > vMinX) &
-						(vSweepMinY < vMaxY) & (vSweepMaxY > vMinY);
-
-					mask |= overlap.movemask() << j;
-				}
-				while (mask)
-				{
-					const uint32_t lane = std::countr_zero(mask);
-					mask &= mask - 1;
-
-					const ObjectDenseIndex staticCollider = treeColliders[node.start + lane];
-					bestTime = std::fmin(bestTime, castCore(data.shapes, staticCollider, start, d, dd, coreRadius, bestTime));
-				}
-			}
+			if (data.hasStatic) bestTime = sweepTree(data.staticView, data.shapes, sweep, bestTime);
+			if (data.hasSleeping) bestTime = sweepTree(data.sleepingView, data.shapes, sweep, bestTime);
 
 			if (bestTime < Real(1))
 			{
@@ -446,12 +469,15 @@ namespace PS_AGONY2D
 		const BoxSoA& boxes,
 		const PolygonSoA& polygons,
 		const CapsuleSoA& capsules,
-		const BroadPhaseInternal::BvhTree& staticTree
+		const BroadPhaseInternal::BvhTree* staticTree,
+		const BroadPhaseInternal::BvhTree* sleepingTree
 	)
 	{
 		TRACY_SCOPE_N("Continuous collision");
 
-		if (staticTree.empty()) return false;
+		const bool hasStatic = staticTree && !staticTree->empty();
+		const bool hasSleeping = sleepingTree && !sleepingTree->empty();
+		if (!hasStatic && !hasSleeping) return false;
 		if (colliders.range(BodyGroup::Dynamic).empty()) return false;
 
 		const StaticShapes shapes = {
@@ -464,7 +490,12 @@ namespace PS_AGONY2D
 			polygons.geometry.data()
 		};
 
-		const StaticSweepData data = { shapes, staticTree.view() };
+		const StaticSweepData data = {
+			shapes,
+			hasStatic ? staticTree->view() : BroadPhaseInternal::BvhTreeView{},
+			hasSleeping ? sleepingTree->view() : BroadPhaseInternal::BvhTreeView{},
+			hasStatic, hasSleeping
+		};
 
 		hitBodies.clear();
 		const IndexRange bodyRange = bodies.range(BodyGroup::Dynamic);
