@@ -1411,6 +1411,24 @@ namespace PS_AGONY2D
         forEachNearestBoundaryFirst<false>(wakeScratch, [this](ObjectDenseIndex i) { wakeOne(i); });
     }
 
+    void ObjectManager::wakeAllBodies()
+    {
+        if (bodies.range(BodyGroup::Sleeping).empty()) return;
+
+        wakeIdScratch.clear();
+        for (size_t slot = 0; slot < sleepIslands.size(); slot++)
+        {
+            if (sleepIslands[slot].live) wakeIdScratch.push_back(static_cast<uint32_t>(slot) + FIRST_SLEEP_ISLAND_ID);
+        }
+        wakeSleepIslands(wakeIdScratch);
+
+        // Standalone sleeping bodies.
+        for (IndexRange sleeping = bodies.range(BodyGroup::Sleeping); !sleeping.empty(); sleeping = bodies.range(BodyGroup::Sleeping))
+        {
+            wakeOne(sleeping.begin);
+        }
+    }
+
     void ObjectManager::wakeCollectedIslandIds()
     {
         if (wakeIdScratch.empty()) return;

@@ -261,8 +261,6 @@ static void renderPerformancePanel(PS_AGONY2D::Simulation& simulation, const Deb
 
 static void renderTimingSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
 {
-    ImGui::SeparatorText("Timing");
-
     sliderReal("Time scale", settings.clockSettings.timeScale, 0.0f, 1.0f, "%.3f");
 
     float hz = static_cast<float>(1.0 / settings.clockSettings.updateInterval);
@@ -274,8 +272,6 @@ static void renderTimingSettings(PS_AGONY2D::Simulation::SimulationSettings& set
 
 static void renderSolverSettings(PS_AGONY2D::Simulation& simulation, PS_AGONY2D::Simulation::SimulationSettings& settings)
 {
-    ImGui::SeparatorText("Solver");
-
     int velIter = static_cast<int>(settings.collisionVelocitySolvingIterations);
     if (ImGui::SliderInt("Velocity iterations", &velIter, 1, 50))
     {
@@ -317,8 +313,6 @@ static void renderCCDSettings(CCDSettings& ccd)
 
 static void renderCollisionSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
 {
-    ImGui::SeparatorText("Collision");
-
     ImGui::Checkbox("Collision events", &settings.collisionEventsEnabled);
     ImGui::Checkbox("CCD", &settings.continuousCollisionEnabled);
     if (settings.continuousCollisionEnabled)
@@ -329,8 +323,6 @@ static void renderCollisionSettings(PS_AGONY2D::Simulation::SimulationSettings& 
 
 static void renderIntegratorSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
 {
-    ImGui::SeparatorText("Integrator");
-
     const auto current = settings.integratorSettings.integratorType;
     if (ImGui::BeginCombo("Type", PS_AGONY2D::Integrator::integratorTypeToString(current)))
     {
@@ -354,8 +346,6 @@ static void renderIntegratorSettings(PS_AGONY2D::Simulation::SimulationSettings&
 
 static void renderBroadPhaseSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
 {
-    ImGui::SeparatorText("Broad phase");
-
     ImGui::Checkbox("Adaptive tree refit", &settings.adaptiveTreeRefit);
     if (settings.adaptiveTreeRefit)
     {
@@ -364,15 +354,44 @@ static void renderBroadPhaseSettings(PS_AGONY2D::Simulation::SimulationSettings&
     }
 }
 
+static void renderSleepSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
+{
+    ImGui::Checkbox("Sleeping", &settings.sleepingEnabled);
+    if (settings.sleepingEnabled)
+    {
+        sliderReal("Speed threshold", settings.sleepSpeedThreshold, 0.0f, 1.0f, "%.3f");
+        helpMarker("Compared against linear speed + angular speed * body bound radius.");
+        sliderReal("Time threshold", settings.sleepTimeThreshold, 0.0f, 2.0f, "%.2f s");
+    }
+}
+
+template<typename RenderFn>
+static void settingsTab(const char* name, RenderFn&& render)
+{
+    if (ImGui::BeginTabItem(name))
+    {
+        render();
+        ImGui::EndTabItem();
+    }
+}
+
 static void renderSimulationSettings(PS_AGONY2D::Simulation& simulation)
 {
+    if (!ImGui::BeginTabBar("##SimulationSettingsTabs"))
+    {
+        return;
+    }
+
     auto& settings = simulation.getSimulationSettings();
 
-    renderTimingSettings(settings);
-    renderSolverSettings(simulation, settings);
-    renderCollisionSettings(settings);
-    renderIntegratorSettings(settings);
-    renderBroadPhaseSettings(settings);
+    settingsTab("Timing", [&] { renderTimingSettings(settings); });
+    settingsTab("Solver", [&] { renderSolverSettings(simulation, settings); });
+    settingsTab("Collision", [&] { renderCollisionSettings(settings); });
+    settingsTab("Integrator", [&] { renderIntegratorSettings(settings); });
+    settingsTab("Broad phase", [&] { renderBroadPhaseSettings(settings); });
+    settingsTab("Sleep", [&] { renderSleepSettings(settings); });
+
+    ImGui::EndTabBar();
 }
 
 static void renderPhysicsDiagnostics(PS_AGONY2D::Simulation& simulation, const DebugData& debugData)
@@ -417,8 +436,8 @@ static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
 
         using T = PS_AGONY2D::BroadPhaseInternal::BvhTreeType;
 
-        colorToggle("Dynamic" , aabbs.enabled[size_t(T::Dynamic)] , "##DynamicAABBColor" , aabbs.colors[size_t(T::Dynamic)]);
-        colorToggle("Static"  , aabbs.enabled[size_t(T::Static)]  , "##StaticAABBColor"  , aabbs.colors[size_t(T::Static)]);
+        colorToggle("Dynamic", aabbs.enabled[size_t(T::Dynamic)], "##DynamicAABBColor", aabbs.colors[size_t(T::Dynamic)]);
+        colorToggle("Static", aabbs.enabled[size_t(T::Static)], "##StaticAABBColor", aabbs.colors[size_t(T::Static)]);
         colorToggle("Sleeping", aabbs.enabled[size_t(T::Sleeping)], "##SleepingAABBColor", aabbs.colors[size_t(T::Sleeping)]);
     }
 
@@ -716,7 +735,7 @@ static int gameFunc()
 
     PS_AGONY_EDITOR::Editor editor;
 
-    loadScene(simulation, 7);
+    loadScene(simulation, 1);
 
     // Simulation renderer.
     PS_AGONY_RENDER::SimulationRenderer simulationRenderer;

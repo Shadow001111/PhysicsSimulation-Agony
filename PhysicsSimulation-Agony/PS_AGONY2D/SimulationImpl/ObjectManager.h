@@ -129,6 +129,9 @@ namespace PS_AGONY2D
 		ObjectDenseIndex sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId = 0);
 		ObjectDenseIndex wakeBody(ObjectDenseIndex bodyIndex);
 
+		// Wakes every sleeping body. Woken island ids are queued for takeWokenIslandIds.
+		void wakeAllBodies();
+
 		// Wakes the given sleeping islands (ids >= 2, any order, duplicates and dead ids are skipped).
 		// Cost is proportional to the woken bodies only: members come from the island's own list.
 		// Woken ids are queued for takeWokenIslandIds.

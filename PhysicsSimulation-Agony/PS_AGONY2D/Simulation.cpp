@@ -300,6 +300,7 @@ namespace PS_AGONY2D
             return;
         }
 
+        if (!simulationSettings.sleepingEnabled) objectManager.wakeAllBodies();
         wakeHeldBodies();
         setDataViewers();
 
@@ -356,7 +357,10 @@ namespace PS_AGONY2D
             narrowPhaseCollisionDetector.resetCollisionData();
         }
 
+        const bool sleepingEnabled = simulationSettings.sleepingEnabled;
+
         // Build islands.
+        if (sleepingEnabled)
         {
             TRACY_SCOPE_N("Build islands");
 
@@ -373,8 +377,11 @@ namespace PS_AGONY2D
 
         //
         flushCommands();
-        updateSleeping(float(deltaTime));
-        sleepContactData();
+        if (sleepingEnabled)
+        {
+            updateSleeping(float(deltaTime));
+            sleepContactData();
+        }
     }
 
     void Simulation::setDataViewers()

@@ -70,7 +70,8 @@ namespace PS_AGONY2D
 			bool continuousCollisionEnabled = true;
 			ContinuousCollisionDetector::Settings ccdSettings;
 
-			// Sleep.
+			// Sleep. Disabling wakes every sleeping body and skips island building.
+			bool sleepingEnabled = true;
 			// Compared against linear speed + angular speed * body bound radius.
 			Real sleepSpeedThreshold = 0.1f;
 			Real sleepTimeThreshold = 0.5f;
