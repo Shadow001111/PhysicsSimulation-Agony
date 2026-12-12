@@ -6,13 +6,19 @@
 
 namespace PS_AGONY2D
 {
+	namespace CcdDetail
+	{
+		struct StaticSweepData;
+	}
+
 	// Continuous collision: fast DYNAMIC colliders vs STATIC and SLEEPING colliders only.
 	//
 	// Translation only:
-	//   Each fast collider is represented by a "core" circle at the collider origin (radius = CORE_FRACTION * min extent).
-	//   The core is swept from its previous to its current position against the static and sleeping BVHs. On the earliest hit the body
-	//   is moved back along its own displacement to that time of impact. Velocity and rotation are kept: the narrow phase
-	//   then sees a normal (overlapping) contact and the existing solver resolves it in the same step.
+	//   Each fast collider is swept from its previous to its current position against the static and sleeping BVHs.
+	//   Exact mode (default): the real shape of the collider is swept.
+	//   Cheap mode: a "core" circle at the collider origin (radius = coreFraction * min extent) is swept instead.
+	//   On the earliest hit the body is moved back along its own displacement to that time of impact. Velocity and rotation
+	//   are kept: the narrow phase then sees a normal (overlapping) contact and the existing solver resolves it in the same step.
 	//
 	// Pipeline contract (per physics step):
 	//   1. snapshotPoses()  after bodies were woken/reordered, BEFORE integration.
@@ -28,8 +34,10 @@ namespace PS_AGONY2D
 	public:
 		struct Settings
 		{
-			Real fastFactor = 1.0; // Fast when displacement > FAST_FACTOR * min extent.
-			Real coreFraction = 0.5; // Core radius / min extent. < 1: sliding on a surface never "hits".
+			bool cheapMode = false; // Sweep a core circle instead of the real shape. Faster, less precise.
+			Real fastFactor = 1.0; // Fast when displacement > fastFactor * min extent.
+			Real coreFraction = 0.5; // Cheap mode only. Core radius / min extent. < 1: sliding on a surface never "hits".
+			Real penetrationFraction = 0.05; // Exact mode only. Overlap left at impact / min extent, so the solver sees a contact.
 		};
 
 		static constexpr Real MIN_DISPLACEMENT_SQ = Real(1e-8); // Skip (almost) stationary bodies before any other work.
@@ -51,15 +59,23 @@ namespace PS_AGONY2D
 
 		size_t getMemoryUsage() const;
 	private:
-		struct StaticSweepData;
-
-		// Sweeps the cores of all fast dynamic colliders of one shape type against the static and sleeping trees.
-		void processShapeRange(
+		// Sweeps all fast dynamic colliders of one shape range with a core circle.
+		void processCheap(
 			IndexRange shapeRange,
 			const ObjectDenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
 			const BodySoA& bodies,
 			const ColliderSoA& colliders,
-			const StaticSweepData& data
+			const CcdDetail::StaticSweepData& data
+		);
+
+		// Sweeps all fast dynamic colliders of one shape type with their real shape.
+		template<ColliderShapeType Type>
+		void processExact(
+			IndexRange shapeRange,
+			const ObjectDenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
+			const BodySoA& bodies,
+			const ColliderSoA& colliders,
+			const CcdDetail::StaticSweepData& data
 		);
 
 		// Orientation before integration.

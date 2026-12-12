@@ -308,6 +308,8 @@ static void renderCCDSettings(CCDSettings& ccd)
     sliderReal("Fast factor", ccd.fastFactor, 0.0f, 10.0f, "%.2f");
     helpMarker("Body is 'fast' when displacement > factor * min extent.");
 
+    ImGui::Checkbox("Cheap mode", &ccd.cheapMode);
+
     ImGui::Unindent();
 }
 

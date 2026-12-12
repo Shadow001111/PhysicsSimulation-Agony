@@ -177,6 +177,12 @@
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector_Cheap.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector_Exact.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="PS_AGONY2D\Simulation.h">
@@ -420,6 +426,15 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Updaters\WallFrictionUpdater.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Common.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Core.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

@@ -257,6 +257,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\..\tracy\public\TracyClient.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector_Cheap.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector_Exact.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_CircleQuery.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Raycast\Raycast.cpp" />
@@ -309,6 +311,9 @@
     <ClCompile Include="PS_AGONY2D\Solving\SpringSolver.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Common.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Core.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Raycast\Raycast.h" />
     <ClInclude Include="PS_AGONY2D\MemoryUsageTracking.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\ContactCache.h" />
