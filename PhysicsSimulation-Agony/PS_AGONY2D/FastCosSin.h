@@ -1,15 +1,14 @@
 #pragma once
 #include "Types/Types.h"
 
+#include "PS_AGONY2D/Simd.h"
+
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 #include <utility>
 
 namespace PS_AGONY2D::FastCosSin
 {
-	using RealSimd = Ecstasy::Core::Simd<Real>;
-
 	// Requirment to use these functions: Angles/rotations must be in range [0; 2pi).
 
 	void simd(

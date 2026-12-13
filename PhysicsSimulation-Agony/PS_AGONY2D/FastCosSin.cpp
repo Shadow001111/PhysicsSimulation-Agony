@@ -15,10 +15,6 @@ namespace PS_AGONY2D::FastCosSin
 		constexpr int paritySignShift = sizeof(Real) * 8 - 1;
 
 		constexpr Real shifter = sizeof(Real) == 4 ? 12582912.0f : 6755399441055744.0;
-
-		using IntSimd = std::conditional_t<sizeof(Real) == 8,
-			Ecstasy::Core::Simd<int64_t>,
-			Ecstasy::Core::Simd<int32_t>>;
 	}
 
 	// Functions.
@@ -33,8 +29,6 @@ namespace PS_AGONY2D::FastCosSin
 
 		const RealSimd piV(Constants::PI);
 		const RealSimd invPiV(Constants::INV_PI);
-		//const RealSimd halfPiV(Constants::HALF_PI);
-		//const RealSimd invHalfPiV(Constants::INV_HALF_PI);
 
 		const RealSimd shifterV(shifter);
 
@@ -42,7 +36,7 @@ namespace PS_AGONY2D::FastCosSin
 		RealSimd quadrantF = (shifted - shifterV).doNotOptimize();
 		RealSimd r = inAngle - quadrantF * piV;
 
-		RealSimd sign = (shifted.as<IntSimd>() << paritySignShift).as<RealSimd>();
+		RealSimd sign = (shifted.as<RealSizedIntSimd>() << paritySignShift).as<RealSimd>();
 
 		RealSimd r2 = r * r;
 		RealSimd sinMag = coeff4V;

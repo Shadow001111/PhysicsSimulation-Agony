@@ -4,9 +4,9 @@
 #include "BvhTreeView.h"
 
 #include "PS_AGONY2D/ObjectSoA.h"
+#include "PS_AGONY2D/Simd.h"
 
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 #include <array>
 #include <bit>
@@ -116,8 +116,6 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	template <typename ShapeQuery>
 	inline void BvhTree::queryCollidersInShape(const ShapeQuery& shape, std::vector<ObjectDenseIndex>& outColliders) const
 	{
-		using RealSimd = Ecstasy::Core::Simd<Real>;
-
 		if (nodes.empty()) return;
 
 		// Quick escape if root node does not overlap shape.

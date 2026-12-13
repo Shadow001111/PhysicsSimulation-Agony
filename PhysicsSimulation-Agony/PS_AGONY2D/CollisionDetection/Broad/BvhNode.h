@@ -1,6 +1,5 @@
 #pragma once
-#include "Ecstasy/Core/Simd.h"
-
+#include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Types/Types.h"
 
 namespace PS_AGONY2D::BroadPhaseInternal
@@ -11,7 +10,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		// Max KD_LEAF_SIZE is 32. Larger size will fuck up bitwise mask.
 		// (We can change mask to me uint64_t to allow max KD_LEAF_SIZE to be 64, but increasing KD_LEAF_SIZE leads to perfomance decrease in narrow phase.)
 		static constexpr uint32_t KD_LEAF_SIZE = 16;
-		static_assert((KD_LEAF_SIZE% Ecstasy::Core::Simd<Real>::lanes) == 0, "KD_LEAF_SIZE must be multiple of Simd<Real>::lanes.");
+		static_assert((KD_LEAF_SIZE % Simd<Real>::lanes) == 0, "KD_LEAF_SIZE must be multiple of Simd<Real>::lanes.");
 
 		static constexpr uint32_t INVALID_INDEX = -1;
 

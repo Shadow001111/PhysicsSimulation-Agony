@@ -1,10 +1,10 @@
 #pragma once
 #include "BvhNode.h"
 
+#include "PS_AGONY2D/Simd.h"
+
 namespace PS_AGONY2D::BroadPhaseInternal
 {
-	using RealSimd = Ecstasy::Core::Simd<Real>;
-
 	struct AABBQuery
 	{
 		AABB aabb;

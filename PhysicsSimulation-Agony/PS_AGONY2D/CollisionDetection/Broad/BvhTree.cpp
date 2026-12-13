@@ -1,5 +1,6 @@
 #include "BvhTree.h"
 
+#include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
 #include <algorithm>
@@ -8,8 +9,6 @@
 
 namespace PS_AGONY2D::BroadPhaseInternal
 {
-	using RealSimd = Ecstasy::Core::Simd<Real>;
-
 	namespace
 	{
 		using MortonU32Simd = std::conditional_t<

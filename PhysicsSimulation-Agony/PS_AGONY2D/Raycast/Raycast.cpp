@@ -1,10 +1,9 @@
 #include "Raycast.h"
 
+#include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
-#include "PS_AGONY2D/Limits.h"
 
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 #include <algorithm>
 #include <cmath>
@@ -257,8 +256,6 @@ namespace PS_AGONY2D
 	) const
 	{
 		using Node = BroadPhaseInternal::BvhNode;
-		using RealSimd = Ecstasy::Core::Simd<Real>;
-
 		RaycastHit result{};
 		if (tree.empty() || ray.maxDistance <= Real(0)) return result;
 

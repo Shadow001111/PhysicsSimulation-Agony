@@ -3,9 +3,9 @@
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Limits.h"
 #include "PS_AGONY2D/CollisionDetection/Broad/BvhTree.h"
+#include "PS_AGONY2D/Simd.h"
 
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 #include <bit>
 #include <cmath>
@@ -147,7 +147,6 @@ namespace PS_AGONY2D::CcdDetail
 	Real sweepTree(const BroadPhaseInternal::BvhTreeView& tree, const AABB& sweep, Real best, const CastFn& cast)
 	{
 		using Node = BroadPhaseInternal::BvhNode;
-		using RealSimd = Ecstasy::Core::Simd<Real>;
 
 		const Node* ECSTASY_RESTRICT nodes = tree.nodes;
 		const ObjectDenseIndex* ECSTASY_RESTRICT treeColliders = tree.indices;

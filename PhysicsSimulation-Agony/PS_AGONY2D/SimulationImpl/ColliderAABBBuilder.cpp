@@ -3,7 +3,6 @@
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 namespace PS_AGONY2D
 {

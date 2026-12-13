@@ -3,8 +3,9 @@
 #include "BvhTreeView.h"
 #include "Math.h"
 
+#include "PS_AGONY2D/Simd.h"
+
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 #include <array>
 #include <bit>
@@ -13,8 +14,6 @@
 
 namespace PS_AGONY2D::BroadPhaseInternal
 {
-	using RealSimd = Ecstasy::Core::Simd<Real>;
-
 	inline constexpr uint32_t upperTriMask(uint32_t i, uint32_t j_base, uint32_t LANES, uint32_t ALL_LANES_MASK)
 	{
 		if (i < j_base)          return ALL_LANES_MASK;
