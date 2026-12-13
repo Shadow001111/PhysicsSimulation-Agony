@@ -1,5 +1,5 @@
 #pragma once
-#include "PS_AGONY2D/CollisionDetection/Raycast/Raycast.h"
+#include "PS_AGONY2D/Raycast/Raycast.h"
 
 namespace PS_AGONY2D
 {

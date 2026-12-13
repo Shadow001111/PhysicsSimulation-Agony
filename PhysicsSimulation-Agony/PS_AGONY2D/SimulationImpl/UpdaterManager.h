@@ -1,5 +1,5 @@
 #pragma once
-#include "PS_AGONY2D/Updaters/BodyUpdater.h"
+#include "PS_AGONY2D/Updaters/BodyUpdaterBase.h"
 
 #include <cstdint>
 #include <memory>
@@ -16,7 +16,7 @@ namespace PS_AGONY2D
 		template<class T, class... Args>
 		Handle create(int32_t priority, Args&&... args)
 		{
-			static_assert(std::is_base_of_v<IBodyUpdater, T>);
+			static_assert(std::is_base_of_v<BodyUpdaterBase, T>);
 			return add(std::make_unique<T>(std::forward<Args>(args)...), priority);
 		}
 
@@ -30,7 +30,7 @@ namespace PS_AGONY2D
 
 		bool isValid(Handle handle) const noexcept { return handles.isValid(handle); }
 
-		IBodyUpdater* get(Handle handle) noexcept;
+		BodyUpdaterBase* get(Handle handle) noexcept;
 
 		// Unchecked downcast: T must be the type passed to create.
 		template<class T>
@@ -45,7 +45,7 @@ namespace PS_AGONY2D
 	private:
 		struct Entry
 		{
-			std::unique_ptr<IBodyUpdater> updater;
+			std::unique_ptr<BodyUpdaterBase> updater;
 			int32_t priority = 0;
 			uint32_t sequence = 0;
 			bool enabled = true;
@@ -59,6 +59,6 @@ namespace PS_AGONY2D
 		uint32_t nextSequence = 0;
 		bool orderDirty = false;
 
-		Handle add(std::unique_ptr<IBodyUpdater> updater, int32_t priority);
+		Handle add(std::unique_ptr<BodyUpdaterBase> updater, int32_t priority);
 	};
 }

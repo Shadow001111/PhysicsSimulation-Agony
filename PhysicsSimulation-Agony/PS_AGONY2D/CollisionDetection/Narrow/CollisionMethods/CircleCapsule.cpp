@@ -2,16 +2,15 @@
 #include "../Constants.h"
 #include "../HelperMethods.h"
 
+#include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
+
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 #include <bit>
 
 namespace PS_AGONY2D
 {
-    using RealSimd = Ecstasy::Core::Simd<Real>;
-
     void NarrowPhaseCollisionDetector::collisionCircleCapsule(
         std::span<const ObjectPair> pairs,
         CacheLineAlignedVector<BodyCollisionData>& outCollisionData)

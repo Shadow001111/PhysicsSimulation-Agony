@@ -12,9 +12,6 @@ namespace PS_AGONY2D::FastCosSin
 		constexpr Real coeff3 = -0.000198071543858497f;
 		constexpr Real coeff4 = 2.5977184259406059e-06f;
 
-		constexpr int signMaskShift = sizeof(Real) * 8 - 2;
-
-		constexpr int quadrantSignShift = sizeof(Real) * 8 - 2;
 		constexpr int paritySignShift = sizeof(Real) * 8 - 1;
 
 		constexpr Real shifter = sizeof(Real) == 4 ? 12582912.0f : 6755399441055744.0;

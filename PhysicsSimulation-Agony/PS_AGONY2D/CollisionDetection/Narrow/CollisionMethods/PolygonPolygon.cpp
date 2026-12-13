@@ -6,12 +6,9 @@
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 namespace PS_AGONY2D
 {
-    using RealSimd = Ecstasy::Core::Simd<Real>;
-
     // Tried to compute 'axisFacing' before projection and compare it to 0, to cull and skip work.
     //    Execution time grew by 20%. Probably because of branch mispredictions.
 

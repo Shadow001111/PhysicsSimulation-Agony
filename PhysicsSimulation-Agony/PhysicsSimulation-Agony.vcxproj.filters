@@ -165,7 +165,7 @@
     <ClCompile Include="PS_AGONY2D\MemoryUsageTracking.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\CollisionDetection\Raycast\Raycast.cpp">
+    <ClCompile Include="PS_AGONY2D\Raycast\Raycast.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\SimulationImpl\UpdaterManager.cpp">
@@ -410,13 +410,13 @@
     <ClInclude Include="PS_AGONY2D\MemoryUsageTracking.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\CollisionDetection\Raycast\Raycast.h">
+    <ClInclude Include="PS_AGONY2D\Raycast\Raycast.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\QueryAPI.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Updaters\BodyUpdater.h">
+    <ClInclude Include="PS_AGONY2D\Updaters\BodyUpdaterBase.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Updaters\LinearDragUpdater.h">
@@ -435,6 +435,9 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Simd.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

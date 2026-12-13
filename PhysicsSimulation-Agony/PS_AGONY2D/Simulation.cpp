@@ -15,9 +15,6 @@
 
 namespace PS_AGONY2D
 {
-    using RealSimd = Ecstasy::Core::Simd<Real>;
-
-
     Simulation::Simulation() :
         objectManager(materialManager.getMaterials(), constraintSystems)
     {

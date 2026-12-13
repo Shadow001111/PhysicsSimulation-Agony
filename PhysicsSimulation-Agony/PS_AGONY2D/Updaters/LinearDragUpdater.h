@@ -1,5 +1,6 @@
 #pragma once
-#include "PS_AGONY2D/Updaters/BodyUpdater.h"
+#include "BodyUpdaterBase.h"
+
 #include "Ecstasy/Core/Portablity.h"
 
 #include <cmath>
@@ -7,7 +8,7 @@
 namespace PS_AGONY2D
 {
 	// Exponential linear velocity decay. 'drag' is in 1/s and must be non-negative.
-	class LinearDragUpdater final : public IBodyUpdater
+	class LinearDragUpdater final : public BodyUpdaterBase
 	{
 	public:
 		Real drag;

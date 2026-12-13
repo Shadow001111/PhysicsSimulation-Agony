@@ -34,8 +34,8 @@ namespace PS_AGONY2D
 		T* get(Handle updater) noexcept { return updaterManager.get<T>(updater); }
 
 		// Targets are body handles. Only live dynamic bodies are passed to the updater.
-		void addTarget(Handle updater, Handle body) { if (IBodyUpdater* u = updaterManager.get(updater)) u->addTarget(body); }
-		void removeTarget(Handle updater, Handle body) { if (IBodyUpdater* u = updaterManager.get(updater)) u->removeTarget(body); }
-		void clearTargets(Handle updater) { if (IBodyUpdater* u = updaterManager.get(updater)) u->clearTargets(); }
+		void addTarget(Handle updater, Handle body) { if (BodyUpdaterBase* u = updaterManager.get(updater)) u->addTarget(body); }
+		void removeTarget(Handle updater, Handle body) { if (BodyUpdaterBase* u = updaterManager.get(updater)) u->removeTarget(body); }
+		void clearTargets(Handle updater) { if (BodyUpdaterBase* u = updaterManager.get(updater)) u->clearTargets(); }
 	};
 }

@@ -1,15 +1,13 @@
 #include "LeftOutFunctions.h"
 
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Constants.h"
+#include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 namespace PS_AGONY2D
 {
-    using RealSimd = Ecstasy::Core::Simd<Real>;
-
     void wrapBodyRotations(BodySoA& bodies, IndexRange range)
     {
         TRACY_SCOPE_NC("Wrap body rotations", PS_AGONY2D::Profiling::Color::Cyan);

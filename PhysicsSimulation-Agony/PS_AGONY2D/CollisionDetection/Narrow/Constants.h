@@ -10,8 +10,7 @@ namespace PS_AGONY2D
     constexpr Real HALF = Real(0.5);
 
     // Fallback normal for coincident circle centers.
-    constexpr Real DEFAULT_NORMAL_X = 1;
-    constexpr Real DEFAULT_NORMAL_Y = 0;
+    constexpr Vec2 DEFAULT_NORMAL = { 1, 0 };
 
     // Threading.
     constexpr size_t PAIRS_PER_WORKER = 3000;

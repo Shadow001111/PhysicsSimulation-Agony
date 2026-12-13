@@ -2,14 +2,13 @@
 #include "../Constants.h"
 #include "../HelperMethods.h"
 
+#include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
+
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 namespace PS_AGONY2D
 {
-    using RealSimd = Ecstasy::Core::Simd<Real>;
-
     void NarrowPhaseCollisionDetector::collisionBoxBox(
         std::span<const ObjectPair> pairs,
         CacheLineAlignedVector<BodyCollisionData>& outCollisionData)
@@ -23,9 +22,6 @@ namespace PS_AGONY2D
             B_RIGHT,
             B_UP
         };
-
-        // Fits exactly 4 Reals.
-        using Real4Simd = Ecstasy::Core::Simd<Real, sizeof(Real) * 32>;
 
         const Real* ECSTASY_RESTRICT positionXPtr = colliders.worldPosX;
         const Real* ECSTASY_RESTRICT positionYPtr = colliders.worldPosY;

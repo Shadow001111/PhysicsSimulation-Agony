@@ -1,7 +1,9 @@
 #include "ColliderAABBBuilder.h"
 
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
+
 #include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Simd.h"
 
 namespace PS_AGONY2D
 {
@@ -22,9 +24,10 @@ namespace PS_AGONY2D
         Real* ECSTASY_RESTRICT aabbMaxXPtr = colliders.aabbMaxX.data();
         Real* ECSTASY_RESTRICT aabbMaxYPtr = colliders.aabbMaxY.data();
 
-        for (size_t i = shapeRange.begin; i < shapeRange.end; i++)
+        for (size_t i = shapeRange.begin ; i < shapeRange.end; i++)
         {
             const ObjectDenseIndex colliderIndex = colliderIndexPtr[i];
+
             const Real radius = radiusPtr[i];
 
             const Real x = worldPosXPtr[colliderIndex];
@@ -60,6 +63,7 @@ namespace PS_AGONY2D
         for (size_t i = shapeRange.begin; i < shapeRange.end; i++)
         {
             const ObjectDenseIndex colliderIndex = colliderIndexPtr[i];
+
             const Real halfWidth = halfWidthPtr[i];
             const Real halfHeight = halfHeightPtr[i];
 
@@ -103,6 +107,7 @@ namespace PS_AGONY2D
         for (size_t i = shapeRange.begin; i < shapeRange.end; i++)
         {
             const ObjectDenseIndex colliderIndex = colliderIndexPtr[i];
+
             const PolygonGeometry& geometry = geometryPtr[i];
             const Vec2* verticesPtr = geometry.vertices();
             const size_t vertexCount = geometry.size();
@@ -158,6 +163,7 @@ namespace PS_AGONY2D
         for (size_t i = shapeRange.begin; i < shapeRange.end; i++)
         {
             const ObjectDenseIndex colliderIndex = colliderIndexPtr[i];
+
             const Real halfLength = halfLengthPtr[i];
             const Real radius = radiusPtr[i];
 

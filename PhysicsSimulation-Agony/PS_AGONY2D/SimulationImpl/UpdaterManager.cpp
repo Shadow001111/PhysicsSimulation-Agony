@@ -5,7 +5,7 @@
 
 namespace PS_AGONY2D
 {
-    Handle UpdaterManager::add(std::unique_ptr<IBodyUpdater> updater, int32_t priority)
+    Handle UpdaterManager::add(std::unique_ptr<BodyUpdaterBase> updater, int32_t priority)
     {
         const Handle handle = handles.push();
         Entry entry;
@@ -32,7 +32,7 @@ namespace PS_AGONY2D
         orderDirty = true;
     }
 
-    IBodyUpdater* UpdaterManager::get(Handle handle) noexcept
+    BodyUpdaterBase* UpdaterManager::get(Handle handle) noexcept
     {
         const uint32_t index = handles.indexOf(handle);
         return index == Handle::NULL_DENSE_INDEX ? nullptr : entries[index].updater.get();
@@ -74,7 +74,7 @@ namespace PS_AGONY2D
         for (const uint32_t entryIndex : order)
         {
             if (!entries[entryIndex].enabled) continue;
-            IBodyUpdater& updater = *entries[entryIndex].updater;
+            BodyUpdaterBase& updater = *entries[entryIndex].updater;
 
             resolvedTargets.clear();
             std::vector<Handle>& targets = updater.targets;

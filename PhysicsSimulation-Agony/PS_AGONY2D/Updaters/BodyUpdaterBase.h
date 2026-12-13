@@ -19,12 +19,12 @@ namespace PS_AGONY2D
 		Real deltaTime;
 	};
 
-	class IBodyUpdater
+	class BodyUpdaterBase
 	{
 		friend class UpdaterManager;
 		std::vector<Handle> targets;
 	public:
-		virtual ~IBodyUpdater() = default;
+		virtual ~BodyUpdaterBase() = default;
 
 		// Called once per physics step, after velocity integration and before constraint solving.
 		// Skipped when no target is a live dynamic body.

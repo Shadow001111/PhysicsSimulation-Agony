@@ -99,6 +99,21 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClangTidyChecks>
+    </ClangTidyChecks>
+    <EnableClangTidyCodeAnalysis>false</EnableClangTidyCodeAnalysis>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClangTidyChecks>
+    </ClangTidyChecks>
+    <EnableClangTidyCodeAnalysis>false</EnableClangTidyCodeAnalysis>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseTracy|x64'">
+    <ClangTidyChecks>
+    </ClangTidyChecks>
+    <EnableClangTidyCodeAnalysis>false</EnableClangTidyCodeAnalysis>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -261,7 +276,7 @@
     <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector_Exact.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_CircleQuery.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp" />
-    <ClCompile Include="PS_AGONY2D\CollisionDetection\Raycast\Raycast.cpp" />
+    <ClCompile Include="PS_AGONY2D\Raycast\Raycast.cpp" />
     <ClCompile Include="PS_AGONY2D\MemoryUsageTracking.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.cpp" />
     <ClCompile Include="PS_AGONY2D\IslandManager.cpp" />
@@ -314,12 +329,13 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Common.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Core.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h" />
-    <ClInclude Include="PS_AGONY2D\CollisionDetection\Raycast\Raycast.h" />
+    <ClInclude Include="PS_AGONY2D\Raycast\Raycast.h" />
     <ClInclude Include="PS_AGONY2D\MemoryUsageTracking.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\ContactCache.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.h" />
     <ClInclude Include="PS_AGONY2D\GroupRanges.h" />
     <ClInclude Include="PS_AGONY2D\IslandManager.h" />
+    <ClInclude Include="PS_AGONY2D\Simd.h" />
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\ConstraintAPI.h" />
     <ClInclude Include="PS_AGONY2D\HandleTable.h" />
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\ObjectAPI.h" />
@@ -392,7 +408,7 @@
     <ClInclude Include="PS_AGONY2D\Solving\WaveRunner.h" />
     <ClInclude Include="PS_AGONY2D\Solving\SolverBase.h" />
     <ClInclude Include="PS_AGONY2D\Solving\SpringSolver.h" />
-    <ClInclude Include="PS_AGONY2D\Updaters\BodyUpdater.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\BodyUpdaterBase.h" />
     <ClInclude Include="PS_AGONY2D\Updaters\LinearDragUpdater.h" />
     <ClInclude Include="PS_AGONY2D\Updaters\WallFrictionUpdater.h" />
   </ItemGroup>

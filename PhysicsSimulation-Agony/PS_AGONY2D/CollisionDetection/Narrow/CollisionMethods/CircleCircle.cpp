@@ -1,16 +1,15 @@
 #include "../NarrowPhaseCollisionDetector.h"
 #include "../Constants.h"
 
+#include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
+
 #include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
 #include <bit>
 
 namespace PS_AGONY2D
 {
-    using RealSimd = Ecstasy::Core::Simd<Real>;
-
     void NarrowPhaseCollisionDetector::collisionCircleCircle(
         std::span<const ObjectPair> pairs,
         CacheLineAlignedVector<BodyCollisionData>& outCollisionData)
@@ -43,8 +42,8 @@ namespace PS_AGONY2D
 
             alignas(RealSimd::bytes) Real depthBatch[RealSimd::lanes];
 
-            const RealSimd normalBX(DEFAULT_NORMAL_X);
-            const RealSimd normalBY(DEFAULT_NORMAL_Y);
+            const RealSimd normalBX(DEFAULT_NORMAL.x);
+            const RealSimd normalBY(DEFAULT_NORMAL.y);
 
             for (; i + RealSimd::lanes <= pairCount; i += RealSimd::lanes)
             {
@@ -106,29 +105,27 @@ namespace PS_AGONY2D
                 normalY.store(normalYBatch);
                 depth.store(depthBatch);
 
+                while (collisionMask != 0)
                 {
-                    while (collisionMask != 0)
-                    {
-                        const int lane = std::countr_zero(collisionMask);
-                        collisionMask &= collisionMask - 1;
+                    const int lane = std::countr_zero(collisionMask);
+                    collisionMask &= collisionMask - 1;
 
-                        const ObjectPair pair = colliderPairsBatch[lane];
-                        const Vec2 normal{ normalXBatch[lane], normalYBatch[lane] };
-                        const Real depth = depthBatch[lane];
-                        const Vec2 positionA{ positionAXBatch[lane], positionAYBatch[lane] };
-                        const Real radiusA = radiusABatch[lane];
+                    const ObjectPair pair = colliderPairsBatch[lane];
+                    const Vec2 normal{ normalXBatch[lane], normalYBatch[lane] };
+                    const Real depth = depthBatch[lane];
+                    const Vec2 positionA{ positionAXBatch[lane], positionAYBatch[lane] };
+                    const Real radiusA = radiusABatch[lane];
 
-                        outCollisionData.emplace_back(
-                            pair.a, pair.b,
-                            normal,
-                            depth,
-                            1,
-                            positionA + normal * radiusA,
-                            Vec2(),
-                            0,
-                            0
-                        );
-                    }
+                    outCollisionData.emplace_back(
+                        pair.a, pair.b,
+                        normal,
+                        depth,
+                        1,
+                        positionA + normal * radiusA,
+                        Vec2(),
+                        0,
+                        0
+                    );
                 }
             }
         }
@@ -157,7 +154,7 @@ namespace PS_AGONY2D
             Vec2 normal;
             if (distance < ZERO_DIVISION_BOUNDARY) [[unlikely]]
             {
-                normal = { DEFAULT_NORMAL_X, DEFAULT_NORMAL_Y };
+                normal = { DEFAULT_NORMAL.x, DEFAULT_NORMAL.y };
             }
             else
             {

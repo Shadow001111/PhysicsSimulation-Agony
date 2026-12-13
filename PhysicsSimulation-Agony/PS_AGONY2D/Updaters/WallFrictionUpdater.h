@@ -1,5 +1,6 @@
 #pragma once
-#include "PS_AGONY2D/Updaters/BodyUpdater.h"
+#include "BodyUpdaterBase.h"
+
 #include "Ecstasy/Core/Portablity.h"
 
 #include <algorithm>
@@ -9,7 +10,7 @@ namespace PS_AGONY2D
 {
 	// Constant deceleration against the velocity relative to a moving container wall.
 	// 'deceleration' is in length/s^2 and must be non-negative. Independent of body mass.
-	class WallFrictionUpdater final : public IBodyUpdater
+	class WallFrictionUpdater final : public BodyUpdaterBase
 	{
 	public:
 		Real deceleration;

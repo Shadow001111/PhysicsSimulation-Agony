@@ -17,12 +17,6 @@ namespace PS_AGONY2D
         return index + 1 == count ? Index(0) : Index(index + 1);
     }
 
-    // Builds a 4-lane vector in registers. 'a' goes to lane 0 (Simd::set loads in reverse order).
-    inline Ecstasy::Core::Simd<Real, sizeof(Real) * 32> makeReal4(Real a, Real b, Real c, Real d)
-    {
-        return Ecstasy::Core::Simd<Real, sizeof(Real) * 32>::set(d, c, b, a);
-    }
-
     inline void flipSignIfNegative(Vec2& v, const Real& sign)
     {
         using Int = std::conditional_t<sizeof(Real) == 8, uint64_t, uint32_t>;

@@ -1,16 +1,14 @@
 #include "Integrator.h"
 
+#include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
-#include "Ecstasy/Core/Portablity.h"
-#include "Ecstasy/Core/Simd.h"
 
-#include "PS_AGONY2D/FastCosSin.h"RealSimd::storeu
+#include "Ecstasy/Core/Portablity.h"
+
+#include "PS_AGONY2D/FastCosSin.h"
 
 namespace PS_AGONY2D::Integrator
 {
-    using RealSimd = Ecstasy::Core::Simd<Real>;
-    constexpr size_t LANES = RealSimd::lanes;
-
     void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings)
     {
         TRACY_SCOPE_NC("Integrate velocities (semi-implicit)", PS_AGONY2D::Profiling::Color::Red);
@@ -28,7 +26,7 @@ namespace PS_AGONY2D::Integrator
 
         // Integrate.
         size_t i = range.begin;
-        for (; i + LANES <= range.end; i += LANES)
+        for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
             RealSimd velX = RealSimd::loadu(velocityXPtr + i);
             RealSimd velY = RealSimd::loadu(velocityYPtr + i);
@@ -70,7 +68,7 @@ namespace PS_AGONY2D::Integrator
 
         // Integrate.
         size_t i = range.begin;
-        for (; i + LANES <= range.end; i += LANES)
+        for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
             const RealSimd velX = RealSimd::loadu(velocityXPtr + i);
             const RealSimd velY = RealSimd::loadu(velocityYPtr + i);
@@ -114,7 +112,7 @@ namespace PS_AGONY2D::Integrator
 
         // Integrate.
         size_t i = range.begin;
-        for (; i + LANES <= range.end; i += LANES)
+        for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
             RealSimd velX = RealSimd::loadu(velocityXPtr + i);
             RealSimd velY = RealSimd::loadu(velocityYPtr + i);
@@ -163,7 +161,7 @@ namespace PS_AGONY2D::Integrator
 
         // Integrate.
         size_t i = range.begin;
-        for (; i + LANES <= range.end; i += LANES)
+        for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
             // Full position step.
             RealSimd velX = RealSimd::loadu(velocityXPtr + i);

@@ -9,7 +9,7 @@
 #include "CollisionDetection/Broad/BroadPhaseCollisionDetector.h"
 #include "CollisionDetection/Narrow/NarrowPhaseCollisionDetector.h"
 #include "CollisionDetection/CCD/ContinuousCollisionDetector.h"
-#include "CollisionDetection/Raycast/Raycast.h"
+#include "Raycast/Raycast.h"
 
 #include "Solving/ConstraintScheduler.h"
 #include "Solving/BodyCollisionSolver.h"
