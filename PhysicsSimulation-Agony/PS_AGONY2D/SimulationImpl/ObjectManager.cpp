@@ -896,6 +896,11 @@ namespace PS_AGONY2D
             bodies.velocityX[b] = Real(0);
             bodies.velocityY[b] = Real(0);
             bodies.angularVelocity[b] = Real(0);
+            
+            bodies.renderOldComX[b] = bodies.comX[b];
+            bodies.renderOldComY[b] = bodies.comY[b];
+            bodies.renderOldRotation[b] = bodies.rotation[b];
+            bodies.renderRotationWrapCount[b] = 0;
 
             to = BodyGroup::Static;
         }
