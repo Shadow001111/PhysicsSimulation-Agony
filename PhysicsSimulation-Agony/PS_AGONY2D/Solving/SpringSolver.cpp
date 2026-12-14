@@ -46,13 +46,6 @@ namespace PS_AGONY2D
 			const Real invMassA = invMassPtr[bodyIndexA];
 			const Real invMassB = invMassPtr[bodyIndexB];
 
-			// Both attachments are static anchors -> nothing to solve.
-			if (invMassA == 0 && invMassB == 0) [[unlikely]]
-			{
-				constraintData.invEffectiveMass = Real(0);
-				continue;
-			}
-
 			const Vec2 worldCenterA{ comXPtr[bodyIndexA], comYPtr[bodyIndexA] };
 			const Vec2 worldCenterB{ comXPtr[bodyIndexB], comYPtr[bodyIndexB] };
 

@@ -233,7 +233,8 @@ namespace PS_AGONY2D
 				this->solvingPlan,
 				this->bodyRefs,
 				claimRange,
-				staticRange, true,
+				staticRange,
+				false,
 				workerCount,
 				sizeof(Real)
 			);
@@ -265,7 +266,8 @@ namespace PS_AGONY2D
 				this->solvingPlan,
 				this->bodyRefs,
 				claimRange,
-				staticRange, true,
+				staticRange,
+				false,
 				workerCount
 			);
 		}

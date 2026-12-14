@@ -65,12 +65,6 @@ namespace PS_AGONY2D
 			const Real invInertiaA = invInertiaPtr[bodyIndexA];
 			const Real invInertiaB = invInertiaPtr[bodyIndexB];
 
-			// Both bodies are entirely fixed -> nothing to solve.
-			if (invMassA == 0 && invMassB == 0) [[unlikely]]
-			{
-				continue;
-			}
-
 			const Vec2 worldCenterA{ comXPtr[bodyIndexA], comYPtr[bodyIndexA] };
 			const Vec2 worldCenterB{ comXPtr[bodyIndexB], comYPtr[bodyIndexB] };
 

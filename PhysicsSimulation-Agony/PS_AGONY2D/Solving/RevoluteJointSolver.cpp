@@ -46,13 +46,6 @@ namespace PS_AGONY2D
 			const Real invInertiaA = invInertiaPtr[bodyIndexA];
 			const Real invInertiaB = invInertiaPtr[bodyIndexB];
 
-			// Both attachments are static anchors -> nothing to solve.
-			if (invMassA == 0 && invMassB == 0) [[unlikely]]
-			{
-				constraintData.invK11 = constraintData.invK12 = constraintData.invK22 = Real(0);
-				continue;
-			}
-
 			const Vec2 worldCenterA{ comXPtr[bodyIndexA], comYPtr[bodyIndexA] };
 			const Vec2 worldCenterB{ comXPtr[bodyIndexB], comYPtr[bodyIndexB] };
 
