@@ -644,13 +644,68 @@ namespace PS_AGONY2D
         bool hasStaticStaticPairs,
         size_t workerCount)
     {
-        singlePairs.resize(objects.size());
-        for (size_t i = 0; i < objects.size(); i++)
-            singlePairs[i] = { objects[i], objects[i] };
+        beginPlan(outPlan, workerCount, objects.size());
 
-        planCacheSharingAwareExecution(
-            outPlan, singlePairs, claimRange, staticRange, hasStaticStaticPairs, workerCount,
-            sizeof(Real));
+        if (objects.empty() || workerCount == 0)
+            return;
+
+        const uint32_t groupShift = cacheGroupShift(sizeof(Real), std::hardware_destructive_interference_size);
+        const GroupMap map = makeGroupMap(claimRange, groupShift);
+        if (map.count == 0)
+            return;
+
+        const size_t groupCount = map.count;
+        const size_t objectCount = objects.size();
+        const ObjectDenseIndex* ECSTASY_RESTRICT objectsPtr = objects.data();
+
+        adjacencyOffsets.assign(groupCount + 1, 0);
+        uint32_t* ECSTASY_RESTRICT offsets = adjacencyOffsets.data();
+
+        size_t schedulable = 0;
+        for (size_t i = 0; i < objectCount; i++)
+        {
+            const ObjectDenseIndex body = objectsPtr[i];
+            if (hasStaticStaticPairs && isStatic(body, staticRange))
+                continue;
+
+            offsets[map(body) + 1]++;
+            schedulable++;
+        }
+
+        if (schedulable == 0)
+            return;
+
+        std::partial_sum(offsets, offsets + groupCount + 1, offsets);
+
+        outPlan.passOffsets.resize(workerCount);
+        size_t group = 0;
+        for (size_t w = 0; w < workerCount; w++)
+        {
+            const size_t target = schedulable * (w + 1) / workerCount;
+            const size_t groupEnd = (w + 1 == workerCount)
+                ? groupCount
+                : static_cast<size_t>(std::lower_bound(offsets + group, offsets + groupCount, target) - offsets);
+
+            Pass& pass = outPlan.passOffsets[w];
+            pass.start = offsets[group];
+            pass.size = offsets[groupEnd] - offsets[group];
+            group = groupEnd;
+        }
+
+        adjacencyCursor.assign(offsets, offsets + groupCount);
+        uint32_t* ECSTASY_RESTRICT cursor = adjacencyCursor.data();
+
+        outPlan.flatIndices.resize(schedulable);
+        size_t* ECSTASY_RESTRICT flat = outPlan.flatIndices.data();
+
+        for (size_t i = 0; i < objectCount; i++)
+        {
+            const ObjectDenseIndex body = objectsPtr[i];
+            if (hasStaticStaticPairs && isStatic(body, staticRange))
+                continue;
+
+            flat[cursor[map(body)]++] = i;
+        }
     }
 
     void SolvingPlan::print() const
@@ -798,7 +853,6 @@ namespace PS_AGONY2D
         total += getVectorMemoryUsage(waveClaim);
         total += getVectorMemoryUsage(interiorPending);
         total += getVectorMemoryUsage(boundaryPending);
-        total += getVectorMemoryUsage(singlePairs);
 
         return total;
     }

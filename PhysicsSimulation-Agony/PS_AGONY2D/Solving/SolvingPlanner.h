@@ -63,7 +63,6 @@ namespace PS_AGONY2D
         std::vector<uint8_t> waveClaim;
         std::vector<size_t> interiorPending;
         std::vector<size_t> boundaryPending;
-        std::vector<ObjectPair> singlePairs;
 
         void buildSchedulable(std::span<const ObjectPair> collisions, IndexRange claimRange, IndexRange staticRange, bool hasStaticStaticPairs, uint32_t groupShift);
         template <bool UseShift>
