@@ -1183,7 +1183,7 @@ namespace PS_AGONY2D
     ObjectDenseIndex ObjectManager::moveConstraintToGroup(ConstraintType type, ObjectDenseIndex index, ConstraintGroup target)
     {
         IConstraintSystem& system = *constraintSystems[size_t(type)];
-        uint32_t* starts = system.groupStarts;
+        const std::span<uint32_t> starts = system.groupStarts();
         constexpr uint32_t ACTIVE = static_cast<uint32_t>(ConstraintGroup::Active);
 
         uint32_t g = static_cast<uint32_t>(system.groupOf(index));
@@ -1208,7 +1208,7 @@ namespace PS_AGONY2D
                 starts[g]++;
                 g--;
             }
-            if (from == ACTIVE || g == ACTIVE) system.wasSoAChanged = true;
+            if (from == ACTIVE || g == ACTIVE) system.markSoAChanged();
         }
 
         return index;
@@ -1225,7 +1225,7 @@ namespace PS_AGONY2D
             (b == Handle::NULL_DENSE_INDEX || bodies.invMass[b] == Real(0));
 
         // Static set of a plan may have changed even without a move.
-        if (!inactive) system.wasSoAChanged = true;
+        if (!inactive) system.markSoAChanged();
         return moveConstraintToGroup(type, index, inactive ? ConstraintGroup::Inactive : ConstraintGroup::Active);
     }
 

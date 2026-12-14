@@ -1,4 +1,5 @@
 #pragma once
+#include "PS_AGONY2D/ConstraintGroup.h"
 #include "PS_AGONY2D/SoA/BodySoA.h"
 
 #include "PS_AGONY2D/Solving/ConstraintSolverBase.h"
@@ -22,10 +23,6 @@ namespace PS_AGONY2D
 		uint32_t index{ 0 };
 	};
 
-	// Dense order [Inactive][Sleeping][Active][Unused], ascending by change frequency like BodyGroup.
-	// Inactive: every body of the constraint is static. Sleeping: reserved, not implemented yet.
-	enum class ConstraintGroup : uint8_t { Inactive, Sleeping, Active, Unused };
-
 	// One implementation per ConstraintType. Owns the constraint SoA and its solver, wires
 	// them to BodySoA (attachments, cascade deletion, index remapping) and solves them.
 	class IConstraintSystem
@@ -33,34 +30,13 @@ namespace PS_AGONY2D
 	public:
 		uint32_t iterations = 6;
 
-		// groupStarts[g] = first index of group g, [Unused] = end of live constraints. Changed by
-		// ObjectManager::moveConstraintToGroup only.
-		uint32_t groupStarts[size_t(ConstraintGroup::Unused) + 1]{};
-
-		// Set when the Active range changed (content, order or body layout). Consumed by prepare().
-		bool wasSoAChanged = false;
-
-		IndexRange range(ConstraintGroup group) const noexcept
-		{
-			const size_t index = static_cast<size_t>(group);
-			if (index < size_t(ConstraintGroup::Unused)) [[likely]]
-			{
-				return { groupStarts[index], groupStarts[index + 1] };
-			}
-			return { groupStarts[size_t(ConstraintGroup::Unused)], static_cast<ObjectDenseIndex>(getCount()) };
-		}
-
-		ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept
-		{
-			for (size_t i = 0; i < size_t(ConstraintGroup::Unused); i++)
-			{
-				if (index >= groupStarts[i] && index < groupStarts[i + 1])
-				{
-					return static_cast<ConstraintGroup>(i);
-				}
-			}
-			return ConstraintGroup::Unused;
-		}
+		// Group layout lives in the SoA. Starts are changed by ObjectManager::moveConstraintToGroup only.
+		virtual IndexRange range(ConstraintGroup group) const noexcept = 0;
+		virtual ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept = 0;
+		virtual std::span<uint32_t> groupStarts() noexcept = 0;
+		virtual std::span<const uint32_t> groupStarts() const noexcept = 0;
+		// Flags that the Active range changed (content, order or body layout).
+		virtual void markSoAChanged() noexcept = 0;
 
 		virtual ~IConstraintSystem() = default;
 
@@ -164,6 +140,12 @@ namespace PS_AGONY2D
 			return static_cast<ObjectDenseIndex>(soa.append(std::forward<Args>(args)...));
 		}
 	public:
+		IndexRange range(ConstraintGroup group) const noexcept final { return soa.range(group); }
+		ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept final { return soa.groupOf(index); }
+		std::span<uint32_t> groupStarts() noexcept final { return soa.groupStarts; }
+		std::span<const uint32_t> groupStarts() const noexcept final { return soa.groupStarts; }
+		void markSoAChanged() noexcept final { soa.wasSoAChanged = true; }
+
 		void swap(ObjectDenseIndex a, ObjectDenseIndex b) final { soa.swap(a, b); }
 		void popBack() final { soa.popBack(); }
 
@@ -198,14 +180,14 @@ namespace PS_AGONY2D
 				if (bodyIndexPair.a == oldBodyIndex) bodyIndexPair.a = newBodyIndex;
 				if (bodyIndexPair.b == oldBodyIndex) bodyIndexPair.b = newBodyIndex;
 			}
-			if (index >= groupStarts[size_t(ConstraintGroup::Active)]) wasSoAChanged = true;
+			if (index >= soa.groupStarts[size_t(ConstraintGroup::Active)]) soa.wasSoAChanged = true;
 		}
 
 		void prepare(BodySoA& bodies) final
 		{
-			solver.setDataViewers(bodies, Viewer(soa, range(ConstraintGroup::Active)));
-			solver.prepare(wasSoAChanged);
-			wasSoAChanged = false;
+			solver.setDataViewers(bodies, Viewer(soa, soa.range(ConstraintGroup::Active)));
+			solver.prepare(soa.wasSoAChanged);
+			soa.wasSoAChanged = false;
 		}
 
 		std::span<const ObjectPair> getActiveEdges() const final
@@ -216,7 +198,7 @@ namespace PS_AGONY2D
 			}
 			else
 			{
-				const IndexRange active = range(ConstraintGroup::Active);
+				const IndexRange active = soa.range(ConstraintGroup::Active);
 				return std::span<const ObjectPair>(soa.bodyIndexPair.data() + active.begin, active.end - active.begin);
 			}
 		}

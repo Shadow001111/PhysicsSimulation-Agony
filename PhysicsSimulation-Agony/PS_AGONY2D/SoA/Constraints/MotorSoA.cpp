@@ -30,20 +30,6 @@ namespace PS_AGONY2D
 		#undef SWAP_FIELD
 	}
 
-	void MotorSoA::swapWithBack(size_t index)
-	{
-		if (index >= getCount()) [[unlikely]]
-		{
-			return;
-		}
-		handles.swapWithBack(index);
-
-		#define SWAP_FIELD(name, type) std::swap(name[index], name.back());
-		PS_AGONY_MOTOR_SOA_SCALAR_FIELDS(SWAP_FIELD)
-		PS_AGONY_MOTOR_SOA_MUTABLE_FIELDS(SWAP_FIELD)
-		#undef SWAP_FIELD
-	}
-
 	void MotorSoA::popBack()
 	{
 		if (getCount() == 0) [[unlikely]]
@@ -56,17 +42,6 @@ namespace PS_AGONY2D
 		PS_AGONY_MOTOR_SOA_SCALAR_FIELDS(POP_FIELD)
 		PS_AGONY_MOTOR_SOA_MUTABLE_FIELDS(POP_FIELD)
 		#undef POP_FIELD
-	}
-
-	size_t MotorSoA::swapRemove(size_t index)
-	{
-		const size_t lastIndex = getCount() - 1;
-		if (index != lastIndex)
-		{
-			swapWithBack(index);
-		}
-		popBack();
-		return lastIndex;
 	}
 
 	size_t MotorSoA::getMemoryUsage() const noexcept
@@ -91,7 +66,10 @@ namespace PS_AGONY2D
 	{
 		#define INIT_VIEWER_FIELD(name, type) name = data.name.data() + range.begin;
 		PS_AGONY_MOTOR_SOA_SCALAR_FIELDS(INIT_VIEWER_FIELD)
-		PS_AGONY_MOTOR_SOA_MUTABLE_FIELDS(INIT_VIEWER_FIELD)
 		#undef INIT_VIEWER_FIELD
+
+		#define INIT_VIEWER_MUTABLE_FIELD(name, type) name = const_cast<type*>(data.name.data()) + range.begin;
+		PS_AGONY_MOTOR_SOA_MUTABLE_FIELDS(INIT_VIEWER_MUTABLE_FIELD)
+		#undef INIT_VIEWER_MUTABLE_FIELD
 	}
 }

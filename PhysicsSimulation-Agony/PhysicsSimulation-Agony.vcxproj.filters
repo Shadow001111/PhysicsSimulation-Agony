@@ -440,5 +440,8 @@
     <ClInclude Include="PS_AGONY2D\Simd.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
+    <ClInclude Include="PS_AGONY2D\ConstraintGroup.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

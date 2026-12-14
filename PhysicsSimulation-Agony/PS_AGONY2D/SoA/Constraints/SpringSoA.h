@@ -1,5 +1,7 @@
 #pragma once
+#include "PS_AGONY2D/ConstraintGroup.h"
 #include "PS_AGONY2D/ContainerUtilities.h"
+#include "PS_AGONY2D/GroupRanges.h"
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/HandleTable.h"
 
@@ -18,21 +20,58 @@ namespace PS_AGONY2D
     {
         #define DECLARE_FIELD(name, type) CacheLineAlignedVector<type> name;
         PS_AGONY_SPRING_SOA_SCALAR_FIELDS(DECLARE_FIELD)
-            #undef DECLARE_FIELD
+        #undef DECLARE_FIELD
 
-            HandleTable handles;
+        HandleTable handles;
+
+        // Changed by ObjectManager::moveConstraintToGroup only.
+        uint32_t groupStarts[size_t(ConstraintGroup::Unused) + 1]{};
+
+        // Set when the Active range changed (content, order or body layout). Consumed by the solver's prepare.
+        bool wasSoAChanged = false;
+
+        IndexRange range(ConstraintGroup group) const noexcept
+        {
+            const size_t index = static_cast<size_t>(group);
+            if (index < size_t(ConstraintGroup::Unused)) [[likely]]
+            {
+                return { groupStarts[index], groupStarts[index + 1] };
+            }
+            return { groupStarts[size_t(ConstraintGroup::Unused)], static_cast<ObjectDenseIndex>(getCount()) };
+        }
+
+        IndexRange liveRange() const noexcept
+        {
+            return { 0, groupStarts[size_t(ConstraintGroup::Unused)] };
+        }
+
+        bool inGroup(ObjectDenseIndex index, ConstraintGroup group) const noexcept
+        {
+            const IndexRange r = range(group);
+            return index - r.begin < r.size();
+        }
+
+        ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept
+        {
+            for (size_t i = 0; i < size_t(ConstraintGroup::Unused); i++)
+            {
+                if (index >= groupStarts[i] && index < groupStarts[i + 1])
+                {
+                    return static_cast<ConstraintGroup>(i);
+                }
+            }
+            return ConstraintGroup::Unused;
+        }
 
         ObjectDenseIndex append(ObjectDenseIndex indexA, ObjectDenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Real restLength, Real stiffness, Real damping);
         // Swaps two springs in every field (handles included). Does not touch groups or attachments.
         void swap(ObjectDenseIndex a, ObjectDenseIndex b);
-        void swapWithBack(size_t index);
         void popBack();
-        size_t swapRemove(size_t index);
+
         bool isValid(Handle h) const noexcept { return handles.isValid(h); }
         uint32_t indexOf(Handle h) const noexcept { return handles.indexOf(h); }
         uint32_t indexOfUnchecked(Handle h) const noexcept { return handles.indexOfUnchecked(h); }
         Handle handleAt(size_t index) const noexcept { return handles.handleAt(index); }
-
 
         size_t getCount() const noexcept { return bodyIndexPair.size(); }
         size_t getMemoryUsage() const noexcept;
@@ -44,9 +83,9 @@ namespace PS_AGONY2D
     public:
         #define DECLARE_VIEWER_FIELD(name, type) const type* name = nullptr;
         PS_AGONY_SPRING_SOA_SCALAR_FIELDS(DECLARE_VIEWER_FIELD)
-            #undef DECLARE_VIEWER_FIELD
+        #undef DECLARE_VIEWER_FIELD
 
-            SpringSoAViewer() = default;
+        SpringSoAViewer() = default;
         explicit SpringSoAViewer(const SpringSoA& data) noexcept;
         // Views only [range.begin, range.end): index 0 is range.begin.
         SpringSoAViewer(const SpringSoA& data, IndexRange range) noexcept;

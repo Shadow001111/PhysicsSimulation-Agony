@@ -28,20 +28,7 @@ namespace PS_AGONY2D
 
 		#define SWAP_FIELD(name, type) std::swap(name[a], name[b]);
 		PS_AGONY_SPRING_SOA_SCALAR_FIELDS(SWAP_FIELD)
-			#undef SWAP_FIELD
-	}
-
-	void SpringSoA::swapWithBack(size_t index)
-	{
-		if (index >= getCount()) [[unlikely]]
-		{
-			return;
-		}
-		handles.swapWithBack(index);
-
-		#define SWAP_FIELD(name, type) std::swap(name[index], name.back());
-		PS_AGONY_SPRING_SOA_SCALAR_FIELDS(SWAP_FIELD)
-			#undef SWAP_FIELD
+		#undef SWAP_FIELD
 	}
 
 	void SpringSoA::popBack()
@@ -54,18 +41,7 @@ namespace PS_AGONY2D
 
 		#define POP_FIELD(name, type) name.pop_back();
 		PS_AGONY_SPRING_SOA_SCALAR_FIELDS(POP_FIELD)
-			#undef POP_FIELD
-	}
-
-	size_t SpringSoA::swapRemove(size_t index)
-	{
-		const size_t lastIndex = getCount() - 1;
-		if (index != lastIndex)
-		{
-			swapWithBack(index);
-		}
-		popBack();
-		return lastIndex;
+		#undef POP_FIELD
 	}
 
 	size_t SpringSoA::getMemoryUsage() const noexcept
@@ -74,9 +50,9 @@ namespace PS_AGONY2D
 
 		#define MEM_FIELD(name, type) total += getVectorMemoryUsage(name);
 		PS_AGONY_SPRING_SOA_SCALAR_FIELDS(MEM_FIELD)
-			#undef MEM_FIELD
+		#undef MEM_FIELD
 
-			return total;
+		return total;
 	}
 
 	SpringSoAViewer::SpringSoAViewer(const SpringSoA& data) noexcept :
@@ -89,6 +65,6 @@ namespace PS_AGONY2D
 	{
 		#define INIT_VIEWER_FIELD(name, type) name = data.name.data() + range.begin;
 		PS_AGONY_SPRING_SOA_SCALAR_FIELDS(INIT_VIEWER_FIELD)
-			#undef INIT_VIEWER_FIELD
+		#undef INIT_VIEWER_FIELD
 	}
 }

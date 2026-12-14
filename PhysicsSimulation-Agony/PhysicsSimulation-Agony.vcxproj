@@ -329,6 +329,7 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Common.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Core.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h" />
+    <ClInclude Include="PS_AGONY2D\ConstraintGroup.h" />
     <ClInclude Include="PS_AGONY2D\Raycast\Raycast.h" />
     <ClInclude Include="PS_AGONY2D\MemoryUsageTracking.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\ContactCache.h" />

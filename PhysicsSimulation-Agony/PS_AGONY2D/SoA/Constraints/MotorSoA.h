@@ -1,5 +1,7 @@
 #pragma once
+#include "PS_AGONY2D/ConstraintGroup.h"
 #include "PS_AGONY2D/ContainerUtilities.h"
+#include "PS_AGONY2D/GroupRanges.h"
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/HandleTable.h"
 
@@ -18,7 +20,7 @@ namespace PS_AGONY2D
     // Single-body angular motor: drives angular velocity toward targetSpeed, torque limited by maxTorque.
     struct MotorSoA
     {
-        // accumulatedImpulse is persistent (warm-starting) and written by the solver, so its viewer pointer is mutable.
+        // accumulatedImpulse is persistent (warm-starting) and written by the solver.
         #define DECLARE_FIELD(name, type) CacheLineAlignedVector<type> name;
         PS_AGONY_MOTOR_SOA_SCALAR_FIELDS(DECLARE_FIELD)
         PS_AGONY_MOTOR_SOA_MUTABLE_FIELDS(DECLARE_FIELD)
@@ -26,12 +28,49 @@ namespace PS_AGONY2D
 
         HandleTable handles;
 
+        // Changed by ObjectManager::moveConstraintToGroup only.
+        uint32_t groupStarts[size_t(ConstraintGroup::Unused) + 1]{};
+
+        // Set when the Active range changed (content, order or body layout). Consumed by the solver's prepare.
+        bool wasSoAChanged = false;
+
+        IndexRange range(ConstraintGroup group) const noexcept
+        {
+            const size_t index = static_cast<size_t>(group);
+            if (index < size_t(ConstraintGroup::Unused)) [[likely]]
+            {
+                return { groupStarts[index], groupStarts[index + 1] };
+            }
+            return { groupStarts[size_t(ConstraintGroup::Unused)], static_cast<ObjectDenseIndex>(getCount()) };
+        }
+
+        IndexRange liveRange() const noexcept
+        {
+            return { 0, groupStarts[size_t(ConstraintGroup::Unused)] };
+        }
+
+        bool inGroup(ObjectDenseIndex index, ConstraintGroup group) const noexcept
+        {
+            const IndexRange r = range(group);
+            return index - r.begin < r.size();
+        }
+
+        ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept
+        {
+            for (size_t i = 0; i < size_t(ConstraintGroup::Unused); i++)
+            {
+                if (index >= groupStarts[i] && index < groupStarts[i + 1])
+                {
+                    return static_cast<ConstraintGroup>(i);
+                }
+            }
+            return ConstraintGroup::Unused;
+        }
+
         ObjectDenseIndex append(ObjectDenseIndex index, Real speed, Real torqueLimit);
         // Swaps two entries in every field (handles included).
         void swap(ObjectDenseIndex a, ObjectDenseIndex b);
-        void swapWithBack(size_t index);
         void popBack();
-        size_t swapRemove(size_t index);
 
         bool isValid(Handle h) const noexcept { return handles.isValid(h); }
         uint32_t indexOf(Handle h) const noexcept { return handles.indexOf(h); }
@@ -50,7 +89,7 @@ namespace PS_AGONY2D
         PS_AGONY_MOTOR_SOA_SCALAR_FIELDS(DECLARE_VIEWER_FIELD)
         #undef DECLARE_VIEWER_FIELD
 
-        #define DECLARE_VIEWER_MUTABLE_FIELD(name, type) mutable const type* name = nullptr;
+        #define DECLARE_VIEWER_MUTABLE_FIELD(name, type) type* name = nullptr;
         PS_AGONY_MOTOR_SOA_MUTABLE_FIELDS(DECLARE_VIEWER_MUTABLE_FIELD)
         #undef DECLARE_VIEWER_MUTABLE_FIELD
 
