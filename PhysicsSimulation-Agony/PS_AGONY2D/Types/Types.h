@@ -43,8 +43,7 @@ namespace PS_AGONY2D
 
 	struct AABB
 	{
-		Real minX, minY;
-		Real maxX, maxY;
+		Real minX, maxX, minY, maxY;
 	};
 
 	enum class ConstraintType : uint32_t
