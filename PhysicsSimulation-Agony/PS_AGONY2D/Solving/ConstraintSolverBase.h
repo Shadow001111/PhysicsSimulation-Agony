@@ -6,6 +6,7 @@
 #include "PS_AGONY2D/Threading.h"
 
 #include "Ecstasy/Core/Portablity.h"
+#include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
 #include <algorithm>
 #include <new>
@@ -221,6 +222,8 @@ namespace PS_AGONY2D
 
 		void planExecution(size_t workerCount)
 		{
+			TRACY_SCOPE_N("Plan pair constraint execution");
+
 			const IndexRange staticRange = this->bodies->range(BodyGroup::Static);
 			const IndexRange dynamicRange = this->bodies->range(BodyGroup::Dynamic);
 			const IndexRange sleepingRange = this->bodies->range(BodyGroup::Sleeping);
@@ -251,6 +254,8 @@ namespace PS_AGONY2D
 
 		void planExecution(size_t workerCount)
 		{
+			TRACY_SCOPE_N("Plan single constraint execution");
+
 			const IndexRange staticRange = this->bodies->range(BodyGroup::Static);
 			const IndexRange dynamicRange = this->bodies->range(BodyGroup::Dynamic);
 			const IndexRange sleepingRange = this->bodies->range(BodyGroup::Sleeping);

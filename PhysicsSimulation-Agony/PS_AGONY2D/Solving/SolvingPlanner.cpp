@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <bit>
-#include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <new>
@@ -24,6 +23,7 @@ namespace PS_AGONY2D
     {
         constexpr uint8_t kUnowned = -1;
         constexpr size_t kMaxWorkers = 255;
+        constexpr size_t kTargetSlackPercent = 115;
 
         uint64_t hashGroupPair(uint32_t lo, uint32_t hi)
         {
@@ -457,35 +457,34 @@ namespace PS_AGONY2D
             std::swap(seeds[i], seeds[seedRng % (i + 1)]);
         }
 
-        while (!bfsQueue.empty())
-            bfsQueue.pop();
+        bfsQueue.clear();
 
-        const size_t targetSize = std::max<size_t>(1, static_cast<size_t>(std::round(static_cast<double>(groupCount) / static_cast<double>(workerCount) * 1.15)));
+        const size_t targetSize = std::max<size_t>(1, (groupCount * kTargetSlackPercent + 50 * workerCount) / (100 * workerCount));
 
         for (size_t w = 0; w < workerCount && w < groupCount; ++w)
         {
             const size_t seedGroup = seeds[w];
             groupWorker[seedGroup] = static_cast<uint8_t>(w);
             workerGroupCount[w]++;
-            bfsQueue.push(seedGroup);
+            bfsQueue.push_back(seedGroup);
         }
 
-        while (!bfsQueue.empty())
+        for (size_t head = 0; head < bfsQueue.size(); ++head)
         {
-            const size_t node = bfsQueue.front();
-            bfsQueue.pop();
+            const size_t node = bfsQueue[head];
 
             const uint8_t w = groupWorker[node];
             if (workerGroupCount[w] >= targetSize)
                 continue;
 
-            for (size_t neighbor : adjacency[node])
+            for (uint32_t i = adjacencyOffsets[node]; i < adjacencyOffsets[node + 1]; ++i)
             {
+                const uint32_t neighbor = adjacencyTargets[i];
                 if (groupWorker[neighbor] == kUnowned)
                 {
                     groupWorker[neighbor] = w;
                     workerGroupCount[w]++;
-                    bfsQueue.push(neighbor);
+                    bfsQueue.push_back(neighbor);
                 }
             }
         }
@@ -522,24 +521,28 @@ namespace PS_AGONY2D
 
         buildSchedulable(collisions, claimRange, staticRange, hasStaticStaticPairs, groupShift);
 
-        adjacency.resize(groupCount);
-        for (auto& v : adjacency)
-            v.clear();
-
+        adjacencyOffsets.assign(groupCount + 1, 0);
         for (size_t idx : pending)
         {
             const GroupPair g = groupPairs[idx];
             if (g.a != g.b)
             {
-                adjacency[g.a].push_back(g.b);
-                adjacency[g.b].push_back(g.a);
+                adjacencyOffsets[g.a + 1]++;
+                adjacencyOffsets[g.b + 1]++;
             }
         }
+        std::partial_sum(adjacencyOffsets.begin(), adjacencyOffsets.end(), adjacencyOffsets.begin());
 
-        for (auto& v : adjacency)
+        adjacencyTargets.resize(adjacencyOffsets[groupCount]);
+        adjacencyCursor.assign(adjacencyOffsets.begin(), adjacencyOffsets.end() - 1);
+        for (size_t idx : pending)
         {
-            std::sort(v.begin(), v.end());
-            v.erase(std::unique(v.begin(), v.end()), v.end());
+            const GroupPair g = groupPairs[idx];
+            if (g.a != g.b)
+            {
+                adjacencyTargets[adjacencyCursor[g.a]++] = g.b;
+                adjacencyTargets[adjacencyCursor[g.b]++] = g.a;
+            }
         }
 
         partitionGroups(groupCount, workerCount);
@@ -784,9 +787,10 @@ namespace PS_AGONY2D
         total += getVectorMemoryUsage(simdRetry);
         total += getVectorMemoryUsage(groupPairs);
 
-        total += getVectorMemoryUsage(adjacency);
-        for (const auto& adj : adjacency)
-            total += getVectorMemoryUsage(adj);
+        total += getVectorMemoryUsage(adjacencyOffsets);
+        total += getVectorMemoryUsage(adjacencyCursor);
+        total += getVectorMemoryUsage(adjacencyTargets);
+        total += getVectorMemoryUsage(bfsQueue);
 
         total += getVectorMemoryUsage(groupWorker);
         total += getVectorMemoryUsage(workerGroupCount);

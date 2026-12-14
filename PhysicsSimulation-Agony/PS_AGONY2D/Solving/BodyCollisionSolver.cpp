@@ -106,7 +106,7 @@ namespace PS_AGONY2D
 		const size_t* flatIndicesPtr = flatIndices.data();
 
 		activeCollisionCount = collisionCount;
-		computeConstraintData(collisionData, flatIndicesPtr);
+		computeConstraintData(collisionData, flatIndicesPtr); // TODO: Make it multithreaded.
 
 		{
 			TRACY_SCOPE_N("Solve collision constraints (Multi-threaded)");

@@ -1,6 +1,7 @@
 #include "SpringSolver.h"
 
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
+
 #include "Ecstasy/Core/Portablity.h"
 
 namespace PS_AGONY2D

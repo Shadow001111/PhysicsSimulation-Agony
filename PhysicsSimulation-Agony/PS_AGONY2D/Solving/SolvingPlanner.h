@@ -2,7 +2,6 @@
 #include "PS_AGONY2D/Types/Types.h"
 
 #include <cstdint>
-#include <queue>
 #include <span>
 #include <vector>
 
@@ -54,11 +53,13 @@ namespace PS_AGONY2D
         std::vector<size_t> simdRetry;
 
         std::vector<GroupPair> groupPairs;
-        std::vector<std::vector<size_t>> adjacency;
+        std::vector<uint32_t> adjacencyOffsets;
+        std::vector<uint32_t> adjacencyCursor;
+        std::vector<uint32_t> adjacencyTargets;
         std::vector<uint8_t> groupWorker;
         std::vector<size_t> workerGroupCount;
         std::vector<size_t> seeds;
-        std::queue<size_t> bfsQueue;
+        std::vector<size_t> bfsQueue;
         std::vector<uint8_t> waveClaim;
         std::vector<size_t> interiorPending;
         std::vector<size_t> boundaryPending;
