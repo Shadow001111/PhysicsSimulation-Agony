@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Simd.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <utility>
 

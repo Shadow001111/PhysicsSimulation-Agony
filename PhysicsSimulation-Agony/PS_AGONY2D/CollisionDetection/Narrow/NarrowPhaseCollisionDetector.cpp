@@ -5,7 +5,7 @@
 #include "PS_AGONY2D/Threading.h"
 
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <tuple>
 #include <algorithm>
@@ -153,8 +153,6 @@ namespace PS_AGONY2D
     {
         TRACY_SCOPE_N("Rebuild contact cache");
 
-        using Real4Simd = Ecstasy::Core::Simd<Real, sizeof(Real) * 32>;
-
         contactCacheDirty = false;
 
         const size_t prevCount = previousCollisionArray.size();
@@ -166,8 +164,8 @@ namespace PS_AGONY2D
             const BodyCollisionData& prevData = prevPtr[i];
 
             // Zero accumulators are identical to a lookup miss: don't store them.
-            const Real4Simd impulsesV = Real4Simd::loadu(reinterpret_cast<const Real*>(prevData.persistentContactData.data()));
-            uint32_t impulseMask = (impulsesV != Real4Simd::fillLanesWithZero()).movemask();
+            const Real4Simd impulsesV = Simd::loadu<Real4Simd::ValueType, Real4Simd::bits>(reinterpret_cast<const Real*>(prevData.persistentContactData.data()));
+            uint32_t impulseMask = Simd::movemask(impulsesV != Simd::fillLanesWithZero<Real4Simd::ValueType, Real4Simd::bits>());
             impulseMask &= (1u << (2u * prevData.contactCount)) - 1;
             const bool any = impulseMask != 0;
             if (!any) continue;

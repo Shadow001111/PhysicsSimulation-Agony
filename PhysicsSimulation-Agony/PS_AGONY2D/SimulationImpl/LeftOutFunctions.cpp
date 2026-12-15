@@ -4,7 +4,7 @@
 #include "PS_AGONY2D/Constants.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 namespace PS_AGONY2D
 {
@@ -25,22 +25,22 @@ namespace PS_AGONY2D
         size_t i = range.begin;
         for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
-            RealSimd rot = RealSimd::loadu(rotationPtr + i);
-            RealSimd oldWrapCount = RealSimd::loadu(rotationWrapCountPtr + i);
+            RealSimd rot = Simd::loadu(rotationPtr + i);
+            RealSimd oldWrapCount = Simd::loadu(rotationWrapCountPtr + i);
 
-            RealSimd wrapCount = RealSimd::roundTowardsZero(rot * invTwoPIV);
-            rot = RealSimd::negMulAdd(
+            RealSimd wrapCount = Simd::roundTowardsZero(rot * invTwoPIV);
+            rot = Simd::negMulAdd(
                 wrapCount,
                 twoPIV,
                 rot
             );
 
-            RealSimd isRotNegativeMask = rot < RealSimd(0);
+            RealSimd isRotNegativeMask = Simd::maskToSimd(rot < RealSimd(0));
             rot += isRotNegativeMask & twoPIV;
             wrapCount -= isRotNegativeMask & oneV;
 
-            rot.storeu(rotationPtr + i);
-            (oldWrapCount + wrapCount).storeu(rotationWrapCountPtr + i);
+            Simd::storeu(rotationPtr + i, rot);
+            Simd::storeu(rotationWrapCountPtr + i, oldWrapCount + wrapCount);
         }
         for (; i < range.end; i++)
         {
@@ -72,19 +72,19 @@ namespace PS_AGONY2D
         size_t i = range.begin;
         for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
-            RealSimd rot = RealSimd::loadu(rotationPtr + i);
+            RealSimd rot = Simd::loadu(rotationPtr + i);
 
-            RealSimd wrapCount = RealSimd::roundTowardsZero(rot * invTwoPIV);
-            rot = RealSimd::negMulAdd(
+            RealSimd wrapCount = Simd::roundTowardsZero(rot * invTwoPIV);
+            rot = Simd::negMulAdd(
                 wrapCount,
                 twoPIV,
                 rot
             );
 
-            RealSimd isRotNegativeMask = rot < RealSimd(0);
+            RealSimd isRotNegativeMask = Simd::maskToSimd(rot < RealSimd(0));
             rot += isRotNegativeMask & twoPIV;
 
-            rot.storeu(rotationPtr + i);
+            Simd::storeu(rotationPtr + i, rot);
         }
         for (; i < range.end; i++)
         {

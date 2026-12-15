@@ -76,8 +76,8 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 		[[nodiscard]] auto simdOverlap(RealSimd minXV, RealSimd maxXV, RealSimd minYV, RealSimd maxYV) const noexcept
 		{
-			const RealSimd dx = RealSimd::max(minXV - posXV, RealSimd::max(zeroV, posXV - maxXV));
-			const RealSimd dy = RealSimd::max(minYV - posYV, RealSimd::max(zeroV, posYV - maxYV));
+			const RealSimd dx = Simd::max(minXV - posXV, Simd::max(zeroV, posXV - maxXV));
+			const RealSimd dy = Simd::max(minYV - posYV, Simd::max(zeroV, posYV - maxYV));
 			const RealSimd distSq = dx * dx + dy * dy;
 			return distSq <= radiusSqV;
 		}

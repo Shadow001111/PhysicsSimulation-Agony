@@ -3,7 +3,7 @@
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <algorithm>
 #include <cmath>
@@ -348,26 +348,26 @@ namespace PS_AGONY2D
 
 			for (uint32_t j = 0; j < Node::KD_LEAF_SIZE; j += RealSimd::lanes)
 			{
-				const RealSimd vMinX = RealSimd::load(leafMinXPtr + j);
-				const RealSimd vMaxX = RealSimd::load(leafMaxXPtr + j);
-				const RealSimd vMinY = RealSimd::load(leafMinYPtr + j);
-				const RealSimd vMaxY = RealSimd::load(leafMaxYPtr + j);
+				const RealSimd vMinX = Simd::load(leafMinXPtr + j);
+				const RealSimd vMaxX = Simd::load(leafMaxXPtr + j);
+				const RealSimd vMinY = Simd::load(leafMinYPtr + j);
+				const RealSimd vMaxY = Simd::load(leafMaxYPtr + j);
 
 				const RealSimd tx1 = (vMinX - vOx) * vInvDx;
 				const RealSimd tx2 = (vMaxX - vOx) * vInvDx;
 				const RealSimd ty1 = (vMinY - vOy) * vInvDy;
 				const RealSimd ty2 = (vMaxY - vOy) * vInvDy;
 
-				const RealSimd tMinX = RealSimd::min(tx1, tx2);
-				const RealSimd tMaxX = RealSimd::max(tx1, tx2);
-				const RealSimd tMinY = RealSimd::min(ty1, ty2);
-				const RealSimd tMaxY = RealSimd::max(ty1, ty2);
+				const RealSimd tMinX = Simd::min(tx1, tx2);
+				const RealSimd tMaxX = Simd::max(tx1, tx2);
+				const RealSimd tMinY = Simd::min(ty1, ty2);
+				const RealSimd tMaxY = Simd::max(ty1, ty2);
 
-				const RealSimd tEnter = RealSimd::max(RealSimd::max(tMinX, tMinY), vZero);
-				const RealSimd tExit = RealSimd::min(tMaxX, tMaxY);
+				const RealSimd tEnter = Simd::max(Simd::max(tMinX, tMinY), vZero);
+				const RealSimd tExit = Simd::min(tMaxX, tMaxY);
 
-				const RealSimd hitMask = (tExit >= tEnter) & (tEnter < vBestDist);
-				mask |= hitMask.movemask() << j;
+				const auto hitMask = (tExit >= tEnter) & (tEnter < vBestDist);
+				mask |= Simd::movemask(hitMask) << j;
 			}
 
 			while (mask)

@@ -1,7 +1,7 @@
 #pragma once
 #include "BodyUpdaterBase.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <algorithm>
 #include <cmath>

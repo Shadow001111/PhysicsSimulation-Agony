@@ -3,7 +3,7 @@
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include "PS_AGONY2D/FastCosSin.h"
 
@@ -28,17 +28,17 @@ namespace PS_AGONY2D::Integrator
         size_t i = range.begin;
         for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
-            RealSimd velX = RealSimd::loadu(velocityXPtr + i);
-            RealSimd velY = RealSimd::loadu(velocityYPtr + i);
+            RealSimd velX = Simd::loadu(velocityXPtr + i);
+            RealSimd velY = Simd::loadu(velocityYPtr + i);
 
-            const RealSimd invMassV = RealSimd::loadu(invMassPtr + i);
-            const auto movableMask = invMassV != zeros;
+            const RealSimd invMassV = Simd::loadu(invMassPtr + i);
+            const RealSimd movableMask = Simd::maskToSimd(invMassV != zeros);
 
             velX += gravityDeltaXV & movableMask;
             velY += gravityDeltaYV & movableMask;
 
-            velX.storeu(velocityXPtr + i);
-            velY.storeu(velocityYPtr + i);
+            Simd::storeu(velocityXPtr + i, velX);
+            Simd::storeu(velocityYPtr + i, velY);
         }
         for (; i < range.end; i++)
         {
@@ -70,21 +70,21 @@ namespace PS_AGONY2D::Integrator
         size_t i = range.begin;
         for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
-            const RealSimd velX = RealSimd::loadu(velocityXPtr + i);
-            const RealSimd velY = RealSimd::loadu(velocityYPtr + i);
-            const RealSimd angVel = RealSimd::loadu(angularVelocityPtr + i);
+            const RealSimd velX = Simd::loadu(velocityXPtr + i);
+            const RealSimd velY = Simd::loadu(velocityYPtr + i);
+            const RealSimd angVel = Simd::loadu(angularVelocityPtr + i);
 
-            RealSimd posX = RealSimd::loadu(positionXPtr + i);
-            RealSimd posY = RealSimd::loadu(positionYPtr + i);
-            RealSimd rot = RealSimd::loadu(rotationPtr + i);
+            RealSimd posX = Simd::loadu(positionXPtr + i);
+            RealSimd posY = Simd::loadu(positionYPtr + i);
+            RealSimd rot = Simd::loadu(rotationPtr + i);
 
             posX = velX * deltaTimeV + posX;
             posY = velY * deltaTimeV + posY;
             rot = angVel * deltaTimeV + rot;
 
-            posX.storeu(positionXPtr + i);
-            posY.storeu(positionYPtr + i);
-            rot.storeu(rotationPtr + i);
+            Simd::storeu(positionXPtr + i, posX);
+            Simd::storeu(positionYPtr + i, posY);
+            Simd::storeu(rotationPtr + i, rot);
         }
         for (; i < range.end; i++)
         {
@@ -114,17 +114,17 @@ namespace PS_AGONY2D::Integrator
         size_t i = range.begin;
         for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
-            RealSimd velX = RealSimd::loadu(velocityXPtr + i);
-            RealSimd velY = RealSimd::loadu(velocityYPtr + i);
+            RealSimd velX = Simd::loadu(velocityXPtr + i);
+            RealSimd velY = Simd::loadu(velocityYPtr + i);
 
-            const RealSimd invMassV = RealSimd::loadu(invMassPtr + i);
-            const auto movableMask = invMassV != zeros;
+            const RealSimd invMassV = Simd::loadu(invMassPtr + i);
+            const RealSimd movableMask = Simd::maskToSimd(invMassV != zeros);
 
             velX += gravityDeltaXV & movableMask;
             velY += gravityDeltaYV & movableMask;
 
-            velX.storeu(velocityXPtr + i);
-            velY.storeu(velocityYPtr + i);
+            Simd::storeu(velocityXPtr + i, velX);
+            Simd::storeu(velocityYPtr + i, velY);
         }
         for (; i < range.end; i++)
         {
@@ -164,31 +164,31 @@ namespace PS_AGONY2D::Integrator
         for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
             // Full position step.
-            RealSimd velX = RealSimd::loadu(velocityXPtr + i);
-            RealSimd velY = RealSimd::loadu(velocityYPtr + i);
-            const RealSimd angVel = RealSimd::loadu(angularVelocityPtr + i);
+            RealSimd velX = Simd::loadu(velocityXPtr + i);
+            RealSimd velY = Simd::loadu(velocityYPtr + i);
+            const RealSimd angVel = Simd::loadu(angularVelocityPtr + i);
 
-            RealSimd posX = RealSimd::loadu(positionXPtr + i);
-            RealSimd posY = RealSimd::loadu(positionYPtr + i);
-            RealSimd rot = RealSimd::loadu(rotationPtr + i);
+            RealSimd posX = Simd::loadu(positionXPtr + i);
+            RealSimd posY = Simd::loadu(positionYPtr + i);
+            RealSimd rot = Simd::loadu(rotationPtr + i);
 
             posX = velX * deltaTimeV + posX;
             posY = velY * deltaTimeV + posY;
             rot = angVel * deltaTimeV + rot;
 
-            posX.storeu(positionXPtr + i);
-            posY.storeu(positionYPtr + i);
-            rot.storeu(rotationPtr + i);
+            Simd::storeu(positionXPtr + i, posX);
+            Simd::storeu(positionYPtr + i, posY);
+            Simd::storeu(rotationPtr + i, rot);
 
             // Half velocity step.
-            const RealSimd invMassV = RealSimd::loadu(invMassPtr + i);
-            const auto movableMask = invMassV != zeros;
+            const RealSimd invMassV = Simd::loadu(invMassPtr + i);
+            const RealSimd movableMask = Simd::maskToSimd(invMassV != zeros);
 
             velX += gravityDeltaXV & movableMask;
             velY += gravityDeltaYV & movableMask;
 
-            velX.storeu(velocityXPtr + i);
-            velY.storeu(velocityYPtr + i);
+            Simd::storeu(velocityXPtr + i, velX);
+            Simd::storeu(velocityYPtr + i, velY);
         }
         for (; i < range.end; i++)
         {
@@ -229,16 +229,16 @@ namespace PS_AGONY2D::Integrator
         size_t i = range.begin;
         for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
         {
-            RealSimd angVel = RealSimd::loadu(angularVelocityPtr + i);
+            RealSimd angVel = Simd::loadu(angularVelocityPtr + i);
 
-            const RealSimd invInertiaV = RealSimd::loadu(invInertiaPtr + i);
+            const RealSimd invInertiaV = Simd::loadu(invInertiaPtr + i);
             const auto movableMask = invInertiaV != zeros;
 
             RealSimd newAngVel = angVel * dampingV;
 
-            newAngVel = RealSimd::blendv(angVel, newAngVel, movableMask);
+            newAngVel = Simd::blendv(angVel, newAngVel, movableMask);
 
-            newAngVel.storeu(angularVelocityPtr + i);
+            Simd::storeu(angularVelocityPtr + i, newAngVel);
         }
         for (; i < range.end; i++)
         {

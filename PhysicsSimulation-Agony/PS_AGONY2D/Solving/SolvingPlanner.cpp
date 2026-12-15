@@ -1,6 +1,6 @@
 #include "SolvingPlanner.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include "PS_AGONY2D/ContainerUtilities.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"

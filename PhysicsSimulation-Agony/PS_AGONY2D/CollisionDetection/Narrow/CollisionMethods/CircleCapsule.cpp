@@ -5,7 +5,7 @@
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <bit>
 
@@ -78,17 +78,17 @@ namespace PS_AGONY2D
                     radiusBBatch[j] = capsuleRadiusPtr[shapeB];
                 }
 
-                const RealSimd positionAX = RealSimd::load(positionAXBatch);
-                const RealSimd positionAY = RealSimd::load(positionAYBatch);
-                const RealSimd positionBX = RealSimd::load(positionBXBatch);
-                const RealSimd positionBY = RealSimd::load(positionBYBatch);
+                const RealSimd positionAX = Simd::load(positionAXBatch);
+                const RealSimd positionAY = Simd::load(positionAYBatch);
+                const RealSimd positionBX = Simd::load(positionBXBatch);
+                const RealSimd positionBY = Simd::load(positionBYBatch);
 
-                const RealSimd cosB = RealSimd::load(cosBBatch);
-                const RealSimd sinB = RealSimd::load(sinBBatch);
+                const RealSimd cosB = Simd::load(cosBBatch);
+                const RealSimd sinB = Simd::load(sinBBatch);
 
-                const RealSimd radiusA = RealSimd::load(radiusABatch);
-                const RealSimd halfLengthB = RealSimd::load(halfLengthBBatch);
-                const RealSimd radiusB = RealSimd::load(radiusBBatch);
+                const RealSimd radiusA = Simd::load(radiusABatch);
+                const RealSimd halfLengthB = Simd::load(halfLengthBBatch);
+                const RealSimd radiusB = Simd::load(radiusBBatch);
 
                 const RealSimd dX = positionAX - positionBX;
                 const RealSimd dY = positionAY - positionBY;
@@ -96,8 +96,8 @@ namespace PS_AGONY2D
                 // Circle center -> closest point of the capsule core: clamp(t, -halfLength, halfLength).
                 const RealSimd negHalfLength = zero - halfLengthB;
                 const RealSimd alongAxis = dX * cosB + dY * sinB;
-                const RealSimd clampedLow = RealSimd::blendv(alongAxis, negHalfLength, alongAxis < negHalfLength);
-                const RealSimd t = RealSimd::blendv(clampedLow, halfLengthB, halfLengthB < clampedLow);
+                const RealSimd clampedLow = Simd::blendv(alongAxis, negHalfLength, alongAxis < negHalfLength);
+                const RealSimd t = Simd::blendv(clampedLow, halfLengthB, halfLengthB < clampedLow);
 
                 const RealSimd deltaX = cosB * t - dX;
                 const RealSimd deltaY = sinB * t - dY;
@@ -105,26 +105,26 @@ namespace PS_AGONY2D
                 const RealSimd radiusSum = radiusA + radiusB;
                 const RealSimd squaredDistance = deltaX * deltaX + deltaY * deltaY;
 
-                unsigned int collisionMask = (squaredDistance < radiusSum * radiusSum).movemask();
+                unsigned int collisionMask = Simd::movemask(squaredDistance < radiusSum * radiusSum);
                 if (collisionMask == 0) continue;
 
-                const RealSimd distance = RealSimd::sqrt(squaredDistance);
+                const RealSimd distance = Simd::sqrt(squaredDistance);
                 const RealSimd invDistance = one / distance;
-                const RealSimd isCloseToZeroMask = distance < RealSimd(ZERO_DIVISION_BOUNDARY);
+                const auto isCloseToZeroMask = distance < RealSimd(ZERO_DIVISION_BOUNDARY);
 
                 // Circle center on the core: push out along the capsule side, away from the circle's side.
                 const RealSimd sideOffset = dY * cosB - dX * sinB;
-                const RealSimd flipMask = sideOffset < zero;
-                const RealSimd fallbackX = RealSimd::blendv(sinB, -sinB, flipMask);
-                const RealSimd fallbackY = RealSimd::blendv(-cosB, cosB, flipMask);
+                const auto flipMask = sideOffset < zero;
+                const RealSimd fallbackX = Simd::blendv(sinB, -sinB, flipMask);
+                const RealSimd fallbackY = Simd::blendv(-cosB, cosB, flipMask);
 
-                const RealSimd normalX = RealSimd::blendv(deltaX * invDistance, fallbackX, isCloseToZeroMask);
-                const RealSimd normalY = RealSimd::blendv(deltaY * invDistance, fallbackY, isCloseToZeroMask);
+                const RealSimd normalX = Simd::blendv(deltaX * invDistance, fallbackX, isCloseToZeroMask);
+                const RealSimd normalY = Simd::blendv(deltaY * invDistance, fallbackY, isCloseToZeroMask);
                 const RealSimd depth = radiusSum - distance;
 
-                normalX.store(normalXBatch);
-                normalY.store(normalYBatch);
-                depth.store(depthBatch);
+                Simd::store(normalXBatch, normalX);
+                Simd::store(normalYBatch, normalY);
+                Simd::store(depthBatch, depth);
 
                 while (collisionMask != 0)
                 {

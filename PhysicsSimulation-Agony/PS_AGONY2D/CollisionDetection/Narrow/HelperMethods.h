@@ -4,7 +4,7 @@
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Types/Types.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <bit>
 

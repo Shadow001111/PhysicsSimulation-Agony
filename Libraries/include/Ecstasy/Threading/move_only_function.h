@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <concepts>
 
-namespace Ecstasy::Core::Threading
+namespace Ecstasy::Threading
 {
     template <class>
     class move_only_function;

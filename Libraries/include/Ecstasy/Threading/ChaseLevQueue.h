@@ -1,13 +1,13 @@
 #pragma once
 #include "Task.h"
 
-#include "../Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <atomic>
 #include <utility>
 #include <thread>
 
-namespace Ecstasy::Core::Threading
+namespace Ecstasy::Threading
 {
     class ChaseLevQueue
     {

@@ -1,11 +1,12 @@
 #include "Scenes.h"
 
-#include "Ecstasy/Core/Random.h"
-
 #include "PS_AGONY2D/Simulation.h"
+#include "PS_AGONY2D/Simd.h"
 
 #include "PS_AGONY2D/Updaters/LinearDragUpdater.h"
 #include "PS_AGONY2D/Updaters/WallFrictionUpdater.h"
+
+#include "Ecstasy/Random.h"
 
 #include <algorithm>
 #include <cmath>
@@ -31,7 +32,7 @@ static PS_AGONY2D::Real cross(
     return (pointA.x - origin.x) * (pointB.y - origin.y) - (pointA.y - origin.y) * (pointB.x - origin.x);
 }
 
-std::vector<PS_AGONY2D::Vec2> makeConvexPolygon(Ecstasy::Core::Random::Generator& randomGenerator, size_t targetVertices, float radius)
+std::vector<PS_AGONY2D::Vec2> makeConvexPolygon(Ecstasy::Random::Generator& randomGenerator, size_t targetVertices, float radius)
 {
     const size_t sampleCount = std::max<size_t>(targetVertices * 4, 12);
 
@@ -197,7 +198,7 @@ void load_ObjectCar(PS_AGONY2D::Simulation& simulation,
 
 void load_LargeWorld(
     PS_AGONY2D::Simulation& simulation,
-    Ecstasy::Core::Random::Generator& randomGenerator,
+    Ecstasy::Random::Generator& randomGenerator,
     SceneOrientation sceneOrientation,
     const int bodyCountPerType
 )
@@ -363,7 +364,7 @@ void load_LargeWorld(
     }
 }
 
-void load_StackedPyramid(PS_AGONY2D::Simulation& simulation, Ecstasy::Core::Random::Generator& randomGenerator)
+void load_StackedPyramid(PS_AGONY2D::Simulation& simulation, Ecstasy::Random::Generator& randomGenerator)
 {
     auto& objects = simulation.objects();
 
@@ -427,7 +428,7 @@ void load_StackedPyramid(PS_AGONY2D::Simulation& simulation, Ecstasy::Core::Rand
         });
 }
 
-void load_ConstraintBridges(PS_AGONY2D::Simulation& simulation, Ecstasy::Core::Random::Generator& randomGenerator)
+void load_ConstraintBridges(PS_AGONY2D::Simulation& simulation, Ecstasy::Random::Generator& randomGenerator)
 {
     auto& objects = simulation.objects();
     auto& constraints = simulation.constraints();
@@ -594,7 +595,7 @@ void load_ConstraintBridges(PS_AGONY2D::Simulation& simulation, Ecstasy::Core::R
     }
 }
 
-void load_CarRamp(PS_AGONY2D::Simulation& simulation, Ecstasy::Core::Random::Generator& randomGenerator)
+void load_CarRamp(PS_AGONY2D::Simulation& simulation, Ecstasy::Random::Generator& randomGenerator)
 {
     auto& objects = simulation.objects();
 
@@ -1297,7 +1298,7 @@ static void load_CollisionCallbackTest(PS_AGONY2D::Simulation& simulation)
 
 void load_CCDPerfTest(
     PS_AGONY2D::Simulation& simulation,
-    Ecstasy::Core::Random::Generator& randomGenerator,
+    Ecstasy::Random::Generator& randomGenerator,
     const int totalBodies
 )
 {
@@ -1514,7 +1515,7 @@ static GranularParams computeGranularParams(const GranularSceneConfig& cfg)
 
 void load_GranularPatterns(
     PS_AGONY2D::Simulation& simulation,
-    Ecstasy::Core::Random::Generator& randomGenerator,
+    Ecstasy::Random::Generator& randomGenerator,
     const GranularSceneConfig& cfg
 )
 {
@@ -1826,7 +1827,7 @@ void load_GranularPatterns(
 
 void load_NonOverlappingCircles(
     PS_AGONY2D::Simulation& simulation,
-    Ecstasy::Core::Random::Generator& randomGenerator,
+    Ecstasy::Random::Generator& randomGenerator,
     int bodyCount = 128'000,
     float minRadius = 0.15f,
     float maxRadius = 0.5f,
@@ -1908,7 +1909,7 @@ struct ConstraintHellConfig
 
 void load_ConstraintHell(
     PS_AGONY2D::Simulation& simulation,
-    Ecstasy::Core::Random::Generator& randomGenerator,
+    Ecstasy::Random::Generator& randomGenerator,
     const ConstraintHellConfig& config = {})
 {
     simulation.getSimulationSettings().integratorSettings.gravity = { 0.0f, 0.0f };
@@ -2045,7 +2046,7 @@ void load_ConstraintHell(
 
 void loadScene(PS_AGONY2D::Simulation& simulation, int scene)
 {
-    Ecstasy::Core::Random::Generator randomGenerator{};
+    Ecstasy::Random::Generator randomGenerator{};
     randomGenerator.setSeed(0);
 
     if (scene == 0)

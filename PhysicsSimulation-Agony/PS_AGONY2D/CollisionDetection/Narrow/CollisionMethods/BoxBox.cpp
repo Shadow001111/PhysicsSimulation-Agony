@@ -5,7 +5,7 @@
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 namespace PS_AGONY2D
 {
@@ -77,12 +77,12 @@ namespace PS_AGONY2D
             const Real4Simd axisYV = makeReal4(sinA, cosA, sinB, cosB);
             const Real4Simd centerDeltaOnAxisV = Real4Simd(centerDelta.x) * axisXV + Real4Simd(centerDelta.y) * axisYV;
 
-            const Real4Simd overlap = radiusSumV - (Real4Simd::getAbsMask() & centerDeltaOnAxisV);
-            if ((overlap < Real4Simd(0)).movemask() != 0) continue; // Abort!
+            const Real4Simd overlap = radiusSumV - (Simd::getAbsMask<Real4Simd::ValueType, Real4Simd::bits>() & centerDeltaOnAxisV);
+            if (Simd::movemask(overlap < Real4Simd(0)) != 0) continue; // Abort!
 
             // Scalar branchless argmin (lowest index wins ties).
             alignas(Real4Simd::bytes) Real overlapArray[4];
-            overlap.store(overlapArray);
+            Simd::store(overlapArray, overlap);
 
             const Real depth = std::fmin(std::fmin(overlapArray[0], overlapArray[1]), std::fmin(overlapArray[2], overlapArray[3]));
             const uint32_t notAxis0 = overlapArray[0] != depth;
@@ -93,9 +93,9 @@ namespace PS_AGONY2D
             alignas(Real4Simd::bytes) Real axisXArray[4];
             alignas(Real4Simd::bytes) Real axisYArray[4];
             alignas(Real4Simd::bytes) Real centerDeltaOnAxisArray[4];
-            axisXV.store(axisXArray);
-            axisYV.store(axisYArray);
-            centerDeltaOnAxisV.store(centerDeltaOnAxisArray);
+            Simd::store(axisXArray, axisXV);
+            Simd::store(axisYArray, axisYV);
+            Simd::store(centerDeltaOnAxisArray, centerDeltaOnAxisV);
 
             Vec2 normal = { axisXArray[bestAxis], axisYArray[bestAxis] };
             flipSignIfNegative(normal, centerDeltaOnAxisArray[bestAxis]);

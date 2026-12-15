@@ -1,7 +1,7 @@
 #include "PrismaticJointSolver.h"
 
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <cmath>
 #include <algorithm>

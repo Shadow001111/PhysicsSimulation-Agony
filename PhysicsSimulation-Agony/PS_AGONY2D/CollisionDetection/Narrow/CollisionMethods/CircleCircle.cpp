@@ -4,7 +4,7 @@
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <bit>
 
@@ -67,13 +67,13 @@ namespace PS_AGONY2D
                     radiusBBatch[j] = radiusPtr[shapeB];
                 }
 
-                const RealSimd positionAX = RealSimd::load(positionAXBatch);
-                const RealSimd positionAY = RealSimd::load(positionAYBatch);
-                const RealSimd positionBX = RealSimd::load(positionBXBatch);
-                const RealSimd positionBY = RealSimd::load(positionBYBatch);
+                const RealSimd positionAX = Simd::load(positionAXBatch);
+                const RealSimd positionAY = Simd::load(positionAYBatch);
+                const RealSimd positionBX = Simd::load(positionBXBatch);
+                const RealSimd positionBY = Simd::load(positionBYBatch);
 
-                const RealSimd radiusA = RealSimd::load(radiusABatch);
-                const RealSimd radiusB = RealSimd::load(radiusBBatch);
+                const RealSimd radiusA = Simd::load(radiusABatch);
+                const RealSimd radiusB = Simd::load(radiusBBatch);
 
                 const RealSimd deltaPositionX = positionBX - positionAX;
                 const RealSimd deltaPositionY = positionBY - positionAY;
@@ -83,27 +83,27 @@ namespace PS_AGONY2D
 
                 const RealSimd squaredDistance = deltaPositionX * deltaPositionX + deltaPositionY * deltaPositionY;
 
-                const RealSimd isCollidingMask = squaredDistance < radiusSumSquared;
+                const auto isCollidingMask = squaredDistance < radiusSumSquared;
 
-                unsigned int collisionMask = isCollidingMask.movemask();
+                unsigned int collisionMask = Simd::movemask(isCollidingMask);
                 if (collisionMask == 0) continue;
 
-                const RealSimd distance = RealSimd::sqrt(squaredDistance);
+                const RealSimd distance = Simd::sqrt(squaredDistance);
                 const RealSimd depth = radiusSum - distance;
 
-                const RealSimd isCloseToZeroMask = distance < RealSimd(ZERO_DIVISION_BOUNDARY);
+                const auto isCloseToZeroMask = distance < RealSimd(ZERO_DIVISION_BOUNDARY);
 
                 const RealSimd invDistance = RealSimd(1) / distance;
 
                 const RealSimd normalAX = deltaPositionX * invDistance;
                 const RealSimd normalAY = deltaPositionY * invDistance;
 
-                const RealSimd normalX = RealSimd::blendv(normalAX, normalBX, isCloseToZeroMask);
-                const RealSimd normalY = RealSimd::blendv(normalAY, normalBY, isCloseToZeroMask);
+                const RealSimd normalX = Simd::blendv(normalAX, normalBX, isCloseToZeroMask);
+                const RealSimd normalY = Simd::blendv(normalAY, normalBY, isCloseToZeroMask);
 
-                normalX.store(normalXBatch);
-                normalY.store(normalYBatch);
-                depth.store(depthBatch);
+                Simd::store(normalXBatch, normalX);
+                Simd::store(normalYBatch, normalY);
+                Simd::store(depthBatch, depth);
 
                 while (collisionMask != 0)
                 {

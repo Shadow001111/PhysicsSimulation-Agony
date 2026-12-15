@@ -6,7 +6,7 @@
 #include "PS_AGONY2D/ObjectSoA.h"
 #include "PS_AGONY2D/Simd.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <array>
 #include <bit>
@@ -158,14 +158,14 @@ namespace PS_AGONY2D::BroadPhaseInternal
 				uint32_t mask = 0;
 				for (uint32_t j = 0; j < BvhNode::KD_LEAF_SIZE; j += RealSimd::lanes)
 				{
-					const RealSimd minXV = RealSimd::load(leafMinX + j);
-					const RealSimd maxXV = RealSimd::load(leafMaxX + j);
-					const RealSimd minYV = RealSimd::load(leafMinY + j);
-					const RealSimd maxYV = RealSimd::load(leafMaxY + j);
+					const RealSimd minXV = Simd::load(leafMinX + j);
+					const RealSimd maxXV = Simd::load(leafMaxX + j);
+					const RealSimd minYV = Simd::load(leafMinY + j);
+					const RealSimd maxYV = Simd::load(leafMaxY + j);
 
 					const auto overlap = shape.simdOverlap(minXV, maxXV, minYV, maxYV);
 
-					mask |= overlap.movemask() << j;
+					mask |= Simd::movemask(overlap) << j;
 				}
 
 				// Mask out padded elements past count.

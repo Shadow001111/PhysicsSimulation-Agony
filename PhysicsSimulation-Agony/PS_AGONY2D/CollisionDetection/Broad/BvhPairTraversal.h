@@ -2,7 +2,7 @@
 #include "BvhNode.h"
 #include "BvhNodePair.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <algorithm>
 #include <cstdint>

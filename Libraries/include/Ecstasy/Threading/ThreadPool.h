@@ -12,7 +12,7 @@
 #include <vector>
 #include <stdexcept>
 
-namespace Ecstasy::Core::Threading
+namespace Ecstasy::Threading
 {
     class ThreadPool;  // forward declaration
 

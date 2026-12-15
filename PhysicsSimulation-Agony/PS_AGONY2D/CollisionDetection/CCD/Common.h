@@ -5,7 +5,7 @@
 #include "PS_AGONY2D/CollisionDetection/Broad/BvhTree.h"
 #include "PS_AGONY2D/Simd.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <bit>
 #include <cmath>
@@ -182,16 +182,16 @@ namespace PS_AGONY2D::CcdDetail
 			uint32_t mask = 0;
 			for (uint32_t j = 0; j < Node::KD_LEAF_SIZE; j += RealSimd::lanes)
 			{
-				const RealSimd vMinX = RealSimd::load(leafMinXPtr + j);
-				const RealSimd vMaxX = RealSimd::load(leafMaxXPtr + j);
-				const RealSimd vMinY = RealSimd::load(leafMinYPtr + j);
-				const RealSimd vMaxY = RealSimd::load(leafMaxYPtr + j);
+				const RealSimd vMinX = Simd::load(leafMinXPtr + j);
+				const RealSimd vMaxX = Simd::load(leafMaxXPtr + j);
+				const RealSimd vMinY = Simd::load(leafMinYPtr + j);
+				const RealSimd vMaxY = Simd::load(leafMaxYPtr + j);
 
-				const RealSimd overlap =
+				const auto overlap =
 					(vSweepMinX < vMaxX) & (vSweepMaxX > vMinX) &
 					(vSweepMinY < vMaxY) & (vSweepMaxY > vMinY);
 
-				mask |= overlap.movemask() << j;
+				mask |= Simd::movemask(overlap) << j;
 			}
 			while (mask)
 			{

@@ -5,7 +5,7 @@
 #include "PS_AGONY2D/ObjectSoA.h"
 #include "PS_AGONY2D/Constants.h"
 #include "PS_AGONY2D/FastCosSin.h"
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <cstdint>
 

@@ -11,17 +11,8 @@ namespace PS_AGONY2D::BroadPhaseInternal
 {
 	namespace
 	{
-		using MortonU32Simd = std::conditional_t<
-			std::is_same_v<Real, float>,
-			Ecstasy::Core::Simd<uint32_t>,
-			Ecstasy::Core::Simd<uint32_t, 128> // Double.
-		>;
-
-		using MortonI32Simd = std::conditional_t<
-			std::is_same_v<Real, float>,
-			Ecstasy::Core::Simd<int32_t>,
-			Ecstasy::Core::Simd<int32_t, 128> // Double.
-		>;
+		using MortonU32Simd = SimdReg<uint32_t, Simd::REG_MAX_BYTES / sizeof(Real) * sizeof(uint32_t) * 8>;
+		using MortonI32Simd = SimdReg< int32_t, Simd::REG_MAX_BYTES / sizeof(Real) * sizeof( int32_t) * 8>;
 
 		inline uint32_t part1By1(uint32_t x)
 		{
@@ -222,17 +213,17 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		size_t i = 0;
 		for (; i + RealSimd::lanes <= count; i += RealSimd::lanes)
 		{
-			const RealSimd x = RealSimd::load(cxPtr + i);
-			const RealSimd y = RealSimd::load(cyPtr + i);
+			const RealSimd x = Simd::load(cxPtr + i);
+			const RealSimd y = Simd::load(cyPtr + i);
 
 			RealSimd tx = x * halfScaleXV + negScaledMinXV;
 			RealSimd ty = y * halfScaleYV + negScaledMinYV;
 
-			tx = RealSimd::clamp(tx, RealSimd(0), clampMaxV);
-			ty = RealSimd::clamp(ty, RealSimd(0), clampMaxV);
+			tx = Simd::clamp(tx, RealSimd(0), clampMaxV);
+			ty = Simd::clamp(ty, RealSimd(0), clampMaxV);
 
-			tx.store(cxPtr + i);
-			ty.store(cyPtr + i);
+			Simd::store(cxPtr + i, tx);
+			Simd::store(cyPtr + i, ty);
 		}
 		for (; i < count; i++)
 		{
@@ -265,12 +256,20 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		// SIMD loop. Runs only when lane counts match.
 		if constexpr (MortonU32Simd::lanes == RealSimd::lanes)
 		{
+			// Centroids are in range [0; 2^16]. So it's okay to convert like that.
 			for (; i + RealSimd::lanes <= count; i += RealSimd::lanes)
 			{
-				// Centroids are in range [0; 2^16].
-				const MortonU32Simd qx = RealSimd::load(cxPtr + i).to<MortonI32Simd>().as<MortonU32Simd>();
-				const MortonU32Simd qy = RealSimd::load(cyPtr + i).to<MortonI32Simd>().as<MortonU32Simd>();
-				morton2DSimd(qx, qy).store(mortonCodePtr + i);
+				const RealSimd centroidX = Simd::load(cxPtr + i);
+				const MortonU32Simd intX = Simd::as<MortonU32Simd>(
+					Simd::to<MortonI32Simd>(centroidX)
+				);
+
+				const RealSimd centroidY = Simd::load(cyPtr + i);
+				const MortonU32Simd intY = Simd::as<MortonU32Simd>(
+					Simd::to<MortonI32Simd>(centroidY)
+				);
+
+				Simd::store(mortonCodePtr + i, morton2DSimd(intX, intY));
 			}
 		}
 
@@ -430,20 +429,9 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	{
 		TRACY_SCOPE_N("Fit bvh nodes");
 
-		// InternalRealSimd must hold exactly 4 Reals.
-		using InternalRealSimd = std::conditional_t<
-			std::is_same_v<Real, float>,
-			Ecstasy::Core::Simd<Real, 128>,
-			Ecstasy::Core::Simd<Real, 256>
-		>;
-
-		using InternalIntSimd = std::conditional_t<
-			std::is_same_v<Real, float>,
-			Ecstasy::Core::Simd<int32_t, 128>,
-			Ecstasy::Core::Simd<int64_t, 256>
-		>;
-
-		const InternalRealSimd minMaxBlendMask = InternalIntSimd::set(-1, 0, -1, 0).as<InternalRealSimd>();
+		const auto minMaxBlendMask = Simd::simdToMask(Simd::as<Real4Simd>(
+			Simd::set<RealSizedInt4Simd::ValueType, RealSizedInt4Simd::bits>(-1, 0, -1, 0)
+		));
 
 		const ObjectDenseIndex* ECSTASY_RESTRICT indicesPtr = colliderIndices.data();
 		const Real* ECSTASY_RESTRICT bodyMinXPtr = aabbs.minX;
@@ -471,10 +459,10 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			Real* maxYPtr = reinterpret_cast<Real*>(leafAABBs.maxY.data());
 			for (size_t i = 0; i < totalReals; i += RealSimd::lanes)
 			{
-				deadMinV.store(minXPtr + i);
-				deadMaxV.store(maxXPtr + i);
-				deadMinV.store(minYPtr + i);
-				deadMaxV.store(maxYPtr + i);
+				Simd::store(minXPtr + i, deadMinV);
+				Simd::store(maxXPtr + i, deadMaxV);
+				Simd::store(minYPtr + i, deadMinV);
+				Simd::store(maxYPtr + i, deadMaxV);
 			}
 		}
 
@@ -488,12 +476,12 @@ namespace PS_AGONY2D::BroadPhaseInternal
 				const BvhNode& left = nodes[node.leftChildIndex];
 				const BvhNode& right = nodes[node.leftChildIndex + 1];
 
-				const InternalRealSimd leftV = InternalRealSimd::loadu(&left.minX);
-				const InternalRealSimd rightV = InternalRealSimd::loadu(&right.minX);
-				const auto minV = InternalRealSimd::min(leftV, rightV);
-				const auto maxV = InternalRealSimd::max(leftV, rightV);
-				const auto result = InternalRealSimd::blendv(minV, maxV, minMaxBlendMask);
-				result.storeu(&node.minX);
+				const Real4Simd leftV = Simd::loadu<Real4Simd::ValueType, Real4Simd::bits>(&left.minX);
+				const Real4Simd rightV = Simd::loadu<Real4Simd::ValueType, Real4Simd::bits>(&right.minX);
+				const auto minV = Simd::min(leftV, rightV);
+				const auto maxV = Simd::max(leftV, rightV);
+				const auto result = Simd::blendv(minV, maxV, minMaxBlendMask);
+				Simd::storeu(&node.minX, result);
 				sum += (node.maxX - node.minX) + (node.maxY - node.minY);
 				continue;
 			}
@@ -509,37 +497,37 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 			// TODO: Check if it will cause compiler error without AVX2.
 			// Note: Indices break when most significant bit is 1.
-			if constexpr (InternalIntSimd::isGatherAvailable())
+			if constexpr (Simd::IS_GATHER_AVAILABLE)
 			{
-				InternalRealSimd nodeMinX(DEAD_MIN);
-				InternalRealSimd nodeMaxX(DEAD_MAX);
-				InternalRealSimd nodeMinY(DEAD_MIN);
-				InternalRealSimd nodeMaxY(DEAD_MAX);
+				Real4Simd nodeMinX(DEAD_MIN);
+				Real4Simd nodeMaxX(DEAD_MAX);
+				Real4Simd nodeMinY(DEAD_MIN);
+				Real4Simd nodeMaxY(DEAD_MAX);
 
 				uint32_t k = 0;
-				for (; k + InternalRealSimd::lanes <= nodeRange; k += InternalRealSimd::lanes)
+				for (; k + Real4Simd::lanes <= nodeRange; k += Real4Simd::lanes)
 				{
-					const InternalIntSimd colliderIndex = InternalIntSimd::loadu(reinterpret_cast<const int32_t*>(indicesPtr) + nodeStart + k);
+					const I32_4Simd colliderIndex = Simd::loadu<I32_4Simd::ValueType, I32_4Simd::bits>(reinterpret_cast<const int32_t*>(indicesPtr) + nodeStart + k);
 
-					const InternalRealSimd bodyMinX = InternalRealSimd::gather(bodyMinXPtr, colliderIndex);
-					const InternalRealSimd bodyMaxX = InternalRealSimd::gather(bodyMaxXPtr, colliderIndex);
-					const InternalRealSimd bodyMinY = InternalRealSimd::gather(bodyMinYPtr, colliderIndex);
-					const InternalRealSimd bodyMaxY = InternalRealSimd::gather(bodyMaxYPtr, colliderIndex);
+					const Real4Simd bodyMinX = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, 128>(bodyMinXPtr, colliderIndex);
+					const Real4Simd bodyMaxX = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, 128>(bodyMaxXPtr, colliderIndex);
+					const Real4Simd bodyMinY = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, 128>(bodyMinYPtr, colliderIndex);
+					const Real4Simd bodyMaxY = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, 128>(bodyMaxYPtr, colliderIndex);
 
-					bodyMinX.storeu(leafMinXPtr + k);
-					bodyMaxX.storeu(leafMaxXPtr + k);
-					bodyMinY.storeu(leafMinYPtr + k);
-					bodyMaxY.storeu(leafMaxYPtr + k);
+					Simd::storeu(leafMinXPtr + k, bodyMinX);
+					Simd::storeu(leafMaxXPtr + k, bodyMaxX);
+					Simd::storeu(leafMinYPtr + k, bodyMinY);
+					Simd::storeu(leafMaxYPtr + k, bodyMaxY);
 
-					nodeMinX = InternalRealSimd::min(nodeMinX, bodyMinX);
-					nodeMaxX = InternalRealSimd::max(nodeMaxX, bodyMaxX);
-					nodeMinY = InternalRealSimd::min(nodeMinY, bodyMinY);
-					nodeMaxY = InternalRealSimd::max(nodeMaxY, bodyMaxY);
+					nodeMinX = Simd::min(nodeMinX, bodyMinX);
+					nodeMaxX = Simd::max(nodeMaxX, bodyMaxX);
+					nodeMinY = Simd::min(nodeMinY, bodyMinY);
+					nodeMaxY = Simd::max(nodeMaxY, bodyMaxY);
 				}
-				node.minX = InternalRealSimd::horizontalMin(nodeMinX);
-				node.maxX = InternalRealSimd::horizontalMax(nodeMaxX);
-				node.minY = InternalRealSimd::horizontalMin(nodeMinY);
-				node.maxY = InternalRealSimd::horizontalMax(nodeMaxY);
+				node.minX = Simd::horizontalMin(nodeMinX);
+				node.maxX = Simd::horizontalMax(nodeMaxX);
+				node.minY = Simd::horizontalMin(nodeMinY);
+				node.maxY = Simd::horizontalMax(nodeMaxY);
 				for (; k < nodeRange; k++)
 				{
 					const ObjectDenseIndex colliderIndex = indicesPtr[nodeStart + k];

@@ -7,7 +7,7 @@
 #include <random>
 #include <utility>
 
-namespace Ecstasy::Core::Random
+namespace Ecstasy::Random
 {
     // Deterministic across compilers/standard libraries: only std::mt19937_64
     // (fully specified by the standard) is used; all distributions are hand-written.

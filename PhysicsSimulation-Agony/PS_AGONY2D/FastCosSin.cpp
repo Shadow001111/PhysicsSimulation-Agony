@@ -32,11 +32,11 @@ namespace PS_AGONY2D::FastCosSin
 
 		const RealSimd shifterV(shifter);
 
-		RealSimd shifted = (inAngle * invPiV + shifterV).doNotOptimize();
-		RealSimd quadrantF = (shifted - shifterV).doNotOptimize();
+		RealSimd shifted = Simd::doNotOptimize(inAngle * invPiV + shifterV);
+		RealSimd quadrantF = Simd::doNotOptimize(shifted - shifterV);
 		RealSimd r = inAngle - quadrantF * piV;
 
-		RealSimd sign = (shifted.as<RealSizedIntSimd>() << paritySignShift).as<RealSimd>();
+		RealSimd sign = Simd::as<RealSimd>(Simd::as<RealSizedIntSimd>(shifted) << paritySignShift);
 
 		RealSimd r2 = r * r;
 		RealSimd sinMag = coeff4V;
@@ -46,7 +46,7 @@ namespace PS_AGONY2D::FastCosSin
 		sinMag = r2 * r * sinMag + r;
 
 		// TODO: try clamp with min. Because now fused mul-add is impossible.
-		RealSimd cosMag = RealSimd::sqrt(RealSimd(1) - RealSimd::min(sinMag * sinMag, RealSimd(1)));
+		RealSimd cosMag = Simd::sqrt(RealSimd(1) - Simd::min(sinMag * sinMag, RealSimd(1)));
 
 		outSin = sign ^ sinMag;
 		outCos = sign ^ cosMag;
@@ -88,13 +88,13 @@ namespace PS_AGONY2D::FastCosSin
 		size_t i = 0;
 		for (; i + LANES <= size; i += LANES)
 		{
-			RealSimd x = RealSimd::loadu(inAngleArray + i);
+			RealSimd x = Simd::loadu(inAngleArray + i);
 			RealSimd cos, sin;
 
 			simd(x, cos, sin);
 
-			sin.storeu(outSinArray + i);
-			cos.storeu(outCosArray + i);
+			Simd::storeu(outSinArray + i, sin);
+			Simd::storeu(outCosArray + i, cos);
 		}
 		for (; i < size; i++)
 		{

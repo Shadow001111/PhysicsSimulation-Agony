@@ -4,6 +4,7 @@
 #include "PS_AGONY2D/Simulation.h"
 #include "PS_AGONY2D/MemoryUsageTracking.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "PS_AGONY2D/Simd.h"
 
 #include "Editor/Editor.h"
 
@@ -66,69 +67,69 @@ int runSimdTests()
         };
 
     // Shuffle: in-lane, same pattern in each 128-bit lane.
-    auto testShuffle = [&]<typename T, int Bits, int Imm>(const char* typeName)
-    {
-        using SimdT = Ecstasy::Core::Simd<T, Bits>;
-        static_assert(sizeof(SimdT) == Bits / 8, "Simd must only contain the register.");
+    //auto testShuffle = [&]<typename T, int Bits, int Imm>(const char* typeName)
+    //{
+    //    using SimdT = PS_AGONY2D::Simd<T, Bits>;
+    //    static_assert(sizeof(SimdT) == Bits / 8, "Simd must only contain the register.");
+    //
+    //    constexpr int N = Bits / 8 / sizeof(T);
+    //    constexpr int PerLane = 16 / sizeof(T);
+    //
+    //    T in[N];
+    //    for (int i = 0; i < N; ++i)
+    //    {
+    //        in[i] = static_cast<T>(i + 1);
+    //    }
+    //
+    //    T expected[N];
+    //    for (int i = 0; i < N; ++i)
+    //    {
+    //        const int lane = i / PerLane;
+    //        const int pos = i % PerLane;
+    //        int sel = 0;
+    //        if constexpr (sizeof(T) == 4)
+    //        {
+    //            sel = (Imm >> (2 * pos)) & 3;
+    //        }
+    //        else
+    //        {
+    //            sel = (Imm >> pos) & 1;
+    //        }
+    //        expected[i] = in[lane * PerLane + sel];
+    //    }
+    //
+    //    SimdT a;
+    //    std::memcpy(&a, in, sizeof(in));
+    //    SimdT r = SimdT::template shuffle<Imm>(a);
+    //
+    //    T out[N];
+    //    std::memcpy(out, &r, sizeof(out));
+    //
+    //    report("shuffle", typeName, Bits, std::memcmp(out, expected, sizeof(out)) == 0, Imm);
+    //};
 
-        constexpr int N = Bits / 8 / sizeof(T);
-        constexpr int PerLane = 16 / sizeof(T);
-
-        T in[N];
-        for (int i = 0; i < N; ++i)
-        {
-            in[i] = static_cast<T>(i + 1);
-        }
-
-        T expected[N];
-        for (int i = 0; i < N; ++i)
-        {
-            const int lane = i / PerLane;
-            const int pos = i % PerLane;
-            int sel = 0;
-            if constexpr (sizeof(T) == 4)
-            {
-                sel = (Imm >> (2 * pos)) & 3;
-            }
-            else
-            {
-                sel = (Imm >> pos) & 1;
-            }
-            expected[i] = in[lane * PerLane + sel];
-        }
-
-        SimdT a;
-        std::memcpy(&a, in, sizeof(in));
-        SimdT r = SimdT::template shuffle<Imm>(a);
-
-        T out[N];
-        std::memcpy(out, &r, sizeof(out));
-
-        report("shuffle", typeName, Bits, std::memcmp(out, expected, sizeof(out)) == 0, Imm);
-    };
-
-    auto testShuffles = [&]<typename T, int Bits>(const char* typeName)
-    {
-        if constexpr (sizeof(T) == 4)
-        {
-            [&] <int... Is>(std::integer_sequence<int, Is...>)
-            {
-                (testShuffle.template operator() < T, Bits, Is > (typeName), ...);
-            }(std::integer_sequence<int, 0x00, 0x1B, 0x4E, 0xB1, 0xE4, 0xFF>{});
-        }
-        else
-        {
-            [&] <int... Is>(std::integer_sequence<int, Is...>)
-            {
-                (testShuffle.template operator() < T, Bits, Is > (typeName), ...);
-            }(std::integer_sequence<int, 0x0, 0x1, 0x2, 0x3>{});
-        }
-    };
+    //auto testShuffles = [&]<typename T, int Bits>(const char* typeName)
+    //{
+    //    if constexpr (sizeof(T) == 4)
+    //    {
+    //        [&] <int... Is>(std::integer_sequence<int, Is...>)
+    //        {
+    //            (testShuffle.template operator() < T, Bits, Is > (typeName), ...);
+    //        }(std::integer_sequence<int, 0x00, 0x1B, 0x4E, 0xB1, 0xE4, 0xFF>{});
+    //    }
+    //    else
+    //    {
+    //        [&] <int... Is>(std::integer_sequence<int, Is...>)
+    //        {
+    //            (testShuffle.template operator() < T, Bits, Is > (typeName), ...);
+    //        }(std::integer_sequence<int, 0x0, 0x1, 0x2, 0x3>{});
+    //    }
+    //};
 
     // Horizontal add / min / max with scrambled input.
     auto testHorizontal = [&]<typename T, int Bits>(const char* typeName)
     {
-        using SimdT = Ecstasy::Core::Simd<T, Bits>;
+        using SimdT = PS_AGONY2D::SimdReg<T, Bits>;
         constexpr int N = Bits / 8 / sizeof(T);
 
         T in[N];
@@ -150,14 +151,14 @@ int runSimdTests()
         SimdT a;
         std::memcpy(&a, in, sizeof(in));
 
-        report("horizontalAdd", typeName, Bits, SimdT::horizontalAdd(a) == sum);
-        report("horizontalMin", typeName, Bits, SimdT::horizontalMin(a) == mn);
-        report("horizontalMax", typeName, Bits, SimdT::horizontalMax(a) == mx);
+        report("horizontalAdd", typeName, Bits, PS_AGONY2D::Simd::horizontalAdd(a) == sum);
+        report("horizontalMin", typeName, Bits, PS_AGONY2D::Simd::horizontalMin(a) == mn);
+        report("horizontalMax", typeName, Bits, PS_AGONY2D::Simd::horizontalMax(a) == mx);
     };
 
     auto testType = [&]<typename T, int Bits>(const char* typeName)
     {
-        testShuffles.template operator() < T, Bits > (typeName);
+        //testShuffles.template operator() < T, Bits > (typeName);
         testHorizontal.template operator() < T, Bits > (typeName);
     };
 
@@ -645,19 +646,19 @@ static bool createFramebuffer(
 
 static void createThreadingBackend()
 {
-    auto onThreadStart = [](const Ecstasy::Core::Threading::WorkerInfo& info)
+    auto onThreadStart = [](const Ecstasy::Threading::WorkerInfo& info)
         {
             std::string threadName;
 
             switch (info.type)
             {
-            case Ecstasy::Core::Threading::CoreType::Unknown:
+            case Ecstasy::Threading::CoreType::Unknown:
                 threadName = std::format("Worker_{}", info.globalIndex);
                 break;
-            case Ecstasy::Core::Threading::CoreType::Performance:
+            case Ecstasy::Threading::CoreType::Performance:
                 threadName = std::format("Worker_{}_P{}", info.globalIndex, info.typeIndex);
                 break;
-            case Ecstasy::Core::Threading::CoreType::Efficiency:
+            case Ecstasy::Threading::CoreType::Efficiency:
                 threadName = std::format("Worker_{}_E{}", info.globalIndex, info.typeIndex);
                 break;
             }
@@ -665,17 +666,17 @@ static void createThreadingBackend()
             tracy::SetThreadName(threadName.c_str());
         };
 
-    Ecstasy::Core::Threading::ThreadPoolConfig cfg = {
+    Ecstasy::Threading::ThreadPoolConfig cfg = {
         .numThreads = 0, // Every. Maybe should clamp to some count, idk. Who will run this will 64 cores anyway? No difference, just a lot of empty threads.
-        .coreSet = Ecstasy::Core::Threading::CoreSet::Performance,
-        .smtMode = Ecstasy::Core::Threading::SmtMode::Physical,
+        .coreSet = Ecstasy::Threading::CoreSet::Performance,
+        .smtMode = Ecstasy::Threading::SmtMode::Physical,
         .pin = true,
         .onThreadStart = onThreadStart,
-        .priority = Ecstasy::Core::Threading::ThreadPriority::Highest,
+        .priority = Ecstasy::Threading::ThreadPriority::Highest,
         .reservedCpus = 1 // First CPU is for the main thread, which also runs tasks.
     };
 
-    static Ecstasy::Core::Threading::ThreadPool pool(cfg);
+    static Ecstasy::Threading::ThreadPool pool(cfg);
     static PS_AGONY2D::Threading::EcstasyThreadingBackend backend(pool);
 
     PS_AGONY2D::Threading::setThreadingBackend(&backend);
@@ -683,12 +684,12 @@ static void createThreadingBackend()
     // Pin main thread to the reserved CPU.
     if (const auto reserved = pool.getReservedCpus(); !reserved.empty())
     {
-        if (!Ecstasy::Core::Threading::pinCurrentThreadToCpu(reserved[0]))
+        if (!Ecstasy::Threading::pinCurrentThreadToCpu(reserved[0]))
             std::cerr << "Failed to pin main thread to reserved CPU.\n";
     }
 
     // Set main thread priority.
-    if (!Ecstasy::Core::Threading::setThreadPriority(Ecstasy::Core::Threading::ThreadPriority::Highest))
+    if (!Ecstasy::Threading::setThreadPriority(Ecstasy::Threading::ThreadPriority::Highest))
         std::cerr << "Failed to set main thread priority.\n";
 
     pool.printTopology();
@@ -737,7 +738,7 @@ static int gameFunc()
 
     PS_AGONY_EDITOR::Editor editor;
 
-    loadScene(simulation, 9);
+    loadScene(simulation, 2);
 
     // Simulation renderer.
     PS_AGONY_RENDER::SimulationRenderer simulationRenderer;

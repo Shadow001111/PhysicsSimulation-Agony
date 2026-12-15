@@ -3,7 +3,7 @@
 #include <span>
 #include <vector>
 
-namespace Ecstasy::Core::Threading
+namespace Ecstasy::Threading
 {
     // Which cores are eligible.
     enum class CoreSet

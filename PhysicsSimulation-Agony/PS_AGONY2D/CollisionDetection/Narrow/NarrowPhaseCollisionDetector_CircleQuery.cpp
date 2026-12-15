@@ -2,7 +2,7 @@
 #include "HelperMethods.h"
 #include "Constants.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <cmath>
 #include <limits>

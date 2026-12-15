@@ -5,7 +5,7 @@
 
 #include "PS_AGONY2D/Simd.h"
 
-#include "Ecstasy/Core/Portablity.h"
+#include "Ecstasy/Core/Portability.h"
 
 #include <array>
 #include <bit>
@@ -101,16 +101,16 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 				const uint32_t bigJ = j << LEAF_TEST_LANES_LOG2;
 
-				const RealSimd vMinXj = RealSimd::load(leafMinX + bigJ);
-				const RealSimd vMaxXj = RealSimd::load(leafMaxX + bigJ);
-				const RealSimd vMinYj = RealSimd::load(leafMinY + bigJ);
-				const RealSimd vMaxYj = RealSimd::load(leafMaxY + bigJ);
+				const RealSimd vMinXj = Simd::load(leafMinX + bigJ);
+				const RealSimd vMaxXj = Simd::load(leafMaxX + bigJ);
+				const RealSimd vMinYj = Simd::load(leafMinY + bigJ);
+				const RealSimd vMaxYj = Simd::load(leafMaxY + bigJ);
 
-				const RealSimd overlap =
+				const auto overlap =
 					(vMinXi < vMaxXj) & (vMaxXi > vMinXj) &
 					(vMinYi < vMaxYj) & (vMaxYi > vMinYj);
 
-				totalMask |= (overlap.movemask() & overlapMask) << bigJ;
+				totalMask |= (Simd::movemask(overlap) & overlapMask) << bigJ;
 			}
 			masks[i] = totalMask;
 		}
@@ -170,16 +170,16 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			uint32_t totalMask = 0;
 			for (uint32_t j = 0; j < BvhNode::KD_LEAF_SIZE; j += LEAF_TEST_LANES)
 			{
-				const RealSimd vMinXj = RealSimd::load(leafBMinX + j);
-				const RealSimd vMaxXj = RealSimd::load(leafBMaxX + j);
-				const RealSimd vMinYj = RealSimd::load(leafBMinY + j);
-				const RealSimd vMaxYj = RealSimd::load(leafBMaxY + j);
+				const RealSimd vMinXj = Simd::load(leafBMinX + j);
+				const RealSimd vMaxXj = Simd::load(leafBMaxX + j);
+				const RealSimd vMinYj = Simd::load(leafBMinY + j);
+				const RealSimd vMaxYj = Simd::load(leafBMaxY + j);
 
-				const RealSimd overlap =
+				const auto overlap =
 					(vMinXi < vMaxXj) & (vMaxXi > vMinXj) &
 					(vMinYi < vMaxYj) & (vMaxYi > vMinYj);
 
-				totalMask |= overlap.movemask() << j;
+				totalMask |= Simd::movemask(overlap) << j;
 			}
 			masks[i] = totalMask;
 		}
