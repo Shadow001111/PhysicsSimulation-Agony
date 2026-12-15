@@ -216,7 +216,12 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 			if (node.leftChildIndex == BvhNode::INVALID_INDEX) // Leaf node.
 			{
-				outAABBs.emplace_back(node.minX, node.minY, node.maxX, node.maxY);
+				outAABBs.push_back({
+					.minX = node.minX,
+					.maxX = node.maxX,
+					.minY = node.minY,
+					.maxY = node.maxY
+				});
 			}
 			else // Internal node.
 			{

@@ -32,8 +32,8 @@ namespace PS_AGONY2D
 		SimdReg<int32_t, sizeof(Real) * 32>>;
 
 	// Builds a 4-lane vector in registers. 'a' goes to lane 0 (Simd::set loads in reverse order).
-	inline SimdReg<Real, sizeof(Real) * 32> makeReal4(Real a, Real b, Real c, Real d)
+	inline Real4Simd makeReal4(Real a, Real b, Real c, Real d)
 	{
-		return Simd::set<Real, sizeof(Real) * 32>(d, c, b, a);
+		return Simd::set<Real, Real4Simd::bits>(d, c, b, a);
 	}
 }

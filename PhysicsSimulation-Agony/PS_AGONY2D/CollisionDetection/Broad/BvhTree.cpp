@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <limits>
-#include <type_traits>
 
 namespace PS_AGONY2D::BroadPhaseInternal
 {
@@ -44,7 +43,6 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			return (part1By1Simd(y) << 1) | part1By1Simd(x);
 		}
 	}
-
 	void BvhTree::clear()
 	{
 		nodes.clear();
@@ -509,10 +507,10 @@ namespace PS_AGONY2D::BroadPhaseInternal
 				{
 					const I32_4Simd colliderIndex = Simd::loadu<I32_4Simd::ValueType, I32_4Simd::bits>(reinterpret_cast<const int32_t*>(indicesPtr) + nodeStart + k);
 
-					const Real4Simd bodyMinX = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, 128>(bodyMinXPtr, colliderIndex);
-					const Real4Simd bodyMaxX = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, 128>(bodyMaxXPtr, colliderIndex);
-					const Real4Simd bodyMinY = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, 128>(bodyMinYPtr, colliderIndex);
-					const Real4Simd bodyMaxY = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, 128>(bodyMaxYPtr, colliderIndex);
+					const Real4Simd bodyMinX = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, I32_4Simd::bits>(bodyMinXPtr, colliderIndex);
+					const Real4Simd bodyMaxX = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, I32_4Simd::bits>(bodyMaxXPtr, colliderIndex);
+					const Real4Simd bodyMinY = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, I32_4Simd::bits>(bodyMinYPtr, colliderIndex);
+					const Real4Simd bodyMaxY = Simd::gather<Real4Simd::ValueType, Real4Simd::bits, I32_4Simd::bits>(bodyMaxYPtr, colliderIndex);
 
 					Simd::storeu(leafMinXPtr + k, bodyMinX);
 					Simd::storeu(leafMaxXPtr + k, bodyMaxX);

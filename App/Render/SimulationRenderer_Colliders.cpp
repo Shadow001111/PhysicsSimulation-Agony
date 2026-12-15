@@ -168,14 +168,14 @@ namespace PS_AGONY_RENDER
         const Real* ECSTASY_RESTRICT maxXPtr = colliders.aabbMaxX;
         const Real* ECSTASY_RESTRICT maxYPtr = colliders.aabbMaxY;
 
-        ShapeRenderer::FloatAABB* ECSTASY_RESTRICT out = aabbInstanceData.data();
-
         for (size_t i = 0; i < count; i++)
         {
             const ObjectDenseIndex collider = givenColliders[i];
-            out[i] = {
-                static_cast<float>(minXPtr[collider]), static_cast<float>(minYPtr[collider]),
-                static_cast<float>(maxXPtr[collider]), static_cast<float>(maxYPtr[collider])
+            aabbInstanceData[i] = {
+                .minX = static_cast<float>(minXPtr[collider]),
+                .maxX = static_cast<float>(maxXPtr[collider]),
+                .minY = static_cast<float>(minYPtr[collider]),
+                .maxY = static_cast<float>(maxYPtr[collider])
             };
         }
 
@@ -191,8 +191,10 @@ namespace PS_AGONY_RENDER
         for (size_t i = 0; i < aabbs.size(); i++)
         {
             aabbInstanceData[i] = {
-                static_cast<float>(aabbs[i].minX), static_cast<float>(aabbs[i].minY),
-                static_cast<float>(aabbs[i].maxX), static_cast<float>(aabbs[i].maxY)
+                .minX = static_cast<float>(aabbs[i].minX),
+                .maxX = static_cast<float>(aabbs[i].maxX),
+                .minY = static_cast<float>(aabbs[i].minY),
+                .maxY = static_cast<float>(aabbs[i].maxY)
             };
         }
 

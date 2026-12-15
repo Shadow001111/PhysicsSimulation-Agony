@@ -74,8 +74,8 @@ namespace PS_AGONY_RENDER
 
 		struct FloatAABB
 		{
-			float minX, minY;
-			float maxX, maxY;
+			float minX, maxX;
+			float minY, maxY;
 		};
 
 
