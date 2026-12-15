@@ -79,8 +79,7 @@ namespace PS_AGONY2D
 		);
 
 		// Orientation before integration.
-		CacheLineAlignedVector<Real> prevComX;
-		CacheLineAlignedVector<Real> prevComY;
+		CacheLineAlignedVector<Vec2> prevCom;
 		CacheLineAlignedVector<Real> prevColliderX;
 		CacheLineAlignedVector<Real> prevColliderY;
 

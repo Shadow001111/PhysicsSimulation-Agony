@@ -136,8 +136,7 @@ namespace PS_AGONY2D
 		const size_t collisionCount = activeCollisionCount;
 		if (collisionCount == 0) return { Real(0), Real(0) };
 
-		const Real* ECSTASY_RESTRICT positionXPtr = bodies->comX.data();
-		const Real* ECSTASY_RESTRICT positionYPtr = bodies->comY.data();
+		const Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
 		const Real* ECSTASY_RESTRICT velocityXPtr = bodies->velocityX.data();
 		const Real* ECSTASY_RESTRICT velocityYPtr = bodies->velocityY.data();
 		const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
@@ -151,10 +150,10 @@ namespace PS_AGONY2D
 			const ObjectDenseIndex bodyIndexA = data.bodyA;
 			const ObjectDenseIndex bodyIndexB = data.bodyB;
 
-			const Vec2 positionA = { positionXPtr[bodyIndexA], positionYPtr[bodyIndexA] };
-			const Vec2 positionB = { positionXPtr[bodyIndexB], positionYPtr[bodyIndexB] };
+			const Vec2 comA = comPtr[bodyIndexA];
+			const Vec2 comB = comPtr[bodyIndexB];
 
-			const Real currentPenetration = positionHotContainer[c].penetrationBase - glm::dot(positionB - positionA, data.normal);
+			const Real currentPenetration = positionHotContainer[c].penetrationBase - glm::dot(comB - comA, data.normal);
 
 			totalPenetration += std::fmax(currentPenetration, Real(0));
 
@@ -230,8 +229,7 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Compute constraint data", PS_AGONY2D::Profiling::Color::Chocolate);
 
-		Real* ECSTASY_RESTRICT positionXPtr = bodies->comX.data();
-		Real* ECSTASY_RESTRICT positionYPtr = bodies->comY.data();
+		Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
 		const Real* ECSTASY_RESTRICT velocityXPtr = bodies->velocityX.data();
 		const Real* ECSTASY_RESTRICT velocityYPtr = bodies->velocityY.data();
 		const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
@@ -265,8 +263,8 @@ namespace PS_AGONY2D
 			const ObjectDenseIndex bodyA = bodyIndexPtr[colliderA];
 			const ObjectDenseIndex bodyB = bodyIndexPtr[colliderB];
 
-			const Vec2 centerOfMassA = { positionXPtr[bodyA], positionYPtr[bodyA] };
-			const Vec2 centerOfMassB = { positionXPtr[bodyB], positionYPtr[bodyB] };
+			const Vec2 comA = comPtr[bodyA];
+			const Vec2 comB = comPtr[bodyB];
 
 			const Real invMassA = invMassPtr[bodyA];
 			const Real invMassB = invMassPtr[bodyB];
@@ -291,7 +289,7 @@ namespace PS_AGONY2D
 				positionHot.bodyA = bodyA;
 				positionHot.bodyB = bodyB;
 				positionHot.normal = data.normal;
-				positionHot.penetrationBase = data.penetration + glm::dot(centerOfMassB - centerOfMassA, data.normal) - simulationSettings.positionCorrectionSlop;
+				positionHot.penetrationBase = data.penetration + glm::dot(comB - comA, data.normal) - simulationSettings.positionCorrectionSlop;
 			}
 			{
 				auto& velocityConstraint = velocityConstraintContainer[c];
@@ -320,8 +318,8 @@ namespace PS_AGONY2D
 					const Vec2 contactPoint = data.contactPoints[i];
 					auto& point = velocityConstraint.points[i];
 
-					const Vec2 rA = contactPoint - centerOfMassA;
-					const Vec2 rB = contactPoint - centerOfMassB;
+					const Vec2 rA = contactPoint - comA;
+					const Vec2 rB = contactPoint - comB;
 					const Vec2 rAPerp = { -rA.y, rA.x };
 					const Vec2 rBPerp = { -rB.y, rB.x };
 
@@ -933,8 +931,7 @@ namespace PS_AGONY2D
 
 		std::span<const PositionHotData> collisionDataSpan(positionHotContainer.data() + pass.start, pass.size);
 
-		Real* ECSTASY_RESTRICT positionXPtr = bodies->comX.data();
-		Real* ECSTASY_RESTRICT positionYPtr = bodies->comY.data();
+		Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
 
 		const size_t collisionCount = collisionDataSpan.size();
@@ -947,11 +944,11 @@ namespace PS_AGONY2D
 			const ObjectDenseIndex bodyIndexA = data.bodyA;
 			const ObjectDenseIndex bodyIndexB = data.bodyB;
 
-			const Vec2 positionA = { positionXPtr[bodyIndexA], positionYPtr[bodyIndexA] };
-			const Vec2 positionB = { positionXPtr[bodyIndexB], positionYPtr[bodyIndexB] };
+			const Vec2 comA = comPtr[bodyIndexA];
+			const Vec2 comB = comPtr[bodyIndexB];
 
 			// Penetration already resolved since measurement is the change of relative position along the normal.
-			const Real currentPenetration = data.penetrationBase - glm::dot(positionB - positionA, data.normal);
+			const Real currentPenetration = data.penetrationBase - glm::dot(comB - comA, data.normal);
 
 			if (currentPenetration <= Real(0)) continue;
 
@@ -968,13 +965,11 @@ namespace PS_AGONY2D
 			// Store results.
 			if (invMassA > 0) [[likely]]
 			{
-				positionXPtr[bodyIndexA] -= correctionAVec.x;
-				positionYPtr[bodyIndexA] -= correctionAVec.y;
+				comPtr[bodyIndexA] -= correctionAVec;
 			}
 			if (invMassB > 0) [[likely]]
 			{
-				positionXPtr[bodyIndexB] += correctionBVec.x;
-				positionYPtr[bodyIndexB] += correctionBVec.y;
+				comPtr[bodyIndexB] += correctionBVec;
 			}
 		}
 	}

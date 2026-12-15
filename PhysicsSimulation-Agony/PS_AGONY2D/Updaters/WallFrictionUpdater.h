@@ -21,14 +21,12 @@ namespace PS_AGONY2D
 
 		void update(const UpdaterContext& context) override
 		{
-			const Real* ECSTASY_RESTRICT positionXPtr = context.bodies.comX.data();
-			const Real* ECSTASY_RESTRICT positionYPtr = context.bodies.comY.data();
+			const Vec2* ECSTASY_RESTRICT positionPtr = context.bodies.com.data();
 			Real* ECSTASY_RESTRICT velocityXPtr = context.bodies.velocityX.data();
 			Real* ECSTASY_RESTRICT velocityYPtr = context.bodies.velocityY.data();
 
 			const ObjectDenseIndex c = context.simulation.objects().getBodyIndex(container);
-			const Real centerX = positionXPtr[c];
-			const Real centerY = positionYPtr[c];
+			const Vec2 center = positionPtr[c];
 			const Real centerVelocityX = velocityXPtr[c];
 			const Real centerVelocityY = velocityYPtr[c];
 			const Real omega = context.bodies.angularVelocity.data()[c];
@@ -38,11 +36,10 @@ namespace PS_AGONY2D
 
 			for (const ObjectDenseIndex i : context.targets)
 			{
-				const Real rx = positionXPtr[i] - centerX;
-				const Real ry = positionYPtr[i] - centerY;
+				const Vec2 r = positionPtr[i] - center;
 
-				const Real relativeX = velocityXPtr[i] - (centerVelocityX - omega * ry);
-				const Real relativeY = velocityYPtr[i] - (centerVelocityY + omega * rx);
+				const Real relativeX = velocityXPtr[i] - (centerVelocityX - omega * r.y);
+				const Real relativeY = velocityYPtr[i] - (centerVelocityY + omega * r.x);
 
 				const Real speed = std::sqrt(relativeX * relativeX + relativeY * relativeY);
 				const Real scale = std::fmin(maxReduction, speed) / std::fmax(speed, tiny);

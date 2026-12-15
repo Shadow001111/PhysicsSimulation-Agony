@@ -15,8 +15,7 @@ namespace PS_AGONY2D
 				return { v.x * cos - v.y * sin, v.x * sin + v.y * cos };
 			};
 
-		const Real* ECSTASY_RESTRICT comXPtr = bodies->comX.data();
-		const Real* ECSTASY_RESTRICT comYPtr = bodies->comY.data();
+		const Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
 		const Real* ECSTASY_RESTRICT rotationCosPtr = bodies->rotationCos.data();
 		const Real* ECSTASY_RESTRICT rotationSinPtr = bodies->rotationSin.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
@@ -46,8 +45,8 @@ namespace PS_AGONY2D
 			const Real invMassA = invMassPtr[bodyIndexA];
 			const Real invMassB = invMassPtr[bodyIndexB];
 
-			const Vec2 worldCenterA{ comXPtr[bodyIndexA], comYPtr[bodyIndexA] };
-			const Vec2 worldCenterB{ comXPtr[bodyIndexB], comYPtr[bodyIndexB] };
+			const Vec2 worldCenterA = comPtr[bodyIndexA];
+			const Vec2 worldCenterB = comPtr[bodyIndexB];
 
 			const Vec2 rotatedAnchorA = rotate(viewer.localAnchorA[i], rotationCosPtr[bodyIndexA], rotationSinPtr[bodyIndexA]);
 			const Vec2 rotatedAnchorB = rotate(viewer.localAnchorB[i], rotationCosPtr[bodyIndexB], rotationSinPtr[bodyIndexB]);

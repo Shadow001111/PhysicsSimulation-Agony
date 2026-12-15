@@ -24,7 +24,7 @@ namespace PS_AGONY2D
 
 		const MoverData movers = makeMoverData(
 			bodies, colliders,
-			prevComX.data(), prevComY.data(), prevColliderX.data(), prevColliderY.data(),
+			prevCom.data(), prevColliderX.data(), prevColliderY.data(),
 			bodyHitTime.data(), settings.fastFactor, MIN_DISPLACEMENT_SQ
 		);
 		const Real coreFraction = settings.coreFraction;

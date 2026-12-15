@@ -266,8 +266,7 @@ namespace PS_AGONY_RENDER
 
         const uint32_t packedColor = packColor(color);
 
-        const Real* ECSTASY_RESTRICT positionXPtr = bodies.comX;
-        const Real* ECSTASY_RESTRICT positionYPtr = bodies.comY;
+        const Vec2* ECSTASY_RESTRICT positionPtr = bodies.com;
         const Real* ECSTASY_RESTRICT boundRadiusPtr = bodies.boundRadius;
 
         ShapeRenderer::HollowCircleInstanceData* ECSTASY_RESTRICT out = hollowCircleData.data();
@@ -276,8 +275,8 @@ namespace PS_AGONY_RENDER
         {
             const ObjectDenseIndex body = givenBodies[i];
 
-            const float x = static_cast<float>(positionXPtr[body]);
-            const float y = static_cast<float>(positionYPtr[body]);
+            const float x = static_cast<float>(positionPtr[body].x);
+            const float y = static_cast<float>(positionPtr[body].y);
             const float radius = static_cast<float>(boundRadiusPtr[body]);
 
             out[i] = { x, y, radius, std::fmax(0.0f, radius - 0.05f), packedColor, 0 };

@@ -71,13 +71,11 @@ namespace PS_AGONY_RENDER
 	// With interpolate == false the lerp and rotation wrap are skipped.
 	struct BodyTransformContext
 	{
-		const Real* ECSTASY_RESTRICT oldX;
-		const Real* ECSTASY_RESTRICT oldY;
+		const Vec2* ECSTASY_RESTRICT oldPos;
 		const Real* ECSTASY_RESTRICT oldRot;
 		const Real* ECSTASY_RESTRICT wrapCount;
 
-		const Real* ECSTASY_RESTRICT x;
-		const Real* ECSTASY_RESTRICT y;
+		const Vec2* ECSTASY_RESTRICT pos;
 		const Real* ECSTASY_RESTRICT rot;
 
 		Real alpha;
@@ -86,27 +84,25 @@ namespace PS_AGONY_RENDER
 		[[nodiscard]] static BodyTransformContext make(const BodySoAViewer& bodies, Real alpha, bool interpolate) noexcept
 		{
 			return BodyTransformContext{
-				bodies.renderOldComX, bodies.renderOldComY, bodies.renderOldRotation, bodies.renderRotationWrapCount,
-				bodies.comX, bodies.comY, bodies.rotation,
+				bodies.renderOldCom, bodies.renderOldRotation, bodies.renderRotationWrapCount,
+				bodies.com, bodies.rotation,
 				alpha, interpolate
 			};
 		}
 
 		[[nodiscard]] __forceinline BodyTransformSample sample(ObjectDenseIndex bodyIndex) const noexcept
 		{
+			const Vec2 pos_ = pos[bodyIndex];
 			if (interpolate)
 			{
-				const Real posX = x[bodyIndex];
-				const Real posY = y[bodyIndex];
-				const Real oldPosX = oldX[bodyIndex];
-				const Real oldPosY = oldY[bodyIndex];
+				const Vec2 oldPos_ = oldPos[bodyIndex];
 
 				const Real interpolatedRotation = interpolateAndWrapRotation(rot[bodyIndex], oldRot[bodyIndex], wrapCount[bodyIndex], alpha);
 				const auto [c, s] = FastCosSin::single(interpolatedRotation);
 
 				return {
-					oldPosX + (posX - oldPosX) * alpha,
-					oldPosY + (posY - oldPosY) * alpha,
+					oldPos_.x + (pos_.x - oldPos_.x) * alpha,
+					oldPos_.y + (pos_.y - oldPos_.y) * alpha,
 					c, s, interpolatedRotation
 				};
 			}
@@ -115,7 +111,7 @@ namespace PS_AGONY_RENDER
 				const Real rotation = rot[bodyIndex];
 				const auto [c, s] = FastCosSin::single(rotation);
 
-				return { x[bodyIndex], y[bodyIndex], c, s, rotation };
+				return { pos_.x, pos_.y, c, s, rotation };
 			}
 		}
 	};

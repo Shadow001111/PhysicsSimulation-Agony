@@ -12,12 +12,10 @@
 // comX/comY is the world center of mass; bodies rotate about it. Body origin = com - R * localCenterOfMass.
 // boundRadius is the max distance from the center of mass to any collider point. Kept in sync by ObjectManager.
 #define PS_AGONY_BODY_SOA_SCALAR_FIELDS(F) \
-    F(renderOldComX, Real) \
-    F(renderOldComY, Real) \
+    F(renderOldCom, Vec2) \
     F(renderOldRotation, Real) \
     F(renderRotationWrapCount, Real) \
-    F(comX, Real) \
-    F(comY, Real) \
+    F(com, Vec2) \
     F(localCenterOfMassX, Real) \
     F(localCenterOfMassY, Real) \
     F(velocityX, Real) \
@@ -136,7 +134,7 @@ namespace PS_AGONY2D
 
         std::optional<BodyData> getBodyData(ObjectDenseIndex index) const noexcept;
 
-        size_t getCount() const noexcept { return comX.size(); }
+        size_t getCount() const noexcept { return liveRange().size(); }
         size_t getMemoryUsage() const noexcept;
     };
 

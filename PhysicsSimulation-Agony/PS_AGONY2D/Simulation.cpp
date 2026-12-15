@@ -670,14 +670,13 @@ namespace PS_AGONY2D
             // Only dynamic bodies move. Static/sleeping ones keep render-old == current.
             BodySoA& bodies = objectManager.bodies;
             const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);
-            const size_t b = dynamic.begin;
-            const size_t n = dynamic.size();
+            const size_t begin = dynamic.begin;
+            const size_t count = dynamic.size();
 
-            std::copy_n(bodies.comX.data() + b, n, bodies.renderOldComX.data() + b);
-            std::copy_n(bodies.comY.data() + b, n, bodies.renderOldComY.data() + b);
-            std::copy_n(bodies.rotation.data() + b, n, bodies.renderOldRotation.data() + b);
+            std::copy_n(bodies.com.data() + begin, count, bodies.renderOldCom.data() + begin);
+            std::copy_n(bodies.rotation.data() + begin, count, bodies.renderOldRotation.data() + begin);
 
-            std::fill_n(bodies.renderRotationWrapCount.data() + b, n, Real(0));
+            std::fill_n(bodies.renderRotationWrapCount.data() + begin, count, Real(0));
         }
     }
 
@@ -718,8 +717,7 @@ namespace PS_AGONY2D
     {
         TRACY_SCOPE_N("Compute collider world positions");
 
-        const Real* ECSTASY_RESTRICT comXPtr = objectManager.bodies.comX.data();
-        const Real* ECSTASY_RESTRICT comYPtr = objectManager.bodies.comY.data();
+        const Vec2* ECSTASY_RESTRICT comPtr = objectManager.bodies.com.data();
         const Real* ECSTASY_RESTRICT bodyCosPtr = objectManager.bodies.rotationCos.data();
         const Real* ECSTASY_RESTRICT bodySinPtr = objectManager.bodies.rotationSin.data();
 
@@ -741,8 +739,10 @@ namespace PS_AGONY2D
             const Real bCos = bodyCosPtr[body];
             const Real bSin = bodySinPtr[body];
 
-            worldPosXPtr[i] = comXPtr[body] + (offX * bCos - offY * bSin);
-            worldPosYPtr[i] = comYPtr[body] + (offX * bSin + offY * bCos);
+            const Vec2 com = comPtr[body];
+
+            worldPosXPtr[i] = com.x + (offX * bCos - offY * bSin);
+            worldPosYPtr[i] = com.y + (offX * bSin + offY * bCos);
         }
     }
 
@@ -818,7 +818,8 @@ namespace PS_AGONY2D
                 localR.x * cosRot - localR.y * sinRot,
                 localR.x * sinRot + localR.y * cosRot
             );
-            const Vec2 worldCenterOfMass = { objectManager.bodies.comX[bodyIndex], objectManager.bodies.comY[bodyIndex] };
+
+            const Vec2 worldCenterOfMass = objectManager.bodies.com[bodyIndex];
             const Vec2 worldGrabPoint = worldCenterOfMass + worldR;
 
             // Target position of this body's anchor.

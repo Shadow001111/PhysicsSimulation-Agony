@@ -13,15 +13,13 @@ namespace PS_AGONY2D
 	void ContinuousCollisionDetector::snapshotPoses(const BodySoA& bodies, const ColliderSoA& colliders)
 	{
 		const size_t bodyCount = bodies.getCount();
-		if (prevComX.size() < bodyCount)
+		if (prevCom.size() < bodyCount)
 		{
-			prevComX.resize(bodyCount);
-			prevComY.resize(bodyCount);
+			prevCom.resize(bodyCount);
 		}
 
 		const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);
-		std::copy_n(bodies.comX.data() + dynamic.begin, dynamic.size(), prevComX.data() + dynamic.begin);
-		std::copy_n(bodies.comY.data() + dynamic.begin, dynamic.size(), prevComY.data() + dynamic.begin);
+		std::copy_n(bodies.com.data() + dynamic.begin, dynamic.size(), prevCom.data() + dynamic.begin);
 
 		const size_t colliderCount = colliders.worldPosX.size();
 		if (prevColliderX.size() < colliderCount)
@@ -125,12 +123,10 @@ namespace PS_AGONY2D
 
 		// Move bodies back along their own displacement. Translation only: rotation (cos/sin) stays valid.
 		Real* ECSTASY_RESTRICT shiftedHitTimePtr = bodyHitTime.data() - bodyRange.begin;
-		Real* ECSTASY_RESTRICT comXPtr = bodies.comX.data();
-		Real* ECSTASY_RESTRICT comYPtr = bodies.comY.data();
+		Vec2* ECSTASY_RESTRICT comPtr = bodies.com.data();
 		Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
 		Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
-		const Real* ECSTASY_RESTRICT prevComXPtr = prevComX.data();
-		const Real* ECSTASY_RESTRICT prevComYPtr = prevComY.data();
+		const Vec2* ECSTASY_RESTRICT prevComPtr = prevCom.data();
 		{
 			TRACY_SCOPE_N("CCD: Shift hit bodies");
 			for (const ObjectDenseIndex body : hitBodies)
@@ -138,16 +134,14 @@ namespace PS_AGONY2D
 				const Real back = shiftedHitTimePtr[body] - Real(1);
 				shiftedHitTimePtr[body] = Real(1); // Restore invariant.
 
-				const Real shiftX = (comXPtr[body] - prevComXPtr[body]) * back;
-				const Real shiftY = (comYPtr[body] - prevComYPtr[body]) * back;
+				const Vec2 shift = (comPtr[body] - prevComPtr[body]) * back;
 
-				comXPtr[body] += shiftX;
-				comYPtr[body] += shiftY;
+				comPtr[body] += shift;
 
 				for (const ObjectDenseIndex collider : bodies.colliderIndices[body])
 				{
-					worldPosXPtr[collider] += shiftX;
-					worldPosYPtr[collider] += shiftY;
+					worldPosXPtr[collider] += shift.x;
+					worldPosYPtr[collider] += shift.y;
 				}
 			}
 		}
@@ -157,8 +151,7 @@ namespace PS_AGONY2D
 	size_t ContinuousCollisionDetector::getMemoryUsage() const
 	{
 		return
-			getVectorMemoryUsage(prevComX) +
-			getVectorMemoryUsage(prevComY) +
+			getVectorMemoryUsage(prevCom) +
 			getVectorMemoryUsage(prevColliderX) +
 			getVectorMemoryUsage(prevColliderY) +
 			getVectorMemoryUsage(hitBodies) +

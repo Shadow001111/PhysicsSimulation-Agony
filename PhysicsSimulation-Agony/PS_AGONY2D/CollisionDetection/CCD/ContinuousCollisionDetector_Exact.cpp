@@ -26,7 +26,7 @@ namespace PS_AGONY2D
 
 		const MoverData movers = makeMoverData(
 			bodies, colliders,
-			prevComX.data(), prevComY.data(), prevColliderX.data(), prevColliderY.data(),
+			prevCom.data(), prevColliderX.data(), prevColliderY.data(),
 			bodyHitTime.data(), settings.fastFactor, MIN_DISPLACEMENT_SQ
 		);
 		[[maybe_unused]] const Real* ECSTASY_RESTRICT maxExtentPtr = colliders.maxExtent.data();

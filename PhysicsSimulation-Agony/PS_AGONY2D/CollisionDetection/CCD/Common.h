@@ -52,10 +52,8 @@ namespace PS_AGONY2D::CcdDetail
 		const Real* worldPosX;
 		const Real* worldPosY;
 		const Real* minExtent;
-		const Real* comX;
-		const Real* comY;
-		const Real* prevComX;
-		const Real* prevComY;
+		const Vec2* com;
+		const Vec2* prevCom;
 		const Real* prevColliderX;
 		const Real* prevColliderY;
 		Real* shiftedHitTime; // Indexed by body index.
@@ -76,8 +74,7 @@ namespace PS_AGONY2D::CcdDetail
 	inline MoverData makeMoverData(
 		const BodySoA& bodies,
 		const ColliderSoA& colliders,
-		const Real* prevComX,
-		const Real* prevComY,
+		const Vec2* prevCom,
 		const Real* prevColliderX,
 		const Real* prevColliderY,
 		Real* bodyHitTime,
@@ -88,8 +85,8 @@ namespace PS_AGONY2D::CcdDetail
 		return {
 			colliders.bodyIndex.data(),
 			colliders.worldPosX.data(), colliders.worldPosY.data(), colliders.minExtent.data(),
-			bodies.comX.data(), bodies.comY.data(),
-			prevComX, prevComY, prevColliderX, prevColliderY,
+			bodies.com.data(),
+			prevCom, prevColliderX, prevColliderY,
 			bodyHitTime - bodies.range(BodyGroup::Dynamic).begin,
 			fastFactor, minDisplacementSq
 		};
@@ -101,9 +98,8 @@ namespace PS_AGONY2D::CcdDetail
 		const ObjectDenseIndex body = m.owner[colliderIndex];
 
 		// Cheap reject on the body origin displacement.
-		const Real bodyDx = m.comX[body] - m.prevComX[body];
-		const Real bodyDy = m.comY[body] - m.prevComY[body];
-		const Real bodyDeltaSquaredLength = bodyDx * bodyDx + bodyDy * bodyDy;
+		const Vec2 bodyDelta = m.com[body] - m.prevCom[body];
+		const Real bodyDeltaSquaredLength = bodyDelta.x * bodyDelta.x + bodyDelta.y * bodyDelta.y;
 		if (bodyDeltaSquaredLength <= m.minDisplacementSq) return false;
 
 		const Real minExtent = m.minExtent[colliderIndex];

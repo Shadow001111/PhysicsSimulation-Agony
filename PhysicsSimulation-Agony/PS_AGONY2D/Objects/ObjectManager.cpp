@@ -715,10 +715,8 @@ namespace PS_AGONY2D
                 const Real ly = bodies.localCenterOfMassY[bodyIndex];
                 const Real x = c.a + cosR * lx - sinR * ly;
                 const Real y = c.b + sinR * lx + cosR * ly;
-                bodies.comX[bodyIndex] = x;
-                bodies.comY[bodyIndex] = y;
-                bodies.renderOldComX[bodyIndex] = x; // Teleport: no render interpolation.
-                bodies.renderOldComY[bodyIndex] = y;
+                bodies.com[bodyIndex] = { x, y};
+                bodies.renderOldCom[bodyIndex] = { x, y }; // Teleport: no render interpolation.
                 spatialDirty = true;
                 break;
             }
@@ -765,10 +763,9 @@ namespace PS_AGONY2D
                 const Real sinR = std::sin(r);
                 const Real dx = c.a - bodies.localCenterOfMassX[bodyIndex];
                 const Real dy = c.b - bodies.localCenterOfMassY[bodyIndex];
-                bodies.comX[bodyIndex] += cosR * dx - sinR * dy;
-                bodies.comY[bodyIndex] += sinR * dx + cosR * dy;
-                bodies.renderOldComX[bodyIndex] = bodies.comX[bodyIndex];
-                bodies.renderOldComY[bodyIndex] = bodies.comY[bodyIndex];
+                bodies.com[bodyIndex].x += cosR * dx - sinR * dy;
+                bodies.com[bodyIndex].y += sinR * dx + cosR * dy;
+                bodies.renderOldCom[bodyIndex] = bodies.com[bodyIndex];
                 bodies.localCenterOfMassX[bodyIndex] = c.a;
                 bodies.localCenterOfMassY[bodyIndex] = c.b;
                 for (const ObjectDenseIndex collider : bodies.colliderIndices[bodyIndex])
@@ -905,8 +902,7 @@ namespace PS_AGONY2D
             bodies.velocityY[b] = Real(0);
             bodies.angularVelocity[b] = Real(0);
             
-            bodies.renderOldComX[b] = bodies.comX[b];
-            bodies.renderOldComY[b] = bodies.comY[b];
+            bodies.renderOldCom[b] = bodies.com[b];
             bodies.renderOldRotation[b] = bodies.rotation[b];
             bodies.renderRotationWrapCount[b] = 0;
 
@@ -1338,8 +1334,7 @@ namespace PS_AGONY2D
         bodies.sleepIslandId[b] = sleepIslandId;
 
         // preUpdate no longer refreshes render-old values for this body.
-        bodies.renderOldComX[b] = bodies.comX[b];
-        bodies.renderOldComY[b] = bodies.comY[b];
+        bodies.renderOldCom[b] = bodies.com[b];
         bodies.renderOldRotation[b] = bodies.rotation[b];
         bodies.renderRotationWrapCount[b] = Real(0);
         bodies.sleepingTimer[b] = 0.0f;

@@ -11,13 +11,11 @@ namespace PS_AGONY2D
 	{
 		const ObjectDenseIndex newIndex = getCount();
 
-		this->renderOldComX.push_back(centerOfMass.x);
-		this->renderOldComY.push_back(centerOfMass.y);
+		this->renderOldCom.push_back(centerOfMass);
 		this->renderOldRotation.push_back(rot);
 		this->renderRotationWrapCount.push_back(0);
 
-		this->comX.push_back(centerOfMass.x);
-		this->comY.push_back(centerOfMass.y);
+		this->com.push_back(centerOfMass);
 		this->localCenterOfMassX.push_back(localCenterOfMass.x);
 		this->localCenterOfMassY.push_back(localCenterOfMass.y);
 		this->velocityX.push_back(vel.x);
@@ -45,7 +43,7 @@ namespace PS_AGONY2D
 
 	void BodySoA::swapWithBack(ObjectDenseIndex index)
 	{
-		if (index >= comX.size()) [[unlikely]]
+		if (index >= getCount()) [[unlikely]]
 		{
 			return;
 		}
@@ -62,7 +60,7 @@ namespace PS_AGONY2D
 
 	void BodySoA::swap(ObjectDenseIndex a, ObjectDenseIndex b)
 	{
-		if (a == b || a >= comX.size() || b >= comX.size()) [[unlikely]]
+		if (a == b || a >= getCount() || b >= getCount()) [[unlikely]]
 		{
 			return;
 		}
@@ -80,7 +78,7 @@ namespace PS_AGONY2D
 
 	void BodySoA::popBack()
 	{
-		if (comX.empty()) [[unlikely]]
+		if (getCount() == 0) [[unlikely]]
 		{
 			return;
 		}
@@ -161,16 +159,22 @@ namespace PS_AGONY2D
 
 	std::optional<BodyData> BodySoA::getBodyData(ObjectDenseIndex index) const noexcept
 	{
-		if (index >= comX.size()) [[unlikely]] return std::nullopt;
+		if (index >= getCount()) [[unlikely]] return std::nullopt;
 		const Real cosR = rotationCos[index];
 		const Real sinR = rotationSin[index];
 		const Real lx = localCenterOfMassX[index];
 		const Real ly = localCenterOfMassY[index];
+
+		const Vec2 com_ = com[index];
+
+		const Real posX = com_.x - (cosR * lx - sinR * ly);
+		const Real posY = com_.y - (sinR * lx + cosR * ly);
+
 		return BodyData
 		{
-			{ comX[index] - (cosR * lx - sinR * ly), comY[index] - (sinR * lx + cosR * ly) },
+			{ posX, posY },
 			{ lx, ly },
-			{ comX[index], comY[index] },
+			com_,
 			{ velocityX[index], velocityY[index] },
 			rotation[index], angularVelocity[index],
 			mass[index], invMass[index],

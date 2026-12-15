@@ -109,7 +109,7 @@ namespace PS_AGONY_EDITOR
 
 		const bool multiple = selected.size() > 1;
 		const Vec2 primaryAnchor = (multiple || !kAllowSingleBodyRotation)
-			? Vec2(bv.comX[primary], bv.comY[primary])
+			? bv.com[primary]
 			: grabWorld;
 
 		if (!holdBody(sim, body, primaryAnchor, grabWorld)) return;
@@ -121,7 +121,7 @@ namespace PS_AGONY_EDITOR
 		{
 			const ObjectDenseIndex bi = api.getBodyIndex(h);
 			if (bi == Handle::NULL_DENSE_INDEX || bi == primary) continue;
-			holdBody(sim, h, Vec2(bv.comX[bi], bv.comY[bi]), grabWorld);
+			holdBody(sim, h, bv.com[bi], grabWorld);
 		}
 	}
 
