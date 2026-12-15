@@ -133,7 +133,10 @@ namespace PS_AGONY2D
         const Real halfWidth = width * Real(0.5);
         const Real halfHeight = height * Real(0.5);
         boxes.append(newCollider, halfWidth, halfHeight);
-        setColliderExtents(colliders, newCollider, std::fmin(halfWidth, halfHeight), std::fmax(halfWidth, halfHeight));
+        
+        const Real minExtent = std::fmin(halfWidth, halfHeight);
+        const Real maxExtent = std::sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
+        setColliderExtents(colliders, newCollider, minExtent, maxExtent);
 
         return placeNewCollider(newCollider);
     }
@@ -824,14 +827,18 @@ namespace PS_AGONY2D
             break;
 
         case T::SetBoxSize:
+        {
             if (shapeType != ColliderShapeType::Box) break;
-            boxes.halfWidth[shapeIndex] = std::fmax(Real(0), c.a) * Real(0.5);
-            boxes.halfHeight[shapeIndex] = std::fmax(Real(0), c.b) * Real(0.5);
+            const Real halfWidth = boxes.halfWidth[shapeIndex] = std::fmax(Real(0), c.a) * Real(0.5);
+            const Real halfHeight = boxes.halfHeight[shapeIndex] = std::fmax(Real(0), c.b) * Real(0.5);
+            const Real minExtent = std::fmin(halfWidth, halfHeight);
+            const Real maxExtent = std::sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
             setColliderExtents(colliders, colliderIndex,
-                std::fmin(boxes.halfWidth[shapeIndex], boxes.halfHeight[shapeIndex]),
-                std::fmax(boxes.halfWidth[shapeIndex], boxes.halfHeight[shapeIndex]));
+                minExtent,
+                maxExtent);
             spatialDirty = true;
             break;
+        }
 
         case T::SetCapsuleShape:
             if (shapeType != ColliderShapeType::Capsule) break;

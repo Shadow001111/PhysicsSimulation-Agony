@@ -443,5 +443,8 @@
     <ClInclude Include="PS_AGONY2D\ConstraintGroup.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\UpdaterAPI.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

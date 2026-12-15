@@ -342,6 +342,7 @@
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\ObjectAPI.h" />
     <ClInclude Include="PS_AGONY2D\Profiling\TracyProfiler.h" />
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\QueryAPI.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\UpdaterAPI.h" />
     <ClInclude Include="PS_AGONY2D\SimulationImpl\ColliderAABBBuilder.h" />
     <ClInclude Include="PS_AGONY2D\SimulationImpl\ConstraintSystems\ConstraintSystemBase.h" />
     <ClInclude Include="PS_AGONY2D\SimulationImpl\ConstraintSystems\MotorConstraintSystem.h" />
