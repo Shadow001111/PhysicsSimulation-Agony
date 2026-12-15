@@ -18,8 +18,7 @@
     F(com, Vec2) \
     F(localCenterOfMassX, Real) \
     F(localCenterOfMassY, Real) \
-    F(velocityX, Real) \
-    F(velocityY, Real) \
+    F(velocity, Vec2) \
     F(rotation, Real) \
     F(angularVelocity, Real) \
     F(mass, Real) \

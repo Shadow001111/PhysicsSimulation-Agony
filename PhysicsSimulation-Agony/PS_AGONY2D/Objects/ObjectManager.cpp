@@ -734,8 +734,7 @@ namespace PS_AGONY2D
             }
 
             case T::SetBodyVelocity:
-                bodies.velocityX[bodyIndex] = c.a;
-                bodies.velocityY[bodyIndex] = c.b;
+                bodies.velocity[bodyIndex] = { c.a, c.b };
                 break;
 
             case T::SetBodyAngularVelocity:
@@ -898,8 +897,7 @@ namespace PS_AGONY2D
             bodies.invMass[b] = Real(0);
             bodies.inertia[b] = Real(0);
             bodies.invInertia[b] = Real(0);
-            bodies.velocityX[b] = Real(0);
-            bodies.velocityY[b] = Real(0);
+            bodies.velocity[b] = Vec2();
             bodies.angularVelocity[b] = Real(0);
             
             bodies.renderOldCom[b] = bodies.com[b];
@@ -1475,8 +1473,7 @@ namespace PS_AGONY2D
         if (dynamic.empty()) return;
 
         float* const sleepingTimerPtr = bodies.sleepingTimer.data();
-        const Real* const velXPtr = bodies.velocityX.data();
-        const Real* const velYPtr = bodies.velocityY.data();
+        const Vec2* const velPtr = bodies.velocity.data();
         const Real* const angVelPtr = bodies.angularVelocity.data();
         const Real* const boundRadiusPtr = bodies.boundRadius.data();
         const ObjectDenseIndex* const islandIdPtr = bodies.islandId.data();
@@ -1491,7 +1488,8 @@ namespace PS_AGONY2D
         // TODO: Use SIMD.
         for (ObjectDenseIndex i = dynamic.begin; i < dynamic.end; i++)
         {
-            const Real speed = std::sqrt(velXPtr[i] * velXPtr[i] + velYPtr[i] * velYPtr[i]) + std::fabs(angVelPtr[i]) * boundRadiusPtr[i];
+            const Vec2 vel = velPtr[i];
+            const Real speed = std::sqrt(vel.x * vel.x + vel.y * vel.y) + std::fabs(angVelPtr[i]) * boundRadiusPtr[i];
             const bool quiet = speed <= speedThreshold;
 
             const float timer = (sleepingTimerPtr[i] + deltaTime) * float(quiet);

@@ -105,8 +105,7 @@ namespace PS_AGONY2D
 		std::span<const RevoluteJointConstraintData> constraintDataSpan(constraintContainer.data() + pass.start, pass.size);
 
 		// Get pointers.
-		Real* ECSTASY_RESTRICT velocityXPtr = bodies->velocityX.data();
-		Real* ECSTASY_RESTRICT velocityYPtr = bodies->velocityY.data();
+		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
 		const Real* ECSTASY_RESTRICT invInertiaPtr = bodies->invInertia.data();
@@ -132,8 +131,8 @@ namespace PS_AGONY2D
 			const Vec2 rotatedAnchorA = constraintData.rotatedAnchorA;
 			const Vec2 rotatedAnchorB = constraintData.rotatedAnchorB;
 
-			Vec2 linearVelocityA = { velocityXPtr[bodyIndexA], velocityYPtr[bodyIndexA] };
-			Vec2 linearVelocityB = { velocityXPtr[bodyIndexB], velocityYPtr[bodyIndexB] };
+			Vec2 linearVelocityA = velocityPtr[bodyIndexA];
+			Vec2 linearVelocityB = velocityPtr[bodyIndexB];
 			Real angularVelocityA = angularVelocityPtr[bodyIndexA];
 			Real angularVelocityB = angularVelocityPtr[bodyIndexB];
 
@@ -162,8 +161,7 @@ namespace PS_AGONY2D
 				const Real torqueA = rotatedAnchorA.x * impulse.y - rotatedAnchorA.y * impulse.x;
 				angularVelocityA += torqueA * invInertiaA;
 
-				velocityXPtr[bodyIndexA] = linearVelocityA.x;
-				velocityYPtr[bodyIndexA] = linearVelocityA.y;
+				velocityPtr[bodyIndexA] = linearVelocityA;
 
 				angularVelocityPtr[bodyIndexA] = angularVelocityA;
 			}
@@ -174,8 +172,7 @@ namespace PS_AGONY2D
 				const Real torqueB = rotatedAnchorB.x * impulse.y - rotatedAnchorB.y * impulse.x;
 				angularVelocityB -= torqueB * invInertiaB;
 
-				velocityXPtr[bodyIndexB] = linearVelocityB.x;
-				velocityYPtr[bodyIndexB] = linearVelocityB.y;
+				velocityPtr[bodyIndexB] = linearVelocityB;
 
 				angularVelocityPtr[bodyIndexB] = angularVelocityB;
 			}

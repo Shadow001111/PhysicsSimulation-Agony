@@ -7,7 +7,7 @@
 
 #include "PS_AGONY2D/FastCosSin.h"
 
-// TODO: SIMD 
+// No need for Simd. I benchmarked and compiler does okay.
 namespace PS_AGONY2D::Integrator
 {
     void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings)
@@ -15,39 +15,18 @@ namespace PS_AGONY2D::Integrator
         TRACY_SCOPE_NC("Integrate velocities (semi-implicit)", PS_AGONY2D::Profiling::Color::Red);
 
         // Get pointers.
-        Real* ECSTASY_RESTRICT velocityXPtr = bodies.velocityX.data();
-        Real* ECSTASY_RESTRICT velocityYPtr = bodies.velocityY.data();
+        Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
         const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
 
         // Precompute.
         const Vec2 gravityDelta = settings.gravity * deltaTime;
-        const RealSimd gravityDeltaXV{ gravityDelta.x };
-        const RealSimd gravityDeltaYV{ gravityDelta.y };
-        const RealSimd zeros = RealSimd(Real(0));
 
         // Integrate.
-        size_t i = range.begin;
-        for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
-        {
-            RealSimd velX = Simd::loadu(velocityXPtr + i);
-            RealSimd velY = Simd::loadu(velocityYPtr + i);
-
-            const RealSimd invMassV = Simd::loadu(invMassPtr + i);
-            const RealSimd movableMask = Simd::maskToSimd(invMassV != zeros);
-
-            velX += gravityDeltaXV & movableMask;
-            velY += gravityDeltaYV & movableMask;
-
-            Simd::storeu(velocityXPtr + i, velX);
-            Simd::storeu(velocityYPtr + i, velY);
-        }
-        for (; i < range.end; i++)
+        for (size_t i = range.begin; i < range.end; i++)
         {
             const Real invMass = invMassPtr[i];
             const Real movableMask = invMass != Real(0.0);
-
-            velocityXPtr[i] += gravityDelta.x * movableMask;
-            velocityYPtr[i] += gravityDelta.y * movableMask;
+            velocityPtr[i] += gravityDelta * movableMask;
         }
     }
 
@@ -59,36 +38,16 @@ namespace PS_AGONY2D::Integrator
         Vec2* ECSTASY_RESTRICT positionPtr = bodies.com.data();
         Real* ECSTASY_RESTRICT rotationPtr = bodies.rotation.data();
 
-        const Real* ECSTASY_RESTRICT velocityXPtr = bodies.velocityX.data();
-        const Real* ECSTASY_RESTRICT velocityYPtr = bodies.velocityY.data();
+        Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
         const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
 
         // Precompute.
         const RealSimd deltaTimeV{ deltaTime };
 
         // Integrate.
-        size_t i = range.begin;
-        //for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
-        //{
-        //    const RealSimd velX = Simd::loadu(velocityXPtr + i);
-        //    const RealSimd velY = Simd::loadu(velocityYPtr + i);
-        //    const RealSimd angVel = Simd::loadu(angularVelocityPtr + i);
-        //
-        //    RealSimd posX = Simd::loadu(positionXPtr + i);
-        //    RealSimd posY = Simd::loadu(positionYPtr + i);
-        //    RealSimd rot = Simd::loadu(rotationPtr + i);
-        //
-        //    posX = velX * deltaTimeV + posX;
-        //    posY = velY * deltaTimeV + posY;
-        //    rot = angVel * deltaTimeV + rot;
-        //
-        //    Simd::storeu(positionXPtr + i, posX);
-        //    Simd::storeu(positionYPtr + i, posY);
-        //    Simd::storeu(rotationPtr + i, rot);
-        //}
-        for (; i < range.end; i++)
+        for (size_t i = range.begin; i < range.end; i++)
         {
-            positionPtr[i] += Vec2(velocityXPtr[i], velocityYPtr[i]) * deltaTime;
+            positionPtr[i] += velocityPtr[i] * deltaTime;
             rotationPtr[i] += angularVelocityPtr[i] * deltaTime;
         }
     }
@@ -98,8 +57,7 @@ namespace PS_AGONY2D::Integrator
         TRACY_SCOPE_NC("Integrate phase1 (velocity-verlet)", PS_AGONY2D::Profiling::Color::Red);
 
         // Get pointers.
-        Real* ECSTASY_RESTRICT velocityXPtr = bodies.velocityX.data();
-        Real* ECSTASY_RESTRICT velocityYPtr = bodies.velocityY.data();
+        Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
         const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
 
         // Precompute.
@@ -110,28 +68,11 @@ namespace PS_AGONY2D::Integrator
         const RealSimd zeros = RealSimd(Real(0));
 
         // Integrate.
-        size_t i = range.begin;
-        for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
-        {
-            RealSimd velX = Simd::loadu(velocityXPtr + i);
-            RealSimd velY = Simd::loadu(velocityYPtr + i);
-
-            const RealSimd invMassV = Simd::loadu(invMassPtr + i);
-            const RealSimd movableMask = Simd::maskToSimd(invMassV != zeros);
-
-            velX += gravityDeltaXV & movableMask;
-            velY += gravityDeltaYV & movableMask;
-
-            Simd::storeu(velocityXPtr + i, velX);
-            Simd::storeu(velocityYPtr + i, velY);
-        }
-        for (; i < range.end; i++)
+        for (size_t i = range.begin; i < range.end; i++)
         {
             const Real invMass = invMassPtr[i];
             const Real movableMask = invMass != Real(0.0);
-
-            velocityXPtr[i] += gravityDelta.x * movableMask;
-            velocityYPtr[i] += gravityDelta.y * movableMask;
+            velocityPtr[i] += gravityDelta * movableMask;
         }
     }
 
@@ -143,8 +84,7 @@ namespace PS_AGONY2D::Integrator
         Vec2* ECSTASY_RESTRICT positionPtr = bodies.com.data();
         Real* ECSTASY_RESTRICT rotationPtr = bodies.rotation.data();
 
-        Real* ECSTASY_RESTRICT velocityXPtr = bodies.velocityX.data();
-        Real* ECSTASY_RESTRICT velocityYPtr = bodies.velocityY.data();
+        Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
         const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
 
         const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
@@ -158,48 +98,16 @@ namespace PS_AGONY2D::Integrator
         const RealSimd zeros = RealSimd(Real(0));
 
         // Integrate.
-        size_t i = range.begin;
-        //for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
-        //{
-        //    // Full position step.
-        //    RealSimd velX = Simd::loadu(velocityXPtr + i);
-        //    RealSimd velY = Simd::loadu(velocityYPtr + i);
-        //    const RealSimd angVel = Simd::loadu(angularVelocityPtr + i);
-        //
-        //    RealSimd posX = Simd::loadu(positionXPtr + i);
-        //    RealSimd posY = Simd::loadu(positionYPtr + i);
-        //    RealSimd rot = Simd::loadu(rotationPtr + i);
-        //
-        //    posX = velX * deltaTimeV + posX;
-        //    posY = velY * deltaTimeV + posY;
-        //    rot = angVel * deltaTimeV + rot;
-        //
-        //    Simd::storeu(positionXPtr + i, posX);
-        //    Simd::storeu(positionYPtr + i, posY);
-        //    Simd::storeu(rotationPtr + i, rot);
-        //
-        //    // Half velocity step.
-        //    const RealSimd invMassV = Simd::loadu(invMassPtr + i);
-        //    const RealSimd movableMask = Simd::maskToSimd(invMassV != zeros);
-        //
-        //    velX += gravityDeltaXV & movableMask;
-        //    velY += gravityDeltaYV & movableMask;
-        //
-        //    Simd::storeu(velocityXPtr + i, velX);
-        //    Simd::storeu(velocityYPtr + i, velY);
-        //}
-        for (; i < range.end; i++)
+        for (size_t i = range.begin; i < range.end; i++)
         {
             // Full position step.
-            positionPtr[i] += Vec2(velocityXPtr[i], velocityYPtr[i]) * deltaTime;
+            positionPtr[i] += velocityPtr[i] * deltaTime;
             rotationPtr[i] += angularVelocityPtr[i] * deltaTime;
 
             // Half velocity step.
             const Real invMass = invMassPtr[i];
             const Real movableMask = invMass != Real(0.0);
-
-            velocityXPtr[i] += gravityDelta.x * movableMask;
-            velocityYPtr[i] += gravityDelta.y * movableMask;
+            velocityPtr[i] += gravityDelta * movableMask;
         }
     }
 
@@ -223,21 +131,7 @@ namespace PS_AGONY2D::Integrator
         const Real damping = std::pow(settings.angularVelocityDamping, deltaTime);
         const RealSimd dampingV(damping);
 
-        size_t i = range.begin;
-        for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
-        {
-            RealSimd angVel = Simd::loadu(angularVelocityPtr + i);
-
-            const RealSimd invInertiaV = Simd::loadu(invInertiaPtr + i);
-            const auto movableMask = invInertiaV != zeros;
-
-            RealSimd newAngVel = angVel * dampingV;
-
-            newAngVel = Simd::blendv(angVel, newAngVel, movableMask);
-
-            Simd::storeu(angularVelocityPtr + i, newAngVel);
-        }
-        for (; i < range.end; i++)
+        for (size_t i = range.begin; i < range.end; i++)
         {
             const Real invInertia = invInertiaPtr[i];
             const Real movableMask = invInertia != Real(0.0);

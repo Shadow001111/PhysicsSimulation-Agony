@@ -137,8 +137,7 @@ namespace PS_AGONY2D
 		if (collisionCount == 0) return { Real(0), Real(0) };
 
 		const Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
-		const Real* ECSTASY_RESTRICT velocityXPtr = bodies->velocityX.data();
-		const Real* ECSTASY_RESTRICT velocityYPtr = bodies->velocityY.data();
+		const Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 
 		Real totalApproachSpeed = Real(0);
@@ -160,8 +159,8 @@ namespace PS_AGONY2D
 			// Velocity error: sum of remaining closing speed along the normal at each active contact point.
 			const VelocityConstraintData& velocityConstraintData = velocityConstraintContainer[c];
 
-			const Vec2 linearVelocityA = { velocityXPtr[bodyIndexA], velocityYPtr[bodyIndexA] };
-			const Vec2 linearVelocityB = { velocityXPtr[bodyIndexB], velocityYPtr[bodyIndexB] };
+			const Vec2 linearVelocityA = velocityPtr[bodyIndexA];
+			const Vec2 linearVelocityB = velocityPtr[bodyIndexB];
 			const Real angularVelocityA = angularVelocityPtr[bodyIndexA];
 			const Real angularVelocityB = angularVelocityPtr[bodyIndexB];
 
@@ -230,8 +229,7 @@ namespace PS_AGONY2D
 		TRACY_SCOPE_NC("Compute constraint data", PS_AGONY2D::Profiling::Color::Chocolate);
 
 		Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
-		const Real* ECSTASY_RESTRICT velocityXPtr = bodies->velocityX.data();
-		const Real* ECSTASY_RESTRICT velocityYPtr = bodies->velocityY.data();
+		const Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
 		const Real* ECSTASY_RESTRICT invInertiaPtr = bodies->invInertia.data();
@@ -308,8 +306,8 @@ namespace PS_AGONY2D
 				const Vec2 normal = data.normal;
 				const Vec2 tangent{ -normal.y, normal.x };
 
-				const Vec2 linearVelocityA = { velocityXPtr[bodyA], velocityYPtr[bodyA] };
-				const Vec2 linearVelocityB = { velocityXPtr[bodyB], velocityYPtr[bodyB] };
+				const Vec2 linearVelocityA = velocityPtr[bodyA];
+				const Vec2 linearVelocityB = velocityPtr[bodyB];
 				const Real angularVelocityA = angularVelocityPtr[bodyA];
 				const Real angularVelocityB = angularVelocityPtr[bodyB];
 
@@ -419,8 +417,7 @@ namespace PS_AGONY2D
 		std::span<const VelocityConstraintData> constraintDataSpan(velocityConstraintContainer.data() + pass.start, pass.size);
 
 		// Get pointers.
-		Real* ECSTASY_RESTRICT velocityXPtr = bodies->velocityX.data();
-		Real* ECSTASY_RESTRICT velocityYPtr = bodies->velocityY.data();
+		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 
 		// Main loop.
@@ -434,8 +431,8 @@ namespace PS_AGONY2D
 			const ObjectDenseIndex bodyIndexA = collisionData.bodyA;
 			const ObjectDenseIndex bodyIndexB = collisionData.bodyB;
 
-			Vec2 linearVelocityA = { velocityXPtr[bodyIndexA], velocityYPtr[bodyIndexA] };
-			Vec2 linearVelocityB = { velocityXPtr[bodyIndexB], velocityYPtr[bodyIndexB] };
+			Vec2 linearVelocityA = velocityPtr[bodyIndexA];
+			Vec2 linearVelocityB = velocityPtr[bodyIndexB];
 			Real angularVelocityA = angularVelocityPtr[bodyIndexA];
 			Real angularVelocityB = angularVelocityPtr[bodyIndexB];
 
@@ -474,14 +471,12 @@ namespace PS_AGONY2D
 			// Store velocities.
 			if (invMassA > Real(0)) [[likely]]
 			{
-				velocityXPtr[bodyIndexA] = linearVelocityA.x;
-				velocityYPtr[bodyIndexA] = linearVelocityA.y;
+				velocityPtr[bodyIndexA] = linearVelocityA;
 				angularVelocityPtr[bodyIndexA] = angularVelocityA;
 			}
 			if (invMassB > Real(0)) [[likely]]
 			{
-				velocityXPtr[bodyIndexB] = linearVelocityB.x;
-				velocityYPtr[bodyIndexB] = linearVelocityB.y;
+				velocityPtr[bodyIndexB] = linearVelocityB;
 				angularVelocityPtr[bodyIndexB] = angularVelocityB;
 			}
 		}
@@ -495,8 +490,7 @@ namespace PS_AGONY2D
 		std::span<const VelocityConstraintData> constraintDataSpan(velocityConstraintContainer.data() + pass.start, pass.size);
 		std::span<const FrictionData> frictionDataSpan(frictionDataContainer.data() + pass.start, pass.size);
 
-		Real* ECSTASY_RESTRICT velocityXPtr = bodies->velocityX.data();
-		Real* ECSTASY_RESTRICT velocityYPtr = bodies->velocityY.data();
+		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 
 		const size_t collisionCount = collisionDataSpan.size();
@@ -513,8 +507,8 @@ namespace PS_AGONY2D
 			const Real invInertiaA = collisionData.invInertiaA;
 			const Real invInertiaB = collisionData.invInertiaB;
 
-			Vec2 linearVelocityA = { velocityXPtr[bodyIndexA], velocityYPtr[bodyIndexA] };
-			Vec2 linearVelocityB = { velocityXPtr[bodyIndexB], velocityYPtr[bodyIndexB] };
+			Vec2 linearVelocityA = velocityPtr[bodyIndexA];
+			Vec2 linearVelocityB = velocityPtr[bodyIndexB];
 			Real angularVelocityA = angularVelocityPtr[bodyIndexA];
 			Real angularVelocityB = angularVelocityPtr[bodyIndexB];
 
@@ -912,14 +906,12 @@ namespace PS_AGONY2D
 			// Store results.
 			if (invMassA > 0) [[likely]]
 			{
-				velocityXPtr[bodyIndexA] = linearVelocityA.x;
-				velocityYPtr[bodyIndexA] = linearVelocityA.y;
+				velocityPtr[bodyIndexA] = linearVelocityA;
 				angularVelocityPtr[bodyIndexA] = angularVelocityA;
 			}
 			if (invMassB > 0) [[likely]]
 			{
-				velocityXPtr[bodyIndexB] = linearVelocityB.x;
-				velocityYPtr[bodyIndexB] = linearVelocityB.y;
+				velocityPtr[bodyIndexB] = linearVelocityB;
 				angularVelocityPtr[bodyIndexB] = angularVelocityB;
 			}
 		}

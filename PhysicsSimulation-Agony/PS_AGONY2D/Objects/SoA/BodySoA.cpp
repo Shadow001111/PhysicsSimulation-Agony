@@ -18,8 +18,7 @@ namespace PS_AGONY2D
 		this->com.push_back(centerOfMass);
 		this->localCenterOfMassX.push_back(localCenterOfMass.x);
 		this->localCenterOfMassY.push_back(localCenterOfMass.y);
-		this->velocityX.push_back(vel.x);
-		this->velocityY.push_back(vel.y);
+		this->velocity.push_back(vel);
 		this->rotation.push_back(rot);
 		this->angularVelocity.push_back(anglVel);
 		this->mass.push_back(mass);
@@ -175,7 +174,7 @@ namespace PS_AGONY2D
 			{ posX, posY },
 			{ lx, ly },
 			com_,
-			{ velocityX[index], velocityY[index] },
+			velocity[index],
 			rotation[index], angularVelocity[index],
 			mass[index], invMass[index],
 			inertia[index], invInertia[index],

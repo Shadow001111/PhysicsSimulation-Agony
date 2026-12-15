@@ -826,7 +826,7 @@ namespace PS_AGONY2D
             const Vec2 targetPosition = holderPosition + held.targetOffset;
 
             // Calculate grab point velocity on the rotating body.
-            const Vec2 linearVelocity = { objectManager.bodies.velocityX[bodyIndex], objectManager.bodies.velocityY[bodyIndex] };
+            const Vec2 linearVelocity = objectManager.bodies.velocity[bodyIndex];
             const Real angularVelocity = objectManager.bodies.angularVelocity[bodyIndex];
             const Vec2 grabPointVelocity = Vec2(
                 linearVelocity.x - angularVelocity * worldR.y,
@@ -852,8 +852,7 @@ namespace PS_AGONY2D
             }
 
             // Apply linear force.
-            objectManager.bodies.velocityX[bodyIndex] += force.x * invMass * deltaTime;
-            objectManager.bodies.velocityY[bodyIndex] += force.y * invMass * deltaTime;
+            objectManager.bodies.velocity[bodyIndex] += force.x * invMass * deltaTime;
 
             // Apply torque.
             if (invInertia > 0.0)

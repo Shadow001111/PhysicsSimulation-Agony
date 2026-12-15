@@ -18,14 +18,12 @@ namespace PS_AGONY2D
 
 		void update(const UpdaterContext& context) override
 		{
-			Real* ECSTASY_RESTRICT velocityXPtr = context.bodies.velocityX.data();
-			Real* ECSTASY_RESTRICT velocityYPtr = context.bodies.velocityY.data();
+			Vec2* ECSTASY_RESTRICT velocityPtr = context.bodies.velocity.data();
 
 			const Real factor = std::exp(-drag * context.deltaTime);
 			for (const ObjectDenseIndex i : context.targets)
 			{
-				velocityXPtr[i] *= factor;
-				velocityYPtr[i] *= factor;
+				velocityPtr[i] *= factor;
 			}
 		}
 	};
