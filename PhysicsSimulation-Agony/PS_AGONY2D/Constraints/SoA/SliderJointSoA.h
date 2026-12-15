@@ -1,29 +1,29 @@
 #pragma once
-#include "PS_AGONY2D/ConstraintGroup.h"
+#include "PS_AGONY2D/Constraints/ConstraintGroup.h"
 #include "PS_AGONY2D/ContainerUtilities.h"
-#include "PS_AGONY2D/GroupRanges.h"
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/HandleTable.h"
 
 // Define all scalar SoA fields.
-#define PS_AGONY_MOTOR_SOA_SCALAR_FIELDS(F) \
-    F(bodyIndex, ObjectDenseIndex) \
-    F(targetSpeed, Real) \
-    F(maxTorque, Real)
-
-// Fields written by the solver through the viewer.
-#define PS_AGONY_MOTOR_SOA_MUTABLE_FIELDS(F) \
-    F(accumulatedImpulse, Real)
+#define PS_AGONY_SLIDER_JOINT_SOA_SCALAR_FIELDS(F) \
+    F(bodyIndexPair, ObjectPair) \
+    F(localAnchorA, Vec2) \
+    F(localAnchorB, Vec2) \
+    F(localAxisA, Vec2) \
+    F(stiffness, Real) \
+    F(damping, Real) \
+    F(lowerLimit, Real) \
+    F(upperLimit, Real) \
+    F(enableLimit, uint8_t)
 
 namespace PS_AGONY2D
 {
-    // Single-body angular motor: drives angular velocity toward targetSpeed, torque limited by maxTorque.
-    struct MotorSoA
+    // Same as prismatic joint, but rotations are free.
+    struct SliderJointSoA
     {
-        // accumulatedImpulse is persistent (warm-starting) and written by the solver.
+        // localAxisA: unit axis in body A's local space; translation is locked to this axis.
         #define DECLARE_FIELD(name, type) CacheLineAlignedVector<type> name;
-        PS_AGONY_MOTOR_SOA_SCALAR_FIELDS(DECLARE_FIELD)
-        PS_AGONY_MOTOR_SOA_MUTABLE_FIELDS(DECLARE_FIELD)
+        PS_AGONY_SLIDER_JOINT_SOA_SCALAR_FIELDS(DECLARE_FIELD)
         #undef DECLARE_FIELD
 
         HandleTable handles;
@@ -67,36 +67,31 @@ namespace PS_AGONY2D
             return ConstraintGroup::Unused;
         }
 
-        ObjectDenseIndex append(ObjectDenseIndex index, Real speed, Real torqueLimit);
-        // Swaps two entries in every field (handles included).
+        ObjectDenseIndex append(ObjectDenseIndex indexA, ObjectDenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Vec2 axisA, Real stiffness, Real damping, Real lowerLimit, Real upperLimit, bool enableLimit);
+        // Swaps two entries in every field (handles included). Does not touch groups or attachments.
         void swap(ObjectDenseIndex a, ObjectDenseIndex b);
         void popBack();
-
         bool isValid(Handle h) const noexcept { return handles.isValid(h); }
         uint32_t indexOf(Handle h) const noexcept { return handles.indexOf(h); }
         uint32_t indexOfUnchecked(Handle h) const noexcept { return handles.indexOfUnchecked(h); }
         Handle handleAt(size_t index) const noexcept { return handles.handleAt(index); }
 
-        size_t getCount() const noexcept { return bodyIndex.size(); }
+        size_t getCount() const noexcept { return bodyIndexPair.size(); }
         size_t getMemoryUsage() const noexcept;
     };
 
-    class MotorSoAViewer
+    class SliderJointSoAViewer
     {
         size_t count = 0;
     public:
         #define DECLARE_VIEWER_FIELD(name, type) const type* name = nullptr;
-        PS_AGONY_MOTOR_SOA_SCALAR_FIELDS(DECLARE_VIEWER_FIELD)
+        PS_AGONY_SLIDER_JOINT_SOA_SCALAR_FIELDS(DECLARE_VIEWER_FIELD)
         #undef DECLARE_VIEWER_FIELD
 
-        #define DECLARE_VIEWER_MUTABLE_FIELD(name, type) type* name = nullptr;
-        PS_AGONY_MOTOR_SOA_MUTABLE_FIELDS(DECLARE_VIEWER_MUTABLE_FIELD)
-        #undef DECLARE_VIEWER_MUTABLE_FIELD
-
-        MotorSoAViewer() = default;
-        explicit MotorSoAViewer(const MotorSoA& data) noexcept;
+        SliderJointSoAViewer() = default;
+        explicit SliderJointSoAViewer(const SliderJointSoA& data) noexcept;
         // Views only [range.begin, range.end): index 0 is range.begin.
-        MotorSoAViewer(const MotorSoA& data, IndexRange range) noexcept;
+        SliderJointSoAViewer(const SliderJointSoA& data, IndexRange range) noexcept;
 
         size_t getCount() const noexcept { return count; }
     };

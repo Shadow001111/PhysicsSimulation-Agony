@@ -1,15 +1,16 @@
 #pragma once
 #include "ConstraintSystemBase.h"
 
-#include "PS_AGONY2D/SoA/Constraints/RevoluteJointSoA.h"
-#include "PS_AGONY2D/Solving/RevoluteJointSolver.h"
+#include "PS_AGONY2D/Constraints/SoA/SpringSoA.h"
+
+#include "PS_AGONY2D/Solving/SpringSolver.h"
 
 namespace PS_AGONY2D
 {
-	class RevoluteJointConstraintSystem final :
-		public ConstraintSystemBase<ConstraintType::RevoluteJoint, RevoluteJointSoA, RevoluteJointSoAViewer, RevoluteJointSolver, RevoluteJointConstraintSystem>
+	class SpringConstraintSystem final :
+		public ConstraintSystemBase<ConstraintType::Spring, SpringSoA, SpringSoAViewer, SpringSolver, SpringConstraintSystem>
 	{
-		enum class Cmd : uint8_t { LocalAnchorA, LocalAnchorB, Stiffness, Damping };
+		enum class Cmd : uint8_t { LocalAnchorA, LocalAnchorB, RestLength, Stiffness, Damping };
 	public:
 		struct CreateParams
 		{
@@ -17,6 +18,7 @@ namespace PS_AGONY2D
 			Handle bodyHandleB;
 			Vec2 localAnchorA;
 			Vec2 localAnchorB;
+			Real restLength;
 			Real stiffness;
 			Real damping;
 		};
@@ -27,18 +29,21 @@ namespace PS_AGONY2D
 			Handle bodyHandleB{};
 			Vec2 localAnchorA{ 0 };
 			Vec2 localAnchorB{ 0 };
+			Real restLength{ 0 };
 			Real stiffness{ 0 };
 			Real damping{ 0 };
 		};
 
-		// Call through ObjectManager::createRevoluteJoint (wakes bodies, registers attachments).
+		// Appends a spring between two resolved, awake bodies. Returns its dense index.
+		// Call through ObjectManager::createSpring (wakes bodies, registers attachments).
 		ObjectDenseIndex createAt(ObjectDenseIndex a, ObjectDenseIndex b, const CreateParams& p)
 		{
-			return createImpl(a, b, p.localAnchorA, p.localAnchorB, p.stiffness, p.damping);
+			return createImpl(a, b, p.localAnchorA, p.localAnchorB, p.restLength, p.stiffness, p.damping);
 		}
 
 		void queueLocalAnchorA(Handle h, Vec2 v) { pushCommand(Cmd::LocalAnchorA, h, v.x, v.y); }
 		void queueLocalAnchorB(Handle h, Vec2 v) { pushCommand(Cmd::LocalAnchorB, h, v.x, v.y); }
+		void queueRestLength(Handle h, Real v) { pushCommand(Cmd::RestLength, h, v); }
 		void queueStiffness(Handle h, Real v) { pushCommand(Cmd::Stiffness, h, v); }
 		void queueDamping(Handle h, Real v) { pushCommand(Cmd::Damping, h, v); }
 
@@ -50,6 +55,7 @@ namespace PS_AGONY2D
 					{
 					case Cmd::LocalAnchorA: soa.localAnchorA[i] = Vec2(c.a, c.b); break;
 					case Cmd::LocalAnchorB: soa.localAnchorB[i] = Vec2(c.a, c.b); break;
+					case Cmd::RestLength: soa.restLength[i] = std::fmax(Real(0), c.a); break;
 					case Cmd::Stiffness: soa.stiffness[i] = std::fmax(Real(0), c.a); break;
 					case Cmd::Damping: soa.damping[i] = std::fmax(Real(0), c.a); break;
 					}
@@ -65,11 +71,12 @@ namespace PS_AGONY2D
 			d.bodyHandleB = bodies.handleAt(bodyIndexPair.b);
 			d.localAnchorA = soa.localAnchorA[i];
 			d.localAnchorB = soa.localAnchorB[i];
+			d.restLength = soa.restLength[i];
 			d.stiffness = soa.stiffness[i];
 			d.damping = soa.damping[i];
 			return d;
 		}
 
-		const char* getName() const noexcept override { return "RevoluteJoint"; }
+		const char* getName() const noexcept override { return "Spring"; }
 	};
 }

@@ -1,10 +1,10 @@
 #pragma once
 #include "BvhNode.h"
-#include "BvhNodePair.h"
 #include "BvhTreeView.h"
 
-#include "PS_AGONY2D/ObjectSoA.h"
 #include "PS_AGONY2D/Simd.h"
+#include "PS_AGONY2D/ContainerUtilities.h"
+#include "PS_AGONY2D/Objects/SoA/ColliderSoA.h"
 
 #include "Ecstasy/Core/Portability.h"
 

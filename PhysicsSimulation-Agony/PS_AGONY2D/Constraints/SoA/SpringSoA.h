@@ -1,7 +1,6 @@
 #pragma once
-#include "PS_AGONY2D/ConstraintGroup.h"
+#include "PS_AGONY2D/Constraints/ConstraintGroup.h"
 #include "PS_AGONY2D/ContainerUtilities.h"
-#include "PS_AGONY2D/GroupRanges.h"
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/HandleTable.h"
 

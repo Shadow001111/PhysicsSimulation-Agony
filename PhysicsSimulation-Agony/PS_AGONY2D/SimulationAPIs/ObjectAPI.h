@@ -1,5 +1,5 @@
 #pragma once
-#include "PS_AGONY2D/SimulationImpl/ObjectManager.h"
+#include "PS_AGONY2D/Objects/ObjectManager.h"
 #include "PS_AGONY2D/Types/Types.h"
 
 #include <optional>

@@ -1,7 +1,7 @@
 #pragma once
 #include "SolverBase.h"
 
-#include "PS_AGONY2D/SoA/BodySoA.h"
+#include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 #include "PS_AGONY2D/ContainerUtilities.h"
 #include "PS_AGONY2D/Threading.h"
 

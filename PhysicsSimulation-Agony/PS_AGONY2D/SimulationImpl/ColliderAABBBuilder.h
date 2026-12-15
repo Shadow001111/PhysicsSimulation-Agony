@@ -1,10 +1,5 @@
 #pragma once
-#include "PS_AGONY2D/SoA/ColliderSoA.h"
-
-#include "PS_AGONY2D/SoA/Shapes/CircleSoA.h"
-#include "PS_AGONY2D/SoA/Shapes/BoxSoA.h"
-#include "PS_AGONY2D/SoA/Shapes/PolygonSoA.h"
-#include "PS_AGONY2D/SoA/Shapes/CapsuleSoA.h"
+#include "PS_AGONY2D/Objects/AllObjectSoA.h"
 
 namespace PS_AGONY2D
 {

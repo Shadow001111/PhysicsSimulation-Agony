@@ -1,7 +1,7 @@
 #pragma once
 #include "ConstraintSolverBase.h"
 
-#include "PS_AGONY2D/SoA/Constraints/RevoluteJointSoA.h"
+#include "PS_AGONY2D/Constraints/SoA/RevoluteJointSoA.h"
 
 namespace PS_AGONY2D
 {

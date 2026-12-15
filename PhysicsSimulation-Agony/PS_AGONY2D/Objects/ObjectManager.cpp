@@ -1,6 +1,7 @@
 #include "ObjectManager.h"
-#include "PhysicsGeometry.h"
-#include "PolygonBuild.h"
+
+#include "PS_AGONY2D/Geometry/PhysicsGeometry.h"
+#include "PS_AGONY2D/Geometry/PolygonBuild.h"
 
 #include "PS_AGONY2D/Limits.h"
 #include "PS_AGONY2D/Constants.h"

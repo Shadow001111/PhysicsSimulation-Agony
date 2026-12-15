@@ -1,15 +1,16 @@
 #pragma once
 #include "ConstraintSystemBase.h"
 
-#include "PS_AGONY2D/SoA/Constraints/SliderJointSoA.h"
-#include "PS_AGONY2D/Solving/SliderJointSolver.h"
+#include "PS_AGONY2D/Constraints/SoA/PrismaticJointSoA.h"
+
+#include "PS_AGONY2D/Solving/PrismaticJointSolver.h"
 
 namespace PS_AGONY2D
 {
-	class SliderJointConstraintSystem final :
-		public ConstraintSystemBase<ConstraintType::SliderJoint, SliderJointSoA, SliderJointSoAViewer, SliderJointSolver, SliderJointConstraintSystem>
+	class PrismaticJointConstraintSystem final :
+		public ConstraintSystemBase<ConstraintType::PrismaticJoint, PrismaticJointSoA, PrismaticJointSoAViewer, PrismaticJointSolver, PrismaticJointConstraintSystem>
 	{
-		enum class Cmd : uint8_t { LocalAnchorA, LocalAnchorB, LocalAxisA, Stiffness, Damping, Limits, EnableLimit };
+		enum class Cmd : uint8_t { LocalAnchorA, LocalAnchorB, LocalAxisA, Stiffness, Damping, Limits, EnableLimit, ResetReferenceAngle };
 	public:
 		struct CreateParams
 		{
@@ -17,7 +18,7 @@ namespace PS_AGONY2D
 			Handle bodyHandleB;
 			Vec2 localAnchorA;
 			Vec2 localAnchorB;
-			Vec2 localAxisA; // Axis in body A's local space; need not be pre-normalized.
+			Vec2 localAxisA; // Axis in body A's local space that translation is locked to; need not be pre-normalized.
 			Real stiffness;
 			Real damping;
 			Real lowerLimit = 0;
@@ -32,6 +33,7 @@ namespace PS_AGONY2D
 			Vec2 localAnchorA{ 0 };
 			Vec2 localAnchorB{ 0 };
 			Vec2 localAxisA{ 1, 0 };
+			Real referenceAngle{ 0 };
 			Real stiffness{ 0 };
 			Real damping{ 0 };
 			Real lowerLimit{ 0 };
@@ -39,12 +41,12 @@ namespace PS_AGONY2D
 			bool enableLimit{ false };
 		};
 
-		// Call through ObjectManager::createSliderJoint (wakes bodies, registers attachments).
-		ObjectDenseIndex createAt(ObjectDenseIndex a, ObjectDenseIndex b, const CreateParams& p)
+		// Call through ObjectManager::createPrismaticJoint (wakes bodies, registers attachments).
+		ObjectDenseIndex createAt(ObjectDenseIndex a, ObjectDenseIndex b, const CreateParams& p, const BodySoA& bodies)
 		{
 			return createImpl(
 				a, b,
-				p.localAnchorA, p.localAnchorB, sanitizeAxis(p.localAxisA),
+				p.localAnchorA, p.localAnchorB, sanitizeAxis(p.localAxisA), computeReferenceAngle(bodies, a, b),
 				p.stiffness, p.damping, p.lowerLimit, p.upperLimit, p.enableLimit
 			);
 		}
@@ -58,10 +60,12 @@ namespace PS_AGONY2D
 		// Order-insensitive: stored as [fmin, fmax].
 		void queueLimits(Handle h, Real lower, Real upper) { pushCommand(Cmd::Limits, h, lower, upper); }
 		void queueEnableLimit(Handle h, bool enable) { pushCommand(Cmd::EnableLimit, h, 0, 0, enable ? 1u : 0u); }
+		// Locks rotation at the bodies' current relative angle.
+		void queueResetReferenceAngle(Handle h) { pushCommand(Cmd::ResetReferenceAngle, h); }
 
 		void flushCommands(const BodySoA& bodies, std::vector<Handle>& bodiesToWake) override
 		{
-			flushImpl(bodies, bodiesToWake, [this](const ConstraintCommand& c, ObjectDenseIndex i)
+			flushImpl(bodies, bodiesToWake, [this, &bodies](const ConstraintCommand& c, ObjectDenseIndex i)
 				{
 					switch (static_cast<Cmd>(c.type))
 					{
@@ -80,6 +84,12 @@ namespace PS_AGONY2D
 						soa.upperLimit[i] = std::fmax(c.a, c.b);
 						break;
 					case Cmd::EnableLimit: soa.enableLimit[i] = static_cast<uint8_t>(c.index != 0); break;
+					case Cmd::ResetReferenceAngle:
+					{
+						const ObjectPair bodyIndexPair = soa.bodyIndexPair[i];
+						soa.referenceAngle[i] = computeReferenceAngle(bodies, bodyIndexPair.a, bodyIndexPair.b);
+						break;
+					}
 					}
 				});
 		}
@@ -94,6 +104,7 @@ namespace PS_AGONY2D
 			d.localAnchorA = soa.localAnchorA[i];
 			d.localAnchorB = soa.localAnchorB[i];
 			d.localAxisA = soa.localAxisA[i];
+			d.referenceAngle = soa.referenceAngle[i];
 			d.stiffness = soa.stiffness[i];
 			d.damping = soa.damping[i];
 			d.lowerLimit = soa.lowerLimit[i];
@@ -102,6 +113,16 @@ namespace PS_AGONY2D
 			return d;
 		}
 
-		const char* getName() const noexcept override { return "SliderJoint"; }
+		const char* getName() const noexcept override { return "PrismaticJoint"; }
+	private:
+		// (bodyB.rotation - bodyA.rotation) wrapped to (-pi, pi], robust to each body's rotation wrapping independently.
+		static Real computeReferenceAngle(const BodySoA& bodies, ObjectDenseIndex a, ObjectDenseIndex b) noexcept
+		{
+			constexpr Real PI = Real(3.14159265358979323846);
+			constexpr Real TWO_PI = Real(2) * PI;
+			Real refAngle = bodies.rotation[b] - bodies.rotation[a];
+			refAngle -= TWO_PI * std::floor((refAngle + PI) / TWO_PI);
+			return refAngle;
+		}
 	};
 }

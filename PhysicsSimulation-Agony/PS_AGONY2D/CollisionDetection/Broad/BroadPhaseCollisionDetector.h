@@ -1,11 +1,9 @@
 #pragma once
 #include "BvhNode.h"
-#include "BvhNodePair.h"
 #include "BvhTree.h"
 #include "QueryShapes.h"
 #include "Math.h"
 
-#include "PS_AGONY2D/ObjectSoA.h"
 #include "PS_AGONY2D/Types/ExecutionPolicy.h"
 
 #include <atomic>

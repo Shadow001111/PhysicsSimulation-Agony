@@ -1,7 +1,7 @@
 #pragma once
 #include "ContactCache.h"
 
-#include "PS_AGONY2D/ObjectSoA.h"
+#include "PS_AGONY2D/Objects/AllObjectSoA.h"
 #include "PS_AGONY2D/SymmetricMatrix.h"
 #include "PS_AGONY2D/MemoryUsageTracking.h"
 #include "PS_AGONY2D/Types/Types.h"

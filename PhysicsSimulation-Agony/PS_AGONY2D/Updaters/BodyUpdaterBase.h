@@ -1,6 +1,6 @@
 #pragma once
 #include "PS_AGONY2D/HandleTable.h"
-#include "PS_AGONY2D/ObjectSoA.h"
+#include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 #include "PS_AGONY2D/Types/Types.h"
 
 #include <algorithm>

@@ -1,7 +1,7 @@
 #pragma once
 #include "ConstraintSolverBase.h"
 
-#include "PS_AGONY2D/SoA/Constraints/SpringSoA.h"
+#include "PS_AGONY2D/Constraints/SoA/SpringSoA.h"
 
 namespace PS_AGONY2D
 {

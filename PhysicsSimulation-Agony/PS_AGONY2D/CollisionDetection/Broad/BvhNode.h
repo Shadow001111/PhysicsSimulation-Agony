@@ -2,6 +2,8 @@
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Types/Types.h"
 
+#include "Math.h"
+
 namespace PS_AGONY2D::BroadPhaseInternal
 {
 	// Note: Splitting on cold and hot didn't help.
@@ -35,4 +37,16 @@ namespace PS_AGONY2D::BroadPhaseInternal
 				minY < other.maxY && maxY > other.minY;
 		}
 	};
+
+	struct BvhNodePair
+	{
+		uint32_t a, b;
+
+		BvhNodePair swap() const noexcept { return { b, a }; }
+	};
+
+	// Upper bound on traversal stack depth for a tree over up to UINT32_MAX
+	// colliders with leaves of size BvhNode::KD_LEAF_SIZE.
+	static constexpr uint64_t MAX_STACK_CAPACITY =
+		2ull * (32ull + ceilLog2(UINT32_MAX, BvhNode::KD_LEAF_SIZE)) + 1ull;
 }

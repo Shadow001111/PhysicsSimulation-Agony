@@ -1,7 +1,7 @@
 #pragma once
-#include "PolygonDecomposition.h"
+#include "PS_AGONY2D/Geometry/PolygonDecomposition.h"
 
-#include "PS_AGONY2D/ObjectSoA.h"
+#include "PS_AGONY2D/Objects/AllObjectSoA.h"
 #include "PS_AGONY2D/Types/Types.h"
 
 #include <cstdint>

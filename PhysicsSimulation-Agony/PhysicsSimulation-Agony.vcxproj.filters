@@ -51,16 +51,16 @@
     <ClCompile Include="PS_AGONY2D\Solving\SpringSolver.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\BodySoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\BodySoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SimulationImpl\ObjectManager.cpp">
+    <ClCompile Include="PS_AGONY2D\Objects\ObjectManager.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\Integration\Integrator.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SimulationImpl\PhysicsGeometry.cpp">
+    <ClCompile Include="PS_AGONY2D\Geometry\PhysicsGeometry.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\Solving\PrismaticJointSolver.cpp">
@@ -72,7 +72,7 @@
     <ClCompile Include="PS_AGONY2D\Solving\SliderJointSolver.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SimulationImpl\PolygonDecomposition.cpp">
+    <ClCompile Include="PS_AGONY2D\Geometry\PolygonDecomposition.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\Solving\MotorSolver.cpp">
@@ -87,34 +87,34 @@
     <ClCompile Include="PS_AGONY2D\Solving\ConstraintScheduler.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\Shapes\BoxSoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\BoxSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\Shapes\CapsuleSoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\CapsuleSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\Shapes\CircleSoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\CircleSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\Shapes\PolygonSoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\PolygonSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\ColliderSoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\ColliderSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\Constraints\MotorSoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Constraints\SoA\MotorSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\Constraints\PrismaticJointSoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Constraints\SoA\PrismaticJointSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\Constraints\RevoluteJointSoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Constraints\SoA\RevoluteJointSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\Constraints\SliderJointSoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Constraints\SoA\SliderJointSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\SoA\Constraints\SpringSoA.cpp">
+    <ClCompile Include="PS_AGONY2D\Constraints\SoA\SpringSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\CirclePolygon.cpp">
@@ -191,9 +191,6 @@
     <ClInclude Include="PS_AGONY2D\Types\Types.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ObjectSoA.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="PS_AGONY2D\Types\Material.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
@@ -233,37 +230,37 @@
     <ClInclude Include="PS_AGONY2D\Solving\SpringSolver.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\BodySoA.h">
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\BodySoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\Shapes\CircleSoA.h">
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\CircleSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\Shapes\BoxSoA.h">
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\BoxSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\Shapes\PolygonSoA.h">
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\PolygonSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\Constraints\SpringSoA.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\SoA\SpringSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\AllConstraintSystem.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSystem.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Types\Camera2D.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\ObjectManager.h">
+    <ClInclude Include="PS_AGONY2D\Objects\ObjectManager.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Integration\Integrator.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\PhysicsGeometry.h">
+    <ClInclude Include="PS_AGONY2D\Geometry\PhysicsGeometry.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\ColliderSoA.h">
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\ColliderSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\QueryShapes.h">
@@ -275,7 +272,7 @@
     <ClInclude Include="PS_AGONY2D\SimulationImpl\FixedClock.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\Constraints\PrismaticJointSoA.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\SoA\PrismaticJointSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Solving\PrismaticJointSolver.h">
@@ -287,9 +284,6 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\Math.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BvhNodePair.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\LeafPairTesting.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
@@ -299,22 +293,22 @@
     <ClInclude Include="PS_AGONY2D\Solving\ConstraintSolverBase.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\Constraints\SliderJointSoA.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\SoA\SliderJointSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Solving\RevoluteJointSolver.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\Constraints\RevoluteJointSoA.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\SoA\RevoluteJointSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Solving\SliderJointSolver.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\PolygonDecomposition.h">
+    <ClInclude Include="PS_AGONY2D\Geometry\PolygonDecomposition.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\Constraints\MotorSoA.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\SoA\MotorSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Solving\MotorSolver.h">
@@ -332,13 +326,13 @@
     <ClInclude Include="PS_AGONY2D\Solving\ConstraintScheduler.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\PolygonBuild.h">
+    <ClInclude Include="PS_AGONY2D\Geometry\PolygonBuild.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Limits.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SoA\Shapes\CapsuleSoA.h">
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\CapsuleSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\SimulationImpl\MaterialManager.h">
@@ -377,28 +371,28 @@
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\ConstraintAPI.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\ObjectCreateParams.h">
+    <ClInclude Include="PS_AGONY2D\Objects\ObjectCreateParams.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\IslandManager.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\ConstraintSystems\ConstraintSystemBase.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\ConstraintSystemBase.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\ConstraintSystems\SpringConstraintSystem.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\SpringConstraintSystem.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\ConstraintSystems\RevoluteJointConstraintSystem.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\RevoluteJointConstraintSystem.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\ConstraintSystems\PrismaticJointConstraintSystem.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\PrismaticJointConstraintSystem.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\ConstraintSystems\SliderJointConstraintSystem.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\SliderJointConstraintSystem.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\ConstraintSystems\MotorConstraintSystem.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\MotorConstraintSystem.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\GroupRanges.h">
@@ -440,10 +434,19 @@
     <ClInclude Include="PS_AGONY2D\Simd.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ConstraintGroup.h">
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintGroup.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\UpdaterAPI.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\AllShapeSoA.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Objects\AllObjectSoA.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

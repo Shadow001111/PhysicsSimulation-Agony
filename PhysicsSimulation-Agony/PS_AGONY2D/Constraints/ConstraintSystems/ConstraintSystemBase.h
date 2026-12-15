@@ -1,6 +1,7 @@
 #pragma once
-#include "PS_AGONY2D/ConstraintGroup.h"
-#include "PS_AGONY2D/SoA/BodySoA.h"
+#include "../ConstraintGroup.h"
+
+#include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 
 #include "PS_AGONY2D/Solving/ConstraintSolverBase.h"
 

@@ -20,10 +20,12 @@
 
 #include "SimulationImpl/MaterialManager.h"
 #include "SimulationImpl/CollisionCallbackManager.h"
-#include "SimulationImpl/ObjectManager.h"
 #include "SimulationImpl/UpdaterManager.h"
 #include "SimulationImpl/FixedClock.h"
-#include "SimulationImpl/AllConstraintSystem.h"
+
+#include "Constraints/AllConstraintSystem.h"
+
+#include "PS_AGONY2D/Objects/ObjectManager.h"
 
 #include "SimulationAPIs/ObjectAPI.h"
 #include "SimulationAPIs/ConstraintAPI.h"

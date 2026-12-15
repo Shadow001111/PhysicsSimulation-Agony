@@ -1,6 +1,5 @@
 #pragma once
 #include "BvhNode.h"
-#include "BvhNodePair.h"
 
 #include "Ecstasy/Core/Portability.h"
 

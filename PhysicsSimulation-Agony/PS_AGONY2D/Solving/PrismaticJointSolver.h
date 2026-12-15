@@ -1,7 +1,7 @@
 #pragma once
 #include "ConstraintSolverBase.h"
 
-#include "PS_AGONY2D/SoA/Constraints/PrismaticJointSoA.h"
+#include "PS_AGONY2D/Constraints/SoA/PrismaticJointSoA.h"
 
 namespace PS_AGONY2D
 {

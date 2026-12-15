@@ -2,7 +2,7 @@
 
 // Private helpers shared by the SimulationRenderer translation units.
 
-#include "PS_AGONY2D/ObjectSoA.h"
+#include "PS_AGONY2D/Objects/AllObjectSoA.h"
 #include "PS_AGONY2D/Constants.h"
 #include "PS_AGONY2D/FastCosSin.h"
 #include "Ecstasy/Core/Portability.h"

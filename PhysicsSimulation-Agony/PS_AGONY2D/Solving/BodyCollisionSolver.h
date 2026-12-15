@@ -1,7 +1,7 @@
 #pragma once
 #include "SolverBase.h"
 
-#include "PS_AGONY2D/SoA/ColliderSoA.h"
+#include "PS_AGONY2D/Objects/SoA/ColliderSoA.h"
 #include "PS_AGONY2D/CollisionDetection/Narrow/NarrowPhaseCollisionDetector.h"
 #include "PS_AGONY2D/Types/Material.h"
 #include "PS_AGONY2D/Types/CollisionEvent.h"

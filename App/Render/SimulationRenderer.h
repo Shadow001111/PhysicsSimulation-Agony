@@ -1,9 +1,8 @@
 #pragma once
 #include "ShapeRenderer.h"
 
-#include "PS_AGONY2D/ObjectSoA.h"
 #include "PS_AGONY2D/Types/Camera2D.h"
-#include "PS_AGONY2D/SimulationImpl/PolygonBuild.h"
+#include "PS_AGONY2D/Geometry/PolygonBuild.h"
 #include "PS_AGONY2D/Simulation.h"
 
 #include <span>

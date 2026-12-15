@@ -1,11 +1,10 @@
 #pragma once
 #include "ObjectCreateParams.h"
 
-#include "PS_AGONY2D/ObjectSoA.h"
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Types/Material.h"
 
-#include "PS_AGONY2D/SimulationImpl/AllConstraintSystem.h"
+#include "PS_AGONY2D/Constraints/AllConstraintSystem.h"
 #include "PS_AGONY2D/IslandManager.h"
 #include "PS_AGONY2D/Interactivity/BodyHolder.h"
 

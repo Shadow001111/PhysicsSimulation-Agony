@@ -1,7 +1,8 @@
 #pragma once
 #include "ConstraintSystemBase.h"
 
-#include "PS_AGONY2D/SoA/Constraints/MotorSoA.h"
+#include "PS_AGONY2D/Constraints/SoA/MotorSoA.h"
+
 #include "PS_AGONY2D/Solving/MotorSolver.h"
 
 namespace PS_AGONY2D

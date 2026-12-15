@@ -1,7 +1,7 @@
 #pragma once
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/CollisionDetection/Broad/BvhTree.h"
-#include "PS_AGONY2D/ObjectSoA.h"
+#include "PS_AGONY2D/Objects/AllObjectSoA.h"
 
 #include <cstdint>
 #include <limits>
