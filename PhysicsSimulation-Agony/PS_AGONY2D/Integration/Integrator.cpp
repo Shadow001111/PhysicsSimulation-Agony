@@ -1,6 +1,5 @@
 #include "Integrator.h"
 
-#include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portability.h"
@@ -41,9 +40,6 @@ namespace PS_AGONY2D::Integrator
         Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
         const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
 
-        // Precompute.
-        const RealSimd deltaTimeV{ deltaTime };
-
         // Integrate.
         for (size_t i = range.begin; i < range.end; i++)
         {
@@ -63,9 +59,6 @@ namespace PS_AGONY2D::Integrator
         // Precompute.
         const Real halfDT = deltaTime * Real(0.5);
         const Vec2 gravityDelta = settings.gravity * halfDT;
-        const RealSimd gravityDeltaXV{ gravityDelta.x };
-        const RealSimd gravityDeltaYV{ gravityDelta.y };
-        const RealSimd zeros = RealSimd(Real(0));
 
         // Integrate.
         for (size_t i = range.begin; i < range.end; i++)
@@ -92,10 +85,6 @@ namespace PS_AGONY2D::Integrator
         // Precompute.
         const Real halfDT = deltaTime * Real(0.5);
         const Vec2 gravityDelta = settings.gravity * halfDT;
-        const RealSimd deltaTimeV{ deltaTime };
-        const RealSimd gravityDeltaXV{ gravityDelta.x };
-        const RealSimd gravityDeltaYV{ gravityDelta.y };
-        const RealSimd zeros = RealSimd(Real(0));
 
         // Integrate.
         for (size_t i = range.begin; i < range.end; i++)
@@ -126,11 +115,9 @@ namespace PS_AGONY2D::Integrator
         Real* ECSTASY_RESTRICT invInertiaPtr = bodies.invInertia.data();
 
         // Precompute.
-        const RealSimd zeros = RealSimd(Real(0));
-
         const Real damping = std::pow(settings.angularVelocityDamping, deltaTime);
-        const RealSimd dampingV(damping);
 
+        // Damp.
         for (size_t i = range.begin; i < range.end; i++)
         {
             const Real invInertia = invInertiaPtr[i];
