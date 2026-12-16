@@ -1,5 +1,6 @@
 #include "Scenes.h"
 #include "EcstasyThreadingBackend.h"
+#include "LaunchConfig.h"
 
 #include "PS_AGONY2D/Simulation.h"
 #include "PS_AGONY2D/MemoryUsageTracking.h"
@@ -644,7 +645,7 @@ static bool createFramebuffer(
     return true;
 }
 
-static void createThreadingBackend()
+static void createThreadingBackend(const LaunchConfig& launchCfg)
 {
     auto onThreadStart = [](const Ecstasy::Threading::WorkerInfo& info)
         {
@@ -666,10 +667,13 @@ static void createThreadingBackend()
             tracy::SetThreadName(threadName.c_str());
         };
 
+    auto coreSet = launchCfg.ecoresEnabled ? Ecstasy::Threading::CoreSet::All : Ecstasy::Threading::CoreSet::Performance;
+    auto smtMode = Ecstasy::Threading::SmtMode::Physical;
+
     Ecstasy::Threading::ThreadPoolConfig cfg = {
         .numThreads = 0, // Every. Maybe should clamp to some count, idk. Who will run this will 64 cores anyway? No difference, just a lot of empty threads.
-        .coreSet = Ecstasy::Threading::CoreSet::Performance,
-        .smtMode = Ecstasy::Threading::SmtMode::Physical,
+        .coreSet = coreSet,
+        .smtMode = smtMode,
         .pin = true,
         .onThreadStart = onThreadStart,
         .priority = Ecstasy::Threading::ThreadPriority::Highest,
@@ -695,7 +699,7 @@ static void createThreadingBackend()
     pool.printTopology();
 }
 
-static int gameFunc()
+static int gameFunc(const LaunchConfig& launchCfg)
 {
     // Window.
     Ecstasy::Graphics::WindowManager wnd({
@@ -730,7 +734,7 @@ static int gameFunc()
     if (!createFramebuffer(wnd, framebuffer)) return 1;
 
     // Setup threading backend.
-    createThreadingBackend();
+    createThreadingBackend(launchCfg);
 
     // Simulation.
     PS_AGONY2D::Simulation simulation{};
@@ -906,7 +910,8 @@ static int gameFunc()
     return 0;
 }
 
-int main()
+int main(int argc, char* argv[])
 {
-    return gameFunc();
+    LaunchConfig launchCfg = parseCmd(argc, argv);
+    return gameFunc(launchCfg);
 }

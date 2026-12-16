@@ -266,6 +266,7 @@
     <ClCompile Include="Editor\Editor_Overlay.cpp" />
     <ClCompile Include="Editor\Editor_Select.cpp" />
     <ClCompile Include="Editor\Editor_UI.cpp" />
+    <ClCompile Include="LaunchConfig.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Render\ShapeRenderer.cpp" />
     <ClCompile Include="Render\SimulationRenderer.cpp" />
@@ -286,6 +287,7 @@
     <ClInclude Include="EcstasyThreadingBackend.h" />
     <ClInclude Include="Editor\Editor.h" />
     <ClInclude Include="Editor\Editor_Internal.h" />
+    <ClInclude Include="LaunchConfig.h" />
     <ClInclude Include="Render\ShapeRenderer.h" />
     <ClInclude Include="Render\SimulationRenderer.h" />
     <ClInclude Include="Render\SimulationRenderer_Internal.h" />
