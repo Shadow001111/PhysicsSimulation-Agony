@@ -1,6 +1,9 @@
 #pragma once
 #include <cstdint>
+
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/glm.hpp>
+#include <glm/gtx/structured_bindings.hpp>
 
 namespace PS_AGONY2D
 {

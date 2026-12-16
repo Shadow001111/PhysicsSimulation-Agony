@@ -98,7 +98,7 @@ namespace PS_AGONY_RENDER
 				const Vec2 oldPos_ = oldPos[bodyIndex];
 
 				const Real interpolatedRotation = interpolateAndWrapRotation(rot[bodyIndex], oldRot[bodyIndex], wrapCount[bodyIndex], alpha);
-				const auto [c, s] = FastCosSin::single(interpolatedRotation);
+				const auto [c, s] = FastCosSin::scalar(interpolatedRotation);
 
 				return {
 					oldPos_.x + (pos_.x - oldPos_.x) * alpha,
@@ -109,7 +109,7 @@ namespace PS_AGONY_RENDER
 			else
 			{
 				const Real rotation = rot[bodyIndex];
-				const auto [c, s] = FastCosSin::single(rotation);
+				const auto [c, s] = FastCosSin::scalar(rotation);
 
 				return { pos_.x, pos_.y, c, s, rotation };
 			}

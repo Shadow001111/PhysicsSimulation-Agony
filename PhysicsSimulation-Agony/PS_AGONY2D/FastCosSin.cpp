@@ -19,6 +19,29 @@ namespace PS_AGONY2D::FastCosSin
 
 	// Functions.
 
+	Vec2 scalar(const Real angle)
+	{
+		int quadrantIndex = (int)std::lrintf(angle * Constants::INV_PI);
+		Real quadrantF = Real(quadrantIndex);
+		Real a = angle - quadrantF * Constants::PI;
+
+		Real sign = Real(1) - Real(2) * Real(quadrantIndex & 1);
+
+		Real a2 = a * a;
+		Real sinMag = coeff4;
+		sinMag = sinMag * a2 + coeff3;
+		sinMag = sinMag * a2 + coeff2;
+		sinMag = sinMag * a2 + coeff1;
+		sinMag = a2 * a * sinMag + a;
+
+		Real cosMag = std::sqrt(Real(1) - std::fmin(sinMag * sinMag, Real(1)));
+
+		Real sin = sign * sinMag;
+		Real cos = sign * cosMag;
+
+		return { cos, sin };
+	}
+
 	void simd(const RealSimd& inAngle, RealSimd& outCos, RealSimd& outSin)
 	{
 		// Constants.
@@ -52,27 +75,38 @@ namespace PS_AGONY2D::FastCosSin
 		outCos = sign ^ cosMag;
 	}
 
-	std::pair<Real, Real> single(const Real angle)
+	void simdInterleaved(const RealSimd& inAngle, RealSimd& outA, RealSimd& outB)
 	{
-		int quadrantIndex = (int)std::lrintf(angle * Constants::INV_PI);
-		Real quadrantF = Real(quadrantIndex);
-		Real a = angle - quadrantF * Constants::PI;
+		// Constants.
+		const RealSimd coeff1V(coeff1);
+		const RealSimd coeff2V(coeff2);
+		const RealSimd coeff3V(coeff3);
+		const RealSimd coeff4V(coeff4);
 
-		Real sign = Real(1) - Real(2) * Real(quadrantIndex & 1);
+		const RealSimd piV(Constants::PI);
+		const RealSimd invPiV(Constants::INV_PI);
 
-		Real a2 = a * a;
-		Real sinMag = coeff4;
-		sinMag = sinMag * a2 + coeff3;
-		sinMag = sinMag * a2 + coeff2;
-		sinMag = sinMag * a2 + coeff1;
-		sinMag = a2 * a * sinMag + a;
+		const RealSimd shifterV(shifter);
 
-		Real cosMag = std::sqrt(Real(1) - std::fmin(sinMag * sinMag, Real(1)));
+		RealSimd shifted = Simd::doNotOptimize(inAngle * invPiV + shifterV);
+		RealSimd quadrantF = Simd::doNotOptimize(shifted - shifterV);
+		RealSimd r = inAngle - quadrantF * piV;
 
-		Real sin = sign * sinMag;
-		Real cos = sign * cosMag;
+		RealSimd sign = Simd::as<RealSimd>(Simd::as<RealSizedIntSimd>(shifted) << paritySignShift);
 
-		return { cos, sin };
+		RealSimd r2 = r * r;
+		RealSimd sinMag = coeff4V;
+		sinMag = sinMag * r2 + coeff3V;
+		sinMag = sinMag * r2 + coeff2V;
+		sinMag = sinMag * r2 + coeff1V;
+		sinMag = r2 * r * sinMag + r;
+
+		RealSimd cosMag = Simd::sqrt(RealSimd(1) - Simd::min(sinMag * sinMag, RealSimd(1)));
+
+		RealSimd sin = sign ^ sinMag;
+		RealSimd cos = sign ^ cosMag;
+
+		Simd::interleave(cos, sin, outA, outB);
 	}
 
 	void array(
@@ -98,9 +132,38 @@ namespace PS_AGONY2D::FastCosSin
 		}
 		for (; i < size; i++)
 		{
-			auto [cos, sin] = single(inAngleArray[i]);
-			outSinArray[i] = sin;
+			auto [cos, sin] = scalar(inAngleArray[i]);
 			outCosArray[i] = cos;
+			outSinArray[i] = sin;
+		}
+	}
+
+	void arrayInterleaved(
+		const Real* ECSTASY_RESTRICT inAngleArray,
+		Vec2* ECSTASY_RESTRICT outCosSinArray,
+		size_t size)
+	{
+		Real* ECSTASY_RESTRICT outRealArray = (Real*)outCosSinArray;
+
+		// Main loop.
+		constexpr size_t LANES = RealSimd::lanes;
+
+		size_t i = 0;
+		for (; i + LANES <= size; i += LANES)
+		{
+			RealSimd x = Simd::loadu(inAngleArray + i);
+			RealSimd a, b;
+
+			simdInterleaved(x, a, b);
+
+			Simd::storeu(outRealArray + i * 2 , a);
+			Simd::storeu(outRealArray + i * 2 + LANES, b);
+		}
+		for (; i < size; i++)
+		{
+			auto [cos, sin] = scalar(inAngleArray[i]);
+			outRealArray[i * 2    ] = cos;
+			outRealArray[i * 2 + 1] = sin;
 		}
 	}
 }

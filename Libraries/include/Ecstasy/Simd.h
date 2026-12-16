@@ -16,3 +16,5 @@
 #include "SimdImpl/Simd_Horizontal.h"
 #include "SimdImpl/Simd_Cast.h"
 #include "SimdImpl/Simd_Operators.h"
+#include "SimdImpl/Simd_Permute.h"
+#include "SimdImpl/Simd_Unpack.h"

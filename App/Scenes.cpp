@@ -1902,7 +1902,7 @@ struct ConstraintHellConfig
     float bodyRadius = 0.3f;
     int jointInterval = 4;          // Every Nth body is joined to its lower neighbour instead of sprung.
     float longRangeFraction = 0.1f; // Extra random springs as a fraction of the body count.
-    float velocityJitter = 1.0f;
+    float velocityJitter = 30.0f;
     float stiffness = 500.0f;
     float damping = 2.0f;
 };

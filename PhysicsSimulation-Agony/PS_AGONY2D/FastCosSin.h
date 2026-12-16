@@ -5,11 +5,12 @@
 
 #include "Ecstasy/Core/Portability.h"
 
-#include <utility>
-
 namespace PS_AGONY2D::FastCosSin
 {
 	// Requirment to use these functions: Angles/rotations must be in range [0; 2pi).
+
+	// Returns { cos, sin }.
+	Vec2 scalar(const Real inAngle);
 
 	void simd(
 		const RealSimd& inAngle,
@@ -17,13 +18,22 @@ namespace PS_AGONY2D::FastCosSin
 		RealSimd& outSin
 	);
 
-	// Returns { cos, sin }.
-	std::pair<Real, Real> single(const Real inAngle);
+	void simdInterleaved(
+		const RealSimd& inAngle,
+		RealSimd& outA,
+		RealSimd& outB
+	);
 
 	void array(
 		const Real* ECSTASY_RESTRICT inAngleArray,
 		Real* ECSTASY_RESTRICT outCosArray,
 		Real* ECSTASY_RESTRICT outSinArray,
+		size_t size
+	);
+
+	void arrayInterleaved(
+		const Real* ECSTASY_RESTRICT inAngleArray,
+		Vec2* ECSTASY_RESTRICT outCosSinArray,
 		size_t size
 	);
 }
