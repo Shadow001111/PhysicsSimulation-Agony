@@ -849,7 +849,7 @@ namespace PS_AGONY2D
             }
 
             // Apply linear force.
-            objectManager.bodies.velocity[bodyIndex] += force.x * invMass * deltaTime;
+            objectManager.bodies.velocity[bodyIndex] += force * invMass * deltaTime;
 
             // Apply torque.
             if (invInertia > 0.0)
