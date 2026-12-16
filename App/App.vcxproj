@@ -266,6 +266,8 @@
     <ClCompile Include="Editor\Editor_Overlay.cpp" />
     <ClCompile Include="Editor\Editor_Select.cpp" />
     <ClCompile Include="Editor\Editor_UI.cpp" />
+    <ClCompile Include="Gui.cpp" />
+    <ClCompile Include="Headless.cpp" />
     <ClCompile Include="LaunchConfig.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Render\ShapeRenderer.cpp" />
@@ -273,6 +275,8 @@
     <ClCompile Include="Render\SimulationRenderer_Colliders.cpp" />
     <ClCompile Include="Render\SimulationRenderer_Constraints.cpp" />
     <ClCompile Include="Scenes.cpp" />
+    <ClCompile Include="Threading.cpp" />
+    <ClCompile Include="Windowed.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\thirdparty\imgui\backends\imgui_impl_glfw.h" />
@@ -287,11 +291,15 @@
     <ClInclude Include="EcstasyThreadingBackend.h" />
     <ClInclude Include="Editor\Editor.h" />
     <ClInclude Include="Editor\Editor_Internal.h" />
+    <ClInclude Include="Gui.h" />
+    <ClInclude Include="Headless.h" />
     <ClInclude Include="LaunchConfig.h" />
     <ClInclude Include="Render\ShapeRenderer.h" />
     <ClInclude Include="Render\SimulationRenderer.h" />
     <ClInclude Include="Render\SimulationRenderer_Internal.h" />
     <ClInclude Include="Scenes.h" />
+    <ClInclude Include="Threading.h" />
+    <ClInclude Include="Windowed.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PhysicsSimulation-Agony\PhysicsSimulation-Agony.vcxproj">

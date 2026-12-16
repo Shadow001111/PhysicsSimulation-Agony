@@ -162,7 +162,7 @@ namespace PS_AGONY2D
 		Simulation(Simulation&&) = delete;
 		Simulation& operator=(Simulation&&) = delete;
 
-		void update(Real deltaTime);
+		void update(Real deltaTime, bool enableRenderInterpolation);
 
 		void setPause(bool pause) noexcept { paused = pause; }
 		bool isPaused() const noexcept { return paused; }
@@ -247,8 +247,8 @@ namespace PS_AGONY2D
 
 		void dispatchCollisionEvents();
 
-		void preUpdate();
-		void postUpdate();
+		void preUpdate(bool enableRenderInterpolation);
+		void postUpdate(bool enableRenderInterpolation);
 
 		// Rebuilds BVH trees for collider changes made outside physics steps (paused, or no step this frame).
 		void refreshSpatialData();

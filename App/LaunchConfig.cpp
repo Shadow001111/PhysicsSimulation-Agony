@@ -19,6 +19,10 @@ LaunchConfig parseCmd(int argc, char* argv[])
         {
             config.ecoresEnabled = true;
         }
+        else if (arg == "--smt")
+        {
+            config.smtEnabled = true;
+        }
         else
         {
             std::cerr << "Warning: ignoring unknown argument '" << arg << "'\n";

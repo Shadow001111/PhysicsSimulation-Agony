@@ -23,11 +23,11 @@ namespace PS_AGONY2D
         registerSystem(motorConstraintSystem);
     }
 
-    void Simulation::update(Real deltaTime)
+    void Simulation::update(Real deltaTime, bool enableRenderInterpolation)
     {
         TRACY_SCOPE_NC("Simulation update", PS_AGONY2D::Profiling::Color::Wheat);
 
-        if (deltaTime <= 0) return;
+        if (deltaTime <= 0 && !stepRequested) return;
 
         // Apply queued modifications before anything reads the data.
         flushCommands();
@@ -47,13 +47,13 @@ namespace PS_AGONY2D
         {
             const Real fixedDeltaTime = clock.getFixedDeltaTime();
 
-            preUpdate();
+            preUpdate(enableRenderInterpolation);
             for (uint32_t i = 0; i < stepCount; i++)
             {
                 TRACY_SCOPE_NC("Physics step", PS_AGONY2D::Profiling::Color::Orange);
                 physicsStep(fixedDeltaTime);
             }
-            postUpdate();
+            postUpdate(enableRenderInterpolation);
 
             updateDebugData(deltaTime, stepCount);
         }
@@ -658,9 +658,10 @@ namespace PS_AGONY2D
         rebuildSpatialData();
     }
 
-    void Simulation::preUpdate()
+    void Simulation::preUpdate(bool enableRenderInterpolation)
     {
         // Set old positions.
+        if (enableRenderInterpolation)
         {
             TRACY_SCOPE_NC("Set old position/rotation/wrap-count", PS_AGONY2D::Profiling::Color::Black);
 
@@ -677,8 +678,11 @@ namespace PS_AGONY2D
         }
     }
 
-    void Simulation::postUpdate()
+    void Simulation::postUpdate(bool enableRenderInterpolation)
     {
+        // TODO: Maybe update anyway for raycasting? Yes, later.
+        if (!enableRenderInterpolation) return;
+
         // Commands flushed after the last step may have changed collider lists/shapes: full rebuild, not a dynamic refit.
         if (objectManager.spatialDirty)
         {

@@ -1,0 +1,403 @@
+#include "Gui.h"
+
+#include "imgui.h"
+
+#include <cmath>
+#include <cstdio>
+#include <iomanip>
+#include <sstream>
+#include <string>
+#include <string_view>
+
+static std::string formatSizeBinary(size_t value)
+{
+    static const char* suffixes[] = { "B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB" };
+    constexpr size_t suffixCount = sizeof(suffixes) / sizeof(suffixes[0]);
+    double scaled = static_cast<double>(value);
+    size_t suffixIndex = 0;
+
+    while (scaled >= 1024.0 && suffixIndex < suffixCount - 1)
+    {
+        scaled /= 1024.0;
+        ++suffixIndex;
+    }
+
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision((scaled < 10.0 && suffixIndex > 0) ? 1 : 0);
+    oss << scaled << suffixes[suffixIndex];
+    return oss.str();
+}
+
+static void helpMarker(const char* text)
+{
+    ImGui::SameLine();
+    ImGui::TextDisabled("(?)");
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("%s", text);
+    }
+}
+
+static bool sliderReal(const char* label, PS_AGONY2D::Real& value, float min, float max, const char* format)
+{
+    float v = static_cast<float>(value);
+    if (ImGui::SliderFloat(label, &v, min, max, format))
+    {
+        value = static_cast<PS_AGONY2D::Real>(v);
+        return true;
+    }
+    return false;
+}
+
+template<typename Color>
+static void colorToggle(const char* label, bool& value, const char* colorId, Color& color)
+{
+    ImGui::Checkbox(label, &value);
+    if (value)
+    {
+        ImGui::SameLine(160.0f);
+        ImGui::ColorEdit3(colorId, &color.x, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoTooltip);
+    }
+}
+
+static void renderPerformancePanel(PS_AGONY2D::Simulation& simulation, const DebugData& debugData)
+{
+    const auto& simulationData = debugData.simulationDebugData;
+
+    const float smoothedDelta = debugData.smoothedDelta;
+    const float FPS = smoothedDelta > 0.0f ? 1.0f / smoothedDelta : 0.0f;
+    ImGui::Text("FPS: %.1f (%.1f ms)", FPS, smoothedDelta * 1000.0f);
+
+    float upsPercent = (simulationData.updatesSupposedToHappen > 0)
+        ? (float)simulationData.updatesHappened / (float)simulationData.updatesSupposedToHappen
+        : 0.0f;
+    upsPercent = std::fmin(upsPercent, 1.0f);
+
+    const bool lagging = upsPercent < 0.8f;
+    if (lagging)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.4f, 0.4f, 1.0f));
+    }
+    ImGui::Text("UPS: %u / %u (%.1f%%)",
+        simulationData.updatesHappened,
+        simulationData.updatesSupposedToHappen,
+        upsPercent * 100.0f);
+    if (lagging)
+    {
+        ImGui::PopStyleColor();
+    }
+
+    bool paused = simulation.isPaused();
+    if (ImGui::Checkbox("Pause Simulation (P)", &paused))
+    {
+        simulation.setPause(paused);
+    }
+
+    ImGui::SameLine();
+    if (ImGui::Button("Step"))
+    {
+        simulation.requestStep();
+    }
+}
+
+static void renderTimingSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
+{
+    sliderReal("Time scale", settings.clockSettings.timeScale, 0.0f, 1.0f, "%.3f");
+
+    float hz = static_cast<float>(1.0 / settings.clockSettings.updateInterval);
+    if (ImGui::SliderFloat("Update rate", &hz, 10.0f, 1000.0f, "%.0f Hz"))
+    {
+        settings.clockSettings.updateInterval = static_cast<PS_AGONY2D::Real>(1.0f / hz);
+    }
+}
+
+static void renderSolverSettings(PS_AGONY2D::Simulation& simulation, PS_AGONY2D::Simulation::SimulationSettings& settings)
+{
+    int velIter = static_cast<int>(settings.collisionVelocitySolvingIterations);
+    if (ImGui::SliderInt("Velocity iterations", &velIter, 1, 50))
+    {
+        settings.collisionVelocitySolvingIterations = static_cast<uint32_t>(velIter);
+    }
+
+    int posIter = static_cast<int>(settings.collisionPositionSolvingIterations);
+    if (ImGui::SliderInt("Position iterations", &posIter, 1, 50))
+    {
+        settings.collisionPositionSolvingIterations = static_cast<uint32_t>(posIter);
+    }
+
+    for (int i = 0; i < int(PS_AGONY2D::ConstraintType::COUNT); i++)
+    {
+        auto& system = simulation.getConstraintSystem(PS_AGONY2D::ConstraintType(i));
+        int iters = static_cast<int>(system.iterations);
+
+        const std::string_view name(system.getName());
+        char label[64];
+        std::snprintf(label, sizeof(label), "%.*s iterations", static_cast<int>(name.size()), name.data());
+
+        if (ImGui::SliderInt(label, &iters, 1, 50))
+        {
+            system.iterations = static_cast<uint32_t>(iters);
+        }
+    }
+}
+
+template<typename CCDSettings>
+static void renderCCDSettings(CCDSettings& ccd)
+{
+    ImGui::Indent();
+
+    sliderReal("Fast factor", ccd.fastFactor, 0.0f, 10.0f, "%.2f");
+    helpMarker("Body is 'fast' when displacement > factor * min extent.");
+
+    ImGui::Checkbox("Cheap mode", &ccd.cheapMode);
+
+    ImGui::Unindent();
+}
+
+static void renderCollisionSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
+{
+    ImGui::Checkbox("Collision events", &settings.collisionEventsEnabled);
+    ImGui::Checkbox("CCD", &settings.continuousCollisionEnabled);
+    if (settings.continuousCollisionEnabled)
+    {
+        renderCCDSettings(settings.ccdSettings);
+    }
+}
+
+static void renderIntegratorSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
+{
+    const auto current = settings.integratorSettings.integratorType;
+    if (ImGui::BeginCombo("Type", PS_AGONY2D::Integrator::integratorTypeToString(current)))
+    {
+        for (int i = 0; i < static_cast<int>(PS_AGONY2D::Integrator::IntegratorType::COUNT); i++)
+        {
+            const auto value = PS_AGONY2D::Integrator::IntegratorType(i);
+            const bool isSelected = (current == value);
+
+            if (ImGui::Selectable(PS_AGONY2D::Integrator::integratorTypeToString(value), isSelected))
+            {
+                settings.integratorSettings.integratorType = value;
+            }
+            if (isSelected)
+            {
+                ImGui::SetItemDefaultFocus();
+            }
+        }
+        ImGui::EndCombo();
+    }
+}
+
+static void renderBroadPhaseSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
+{
+    ImGui::Checkbox("Adaptive tree refit", &settings.adaptiveTreeRefit);
+    if (settings.adaptiveTreeRefit)
+    {
+        ImGui::SameLine(160.0f);
+        sliderReal("Ratio", settings.adpativeTreeRebuildRatio, 1.0f, 2.0f, "%.2f");
+    }
+}
+
+static void renderSleepSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
+{
+    ImGui::Checkbox("Sleeping", &settings.sleepingEnabled);
+    if (settings.sleepingEnabled)
+    {
+        sliderReal("Speed threshold", settings.sleepSpeedThreshold, 0.0f, 1.0f, "%.3f");
+        helpMarker("Compared against linear speed + angular speed * body bound radius.");
+        sliderReal("Time threshold", settings.sleepTimeThreshold, 0.0f, 2.0f, "%.2f s");
+    }
+}
+
+template<typename RenderFn>
+static void settingsTab(const char* name, RenderFn&& render)
+{
+    if (ImGui::BeginTabItem(name))
+    {
+        render();
+        ImGui::EndTabItem();
+    }
+}
+
+static void renderSimulationSettings(PS_AGONY2D::Simulation& simulation)
+{
+    if (!ImGui::BeginTabBar("##SimulationSettingsTabs"))
+    {
+        return;
+    }
+
+    auto& settings = simulation.getSimulationSettings();
+
+    settingsTab("Timing", [&] { renderTimingSettings(settings); });
+    settingsTab("Solver", [&] { renderSolverSettings(simulation, settings); });
+    settingsTab("Collision", [&] { renderCollisionSettings(settings); });
+    settingsTab("Integrator", [&] { renderIntegratorSettings(settings); });
+    settingsTab("Broad phase", [&] { renderBroadPhaseSettings(settings); });
+    settingsTab("Sleep", [&] { renderSleepSettings(settings); });
+
+    ImGui::EndTabBar();
+}
+
+static void renderPhysicsDiagnostics(PS_AGONY2D::Simulation& simulation, const DebugData& debugData)
+{
+    auto& settings = simulation.getSimulationSettings();
+    const auto& simulationData = debugData.simulationDebugData;
+
+    ImGui::Checkbox("Track body collision solver errors", &settings.trackBodyCollisionSolverConstraintErrors);
+    if (settings.trackBodyCollisionSolverConstraintErrors)
+    {
+        ImGui::Text("Velocity E: %.4f", simulationData.bodyCollisionSolverVelocityError);
+        ImGui::Text("Position E: %.4f", simulationData.bodyCollisionSolverPositionError);
+    }
+    else
+    {
+        ImGui::TextDisabled("Disabled.");
+    }
+}
+
+static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
+{
+    ImGui::SeparatorText("Bodies");
+    {
+        auto& bodies = renderOptions.bodies;
+
+        colorToggle("Bound radius", bodies.boundRadius, "##BoundRadiusColor", bodies.boundRadiusColor);
+    }
+
+    ImGui::SeparatorText("Colliders");
+    {
+        auto& colliders = renderOptions.colliders;
+
+        ImGui::Checkbox("AABBs", &colliders.aabbs);
+        colorToggle("Outline", colliders.outline, "##OutlineColor", colliders.outlineColor);
+        colorToggle("Min extents", colliders.minExtent, "##MinExtentColor", colliders.minExtentColor);
+        colorToggle("Max extents", colliders.maxExtent, "##MaxExtentColor", colliders.maxExtentColor);
+    }
+
+    ImGui::SeparatorText("Broad-phase AABBs");
+    {
+        auto& aabbs = renderOptions.broadphaseAABBs;
+
+        using T = PS_AGONY2D::BroadPhaseInternal::BvhTreeType;
+
+        colorToggle("Dynamic", aabbs.enabled[size_t(T::Dynamic)], "##DynamicAABBColor", aabbs.colors[size_t(T::Dynamic)]);
+        colorToggle("Static", aabbs.enabled[size_t(T::Static)], "##StaticAABBColor", aabbs.colors[size_t(T::Static)]);
+        colorToggle("Sleeping", aabbs.enabled[size_t(T::Sleeping)], "##SleepingAABBColor", aabbs.colors[size_t(T::Sleeping)]);
+    }
+
+    ImGui::SeparatorText("Constraints");
+    {
+        auto& constraints = renderOptions.constraints;
+
+        ImGui::Checkbox("Constraint icons", &constraints.icons);
+        if (constraints.icons)
+        {
+            ImGui::SameLine(160.0f);
+            ImGui::SliderFloat("Icon size", &constraints.iconSize, 0.1f, 10.0f);
+        }
+    }
+
+    ImGui::SeparatorText("Other");
+    {
+        ImGui::Checkbox("Contact points", &renderOptions.contactPoints);
+    }
+}
+
+static void renderMemory(const PS_AGONY2D::MemoryUsageTracking& tracking)
+{
+    if (!ImGui::BeginTable("MemoryExperimentalTable", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable))
+    {
+        return;
+    }
+
+    ImGui::TableSetupColumn("Component", ImGuiTableColumnFlags_WidthStretch);
+    ImGui::TableSetupColumn("Own", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+    ImGui::TableSetupColumn("Total", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+    ImGui::TableSetupColumn("% Total", ImGuiTableColumnFlags_WidthFixed, 60.0f);
+    ImGui::TableHeadersRow();
+
+    double percentScale = 0.0; // 100 / root total. First item is the root.
+    bool isRoot = true;
+
+    for (const auto& item : tracking)
+    {
+        const auto& node = item.node;
+        const size_t total = node.ownBytes + node.childrenSumBytes;
+        if (isRoot)
+        {
+            percentScale = total > 0 ? 100.0 / static_cast<double>(total) : 0.0;
+            isRoot = false;
+        }
+
+        const char* name = node.string ? node.string : "?";
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        if (item.depth > 0)
+        {
+            const float indent = 12.0f * static_cast<float>(item.depth);
+            ImGui::Indent(indent);
+            ImGui::TextDisabled("* %s", name);
+            ImGui::Unindent(indent);
+        }
+        else
+        {
+            ImGui::TextUnformatted(name);
+        }
+
+        ImGui::TableSetColumnIndex(1);
+        ImGui::TextUnformatted(formatSizeBinary(node.ownBytes).c_str());
+
+        ImGui::TableSetColumnIndex(2);
+        ImGui::TextUnformatted(formatSizeBinary(total).c_str());
+
+        ImGui::TableSetColumnIndex(3);
+        ImGui::Text("%.1f%%", std::fmin(static_cast<double>(total) * percentScale, 100.0));
+    }
+
+    ImGui::EndTable();
+}
+
+void renderGUI(
+    PS_AGONY2D::Simulation& simulation,
+    PS_AGONY_RENDER::SimulationRenderer& simulationRenderer,
+    PS_AGONY_RENDER::RenderOptions& renderOptions,
+    const DebugData& debugData,
+    const PS_AGONY2D::MemoryUsageTracking& memoryTracking
+)
+{
+    if (!ImGui::Begin("Simulation Diagnostics"))
+    {
+        ImGui::End();
+        return;
+    }
+
+    renderPerformancePanel(simulation, debugData);
+    ImGui::Spacing();
+
+    if (ImGui::BeginTabBar("##MainTabs"))
+    {
+        if (ImGui::BeginTabItem("Simulation"))
+        {
+            renderSimulationSettings(simulation);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Diagnostics"))
+        {
+            renderPhysicsDiagnostics(simulation, debugData);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Rendering"))
+        {
+            renderRenderOptions(renderOptions);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Memory"))
+        {
+            renderMemory(memoryTracking);
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+    }
+
+    ImGui::End();
+}
