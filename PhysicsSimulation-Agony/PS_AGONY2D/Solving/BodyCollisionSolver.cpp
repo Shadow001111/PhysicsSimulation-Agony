@@ -206,7 +206,7 @@ namespace PS_AGONY2D
 		// Efficiency metric matters (I guess), but wave count matters more (I guess).
 		//return 0;
 
-		static constexpr size_t COLLISION_COUNT_PER_WORKER = 830 * 4;
+		static constexpr size_t COLLISION_COUNT_PER_WORKER = 1660;// 3320;
 		static constexpr size_t MIN_COLLISION_COUNT_FOR_THREADING = COLLISION_COUNT_PER_WORKER * 2;
 
 		// Single-threaded path.
