@@ -1,5 +1,9 @@
 #pragma once
 #include "ObjectCreateParams.h"
+#include "ObjectCommandQueue.h"
+#include "SleepDetector.h"
+#include "SleepIslands.h"
+#include "StaticEditTracker.h"
 
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Types/Material.h"
@@ -15,39 +19,23 @@
 
 namespace PS_AGONY2D
 {
-	// Body commands must stay before SetColliderLocalOffset (used to route resolution).
-	enum class ObjectCommandType : uint8_t
+	// Instant snapshot of a collider and its shape. Only the fields of its shapeType are meaningful.
+	// 'polygon' points into SoA storage: valid only until the next create/destroy/flush.
+	struct ColliderData
 	{
-		DestroyBody,
-		SetBodyPosition,
-		SetBodyRotation,
-		SetBodyVelocity,
-		SetBodyAngularVelocity,
-		SetBodyMass,
-		SetBodyInertia,
-		SetBodyLocalCenterOfMass,
-		RecomputeBodyInertia,
-		SetBodyMassFromDensity,
-
-		DestroyCollider,
-		SetColliderLocalOffset,
-		SetColliderLocalRotation,
-		SetColliderMaterial,
-		SetCircleRadius,
-		SetBoxSize,
-		SetCapsuleShape,
-		SetPolygonGeometry,
-
-		DestroyConstraint // index = ConstraintType.
-	};
-
-	struct ObjectCommand
-	{
-		ObjectCommandType type{};
-		Handle handle{};
-		Real a{ 0 };
-		Real b{ 0 };
-		uint32_t index{ 0 }; // Material index or pending polygon slot.
+		Handle bodyHandle{};
+		Vec2 localOffset{ 0 };
+		Real localRotation{ 0 };
+		Vec2 worldPosition{ 0 };
+		Real worldRotation{ 0 };
+		MaterialIndex materialIndex{ 0 };
+		ColliderShapeType shapeType{};
+		CollisionCallbackIndex callbackId{ 0 };
+		Real eventThreshold{ 0 };
+		Real radius{ 0 };            // Circle, Capsule.
+		Vec2 halfExtents{ 0 };       // Box.
+		Real halfLength{ 0 };        // Capsule.
+		const PolygonGeometry* polygon = nullptr; // Polygon.
 	};
 
 	// TODO: Add internal stuff to getMemoryUsage.
@@ -71,11 +59,11 @@ namespace PS_AGONY2D
 		bool spatialDirty = false;
 
 		// Static colliders modified or destroyed since the last clear (by handle). Their saved contacts are stale.
-		std::span<const Handle> getEditedStaticColliders() const noexcept { return editedStaticColliders; }
-		void clearEditedStaticColliders() noexcept { editedStaticColliders.clear(); }
+		std::span<const Handle> getEditedStaticColliders() const noexcept;
+		void clearEditedStaticColliders() noexcept;
 
 		// Marks the collider as edited if its body is Static (no-op otherwise), so islands resting on it wake.
-		void markColliderEdited(ObjectDenseIndex colliderIndex) { markStaticColliderEdited(colliderIndex); }
+		void markColliderEdited(ObjectDenseIndex colliderIndex);
 
 		explicit ObjectManager(
 			const std::vector<Material>& materials,
@@ -152,8 +140,14 @@ namespace PS_AGONY2D
 				const ObjectDenseIndex bodyA = bodyIndexPtr[colliders.handles.indexOfUnchecked(contact.colliderA)];
 				const ObjectDenseIndex bodyB = bodyIndexPtr[colliders.handles.indexOfUnchecked(contact.colliderB)];
 
-				if (bodyA - sleeping.begin < sleeping.size()) pushWakeId(sleepIdPtr[bodyA]);
-				if (bodyB - sleeping.begin < sleeping.size()) pushWakeId(sleepIdPtr[bodyB]);
+				if (bodyA - sleeping.begin < sleeping.size())
+				{
+					pushWakeId(sleepIdPtr[bodyA]);
+				}
+				if (bodyB - sleeping.begin < sleeping.size())
+				{
+					pushWakeId(sleepIdPtr[bodyB]);
+				}
 			}
 			wakeCollectedIslandIds();
 		}
@@ -168,53 +162,53 @@ namespace PS_AGONY2D
 		// Island ids woken since the last call, in wake order. Also releases the ids for reuse, so the caller must
 		// consume the list (clear the island's stored data) before the next sleep pass. Reused by the next call.
 		std::span<const uint32_t> takeWokenIslandIds();
-		bool hasWokenIslands() const noexcept { return !wokenIslandIds.empty(); }
+		bool hasWokenIslands() const noexcept;
 
 		// True if any body was put to sleep since the last call (its contact data has to be stashed). Clears the flag.
-		bool consumeSleptFlag() noexcept { const bool v = sleptSincePass; sleptSincePass = false; return v; }
+		bool consumeSleptFlag() noexcept;
 
 		size_t getSleepMemoryUsage() const noexcept;
 
 		// Unique among live sleeping islands (id = pool slot + 2, recycled after the wake is drained). Never 0 or 1.
 		uint32_t newSleepIslandId();
 
-		void destroyBody(Handle handle) { pushCommand(ObjectCommandType::DestroyBody, handle); }
-		void destroyCollider(Handle handle) { pushCommand(ObjectCommandType::DestroyCollider, handle); }
-		void destroyConstraint(ConstraintType type, Handle handle) { pushCommand(ObjectCommandType::DestroyConstraint, handle, 0, 0, static_cast<uint32_t>(type)); }
+		void destroyBody(Handle handle);
+		void destroyCollider(Handle handle);
+		void destroyConstraint(ConstraintType type, Handle handle);
 
 		// Deferred modification commands.
 		// Queued in call order, applied by flushCommands(). Stale handles and shape-type mismatches are dropped.
 		// Values are sanitized on apply (negatives clamped, angles wrapped, material index validated).
 		// Body position is the body origin offset (BodyData::offset), not the world center of mass.
-		void queueBodyPosition(Handle body, Vec2 position) { pushCommand(ObjectCommandType::SetBodyPosition, body, position.x, position.y); }
-		void queueBodyRotation(Handle body, Real rotation) { pushCommand(ObjectCommandType::SetBodyRotation, body, rotation); }
-		void queueBodyVelocity(Handle body, Vec2 velocity) { pushCommand(ObjectCommandType::SetBodyVelocity, body, velocity.x, velocity.y); }
-		void queueBodyAngularVelocity(Handle body, Real angularVelocity) { pushCommand(ObjectCommandType::SetBodyAngularVelocity, body, angularVelocity); }
+		void queueBodyPosition(Handle body, Vec2 position);
+		void queueBodyRotation(Handle body, Real rotation);
+		void queueBodyVelocity(Handle body, Vec2 velocity);
+		void queueBodyAngularVelocity(Handle body, Real angularVelocity);
 
 		// Mass 0 -> static: inertia and velocities zeroed, colliders move to the static list.
 		// Nonzero -> dynamic. Inertia is scaled by newMass / oldMass; coming from 0 it is left as is (usually 0),
 		// so queue queueRecomputeBodyInertia afterwards. Ignored for inertia of static bodies.
-		void queueBodyMass(Handle body, Real mass) { pushCommand(ObjectCommandType::SetBodyMass, body, mass); }
-		void queueBodyInertia(Handle body, Real inertia) { pushCommand(ObjectCommandType::SetBodyInertia, body, inertia); }
+		void queueBodyMass(Handle body, Real mass);
+		void queueBodyInertia(Handle body, Real inertia);
 
 		// Moves the rotation pivot only; collider geometry is untouched. Does not recompute inertia.
-		void queueBodyLocalCenterOfMass(Handle body, Vec2 localCenterOfMass) { pushCommand(ObjectCommandType::SetBodyLocalCenterOfMass, body, localCenterOfMass.x, localCenterOfMass.y); }
+		void queueBodyLocalCenterOfMass(Handle body, Vec2 localCenterOfMass);
 
 		// Inertia from current mass + collider shapes + local COM (mass split by area, parallel axis). No-op for static
 		// bodies or bodies without area.
-		void queueRecomputeBodyInertia(Handle body) { pushCommand(ObjectCommandType::RecomputeBodyInertia, body); }
+		void queueRecomputeBodyInertia(Handle body);
 
 		// mass = density * total collider area (no-op if the body has no area). Density 0 makes the body static.
-		void queueBodyMassFromDensity(Handle body, Real density) { pushCommand(ObjectCommandType::SetBodyMassFromDensity, body, density); }
+		void queueBodyMassFromDensity(Handle body, Real density);
 
-		void queueColliderLocalOffset(Handle collider, Vec2 localOffset) { pushCommand(ObjectCommandType::SetColliderLocalOffset, collider, localOffset.x, localOffset.y); }
-		void queueColliderLocalRotation(Handle collider, Real localRotation) { pushCommand(ObjectCommandType::SetColliderLocalRotation, collider, localRotation); }
-		void queueColliderMaterial(Handle collider, MaterialIndex materialIndex) { pushCommand(ObjectCommandType::SetColliderMaterial, collider, 0, 0, static_cast<uint32_t>(materialIndex)); }
+		void queueColliderLocalOffset(Handle collider, Vec2 localOffset);
+		void queueColliderLocalRotation(Handle collider, Real localRotation);
+		void queueColliderMaterial(Handle collider, MaterialIndex materialIndex);
 
 		// Shape commands do nothing if the collider's shape type differs. Mass/inertia are NOT touched.
-		void queueCircleRadius(Handle collider, Real radius) { pushCommand(ObjectCommandType::SetCircleRadius, collider, radius); }
-		void queueBoxSize(Handle collider, Vec2 size) { pushCommand(ObjectCommandType::SetBoxSize, collider, size.x, size.y); }
-		void queueCapsuleShape(Handle collider, Real length, Real radius) { pushCommand(ObjectCommandType::SetCapsuleShape, collider, length, radius); }
+		void queueCircleRadius(Handle collider, Real radius);
+		void queueBoxSize(Handle collider, Vec2 size);
+		void queueCapsuleShape(Handle collider, Real length, Real radius);
 
 		// Validated now (>= 3 vertices, simple, convex, <= MAX_POLYGON_VERTEX_COUNT after cleanup); false = nothing queued.
 		// Vertices are collider-local and are not re-centered.
@@ -226,57 +220,97 @@ namespace PS_AGONY2D
 		// Instant reads (no queue). nullopt if index is out of range.
 		std::optional<ColliderData> getColliderData(ObjectDenseIndex colliderIndex) const noexcept;
 		// By handle; nullopt if stale.
-		std::optional<BodyData> getBodyData(Handle body) const noexcept { return bodies.getBodyData(bodies.indexOf(body)); }
-		std::optional<ColliderData> getColliderData(Handle collider) const noexcept { return getColliderData(colliders.indexOf(collider)); }
-	private:
-		std::vector<ObjectCommand> commands;
-		std::vector<PolygonGeometry> pendingPolygons;
+		std::optional<BodyData> getBodyData(Handle body) const noexcept;
+		std::optional<ColliderData> getColliderData(Handle collider) const noexcept;
 
-		struct SleepIsland
-		{
-			std::vector<Handle> bodies; // Members, by handle (dense indices move).
-			bool live = false;
-		};
-		std::vector<SleepIsland> sleepIslands; // Indexed by sleepIslandId - 2.
-		std::vector<uint32_t> freeIslandSlots;
-		std::vector<uint32_t> pendingFreeIslandSlots; // Woken, released by takeWokenIslandIds.
-		std::vector<uint32_t> wokenIslandIds;
-		std::vector<uint32_t> wokenIslandIdsTaken;
-		void pushWakeId(uint32_t id) { if (wakeIdScratch.empty() || wakeIdScratch.back() != id) wakeIdScratch.push_back(id); }
+	private:
+		ObjectCommandQueue commandQueue;
+		SleepIslands sleepIslands;
+		SleepDetector sleepDetector;
+		StaticEditTracker staticEdits;
+
 		std::vector<ObjectDenseIndex> wakeScratch;
 		std::vector<uint32_t> wakeIdScratch;
-		std::vector<ObjectDenseIndex> sleepScratch;
-		std::vector<uint32_t> islandSleepFlags; // 0 = stays awake, 1 = may sleep, >= 2 = assigned sleep island id.
 		std::vector<Handle> constraintWakeScratch;
-		std::vector<Handle> editedStaticColliders;
+		std::vector<Handle> colliderMoveScratch;
 
-		// No-ops unless the owning body is Static.
-		void markStaticColliderEdited(ObjectDenseIndex colliderIndex);
-		void markStaticBodyEdited(ObjectDenseIndex bodyIndex);
+		void pushWakeId(uint32_t islandId)
+		{
+			if (wakeIdScratch.empty() || wakeIdScratch.back() != islandId)
+			{
+				wakeIdScratch.push_back(islandId);
+			}
+		}
 
+		// Logs and returns Handle::NULL_DENSE_INDEX if the handle is stale.
+		ObjectDenseIndex findBody(Handle body, const char* callerName) const;
+
+		// Commands.
+		void applyCommand(const ObjectCommand& command);
+		void applyConstraintCommand(const ObjectCommand& command);
+		void applyBodyCommand(const ObjectCommand& command);
+		void applyColliderCommand(const ObjectCommand& command);
+
+		// Mass properties.
+		void applyBodyMass(ObjectDenseIndex bodyIndex, Real newMass);
+		void applyBodyMassFromDensity(ObjectDenseIndex bodyIndex, Real density);
+		void recomputeBodyInertia(ObjectDenseIndex bodyIndex);
+
+		// Body groups. Body memory order follows BodyGroup.
+		// swapBodies: swaps two bodies and re-points their colliders.
+		void swapBodies(ObjectDenseIndex indexA, ObjectDenseIndex indexB);
+		// Moves a body across group boundaries with boundary swaps (<= 3). Returns the new dense index. Collider lists untouched.
+		ObjectDenseIndex moveBodyToGroup(ObjectDenseIndex bodyIndex, BodyGroup target);
+		// BodySoA::append + moves the new body into Static (invMass == 0) or Dynamic. Returns its final index.
+		ObjectDenseIndex appendBody(
+			Vec2 position, Vec2 velocity, Real rotation, Real angularVelocity,
+			Real mass, Real invMass, Real inertia, Real invInertia,
+			Vec2 localCenterOfMass
+		);
+
+		// Collider lifetime.
+		ObjectDenseIndex createColliderInternal(
+			ObjectDenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
+			MaterialIndex materialIndex, ColliderShapeType shapeType, ObjectDenseIndex shapeIndex
+		);
+		// Appends a single convex-polygon collider (assumed convex, CCW, >=3 vertices; not validated) to bodyIndex.
+		ObjectDenseIndex createConvexPolygonColliderInternal(
+			ObjectDenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
+			MaterialIndex materialIndex, std::vector<Vec2> convexVertices
+		);
+		// Removes a single collider (and its shape-SoA entry) from bodyIndex's owned list.
+		void destroyColliderInternal(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex);
+
+		// Collider and shape groups (same scheme as bodies).
+		// swapColliders: swaps two colliders and re-points owner bodies' lists and shape back-references.
+		void swapColliders(ObjectDenseIndex indexA, ObjectDenseIndex indexB);
+		// swapShapes: swaps two entries of one shape SoA and re-points their colliders.
+		void swapShapes(ColliderShapeType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB);
+		GroupRanges& shapeGroups(ColliderShapeType type) noexcept;
+		void popBackShape(ColliderShapeType type);
+		// Moves a collider and its shape across group boundaries. Returns the new collider index.
+		ObjectDenseIndex moveColliderToGroup(ObjectDenseIndex colliderIndex, BodyGroup target);
+		// Moves a just-appended collider (+ its already appended shape) from Unused to its body's group. Returns the new collider index.
+		ObjectDenseIndex placeNewCollider(ObjectDenseIndex colliderIndex);
+		// Moves every collider of the body (and their shapes) to the group.
+		void moveBodyColliders(ObjectDenseIndex bodyIndex, BodyGroup target);
+
+		// Constraints.
 		// Validates and wakes the bodies, appends via System::createAt, attaches.
 		template<class System, class Params>
 		std::optional<Handle> createConstraint(const Params& params);
 		// Removes attachments and wakes the bodies. Not safe during solving.
 		void destroyConstraintInternal(ConstraintType type, ObjectDenseIndex constraintIndex);
+		// swapConstraints: swaps two constraints of one system and relinks their body attachments.
+		void swapConstraints(ConstraintType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB);
+		// Moves a constraint across group boundaries (boundary swaps). Returns the new dense index.
+		ObjectDenseIndex moveConstraintToGroup(ConstraintType type, ObjectDenseIndex index, ConstraintGroup target);
+		// Inactive if every body is static, else Active (Sleeping constraints are left alone). Returns the new index.
+		ObjectDenseIndex refreshConstraintGroup(ConstraintType type, ObjectDenseIndex index);
+		// Refreshes every constraint attached to the body (call after its static/dynamic state changed).
+		void refreshBodyConstraintGroups(ObjectDenseIndex bodyIndex);
 
-		void pushCommand(ObjectCommandType type, Handle handle, Real a = 0, Real b = 0, uint32_t index = 0)
-		{
-			ObjectCommand command;
-			command.type = type;
-			command.handle = handle;
-			command.a = a;
-			command.b = b;
-			command.index = index;
-			commands.push_back(command);
-		}
-
-		void applyCommand(const ObjectCommand& command);
-		void applyBodyMass(ObjectDenseIndex bodyIndex, Real newMass);
-		void applyBodyMassFromDensity(ObjectDenseIndex bodyIndex, Real density);
-		void recomputeBodyInertia(ObjectDenseIndex bodyIndex);
-		// Moves every collider of the body (and their shapes) to the group.
-		void moveBodyColliders(ObjectDenseIndex bodyIndex, BodyGroup to);
+		// Sleeping.
 		// Wakes exactly one body (no island logic). Returns its new index.
 		ObjectDenseIndex wakeOne(ObjectDenseIndex bodyIndex);
 		// Wakes the islands in wakeIdScratch (duplicates are skipped).
@@ -284,55 +318,5 @@ namespace PS_AGONY2D
 		// Moves a body across the boundary shared by two adjacent groups with a single swap. Returns the new index.
 		template<BodyGroup FROM, BodyGroup TO>
 		ObjectDenseIndex moveBodyToAdjacentGroup(ObjectDenseIndex bodyIndex);
-
-		// Collider/shape group machinery (same scheme as bodies, see moveBodyToGroup).
-		// swapColliders: swaps two colliders and re-points owner bodies' lists and shape back-references.
-		void swapColliders(ObjectDenseIndex a, ObjectDenseIndex b);
-		// swapShapes: swaps two entries of one shape SoA and re-points their colliders.
-		void swapShapes(ColliderShapeType type, ObjectDenseIndex a, ObjectDenseIndex b);
-		GroupRanges& shapeGroups(ColliderShapeType type) noexcept;
-		size_t shapeCount(ColliderShapeType type) const noexcept;
-		void popBackShape(ColliderShapeType type);
-		// Moves a collider and its shape across group boundaries (boundary swaps). Returns the new collider index.
-		ObjectDenseIndex moveColliderToGroup(ObjectDenseIndex colliderIndex, BodyGroup target);
-		// Moves a just-appended collider (+ its already appended shape) from Unused to its body's group. Returns the new collider index.
-		ObjectDenseIndex placeNewCollider(ObjectDenseIndex colliderIndex);
-		std::vector<Handle> colliderMoveScratch;
-
-		// Body group machinery. Body memory order follows BodyGroup.
-		// swapBodies: swaps two bodies and re-points their colliders. Constraint body indices are not remapped.
-		void swapBodies(ObjectDenseIndex a, ObjectDenseIndex b);
-
-		// Constraint group machinery (per system, see ConstraintGroup). Same scheme as bodies.
-		// swapConstraints: swaps two constraints of one system and relinks their body attachments.
-		void swapConstraints(ConstraintType type, ObjectDenseIndex a, ObjectDenseIndex b);
-		// Moves a constraint across group boundaries (boundary swaps). Returns the new dense index.
-		ObjectDenseIndex moveConstraintToGroup(ConstraintType type, ObjectDenseIndex index, ConstraintGroup target);
-		// Inactive if every body is static, else Active (Sleeping constraints are left alone). Returns the new index.
-		ObjectDenseIndex refreshConstraintGroup(ConstraintType type, ObjectDenseIndex index);
-		// Refreshes every constraint attached to the body (call after its static/dynamic state changed).
-		void refreshBodyConstraintGroups(ObjectDenseIndex bodyIndex);
-		// Moves a body across group boundaries with boundary swaps (<= 3). Returns the new dense index. Collider lists untouched.
-		ObjectDenseIndex moveBodyToGroup(ObjectDenseIndex bodyIndex, BodyGroup target);
-		// BodySoA::append + moves the new body into Static (invMass == 0) or Dynamic. Returns its final index.
-		ObjectDenseIndex appendBody(
-			Vec2 pos, Vec2 vel, Real rot, Real anglVel,
-			Real mass, Real invMass, Real inertia, Real invInertia,
-			Vec2 localCenterOfMass
-		);
-
-		ObjectDenseIndex createColliderInternal(
-			ObjectDenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
-			MaterialIndex materialIndex, ColliderShapeType shapeType, ObjectDenseIndex shapeIndex
-		);
-
-		// Appends a single convex-polygon collider (assumed convex, CCW, >=3 vertices; not validated) to bodyIndex.
-		ObjectDenseIndex createConvexPolygonColliderInternal(
-			ObjectDenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
-			MaterialIndex materialIndex, std::vector<Vec2> convexVertices
-		);
-
-		// Removes a single collider (and its shape-SoA entry) from bodyIndex's owned list.
-		void destroyColliderInternal(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex);
 	};
 }

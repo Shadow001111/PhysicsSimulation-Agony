@@ -183,6 +183,33 @@
     <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector_Exact.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Objects\ObjectCommandQueue.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerBodies.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerColliders.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerCommands.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerConstraints.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerSleep.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Objects\SleepDetector.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Objects\SleepIslands.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Objects\StaticEditTracker.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="PS_AGONY2D\Simulation.h">
@@ -447,6 +474,21 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSoA.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Objects\ObjectCommandQueue.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Objects\ObjectManagerInternal.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Objects\SleepDetector.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Objects\SleepIslands.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Objects\StaticEditTracker.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

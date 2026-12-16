@@ -1,10 +1,10 @@
 #pragma once
 #include "PS_AGONY2D/Geometry/PolygonDecomposition.h"
 
-#include "PS_AGONY2D/Objects/AllObjectSoA.h"
 #include "PS_AGONY2D/Types/Types.h"
 
-#include <cstdint>
+#include "PS_AGONY2D/HandleTable.h"
+
 #include <optional>
 #include <span>
 #include <vector>
@@ -15,26 +15,6 @@ namespace PS_AGONY2D
 	struct PolygonColliderCreateResult
 	{
 		std::vector<ObjectDenseIndex> colliderIndices;
-	};
-
-	// Instant snapshot of a collider and its shape. Only the fields of its shapeType are meaningful.
-	// 'polygon' points into SoA storage: valid only until the next create/destroy/flush.
-	// TODO: Move away from here. It's not for creation.
-	struct ColliderData
-	{
-		Handle bodyHandle{};
-		Vec2 localOffset{ 0 };
-		Real localRotation{ 0 };
-		Vec2 worldPosition{ 0 };
-		Real worldRotation{ 0 };
-		MaterialIndex materialIndex{ 0 };
-		ColliderShapeType shapeType{};
-		CollisionCallbackIndex callbackId{ 0 };
-		Real eventThreshold{ 0 };
-		Real radius{ 0 };            // Circle, Capsule.
-		Vec2 halfExtents{ 0 };       // Box.
-		Real halfLength{ 0 };        // Capsule.
-		const PolygonGeometry* polygon = nullptr; // Polygon.
 	};
 }
 
