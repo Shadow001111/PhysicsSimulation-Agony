@@ -9,7 +9,6 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
-#include <ranges>
 
 namespace PS_AGONY2D
 {
@@ -69,7 +68,7 @@ namespace PS_AGONY2D
     {
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createBody(const BodyCreateParams& params)
+    std::optional<ObjectDenseIndex> ObjectManager::createBody(const CreateParams::Body& params)
     {
         const Vec2 centerOfMass = params.centerOfMass.value_or(Vec2(0));
 
@@ -88,9 +87,9 @@ namespace PS_AGONY2D
         return newBodyIndex;
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createCircleCollider(const CircleColliderCreateParams& params)
+    std::optional<ObjectDenseIndex> ObjectManager::createCircleCollider(const CreateParams::CircleCollider& params)
     {
-        ObjectDenseIndex bodyIndex = bodies.indexOf(params.bodyHandle);
+        ObjectDenseIndex bodyIndex = bodies.indexOf(params.base.bodyHandle);
         if (bodyIndex == Handle::NULL_DENSE_INDEX)
         {
             std::cerr << "[AGONY][Simulation::createCircleCollider]: Failed: bodyHandle is stale.\n";
@@ -100,11 +99,11 @@ namespace PS_AGONY2D
         bodyIndex = wakeBody(bodyIndex);
 
         const Real radius = std::fmax(Real(0), params.radius);
-        const MaterialIndex materialIndex = params.materialIndex < materials.size() ? params.materialIndex : 0;
+        const MaterialIndex materialIndex = params.base.materialIndex < materials.size() ? params.base.materialIndex : 0;
         const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(circles.getCount());
 
         const ObjectDenseIndex newCollider = createColliderInternal(
-            bodyIndex, params.localOffset, params.localRotation, materialIndex, ColliderShapeType::Circle, newShapeIndex
+            bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, ColliderShapeType::Circle, newShapeIndex
         );
         circles.append(newCollider, radius);
         setColliderExtents(colliders, newCollider, radius, radius);
@@ -112,9 +111,9 @@ namespace PS_AGONY2D
         return placeNewCollider(newCollider);
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createBoxCollider(const BoxColliderCreateParams& params)
+    std::optional<ObjectDenseIndex> ObjectManager::createBoxCollider(const CreateParams::BoxCollider& params)
     {
-        ObjectDenseIndex bodyIndex = bodies.indexOf(params.bodyHandle);
+        ObjectDenseIndex bodyIndex = bodies.indexOf(params.base.bodyHandle);
         if (bodyIndex == Handle::NULL_DENSE_INDEX)
         {
             std::cerr << "[AGONY][Simulation::createBoxCollider]: Failed: bodyHandle is stale.\n";
@@ -125,11 +124,11 @@ namespace PS_AGONY2D
 
         const Real width = std::fmax(Real(0), params.size.x);
         const Real height = std::fmax(Real(0), params.size.y);
-        const MaterialIndex materialIndex = params.materialIndex < materials.size() ? params.materialIndex : 0;
+        const MaterialIndex materialIndex = params.base.materialIndex < materials.size() ? params.base.materialIndex : 0;
         const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(boxes.getCount());
 
         const ObjectDenseIndex newCollider = createColliderInternal(
-            bodyIndex, params.localOffset, params.localRotation, materialIndex, ColliderShapeType::Box, newShapeIndex
+            bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, ColliderShapeType::Box, newShapeIndex
         );
         const Real halfWidth = width * Real(0.5);
         const Real halfHeight = height * Real(0.5);
@@ -142,7 +141,7 @@ namespace PS_AGONY2D
         return placeNewCollider(newCollider);
     }
 
-    std::optional<PolygonColliderCreateResult> ObjectManager::createPolygonCollider(const PolygonColliderCreateParams& params)
+    std::optional<PolygonColliderCreateResult> ObjectManager::createPolygonCollider(const CreateParams::PolygonCollider& params)
     {
         if (params.localVertices == nullptr)
         {
@@ -154,7 +153,7 @@ namespace PS_AGONY2D
             std::cerr << "[AGONY][Simulation::createPolygonCollider]: Failed: vertices count is less than three.\n";
             return std::nullopt;
         }
-        ObjectDenseIndex bodyIndex = bodies.indexOf(params.bodyHandle);
+        ObjectDenseIndex bodyIndex = bodies.indexOf(params.base.bodyHandle);
         if (bodyIndex == Handle::NULL_DENSE_INDEX)
         {
             std::cerr << "[AGONY][Simulation::createPolygonCollider]: Failed: bodyHandle is stale.\n";
@@ -169,7 +168,7 @@ namespace PS_AGONY2D
         }
         std::vector<Vec2>& uniqueVertices = *outline; // Deduped, no collinear points, CCW, simple.
 
-        const MaterialIndex materialIndex = params.materialIndex < materials.size() ? params.materialIndex : 0;
+        const MaterialIndex materialIndex = params.base.materialIndex < materials.size() ? params.base.materialIndex : 0;
 
         std::vector<std::vector<Vec2>> convexPieces = PhysicsGeometry::decomposeConcave(uniqueVertices, params.concaveDecompositionMethod);
         PhysicsGeometry::limitConvexPieceVertexCount(
@@ -189,7 +188,7 @@ namespace PS_AGONY2D
         for (size_t i = 0; i < convexPieces.size(); i++)
         {
             handles[i] = colliders.handleAt(createConvexPolygonColliderInternal(
-                bodyIndex, params.localOffset, params.localRotation, materialIndex, std::move(convexPieces[i])
+                bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, std::move(convexPieces[i])
             ));
         }
 
@@ -203,9 +202,9 @@ namespace PS_AGONY2D
         return PolygonColliderCreateResult{ std::move(indices) };
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createCapsuleCollider(const CapsuleColliderCreateParams& params)
+    std::optional<ObjectDenseIndex> ObjectManager::createCapsuleCollider(const CreateParams::CapsuleCollider& params)
     {
-        ObjectDenseIndex bodyIndex = bodies.indexOf(params.bodyHandle);
+        ObjectDenseIndex bodyIndex = bodies.indexOf(params.base.bodyHandle);
         if (bodyIndex == Handle::NULL_DENSE_INDEX)
         {
             std::cerr << "[AGONY][Simulation::createCapsuleCollider]: Failed: bodyHandle is stale.\n";
@@ -215,8 +214,8 @@ namespace PS_AGONY2D
         bodyIndex = wakeBody(bodyIndex);
 
         Real length = std::fmax(Real(0), params.length);
-        Vec2 localOffset = params.localOffset;
-        Real localRotation = params.localRotation;
+        Vec2 localOffset = params.base.localOffset;
+        Real localRotation = params.base.localRotation;
         if (params.localStart && params.localEnd)
         {
             // Endpoints dominate length/localOffset/localRotation. Axis is local +X at rotation 0.
@@ -227,7 +226,7 @@ namespace PS_AGONY2D
         }
 
         const Real radius = std::fmax(Real(0), params.radius);
-        const MaterialIndex materialIndex = params.materialIndex < materials.size() ? params.materialIndex : 0;
+        const MaterialIndex materialIndex = params.base.materialIndex < materials.size() ? params.base.materialIndex : 0;
         const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(capsules.getCount());
 
         const ObjectDenseIndex newCollider = createColliderInternal(
@@ -239,7 +238,7 @@ namespace PS_AGONY2D
         return placeNewCollider(newCollider);
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createCircle(const CircleCreateParams& params)
+    std::optional<ObjectDenseIndex> ObjectManager::createCircle(const CreateParams::Circle& params)
     {
         const Real mass = std::fmax(Real(0), params.base.mass);
         const Real radius = std::fmax(Real(0), params.radius);
@@ -255,17 +254,17 @@ namespace PS_AGONY2D
         );
 
         createCircleCollider({
-            .bodyHandle = bodies.handleAt(newBodyIndex),
-            .localOffset = Vec2(0),
-            .localRotation = Real(0),
-            .materialIndex = params.base.materialIndex,
+            .base.bodyHandle = bodies.handleAt(newBodyIndex),
+            .base.localOffset = Vec2(0),
+            .base.localRotation = Real(0),
+            .base.materialIndex = params.base.materialIndex,
             .radius = radius
             });
 
         return newBodyIndex;
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createBox(const BoxCreateParams& params)
+    std::optional<ObjectDenseIndex> ObjectManager::createBox(const CreateParams::Box& params)
     {
         const Real mass = std::fmax(Real(0), params.base.mass);
         const Real width = std::fmax(Real(0), params.size.x);
@@ -282,17 +281,17 @@ namespace PS_AGONY2D
         );
 
         createBoxCollider({
-            .bodyHandle = bodies.handleAt(newBodyIndex),
-            .localOffset = Vec2(0),
-            .localRotation = Real(0),
-            .materialIndex = params.base.materialIndex,
+            .base.bodyHandle = bodies.handleAt(newBodyIndex),
+            .base.localOffset = Vec2(0),
+            .base.localRotation = Real(0),
+            .base.materialIndex = params.base.materialIndex,
             .size = Vec2(width, height)
             });
 
         return newBodyIndex;
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createPolygon(const PolygonCreateParams& params)
+    std::optional<ObjectDenseIndex> ObjectManager::createPolygon(const CreateParams::Polygon& params)
     {
         if (params.localVertices.data() == nullptr)
         {
@@ -357,7 +356,7 @@ namespace PS_AGONY2D
         return newBodyIndex;
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createCapsule(const CapsuleCreateParams& params)
+    std::optional<ObjectDenseIndex> ObjectManager::createCapsule(const CreateParams::Capsule& params)
     {
         Vec2 position = params.base.position;
         Real rotation = params.base.rotation;
@@ -385,10 +384,10 @@ namespace PS_AGONY2D
         );
 
         createCapsuleCollider({
-            .bodyHandle = bodies.handleAt(newBodyIndex),
-            .localOffset = Vec2(0),
-            .localRotation = Real(0),
-            .materialIndex = params.base.materialIndex,
+            .base.bodyHandle = bodies.handleAt(newBodyIndex),
+            .base.localOffset = Vec2(0),
+            .base.localRotation = Real(0),
+            .base.materialIndex = params.base.materialIndex,
             .length = length,
             .radius = radius,
             });
@@ -1466,7 +1465,7 @@ namespace PS_AGONY2D
 
     void ObjectManager::updateSleeping(
         float deltaTime, Real speedThreshold, float sleepTimeThreshold,
-        const IslandManager& islandManager, const Interactivity::BodyHolder& holder
+        const IslandBuilder& islandManager, const Interactivity::BodyHolder& holder
     )
     {
         const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);

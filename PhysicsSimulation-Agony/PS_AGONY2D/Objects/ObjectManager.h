@@ -5,7 +5,7 @@
 #include "PS_AGONY2D/Types/Material.h"
 
 #include "PS_AGONY2D/Constraints/AllConstraintSystem.h"
-#include "PS_AGONY2D/IslandManager.h"
+#include "PS_AGONY2D/IslandBuilder.h"
 #include "PS_AGONY2D/Interactivity/BodyHolder.h"
 
 #include <cstdint>
@@ -84,20 +84,20 @@ namespace PS_AGONY2D
 
 		// Creates a body with NO colliders. Mass/inertia are taken from params;
 		// attaching colliders later does not recompute mass/inertia/COM.
-		std::optional<ObjectDenseIndex> createBody(const BodyCreateParams& params);
+		std::optional<ObjectDenseIndex> createBody(const CreateParams::Body& params);
 
 		// Attaches a new collider of the given shape to an EXISTING body immediately. Wakes the body if it sleeps.
 		// Returns std::nullopt if the body handle is stale.
-		std::optional<ObjectDenseIndex> createCircleCollider(const CircleColliderCreateParams& params);
-		std::optional<ObjectDenseIndex> createBoxCollider(const BoxColliderCreateParams& params);
-		std::optional<PolygonColliderCreateResult> createPolygonCollider(const PolygonColliderCreateParams& params);
-		std::optional<ObjectDenseIndex> createCapsuleCollider(const CapsuleColliderCreateParams& params);
+		std::optional<ObjectDenseIndex> createCircleCollider(const CreateParams::CircleCollider& params);
+		std::optional<ObjectDenseIndex> createBoxCollider(const CreateParams::BoxCollider& params);
+		std::optional<PolygonColliderCreateResult> createPolygonCollider(const CreateParams::PolygonCollider& params);
+		std::optional<ObjectDenseIndex> createCapsuleCollider(const CreateParams::CapsuleCollider& params);
 
 
-		std::optional<ObjectDenseIndex> createCircle(const CircleCreateParams& params);
-		std::optional<ObjectDenseIndex> createBox(const BoxCreateParams& params);
-		std::optional<ObjectDenseIndex> createPolygon(const PolygonCreateParams& params);
-		std::optional<ObjectDenseIndex> createCapsule(const CapsuleCreateParams& params);
+		std::optional<ObjectDenseIndex> createCircle(const CreateParams::Circle& params);
+		std::optional<ObjectDenseIndex> createBox(const CreateParams::Box& params);
+		std::optional<ObjectDenseIndex> createPolygon(const CreateParams::Polygon& params);
+		std::optional<ObjectDenseIndex> createCapsule(const CreateParams::Capsule& params);
 
 		// Destroys a body and cascade-deletes every collider/spring attached to it.
 		// Not safe for callbacks.
@@ -162,7 +162,7 @@ namespace PS_AGONY2D
 		// Islands containing held bodies stay awake.
 		void updateSleeping(
 			float deltaTime, Real speedThreshold, float sleepTimeThreshold,
-			const IslandManager& islandManager, const Interactivity::BodyHolder& holder
+			const IslandBuilder& islandManager, const Interactivity::BodyHolder& holder
 		);
 
 		// Island ids woken since the last call, in wake order. Also releases the ids for reuse, so the caller must

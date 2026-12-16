@@ -1,6 +1,5 @@
 #include "Simulation.h"
 #include "FastCosSin.h"
-#include "IslandManager.h"
 
 #include "SimulationImpl/ColliderAABBBuilder.h"
 #include "SimulationImpl/LeftOutFunctions.h"
@@ -9,9 +8,7 @@
 
 #include "Ecstasy/Core/Portability.h"
 
-//#include <iostream>
 #include <cmath>
-#include <ranges>
 
 namespace PS_AGONY2D
 {

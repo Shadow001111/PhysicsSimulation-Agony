@@ -6,7 +6,7 @@ namespace PS_AGONY_EDITOR
 	// Regular polygon vertices are regenerated, free polygon vertices are taken from polyScratch as is.
 	void Editor::rebuildGhost()
 	{
-		BodyCreateParams base;
+		CreateParams::Body base;
 		base.position = ghostPos;
 		base.velocity = ghostVel;
 		base.rotation = rotation;
@@ -46,7 +46,7 @@ namespace PS_AGONY_EDITOR
 		case CreateShape::RegularPolygon: h = api.createPolygonH(polyP); break;
 		case CreateShape::Capsule:
 		{
-			CapsuleCreateParams p;
+			CreateParams::Capsule p;
 			p.base = circleP.base;
 			p.length = capsuleLength;
 			p.radius = capsuleRadius;

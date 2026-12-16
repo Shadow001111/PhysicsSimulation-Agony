@@ -20,16 +20,16 @@ namespace PS_AGONY2D
 		ObjectAPI& operator=(const ObjectAPI&) = delete;
 
 		// Creation (dense indices).
-		std::optional<ObjectDenseIndex> createBody(const BodyCreateParams& params) { return objectManager.createBody(params); }
-		std::optional<ObjectDenseIndex> createCircleCollider(const CircleColliderCreateParams& params) { return objectManager.createCircleCollider(params); }
-		std::optional<ObjectDenseIndex> createBoxCollider(const BoxColliderCreateParams& params) { return objectManager.createBoxCollider(params); }
-		std::optional<PolygonColliderCreateResult> createPolygonCollider(const PolygonColliderCreateParams& params) { return objectManager.createPolygonCollider(params); }
-		std::optional<ObjectDenseIndex> createCapsuleCollider(const CapsuleColliderCreateParams& params) { return objectManager.createCapsuleCollider(params); }
+		std::optional<ObjectDenseIndex> createBody(const CreateParams::Body& params) { return objectManager.createBody(params); }
+		std::optional<ObjectDenseIndex> createCircleCollider(const CreateParams::CircleCollider& params) { return objectManager.createCircleCollider(params); }
+		std::optional<ObjectDenseIndex> createBoxCollider(const CreateParams::BoxCollider& params) { return objectManager.createBoxCollider(params); }
+		std::optional<PolygonColliderCreateResult> createPolygonCollider(const CreateParams::PolygonCollider& params) { return objectManager.createPolygonCollider(params); }
+		std::optional<ObjectDenseIndex> createCapsuleCollider(const CreateParams::CapsuleCollider& params) { return objectManager.createCapsuleCollider(params); }
 
-		std::optional<ObjectDenseIndex> createCircle(const CircleCreateParams& params) { return objectManager.createCircle(params); }
-		std::optional<ObjectDenseIndex> createBox(const BoxCreateParams& params) { return objectManager.createBox(params); }
-		std::optional<ObjectDenseIndex> createPolygon(const PolygonCreateParams& params) { return objectManager.createPolygon(params); }
-		std::optional<ObjectDenseIndex> createCapsule(const CapsuleCreateParams& params) { return objectManager.createCapsule(params); }
+		std::optional<ObjectDenseIndex> createCircle(const CreateParams::Circle& params) { return objectManager.createCircle(params); }
+		std::optional<ObjectDenseIndex> createBox(const CreateParams::Box& params) { return objectManager.createBox(params); }
+		std::optional<ObjectDenseIndex> createPolygon(const CreateParams::Polygon& params) { return objectManager.createPolygon(params); }
+		std::optional<ObjectDenseIndex> createCapsule(const CreateParams::Capsule& params) { return objectManager.createCapsule(params); }
 
 		// Persistent handles. Valid across swap-and-pop; stale after destroy (generation bump).
 		// Dense indices are only stable until the next create/destroy; handles survive it.
@@ -53,15 +53,15 @@ namespace PS_AGONY2D
 		ObjectDenseIndex getColliderIndexUnchecked(Handle h) const noexcept { return objectManager.colliders.indexOfUnchecked(h); }
 
 		// Handle-returning creators.
-		std::optional<Handle> createBodyH(const BodyCreateParams& params) { return toBodyHandle(objectManager.createBody(params)); }
-		std::optional<Handle> createCircleH(const CircleCreateParams& params) { return toBodyHandle(objectManager.createCircle(params)); }
-		std::optional<Handle> createBoxH(const BoxCreateParams& params) { return toBodyHandle(objectManager.createBox(params)); }
-		std::optional<Handle> createPolygonH(const PolygonCreateParams& params) { return toBodyHandle(objectManager.createPolygon(params)); }
-		std::optional<Handle> createCapsuleH(const CapsuleCreateParams& params) { return toBodyHandle(objectManager.createCapsule(params)); }
+		std::optional<Handle> createBodyH(const CreateParams::Body& params) { return toBodyHandle(objectManager.createBody(params)); }
+		std::optional<Handle> createCircleH(const CreateParams::Circle& params) { return toBodyHandle(objectManager.createCircle(params)); }
+		std::optional<Handle> createBoxH(const CreateParams::Box& params) { return toBodyHandle(objectManager.createBox(params)); }
+		std::optional<Handle> createPolygonH(const CreateParams::Polygon& params) { return toBodyHandle(objectManager.createPolygon(params)); }
+		std::optional<Handle> createCapsuleH(const CreateParams::Capsule& params) { return toBodyHandle(objectManager.createCapsule(params)); }
 
-		std::optional<Handle> createCircleColliderH(const CircleColliderCreateParams& params) { return toColliderHandle(objectManager.createCircleCollider(params)); }
-		std::optional<Handle> createBoxColliderH(const BoxColliderCreateParams& params) { return toColliderHandle(objectManager.createBoxCollider(params)); }
-		std::optional<Handle> createCapsuleColliderH(const CapsuleColliderCreateParams& params) { return toColliderHandle(objectManager.createCapsuleCollider(params)); }
+		std::optional<Handle> createCircleColliderH(const CreateParams::CircleCollider& params) { return toColliderHandle(objectManager.createCircleCollider(params)); }
+		std::optional<Handle> createBoxColliderH(const CreateParams::BoxCollider& params) { return toColliderHandle(objectManager.createBoxCollider(params)); }
+		std::optional<Handle> createCapsuleColliderH(const CreateParams::CapsuleCollider& params) { return toColliderHandle(objectManager.createCapsuleCollider(params)); }
 
 		// Stale handle: no-op.
 		void destroyBody(Handle h) { objectManager.destroyBody(h); }

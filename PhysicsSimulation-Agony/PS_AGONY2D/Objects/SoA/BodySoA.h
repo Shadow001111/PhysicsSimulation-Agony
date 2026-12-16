@@ -53,8 +53,6 @@ namespace PS_AGONY2D
         Real inertia, invInertia;
         Real rotationCos, rotationSin;
         Handle handle;
-        // TODO: If user will be able to change body data, rotation cache must be kept in sync with changes.
-        // We can compute sine and cosine everytime, but better only recompute when dirty on demand.
     };
 
     struct BodySoA

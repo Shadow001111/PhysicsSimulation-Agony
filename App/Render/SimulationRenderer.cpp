@@ -153,7 +153,7 @@ namespace PS_AGONY_RENDER
 
         if (type == ColliderShapeType::Circle)
         {
-            const auto* circleParams = static_cast<const CircleCreateParams*>(params);
+            const auto* circleParams = static_cast<const CreateParams::Circle*>(params);
 
             circleInstanceData.assign(1, ShapeRenderer::CircleInstanceData{
                 static_cast<float>(circleParams->base.position.x),
@@ -167,7 +167,7 @@ namespace PS_AGONY_RENDER
         }
         else if (type == ColliderShapeType::Box)
         {
-            const auto* boxParams = static_cast<const BoxCreateParams*>(params);
+            const auto* boxParams = static_cast<const CreateParams::Box*>(params);
 
             boxInstanceData.assign(1, ShapeRenderer::BoxInstanceData{
                 static_cast<float>(boxParams->base.position.x),
@@ -182,7 +182,7 @@ namespace PS_AGONY_RENDER
         }
         else if (type == ColliderShapeType::Polygon)
         {
-            const auto* polyParams = static_cast<const PolygonCreateParams*>(params);
+            const auto* polyParams = static_cast<const CreateParams::Polygon*>(params);
             if (polyParams->localVertices.data() == nullptr) return nullptr;
 
             const std::span<const Vec2> src = polyParams->localVertices;

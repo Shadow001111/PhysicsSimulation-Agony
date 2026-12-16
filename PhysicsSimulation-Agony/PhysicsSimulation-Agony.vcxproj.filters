@@ -156,7 +156,7 @@
     <ClCompile Include="..\..\..\tracy\public\TracyClient.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\IslandManager.cpp">
+    <ClCompile Include="PS_AGONY2D\IslandBuilder.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.cpp">
@@ -374,7 +374,7 @@
     <ClInclude Include="PS_AGONY2D\Objects\ObjectCreateParams.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\IslandManager.h">
+    <ClInclude Include="PS_AGONY2D\IslandBuilder.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\ConstraintSystemBase.h">

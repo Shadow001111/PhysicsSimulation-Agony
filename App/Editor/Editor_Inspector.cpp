@@ -149,24 +149,24 @@ namespace PS_AGONY_EDITOR
 
 			if (ImGui::Button("+ Circle"))
 			{
-				CircleColliderCreateParams p{};
-				p.bodyHandle = h;
+				CreateParams::CircleCollider p{};
+				p.base.bodyHandle = h;
 				p.radius = 0.5;
 				api.createCircleColliderH(p);
 			}
 			ImGui::SameLine();
 			if (ImGui::Button("+ Box"))
 			{
-				BoxColliderCreateParams p{};
-				p.bodyHandle = h;
+				CreateParams::BoxCollider p{};
+				p.base.bodyHandle = h;
 				p.size = Vec2(1, 1);
 				api.createBoxColliderH(p);
 			}
 			ImGui::SameLine();
 			if (ImGui::Button("+ Capsule"))
 			{
-				CapsuleColliderCreateParams p{};
-				p.bodyHandle = h;
+				CreateParams::CapsuleCollider p{};
+				p.base.bodyHandle = h;
 				p.length = 1; p.radius = 0.25;
 				api.createCapsuleColliderH(p);
 			}

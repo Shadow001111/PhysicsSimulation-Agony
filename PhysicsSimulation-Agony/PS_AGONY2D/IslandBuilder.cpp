@@ -1,10 +1,10 @@
-#include "IslandManager.h"
+#include "IslandBuilder.h"
 
 #include <algorithm>
 
 namespace PS_AGONY2D
 {
-    void IslandManager::reset(BodySoA& bodies)
+    void IslandBuilder::reset(BodySoA& bodies)
     {
         const auto range = bodies.range(BodyGroup::Dynamic);
         dynBegin = static_cast<uint32_t>(range.begin);
@@ -19,7 +19,7 @@ namespace PS_AGONY2D
         parentArray.assign(dynEnd - dynBegin, -1);
     }
 
-    void IslandManager::step(std::span<const ObjectPair> edges) noexcept
+    void IslandBuilder::step(std::span<const ObjectPair> edges) noexcept
     {
         const uint32_t count = dynEnd - dynBegin;
         for (const ObjectPair& edge : edges)
@@ -33,7 +33,7 @@ namespace PS_AGONY2D
         }
     }
 
-    void IslandManager::finalize(BodySoA& bodies)
+    void IslandBuilder::finalize(BodySoA& bodies)
     {
         const uint32_t count = dynEnd - dynBegin;
         uint32_t* islandId = bodies.islandId.data() + dynBegin;
@@ -79,7 +79,7 @@ namespace PS_AGONY2D
         islandCount = k;
     }
 
-    size_t IslandManager::getMemoryUsage() const
+    size_t IslandBuilder::getMemoryUsage() const
     {
         size_t total = 0;
         total += getVectorMemoryUsage(parentArray);
@@ -89,7 +89,7 @@ namespace PS_AGONY2D
         return total;
     }
 
-    uint32_t IslandManager::find(uint32_t x) noexcept
+    uint32_t IslandBuilder::find(uint32_t x) noexcept
     {
         int32_t* parentArrayPtr = parentArray.data();
         while (parentArrayPtr[x] >= 0)
@@ -103,7 +103,7 @@ namespace PS_AGONY2D
         return x;
     }
 
-    void IslandManager::unite(uint32_t a, uint32_t b) noexcept
+    void IslandBuilder::unite(uint32_t a, uint32_t b) noexcept
     {
         uint32_t rootA = find(a);
         uint32_t rootB = find(b);

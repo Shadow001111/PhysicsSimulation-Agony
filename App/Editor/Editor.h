@@ -69,9 +69,9 @@ namespace PS_AGONY_EDITOR
 		Vec2 ghostVel{ 0, 0 };
 		std::vector<Vec2> freePoints;
 		std::vector<Vec2> polyScratch;
-		CircleCreateParams circleP;
-		BoxCreateParams boxP;
-		PolygonCreateParams polyP;
+		CreateParams::Circle circleP;
+		CreateParams::Box boxP;
+		CreateParams::Polygon polyP;
 		const char* previewError = nullptr;
 
 		// Constraint tool.

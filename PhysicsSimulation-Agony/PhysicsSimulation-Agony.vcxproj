@@ -279,7 +279,7 @@
     <ClCompile Include="PS_AGONY2D\Raycast\Raycast.cpp" />
     <ClCompile Include="PS_AGONY2D\MemoryUsageTracking.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.cpp" />
-    <ClCompile Include="PS_AGONY2D\IslandManager.cpp" />
+    <ClCompile Include="PS_AGONY2D\IslandBuilder.cpp" />
     <ClCompile Include="PS_AGONY2D\SimulationImpl\ColliderAABBBuilder.cpp" />
     <ClCompile Include="PS_AGONY2D\SimulationImpl\LeftOutFunctions.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Broad\BvhTree.cpp" />
@@ -338,7 +338,7 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\ContactCache.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.h" />
     <ClInclude Include="PS_AGONY2D\GroupRanges.h" />
-    <ClInclude Include="PS_AGONY2D\IslandManager.h" />
+    <ClInclude Include="PS_AGONY2D\IslandBuilder.h" />
     <ClInclude Include="PS_AGONY2D\Simd.h" />
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\ConstraintAPI.h" />
     <ClInclude Include="PS_AGONY2D\HandleTable.h" />

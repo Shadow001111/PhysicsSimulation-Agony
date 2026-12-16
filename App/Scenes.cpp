@@ -1615,10 +1615,10 @@ void load_GranularPatterns(
             const float ny = std::sin(edgeAngle);
 
             objects.createBoxCollider({
-                .bodyHandle = containerHandle,
-                .localOffset = { nx * wallCenterDist, ny * wallCenterDist },
-                .localRotation = edgeAngle + pi * 0.5f,
-                .materialIndex = wallMaterial,
+                .base.bodyHandle = containerHandle,
+                .base.localOffset = { nx * wallCenterDist, ny * wallCenterDist },
+                .base.localRotation = edgeAngle + pi * 0.5f,
+                .base.materialIndex = wallMaterial,
                 .size = { boxWidth, wallThickness }
                 });
         }
