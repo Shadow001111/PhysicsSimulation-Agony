@@ -167,7 +167,7 @@
       <FloatingPointExceptions>false</FloatingPointExceptions>
       <AssemblerListingLocation>$(IntDir)%(RelativeDir)\</AssemblerListingLocation>
       <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
-      <AdditionalOptions>/clang:-Wno-c99-designator %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/clang:-Wno-c99-designator /clang:-flto=thin %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -201,7 +201,7 @@
       <FloatingPointExceptions>false</FloatingPointExceptions>
       <AssemblerListingLocation>$(IntDir)%(RelativeDir)\</AssemblerListingLocation>
       <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
-      <AdditionalOptions>/clang:-Wno-c99-designator %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/clang:-Wno-c99-designator /clang:-flto=thin %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -235,7 +235,7 @@
       <FloatingPointExceptions>false</FloatingPointExceptions>
       <AssemblerListingLocation>$(IntDir)%(RelativeDir)\</AssemblerListingLocation>
       <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
-      <AdditionalOptions>/clang:-Wno-c99-designator %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/clang:-Wno-c99-designator /clang:-flto=thin %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>

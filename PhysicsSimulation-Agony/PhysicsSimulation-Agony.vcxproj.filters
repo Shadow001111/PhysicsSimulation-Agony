@@ -210,6 +210,9 @@
     <ClCompile Include="PS_AGONY2D\Objects\StaticEditTracker.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Solving\CollisionSolve_SolvingConstraints.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="PS_AGONY2D\Simulation.h">

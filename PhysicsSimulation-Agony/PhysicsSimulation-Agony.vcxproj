@@ -169,7 +169,7 @@
       <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
       <StringPooling>true</StringPooling>
       <FloatingPointExceptions>false</FloatingPointExceptions>
-      <AdditionalOptions>/clang:-Wno-c99-designator %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/clang:-Wno-c99-designator /clang:-flto=thin %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -208,7 +208,7 @@
       <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
       <FloatingPointExceptions>false</FloatingPointExceptions>
       <StringPooling>true</StringPooling>
-      <AdditionalOptions>/clang:-Wno-c99-designator %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/clang:-Wno-c99-designator /clang:-flto=thin %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -248,7 +248,7 @@
       <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
       <FloatingPointExceptions>false</FloatingPointExceptions>
       <StringPooling>true</StringPooling>
-      <AdditionalOptions>/clang:-Wno-c99-designator %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/clang:-Wno-c99-designator /clang:-flto=thin %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -313,6 +313,7 @@
     <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\CapsuleSoA.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\CircleSoA.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\PolygonSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Solving\CollisionSolve_SolvingConstraints.cpp" />
     <ClCompile Include="PS_AGONY2D\Solving\ConstraintScheduler.cpp" />
     <ClCompile Include="PS_AGONY2D\Solving\MotorSolver.cpp" />
     <ClCompile Include="PS_AGONY2D\Solving\RevoluteJointSolver.cpp" />
