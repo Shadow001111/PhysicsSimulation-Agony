@@ -54,6 +54,12 @@ namespace PS_AGONY2D
 			Real penetrationBase;
 		};
 
+		struct BodyVelocities
+		{
+			Vec2 linearA, linearB;
+			Real angularA, angularB;
+		};
+
 		struct SimulationSettings
 		{
 			enum class SolverType
@@ -152,10 +158,7 @@ namespace PS_AGONY2D
 		static void solveNormalIterative1P(
 			const VelocityConstraintData& velocityConstraintData,
 			VelocityHotData& collisionData,
-			Vec2& linearVelocityA,
-			Vec2& linearVelocityB,
-			Real& angularVelocityA,
-			Real& angularVelocityB,
+			BodyVelocities& velocities,
 			const Vec2& normal,
 			Real& outJn
 		);
@@ -163,10 +166,7 @@ namespace PS_AGONY2D
 		static void solveFrictionIterative1P(
 			const VelocityConstraintData& velocityConstraintData,
 			VelocityHotData& collisionData,
-			Vec2& linearVelocityA,
-			Vec2& linearVelocityB,
-			Real& angularVelocityA,
-			Real& angularVelocityB,
+			BodyVelocities& velocities,
 			const Vec2& tangent,
 			Real staticFriction,
 			Real dynamicFriction,
@@ -176,10 +176,7 @@ namespace PS_AGONY2D
 		static void solveNormalIterative2P(
 			const VelocityConstraintData& velocityConstraintData,
 			VelocityHotData& collisionData,
-			Vec2& linearVelocityA,
-			Vec2& linearVelocityB,
-			Real& angularVelocityA,
-			Real& angularVelocityB,
+			BodyVelocities& velocities,
 			const Vec2& normal,
 			std::array<Real, 2>& jnArray
 		);
@@ -200,10 +197,7 @@ namespace PS_AGONY2D
 		static void solveNormalBlock2P(
 			const VelocityConstraintData& velocityConstraintData,
 			VelocityHotData& collisionData,
-			Vec2& linearVelocityA,
-			Vec2& linearVelocityB,
-			Real& angularVelocityA,
-			Real& angularVelocityB,
+			BodyVelocities& velocities,
 			const Vec2& normal,
 			Real effectiveMass,
 			std::array<Real, 2>& jnArray
@@ -212,10 +206,7 @@ namespace PS_AGONY2D
 		static void solveFrictionIterative2P(
 			const VelocityConstraintData& velocityConstraintData,
 			VelocityHotData& collisionData,
-			Vec2& linearVelocityA,
-			Vec2& linearVelocityB,
-			Real& angularVelocityA,
-			Real& angularVelocityB,
+			BodyVelocities& velocities,
 			const Vec2& tangent,
 			Real staticFriction,
 			Real dynamicFriction,

@@ -99,6 +99,15 @@ namespace PS_AGONY2D
 				workerCount,
 				sizeof(Real)
 			);
+
+			//SolvingPlanner::threadLocal().planSimdAwareExecution(
+			//	solvingPlan,
+			//	collidingBodyPairs,
+			//	claimRange,
+			//	staticRange, false,
+			//	workerCount,
+			//	4
+			//);
 		}
 
 		// Constraint data is gathered straight through the plan's indices, so no separate reorder copy of the full data is needed.
@@ -507,10 +516,11 @@ namespace PS_AGONY2D
 			const Real invInertiaA = collisionData.invInertiaA;
 			const Real invInertiaB = collisionData.invInertiaB;
 
-			Vec2 linearVelocityA = velocityPtr[bodyIndexA];
-			Vec2 linearVelocityB = velocityPtr[bodyIndexB];
-			Real angularVelocityA = angularVelocityPtr[bodyIndexA];
-			Real angularVelocityB = angularVelocityPtr[bodyIndexB];
+			BodyVelocities velocities;
+			velocities.linearA = velocityPtr[bodyIndexA];
+			velocities.linearB = velocityPtr[bodyIndexB];
+			velocities.angularA = angularVelocityPtr[bodyIndexA];
+			velocities.angularB = angularVelocityPtr[bodyIndexB];
 
 			const Vec2 normal = collisionData.normal;
 			const uint32_t contactCount = collisionData.contactCount;
@@ -526,10 +536,7 @@ namespace PS_AGONY2D
 				solveNormalIterative1P(
 					velocityConstraintData,
 					collisionData,
-					linearVelocityA,
-					linearVelocityB,
-					angularVelocityA,
-					angularVelocityB,
+					velocities,
 					normal,
 					jnSingle
 				);
@@ -537,10 +544,7 @@ namespace PS_AGONY2D
 				solveFrictionIterative1P(
 					velocityConstraintData,
 					collisionData,
-					linearVelocityA,
-					linearVelocityB,
-					angularVelocityA,
-					angularVelocityB,
+					velocities,
 					tangent,
 					staticFriction,
 					dynamicFriction,
@@ -557,10 +561,7 @@ namespace PS_AGONY2D
 					solveNormalBlock2P(
 						velocityConstraintData,
 						collisionData,
-						linearVelocityA,
-						linearVelocityB,
-						angularVelocityA,
-						angularVelocityB,
+						velocities,
 						normal,
 						effectiveMass,
 						jnArray
@@ -571,10 +572,7 @@ namespace PS_AGONY2D
 					solveNormalIterative2P(
 						velocityConstraintData,
 						collisionData,
-						linearVelocityA,
-						linearVelocityB,
-						angularVelocityA,
-						angularVelocityB,
+						velocities,
 						normal,
 						jnArray
 					);
@@ -583,10 +581,7 @@ namespace PS_AGONY2D
 				solveFrictionIterative2P(
 					velocityConstraintData,
 					collisionData,
-					linearVelocityA,
-					linearVelocityB,
-					angularVelocityA,
-					angularVelocityB,
+					velocities,
 					tangent,
 					staticFriction,
 					dynamicFriction,
@@ -597,13 +592,13 @@ namespace PS_AGONY2D
 			// Store results.
 			if (invMassA > 0) [[likely]]
 			{
-				velocityPtr[bodyIndexA] = linearVelocityA;
-				angularVelocityPtr[bodyIndexA] = angularVelocityA;
+				velocityPtr[bodyIndexA] = velocities.linearA;
+				angularVelocityPtr[bodyIndexA] = velocities.angularA;
 			}
 			if (invMassB > 0) [[likely]]
 			{
-				velocityPtr[bodyIndexB] = linearVelocityB;
-				angularVelocityPtr[bodyIndexB] = angularVelocityB;
+				velocityPtr[bodyIndexB] = velocities.linearB;
+				angularVelocityPtr[bodyIndexB] = velocities.angularB;
 			}
 		}
 	}
@@ -707,10 +702,7 @@ namespace PS_AGONY2D
 	void BodyCollisionSolver::solveNormalIterative1P(
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
-		Vec2& linearVelocityA,
-		Vec2& linearVelocityB,
-		Real& angularVelocityA,
-		Real& angularVelocityB,
+		BodyVelocities& velocities,
 		const Vec2& normal,
 		Real& outJn
 	)
@@ -722,8 +714,8 @@ namespace PS_AGONY2D
 
 		const auto& contactData = velocityConstraintData.points[0];
 
-		const Real velocityAlongNormal = glm::dot(linearVelocityB - linearVelocityA, normal) +
-			contactData.rBn * angularVelocityB - contactData.rAn * angularVelocityA;
+		const Real velocityAlongNormal = glm::dot(velocities.linearB - velocities.linearA, normal) +
+			contactData.rBn * velocities.angularB - contactData.rAn * velocities.angularA;
 
 		Real& accumulatedJn = collisionData.impulses[0].normalImpulseAccumulator;
 		outJn = 0;
@@ -738,20 +730,17 @@ namespace PS_AGONY2D
 			outJn = accumulatedJn;
 
 			const Vec2 impulse = deltaJn * normal;
-			linearVelocityA -= impulse * invMassA;
-			angularVelocityA -= deltaJn * contactData.rAn * invInertiaA;
-			linearVelocityB += impulse * invMassB;
-			angularVelocityB += deltaJn * contactData.rBn * invInertiaB;
+			velocities.linearA  -= impulse * invMassA;
+			velocities.angularA -= deltaJn * contactData.rAn * invInertiaA;
+			velocities.linearB  += impulse * invMassB;
+			velocities.angularB += deltaJn * contactData.rBn * invInertiaB;
 		}
 	}
 
 	void BodyCollisionSolver::solveFrictionIterative1P(
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
-		Vec2& linearVelocityA,
-		Vec2& linearVelocityB,
-		Real& angularVelocityA,
-		Real& angularVelocityB,
+		BodyVelocities& velocities,
 		const Vec2& tangent,
 		Real staticFriction,
 		Real dynamicFriction,
@@ -765,8 +754,8 @@ namespace PS_AGONY2D
 
 		const auto& contactData = velocityConstraintData.points[0];
 
-		const Real currentSlipVel = glm::dot(linearVelocityB - linearVelocityA, tangent) +
-			contactData.rBt * angularVelocityB - contactData.rAt * angularVelocityA;
+		const Real currentSlipVel = glm::dot(velocities.linearB - velocities.linearA, tangent) +
+			contactData.rBt * velocities.angularB - contactData.rAt * velocities.angularA;
 
 		const Real jt = -currentSlipVel * contactData.tangentMass;
 
@@ -782,19 +771,16 @@ namespace PS_AGONY2D
 		const Real deltaJt = accumulatedJt - oldJt;
 		const Vec2 impulse = deltaJt * tangent;
 
-		linearVelocityA -= impulse * invMassA;
-		angularVelocityA -= deltaJt * contactData.rAt * invInertiaA;
-		linearVelocityB += impulse * invMassB;
-		angularVelocityB += deltaJt * contactData.rBt * invInertiaB;
+		velocities.linearA  -= impulse * invMassA;
+		velocities.linearB  += impulse * invMassB;
+		velocities.angularA -= deltaJt * contactData.rAt * invInertiaA;
+		velocities.angularB += deltaJt * contactData.rBt * invInertiaB;
 	}
 
 	void BodyCollisionSolver::solveNormalIterative2P(
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
-		Vec2& linearVelocityA,
-		Vec2& linearVelocityB,
-		Real& angularVelocityA,
-		Real& angularVelocityB,
+		BodyVelocities& velocities,
 		const Vec2& normal,
 		std::array<Real, 2>& jnArray
 	)
@@ -808,8 +794,8 @@ namespace PS_AGONY2D
 		{
 			const auto& contactData = velocityConstraintData.points[i];
 
-			const Real velocityAlongNormal = glm::dot(linearVelocityB - linearVelocityA, normal) +
-				contactData.rBn * angularVelocityB - contactData.rAn * angularVelocityA;
+			const Real velocityAlongNormal = glm::dot(velocities.linearB - velocities.linearA, normal) +
+				contactData.rBn * velocities.angularB - contactData.rAn * velocities.angularA;
 
 			const Real jn = (contactData.velocityBias - velocityAlongNormal) * contactData.normalMass;
 
@@ -821,10 +807,11 @@ namespace PS_AGONY2D
 			jnArray[i] = accumulatedJn;
 
 			const Vec2 impulse = deltaJn * normal;
-			linearVelocityA -= impulse * invMassA;
-			angularVelocityA -= deltaJn * contactData.rAn * invInertiaA;
-			linearVelocityB += impulse * invMassB;
-			angularVelocityB += deltaJn * contactData.rBn * invInertiaB;
+
+			velocities.linearA   -= impulse * invMassA;
+			velocities.linearB   += impulse * invMassB;
+			velocities.angularA  -= deltaJn * contactData.rAn * invInertiaA;
+			velocities.angularB  += deltaJn * contactData.rBn * invInertiaB;
 		}
 	}
 
@@ -914,10 +901,7 @@ namespace PS_AGONY2D
 	void BodyCollisionSolver::solveNormalBlock2P(
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
-		Vec2& linearVelocityA,
-		Vec2& linearVelocityB,
-		Real& angularVelocityA,
-		Real& angularVelocityB,
+		BodyVelocities& velocities,
 		const Vec2& normal,
 		Real effectiveMass,
 		std::array<Real, 2>& jnArray
@@ -931,9 +915,9 @@ namespace PS_AGONY2D
 		const auto& c0 = velocityConstraintData.points[0];
 		const auto& c1 = velocityConstraintData.points[1];
 
-		const Real dvn = glm::dot(linearVelocityB - linearVelocityA, normal);
-		const Real velocityAlongNormal0 = dvn + c0.rBn * angularVelocityB - c0.rAn * angularVelocityA;
-		const Real velocityAlongNormal1 = dvn + c1.rBn * angularVelocityB - c1.rAn * angularVelocityA;
+		const Real dvn = glm::dot(velocities.linearB - velocities.linearA, normal);
+		const Real velocityAlongNormal0 = dvn + c0.rBn * velocities.angularB - c0.rAn * velocities.angularA;
+		const Real velocityAlongNormal1 = dvn + c1.rBn * velocities.angularB - c1.rAn * velocities.angularA;
 
 		Real& accumulatedImpulse0 = collisionData.impulses[0].normalImpulseAccumulator;
 		Real& accumulatedImpulse1 = collisionData.impulses[1].normalImpulseAccumulator;
@@ -955,10 +939,7 @@ namespace PS_AGONY2D
 			solveNormalIterative2P(
 				velocityConstraintData,
 				collisionData,
-				linearVelocityA,
-				linearVelocityB,
-				angularVelocityA,
-				angularVelocityB,
+				velocities,
 				normal,
 				jnArray
 			);
@@ -976,20 +957,17 @@ namespace PS_AGONY2D
 
 			const Real jnSum = deltaJn0 + deltaJn1;
 
-			linearVelocityA -= normal * (jnSum * invMassA);
-			linearVelocityB += normal * (jnSum * invMassB);
-			angularVelocityA -= (deltaJn0 * c0.rAn + deltaJn1 * c1.rAn) * invInertiaA;
-			angularVelocityB += (deltaJn0 * c0.rBn + deltaJn1 * c1.rBn) * invInertiaB;
+			velocities.linearA  -= normal * (jnSum * invMassA);
+			velocities.linearB  += normal * (jnSum * invMassB);
+			velocities.angularA -= (deltaJn0 * c0.rAn + deltaJn1 * c1.rAn) * invInertiaA;
+			velocities.angularB += (deltaJn0 * c0.rBn + deltaJn1 * c1.rBn) * invInertiaB;
 		}
 	}
 
 	void BodyCollisionSolver::solveFrictionIterative2P(
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
-		Vec2& linearVelocityA,
-		Vec2& linearVelocityB,
-		Real& angularVelocityA,
-		Real& angularVelocityB,
+		BodyVelocities& velocities,
 		const Vec2& tangent,
 		Real staticFriction,
 		Real dynamicFriction,
@@ -1005,8 +983,8 @@ namespace PS_AGONY2D
 		{
 			const auto& contactData = velocityConstraintData.points[i];
 
-			const Real currentSlipVel = glm::dot(linearVelocityB - linearVelocityA, tangent) +
-				contactData.rBt * angularVelocityB - contactData.rAt * angularVelocityA;
+			const Real currentSlipVel = glm::dot(velocities.linearB - velocities.linearA, tangent) +
+				contactData.rBt * velocities.angularB - contactData.rAt * velocities.angularA;
 
 			const Real jt = -currentSlipVel * contactData.tangentMass;
 
@@ -1023,10 +1001,10 @@ namespace PS_AGONY2D
 			const Real deltaJt = accumulatedJt - oldJt;
 			const Vec2 impulse = deltaJt * tangent;
 
-			linearVelocityA -= impulse * invMassA;
-			angularVelocityA -= deltaJt * contactData.rAt * invInertiaA;
-			linearVelocityB += impulse * invMassB;
-			angularVelocityB += deltaJt * contactData.rBt * invInertiaB;
+			velocities.linearA  -= impulse * invMassA;
+			velocities.linearB  += impulse * invMassB;
+			velocities.angularA -= deltaJt * contactData.rAt * invInertiaA;
+			velocities.angularB += deltaJt * contactData.rBt * invInertiaB;
 		}
 	}
 }
