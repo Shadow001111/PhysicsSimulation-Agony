@@ -148,5 +148,78 @@ namespace PS_AGONY2D
 			uint32_t velocityIterations,
 			uint32_t positionIterations
 		);
+	private:
+		static void solveNormalIterative1P(
+			const VelocityConstraintData& velocityConstraintData,
+			VelocityHotData& collisionData,
+			Vec2& linearVelocityA,
+			Vec2& linearVelocityB,
+			Real& angularVelocityA,
+			Real& angularVelocityB,
+			const Vec2& normal,
+			Real& outJn
+		);
+
+		static void solveFrictionIterative1P(
+			const VelocityConstraintData& velocityConstraintData,
+			VelocityHotData& collisionData,
+			Vec2& linearVelocityA,
+			Vec2& linearVelocityB,
+			Real& angularVelocityA,
+			Real& angularVelocityB,
+			const Vec2& tangent,
+			Real staticFriction,
+			Real dynamicFriction,
+			Real jn
+		);
+
+		static void solveNormalIterative2P(
+			const VelocityConstraintData& velocityConstraintData,
+			VelocityHotData& collisionData,
+			Vec2& linearVelocityA,
+			Vec2& linearVelocityB,
+			Real& angularVelocityA,
+			Real& angularVelocityB,
+			const Vec2& normal,
+			std::array<Real, 2>& jnArray
+		);
+
+		static bool trySolveBlock2P(
+			const VelocityConstraintData& velocityConstraintData,
+			Real accumulatedImpulse0,
+			Real accumulatedImpulse1,
+			Real velocityAlongNormal0,
+			Real velocityAlongNormal1,
+			Real effectiveMass,
+			Real invInertiaA,
+			Real invInertiaB,
+			Real& outX0,
+			Real& outX1
+		);
+
+		static void solveNormalBlock2P(
+			const VelocityConstraintData& velocityConstraintData,
+			VelocityHotData& collisionData,
+			Vec2& linearVelocityA,
+			Vec2& linearVelocityB,
+			Real& angularVelocityA,
+			Real& angularVelocityB,
+			const Vec2& normal,
+			Real effectiveMass,
+			std::array<Real, 2>& jnArray
+		);
+
+		static void solveFrictionIterative2P(
+			const VelocityConstraintData& velocityConstraintData,
+			VelocityHotData& collisionData,
+			Vec2& linearVelocityA,
+			Vec2& linearVelocityB,
+			Real& angularVelocityA,
+			Real& angularVelocityB,
+			const Vec2& tangent,
+			Real staticFriction,
+			Real dynamicFriction,
+			const std::array<Real, 2>& jnArray
+		);
 	};
 }

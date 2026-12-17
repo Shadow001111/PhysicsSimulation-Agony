@@ -482,6 +482,7 @@ namespace PS_AGONY2D
 		}
 	}
 
+	// TODO: Try store velocities in single struct.
 	void BodyCollisionSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	{
 		TRACY_SCOPE_NC("Solve collision velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
@@ -522,236 +523,76 @@ namespace PS_AGONY2D
 
 			if (contactCount == 1)
 			{
-				const auto& c = velocityConstraintData.points[0];
-
-				// Normal.
 				Real jnSingle = 0;
-				{
-					const Real velocityAlongNormal = glm::dot(linearVelocityB - linearVelocityA, normal) +
-						c.rBn * angularVelocityB - c.rAn * angularVelocityA;
+				solveNormalIterative1P(
+					velocityConstraintData,
+					collisionData,
+					linearVelocityA,
+					linearVelocityB,
+					angularVelocityA,
+					angularVelocityB,
+					normal,
+					jnSingle
+				);
 
-					Real& accumulatedJn = collisionData.impulses[0].normalImpulseAccumulator;
-					if (!(velocityAlongNormal > 0 && accumulatedJn == 0))
-					{
-						const Real jn = (c.velocityBias - velocityAlongNormal) * c.normalMass;
-						const Real oldJn = accumulatedJn;
-						accumulatedJn = std::fmax(Real(0), oldJn + jn);
-						const Real deltaJn = accumulatedJn - oldJn;
-
-						jnSingle = accumulatedJn;
-
-						const Vec2 impulse = deltaJn * normal;
-						linearVelocityA -= impulse * invMassA;
-						angularVelocityA -= deltaJn * c.rAn * invInertiaA;
-						linearVelocityB += impulse * invMassB;
-						angularVelocityB += deltaJn * c.rBn * invInertiaB;
-					}
-				}
-
-				// Friction.
-				{
-					const Real currentSlipVel = glm::dot(linearVelocityB - linearVelocityA, tangent) +
-						c.rBt * angularVelocityB - c.rAt * angularVelocityA;
-
-					const Real jt = -currentSlipVel * c.tangentMass;
-
-					Real& accumulatedJt = collisionData.impulses[0].tangentImpulseAccumulator;
-					const Real oldJt = accumulatedJt;
-					Real targetJt = oldJt + jt;
-					const Real jn = jnSingle;
-
-					const Real maxStatic = jn * staticFriction;
-					const Real maxDynamic = jn * dynamicFriction;
-					const Real dynamicJt = glm::clamp(targetJt, -maxDynamic, maxDynamic);
-					accumulatedJt = std::fabs(targetJt) <= maxStatic ? targetJt : dynamicJt;
-
-					const Real deltaJt = accumulatedJt - oldJt;
-					const Vec2 impulse = deltaJt * tangent;
-
-					linearVelocityA -= impulse * invMassA;
-					angularVelocityA -= deltaJt * c.rAt * invInertiaA;
-					linearVelocityB += impulse * invMassB;
-					angularVelocityB += deltaJt * c.rBt * invInertiaB;
-				}
+				solveFrictionIterative1P(
+					velocityConstraintData,
+					collisionData,
+					linearVelocityA,
+					linearVelocityB,
+					angularVelocityA,
+					angularVelocityB,
+					tangent,
+					staticFriction,
+					dynamicFriction,
+					jnSingle
+				);
 			}
 			else
 			{
 				const Real effectiveMass = invMassA + invMassB;
 				std::array<Real, 2> jnArray{};
 
-				// Normal.
-				auto solveNormalIterative = [&]()
-					{
-						for (uint32_t i = 0; i < 2; i++)
-						{
-							const auto& contactData = velocityConstraintData.points[i];
-
-							const Real velocityAlongNormal = glm::dot(linearVelocityB - linearVelocityA, normal) +
-								contactData.rBn * angularVelocityB - contactData.rAn * angularVelocityA;
-
-							const Real jn = (contactData.velocityBias - velocityAlongNormal) * contactData.normalMass;
-
-							Real& accumulatedJn = collisionData.impulses[i].normalImpulseAccumulator;
-							const Real oldJn = accumulatedJn;
-							accumulatedJn = std::fmax(Real(0), oldJn + jn);
-							const Real deltaJn = accumulatedJn - oldJn;
-
-							jnArray[i] = accumulatedJn;
-
-							const Vec2 impulse = deltaJn * normal;
-
-							linearVelocityA -= impulse * invMassA;
-							angularVelocityA -= deltaJn * contactData.rAn * invInertiaA;
-							linearVelocityB += impulse * invMassB;
-							angularVelocityB += deltaJn * contactData.rBn * invInertiaB;
-						}
-					};
-
-				auto solveNormalBlock = [&]()
-					{
-						const auto& c0 = velocityConstraintData.points[0];
-						const auto& c1 = velocityConstraintData.points[1];
-
-						const Real dvn = glm::dot(linearVelocityB - linearVelocityA, normal);
-						const Real velocityAlongNormal0 = dvn + c0.rBn * angularVelocityB - c0.rAn * angularVelocityA;
-						const Real velocityAlongNormal1 = dvn + c1.rBn * angularVelocityB - c1.rAn * angularVelocityA;
-
-						Real& accumulatedImpulse0 = collisionData.impulses[0].normalImpulseAccumulator;
-						Real& accumulatedImpulse1 = collisionData.impulses[1].normalImpulseAccumulator;
-
-						const Real K00 = effectiveMass + c0.rAn * c0.rAn * invInertiaA + c0.rBn * c0.rBn * invInertiaB;
-						const Real K11 = effectiveMass + c1.rAn * c1.rAn * invInertiaA + c1.rBn * c1.rBn * invInertiaB;
-						const Real K01 = effectiveMass + c0.rAn * c1.rAn * invInertiaA + c0.rBn * c1.rBn * invInertiaB;
-
-						const Real bPrime0 = c0.velocityBias - velocityAlongNormal0 + K00 * accumulatedImpulse0 + K01 * accumulatedImpulse1;
-						const Real bPrime1 = c1.velocityBias - velocityAlongNormal1 + K01 * accumulatedImpulse0 + K11 * accumulatedImpulse1;
-
-						Real x0 = 0, x1 = 0;
-
-						// Solves the 2x2 normal LCP:  x >= 0,  w = Kx - b' >= 0,  x.w = 0.
-						// Returns true if one of the four complementarity cases gave a valid solution.
-						// Returns false only for an ill-conditioned K or rounding at a case boundary.
-						auto trySolveBlock = [&]() -> bool
-							{
-								constexpr Real EPS = Real(1e-6);
-
-								// Case 1: both points active. x = K^-1 * b'.
-								const Real det = K00 * K11 - K01 * K01;
-								const Real maxK = std::fmax(K00, K11);
-								if (maxK * maxK < SimulationSettings::MAX_CONDITION_NUMBER * det) // Implies det > 0.
-								{
-									const Real invDet = Real(1) / det;
-									const Real s0 = (K11 * bPrime0 - K01 * bPrime1) * invDet;
-									const Real s1 = (K00 * bPrime1 - K01 * bPrime0) * invDet;
-									if (s0 >= -EPS && s1 >= -EPS)
-									{
-										x0 = std::fmax(s0, Real(0));
-										x1 = std::fmax(s1, Real(0));
-										return true;
-									}
-								}
-
-								// Case 2: only point 1 active. Point 0 needs w0 = K01 * x1 - b'0 >= 0.
-								if (K11 > 0)
-								{
-									const Real s1 = bPrime1 / K11;
-									if (s1 >= -EPS && (K01 * s1 - bPrime0) >= -EPS)
-									{
-										x0 = 0;
-										x1 = std::fmax(s1, Real(0));
-										return true;
-									}
-								}
-
-								// Case 3: only point 0 active. Point 1 needs w1 = K01 * x0 - b'1 >= 0.
-								if (K00 > 0)
-								{
-									const Real s0 = bPrime0 / K00;
-									if (s0 >= -EPS && (K01 * s0 - bPrime1) >= -EPS)
-									{
-										x0 = std::fmax(s0, Real(0));
-										x1 = 0;
-										return true;
-									}
-								}
-
-								// Case 4: both points inactive. Valid when w = -b' >= 0 for both.
-								if (bPrime0 <= EPS && bPrime1 <= EPS)
-								{
-									x0 = 0;
-									x1 = 0;
-									return true;
-								}
-
-								return false;
-							};
-
-						if (!trySolveBlock())
-						{
-							solveNormalIterative();
-						}
-						else
-						{
-							const Real deltaJn0 = x0 - accumulatedImpulse0;
-							const Real deltaJn1 = x1 - accumulatedImpulse1;
-
-							accumulatedImpulse0 = x0;
-							accumulatedImpulse1 = x1;
-
-							jnArray[0] = x0;
-							jnArray[1] = x1;
-
-							const Real jnSum = deltaJn0 + deltaJn1;
-
-							linearVelocityA -= normal * (jnSum * invMassA);
-							linearVelocityB += normal * (jnSum * invMassB);
-							angularVelocityA -= (deltaJn0 * c0.rAn + deltaJn1 * c1.rAn) * invInertiaA;
-							angularVelocityB += (deltaJn0 * c0.rBn + deltaJn1 * c1.rBn) * invInertiaB;
-						}
-					};
-
-				// Friction.
-				auto solveFrictionIterative = [&]()
-					{
-						for (uint32_t i = 0; i < 2; i++)
-						{
-							const auto& contactData = velocityConstraintData.points[i];
-
-							const Real currentSlipVel = glm::dot(linearVelocityB - linearVelocityA, tangent) +
-								contactData.rBt * angularVelocityB - contactData.rAt * angularVelocityA;
-
-							const Real jt = -currentSlipVel * contactData.tangentMass;
-
-							Real& accumulatedJt = collisionData.impulses[i].tangentImpulseAccumulator;
-							const Real oldJt = accumulatedJt;
-							Real targetJt = oldJt + jt;
-							const Real jn = jnArray[i];
-
-							const Real maxStatic = jn * staticFriction;
-							const Real maxDynamic = jn * dynamicFriction;
-							const Real dynamicJt = glm::clamp(targetJt, -maxDynamic, maxDynamic);
-							accumulatedJt = std::fabs(targetJt) <= maxStatic ? targetJt : dynamicJt;
-
-							const Real deltaJt = accumulatedJt - oldJt;
-							const Vec2 impulse = deltaJt * tangent;
-
-							linearVelocityA -= impulse * invMassA;
-							angularVelocityA -= deltaJt * contactData.rAt * invInertiaA;
-							linearVelocityB += impulse * invMassB;
-							angularVelocityB += deltaJt * contactData.rBt * invInertiaB;
-						}
-					};
-
 				if (SimulationSettings::NORMAL_SOLVER_TYPE == SimulationSettings::SolverType::Block)
 				{
-					solveNormalBlock();
+					solveNormalBlock2P(
+						velocityConstraintData,
+						collisionData,
+						linearVelocityA,
+						linearVelocityB,
+						angularVelocityA,
+						angularVelocityB,
+						normal,
+						effectiveMass,
+						jnArray
+					);
 				}
 				else
 				{
-					solveNormalIterative();
+					solveNormalIterative2P(
+						velocityConstraintData,
+						collisionData,
+						linearVelocityA,
+						linearVelocityB,
+						angularVelocityA,
+						angularVelocityB,
+						normal,
+						jnArray
+					);
 				}
 
-				solveFrictionIterative();
+				solveFrictionIterative2P(
+					velocityConstraintData,
+					collisionData,
+					linearVelocityA,
+					linearVelocityB,
+					angularVelocityA,
+					angularVelocityB,
+					tangent,
+					staticFriction,
+					dynamicFriction,
+					jnArray
+				);
 			}
 
 			// Store results.
@@ -866,5 +707,331 @@ namespace PS_AGONY2D
 				}
 			}
 		);
+	}
+
+	void BodyCollisionSolver::solveNormalIterative1P(
+		const VelocityConstraintData& velocityConstraintData,
+		VelocityHotData& collisionData,
+		Vec2& linearVelocityA,
+		Vec2& linearVelocityB,
+		Real& angularVelocityA,
+		Real& angularVelocityB,
+		const Vec2& normal,
+		Real& outJn
+	)
+	{
+		const Real invMassA = collisionData.invMassA;
+		const Real invMassB = collisionData.invMassB;
+		const Real invInertiaA = collisionData.invInertiaA;
+		const Real invInertiaB = collisionData.invInertiaB;
+
+		const auto& contactData = velocityConstraintData.points[0];
+
+		const Real velocityAlongNormal = glm::dot(linearVelocityB - linearVelocityA, normal) +
+			contactData.rBn * angularVelocityB - contactData.rAn * angularVelocityA;
+
+		Real& accumulatedJn = collisionData.impulses[0].normalImpulseAccumulator;
+		outJn = 0;
+
+		if (!(velocityAlongNormal > 0 && accumulatedJn == 0))
+		{
+			const Real jn = (contactData.velocityBias - velocityAlongNormal) * contactData.normalMass;
+			const Real oldJn = accumulatedJn;
+			accumulatedJn = std::fmax(Real(0), oldJn + jn);
+			const Real deltaJn = accumulatedJn - oldJn;
+
+			outJn = accumulatedJn;
+
+			const Vec2 impulse = deltaJn * normal;
+			linearVelocityA -= impulse * invMassA;
+			angularVelocityA -= deltaJn * contactData.rAn * invInertiaA;
+			linearVelocityB += impulse * invMassB;
+			angularVelocityB += deltaJn * contactData.rBn * invInertiaB;
+		}
+	}
+
+	void BodyCollisionSolver::solveFrictionIterative1P(
+		const VelocityConstraintData& velocityConstraintData,
+		VelocityHotData& collisionData,
+		Vec2& linearVelocityA,
+		Vec2& linearVelocityB,
+		Real& angularVelocityA,
+		Real& angularVelocityB,
+		const Vec2& tangent,
+		Real staticFriction,
+		Real dynamicFriction,
+		Real jn
+	)
+	{
+		const Real invMassA = collisionData.invMassA;
+		const Real invMassB = collisionData.invMassB;
+		const Real invInertiaA = collisionData.invInertiaA;
+		const Real invInertiaB = collisionData.invInertiaB;
+
+		const auto& contactData = velocityConstraintData.points[0];
+
+		const Real currentSlipVel = glm::dot(linearVelocityB - linearVelocityA, tangent) +
+			contactData.rBt * angularVelocityB - contactData.rAt * angularVelocityA;
+
+		const Real jt = -currentSlipVel * contactData.tangentMass;
+
+		Real& accumulatedJt = collisionData.impulses[0].tangentImpulseAccumulator;
+		const Real oldJt = accumulatedJt;
+		Real targetJt = oldJt + jt;
+
+		const Real maxStatic = jn * staticFriction;
+		const Real maxDynamic = jn * dynamicFriction;
+		const Real dynamicJt = glm::clamp(targetJt, -maxDynamic, maxDynamic);
+		accumulatedJt = std::fabs(targetJt) <= maxStatic ? targetJt : dynamicJt;
+
+		const Real deltaJt = accumulatedJt - oldJt;
+		const Vec2 impulse = deltaJt * tangent;
+
+		linearVelocityA -= impulse * invMassA;
+		angularVelocityA -= deltaJt * contactData.rAt * invInertiaA;
+		linearVelocityB += impulse * invMassB;
+		angularVelocityB += deltaJt * contactData.rBt * invInertiaB;
+	}
+
+	void BodyCollisionSolver::solveNormalIterative2P(
+		const VelocityConstraintData& velocityConstraintData,
+		VelocityHotData& collisionData,
+		Vec2& linearVelocityA,
+		Vec2& linearVelocityB,
+		Real& angularVelocityA,
+		Real& angularVelocityB,
+		const Vec2& normal,
+		std::array<Real, 2>& jnArray
+	)
+	{
+		const Real invMassA = collisionData.invMassA;
+		const Real invMassB = collisionData.invMassB;
+		const Real invInertiaA = collisionData.invInertiaA;
+		const Real invInertiaB = collisionData.invInertiaB;
+
+		for (uint32_t i = 0; i < 2; i++)
+		{
+			const auto& contactData = velocityConstraintData.points[i];
+
+			const Real velocityAlongNormal = glm::dot(linearVelocityB - linearVelocityA, normal) +
+				contactData.rBn * angularVelocityB - contactData.rAn * angularVelocityA;
+
+			const Real jn = (contactData.velocityBias - velocityAlongNormal) * contactData.normalMass;
+
+			Real& accumulatedJn = collisionData.impulses[i].normalImpulseAccumulator;
+			const Real oldJn = accumulatedJn;
+			accumulatedJn = std::fmax(Real(0), oldJn + jn);
+			const Real deltaJn = accumulatedJn - oldJn;
+
+			jnArray[i] = accumulatedJn;
+
+			const Vec2 impulse = deltaJn * normal;
+			linearVelocityA -= impulse * invMassA;
+			angularVelocityA -= deltaJn * contactData.rAn * invInertiaA;
+			linearVelocityB += impulse * invMassB;
+			angularVelocityB += deltaJn * contactData.rBn * invInertiaB;
+		}
+	}
+
+	bool BodyCollisionSolver::trySolveBlock2P(
+		const VelocityConstraintData& velocityConstraintData,
+		Real accumulatedImpulse0,
+		Real accumulatedImpulse1,
+		Real velocityAlongNormal0,
+		Real velocityAlongNormal1,
+		Real effectiveMass,
+		Real invInertiaA,
+		Real invInertiaB,
+		Real& outX0,
+		Real& outX1
+	)
+	{
+		constexpr Real EPS = Real(1e-6);
+
+		const auto& c0 = velocityConstraintData.points[0];
+		const auto& c1 = velocityConstraintData.points[1];
+
+		const Real K00 = effectiveMass + c0.rAn * c0.rAn * invInertiaA + c0.rBn * c0.rBn * invInertiaB;
+		const Real K11 = effectiveMass + c1.rAn * c1.rAn * invInertiaA + c1.rBn * c1.rBn * invInertiaB;
+		const Real K01 = effectiveMass + c0.rAn * c1.rAn * invInertiaA + c0.rBn * c1.rBn * invInertiaB;
+
+		const Real bPrime0 = c0.velocityBias - velocityAlongNormal0 + K00 * accumulatedImpulse0 + K01 * accumulatedImpulse1;
+		const Real bPrime1 = c1.velocityBias - velocityAlongNormal1 + K01 * accumulatedImpulse0 + K11 * accumulatedImpulse1;
+
+		outX0 = 0;
+		outX1 = 0;
+
+		// Solves the 2x2 normal LCP:  x >= 0,  w = Kx - b' >= 0,  x.w = 0.
+		// Returns true if one of the four complementarity cases gave a valid solution.
+		// Returns false only for an ill-conditioned K or rounding at a case boundary.
+
+		// Case 1: both points active. x = K^-1 * b'.
+		const Real det = K00 * K11 - K01 * K01;
+		const Real maxK = std::fmax(K00, K11);
+		if (maxK * maxK < SimulationSettings::MAX_CONDITION_NUMBER * det) // Implies det > 0.
+		{
+			const Real invDet = Real(1) / det;
+			const Real s0 = (K11 * bPrime0 - K01 * bPrime1) * invDet;
+			const Real s1 = (K00 * bPrime1 - K01 * bPrime0) * invDet;
+			if (s0 >= -EPS && s1 >= -EPS)
+			{
+				outX0 = std::fmax(s0, Real(0));
+				outX1 = std::fmax(s1, Real(0));
+				return true;
+			}
+		}
+
+		// Case 2: only point 1 active. Point 0 needs w0 = K01 * x1 - b'0 >= 0.
+		if (K11 > 0)
+		{
+			const Real s1 = bPrime1 / K11;
+			if (s1 >= -EPS && (K01 * s1 - bPrime0) >= -EPS)
+			{
+				outX0 = 0;
+				outX1 = std::fmax(s1, Real(0));
+				return true;
+			}
+		}
+
+		// Case 3: only point 0 active. Point 1 needs w1 = K01 * x0 - b'1 >= 0.
+		if (K00 > 0)
+		{
+			const Real s0 = bPrime0 / K00;
+			if (s0 >= -EPS && (K01 * s0 - bPrime1) >= -EPS)
+			{
+				outX0 = std::fmax(s0, Real(0));
+				outX1 = 0;
+				return true;
+			}
+		}
+
+		// Case 4: both points inactive. Valid when w = -b' >= 0 for both.
+		if (bPrime0 <= EPS && bPrime1 <= EPS)
+		{
+			outX0 = 0;
+			outX1 = 0;
+			return true;
+		}
+
+		return false;
+	}
+
+	void BodyCollisionSolver::solveNormalBlock2P(
+		const VelocityConstraintData& velocityConstraintData,
+		VelocityHotData& collisionData,
+		Vec2& linearVelocityA,
+		Vec2& linearVelocityB,
+		Real& angularVelocityA,
+		Real& angularVelocityB,
+		const Vec2& normal,
+		Real effectiveMass,
+		std::array<Real, 2>& jnArray
+	)
+	{
+		const Real invMassA = collisionData.invMassA;
+		const Real invMassB = collisionData.invMassB;
+		const Real invInertiaA = collisionData.invInertiaA;
+		const Real invInertiaB = collisionData.invInertiaB;
+
+		const auto& c0 = velocityConstraintData.points[0];
+		const auto& c1 = velocityConstraintData.points[1];
+
+		const Real dvn = glm::dot(linearVelocityB - linearVelocityA, normal);
+		const Real velocityAlongNormal0 = dvn + c0.rBn * angularVelocityB - c0.rAn * angularVelocityA;
+		const Real velocityAlongNormal1 = dvn + c1.rBn * angularVelocityB - c1.rAn * angularVelocityA;
+
+		Real& accumulatedImpulse0 = collisionData.impulses[0].normalImpulseAccumulator;
+		Real& accumulatedImpulse1 = collisionData.impulses[1].normalImpulseAccumulator;
+
+		Real x0 = 0, x1 = 0;
+		if (!trySolveBlock2P(
+			velocityConstraintData,
+			accumulatedImpulse0,
+			accumulatedImpulse1,
+			velocityAlongNormal0,
+			velocityAlongNormal1,
+			effectiveMass,
+			invInertiaA,
+			invInertiaB,
+			x0,
+			x1
+		))
+		{
+			solveNormalIterative2P(
+				velocityConstraintData,
+				collisionData,
+				linearVelocityA,
+				linearVelocityB,
+				angularVelocityA,
+				angularVelocityB,
+				normal,
+				jnArray
+			);
+		}
+		else
+		{
+			const Real deltaJn0 = x0 - accumulatedImpulse0;
+			const Real deltaJn1 = x1 - accumulatedImpulse1;
+
+			accumulatedImpulse0 = x0;
+			accumulatedImpulse1 = x1;
+
+			jnArray[0] = x0;
+			jnArray[1] = x1;
+
+			const Real jnSum = deltaJn0 + deltaJn1;
+
+			linearVelocityA -= normal * (jnSum * invMassA);
+			linearVelocityB += normal * (jnSum * invMassB);
+			angularVelocityA -= (deltaJn0 * c0.rAn + deltaJn1 * c1.rAn) * invInertiaA;
+			angularVelocityB += (deltaJn0 * c0.rBn + deltaJn1 * c1.rBn) * invInertiaB;
+		}
+	}
+
+	void BodyCollisionSolver::solveFrictionIterative2P(
+		const VelocityConstraintData& velocityConstraintData,
+		VelocityHotData& collisionData,
+		Vec2& linearVelocityA,
+		Vec2& linearVelocityB,
+		Real& angularVelocityA,
+		Real& angularVelocityB,
+		const Vec2& tangent,
+		Real staticFriction,
+		Real dynamicFriction,
+		const std::array<Real, 2>& jnArray
+	)
+	{
+		const Real invMassA = collisionData.invMassA;
+		const Real invMassB = collisionData.invMassB;
+		const Real invInertiaA = collisionData.invInertiaA;
+		const Real invInertiaB = collisionData.invInertiaB;
+
+		for (uint32_t i = 0; i < 2; i++)
+		{
+			const auto& contactData = velocityConstraintData.points[i];
+
+			const Real currentSlipVel = glm::dot(linearVelocityB - linearVelocityA, tangent) +
+				contactData.rBt * angularVelocityB - contactData.rAt * angularVelocityA;
+
+			const Real jt = -currentSlipVel * contactData.tangentMass;
+
+			Real& accumulatedJt = collisionData.impulses[i].tangentImpulseAccumulator;
+			const Real oldJt = accumulatedJt;
+			Real targetJt = oldJt + jt;
+			const Real jn = jnArray[i];
+
+			const Real maxStatic = jn * staticFriction;
+			const Real maxDynamic = jn * dynamicFriction;
+			const Real dynamicJt = glm::clamp(targetJt, -maxDynamic, maxDynamic);
+			accumulatedJt = std::fabs(targetJt) <= maxStatic ? targetJt : dynamicJt;
+
+			const Real deltaJt = accumulatedJt - oldJt;
+			const Vec2 impulse = deltaJt * tangent;
+
+			linearVelocityA -= impulse * invMassA;
+			angularVelocityA -= deltaJt * contactData.rAt * invInertiaA;
+			linearVelocityB += impulse * invMassB;
+			angularVelocityB += deltaJt * contactData.rBt * invInertiaB;
+		}
 	}
 }
