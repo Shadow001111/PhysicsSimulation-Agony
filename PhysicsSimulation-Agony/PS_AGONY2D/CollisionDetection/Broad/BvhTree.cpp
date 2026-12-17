@@ -374,7 +374,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			const uint32_t nodeIdx = stack[--stackSize];
 			BvhNode& node = nodes[nodeIdx];
 
-			const uint32_t nodeStart = node.start;
+			const uint32_t nodeStart = node.begin;
 			const uint32_t nodeEnd = node.end;
 			const uint32_t rangeSize = nodeEnd - nodeStart;
 
@@ -490,7 +490,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			Real* ECSTASY_RESTRICT leafMinYPtr = reinterpret_cast<Real*>(leafAABBs.minY.data() + node.leafIndex);
 			Real* ECSTASY_RESTRICT leafMaxYPtr = reinterpret_cast<Real*>(leafAABBs.maxY.data() + node.leafIndex);
 
-			const uint32_t nodeStart = node.start;
+			const uint32_t nodeStart = node.begin;
 			const uint32_t nodeRange = node.end - nodeStart;
 
 			// TODO: Check if it will cause compiler error without AVX2.

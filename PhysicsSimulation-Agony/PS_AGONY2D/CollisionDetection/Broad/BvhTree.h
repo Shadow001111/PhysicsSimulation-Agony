@@ -141,13 +141,13 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			// Fully contained node: bulk-insert all of its colliders.
 			if (shape.contains(node))
 			{
-				outColliders.insert(outColliders.end(), indicesPtr + node.start, indicesPtr + node.end);
+				outColliders.insert(outColliders.end(), indicesPtr + node.begin, indicesPtr + node.end);
 				continue;
 			}
 
 			if (node.leftChildIndex == BvhNode::INVALID_INDEX) // Leaf node.
 			{
-				const uint32_t count = node.end - node.start;
+				const uint32_t count = node.end - node.begin;
 
 				const uint32_t srcIndex = node.leafIndex * BvhNode::KD_LEAF_SIZE;
 				const Real* leafMinX = leafMinXPtr + srcIndex;
@@ -175,7 +175,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 				{
 					const uint32_t lane = std::countr_zero(mask);
 					mask &= mask - 1;
-					outColliders.push_back(indicesPtr[node.start + lane]);
+					outColliders.push_back(indicesPtr[node.begin + lane]);
 				}
 			}
 			else // Internal node.

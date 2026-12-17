@@ -181,12 +181,12 @@ namespace PS_AGONY2D
         Vec2 position = params.base.position;
         Real rotation = params.base.rotation;
         Real length = std::fmax(Real(0), params.length);
-        if (params.start && params.end)
+        if (params.begin && params.end)
         {
             // World-space endpoints dominate length/position/rotation. Axis is local +X at rotation 0.
-            const Vec2 axis = *params.end - *params.start;
+            const Vec2 axis = *params.end - *params.begin;
             length = std::sqrt(axis.x * axis.x + axis.y * axis.y);
-            position = (*params.start + *params.end) * Real(0.5);
+            position = (*params.begin + *params.end) * Real(0.5);
             rotation = std::atan2(axis.y, axis.x); // 0 when degenerate.
         }
 

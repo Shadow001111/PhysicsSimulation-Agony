@@ -765,17 +765,17 @@ namespace PS_AGONY2D::PhysicsGeometry
         std::vector<std::vector<Vec2>> result;
         result.reserve((n - 2 + maxVertexCount - 3) / (maxVertexCount - 2));
 
-        size_t start = 1;
+        size_t begin = 1;
         while (true)
         {
-            const size_t end = std::min(start + maxVertexCount - 2, n - 1);
+            const size_t end = std::min(begin + maxVertexCount - 2, n - 1);
             std::vector<Vec2> piece;
-            piece.reserve(end - start + 2);
+            piece.reserve(end - begin + 2);
             piece.push_back(vertices[0]);
-            for (size_t k = start; k <= end; ++k) piece.push_back(vertices[k]);
+            for (size_t k = begin; k <= end; ++k) piece.push_back(vertices[k]);
             result.push_back(std::move(piece));
             if (end == n - 1) break;
-            start = end; // Shared fan edge.
+            begin = end; // Shared fan edge.
         }
         return result;
     }

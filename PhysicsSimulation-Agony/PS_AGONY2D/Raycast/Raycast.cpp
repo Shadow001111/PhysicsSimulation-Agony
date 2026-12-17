@@ -375,7 +375,7 @@ namespace PS_AGONY2D
 				const uint32_t lane = std::countr_zero(mask);
 				mask &= mask - 1;
 
-				const ObjectDenseIndex collider = treeColliders[node.start + lane];
+				const ObjectDenseIndex collider = treeColliders[node.begin + lane];
 				const ObjectDenseIndex body = colliders.bodyIndex[collider];
 				if (body == filter.ignoreBody) continue;
 

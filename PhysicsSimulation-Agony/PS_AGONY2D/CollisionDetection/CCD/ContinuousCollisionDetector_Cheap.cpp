@@ -35,9 +35,9 @@ namespace PS_AGONY2D
 			if (!selectMover(movers, colliderIndexPtr[shapeIndex], mover)) continue;
 
 			const Real coreRadius = coreFraction * mover.minExtent;
-			const Real bestTime = sweepStatic(data, makeBounds(mover.start, mover.end, coreRadius), [&](ObjectDenseIndex collider, Real best)
+			const Real bestTime = sweepStatic(data, makeBounds(mover.begin, mover.end, coreRadius), [&](ObjectDenseIndex collider, Real best)
 				{
-					return castCore(data.shapes, collider, mover.start, mover.d, mover.dd, coreRadius, best);
+					return castCore(data.shapes, collider, mover.begin, mover.d, mover.dd, coreRadius, best);
 				});
 
 			if (bestTime < Real(1)) recordHit(movers, hitBodies, mover.body, bestTime);

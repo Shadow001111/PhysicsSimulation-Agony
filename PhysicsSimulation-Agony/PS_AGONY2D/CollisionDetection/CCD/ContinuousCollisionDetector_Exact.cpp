@@ -48,9 +48,9 @@ namespace PS_AGONY2D
 			if constexpr (Type == ColliderShapeType::Circle)
 			{
 				const Real radius = data.shapes.circleRadius[data.shapes.shapeIndex[colliderIndex]];
-				bestTime = sweepStatic(data, makeBounds(mover.start, mover.end, radius), [&](ObjectDenseIndex collider, Real best)
+				bestTime = sweepStatic(data, makeBounds(mover.begin, mover.end, radius), [&](ObjectDenseIndex collider, Real best)
 					{
-						const Real t = castCore(data.shapes, collider, mover.start, mover.d, mover.dd, radius, best, skin);
+						const Real t = castCore(data.shapes, collider, mover.begin, mover.d, mover.dd, radius, best, skin);
 						return t;
 					});
 			}
@@ -59,9 +59,9 @@ namespace PS_AGONY2D
 				const MovingShape moving = makeMovingShape<Type>(
 					data.shapes, data.shapes.shapeIndex[colliderIndex], rotationCosPtr[colliderIndex], rotationSinPtr[colliderIndex]
 				);
-				bestTime = sweepStatic(data, makeBounds(mover.start, mover.end, maxExtentPtr[colliderIndex]), [&](ObjectDenseIndex collider, Real best)
+				bestTime = sweepStatic(data, makeBounds(mover.begin, mover.end, maxExtentPtr[colliderIndex]), [&](ObjectDenseIndex collider, Real best)
 					{
-						const Real t = castMoving(data.shapes, collider, moving, mover.start, mover.d, mover.dd, best, skin);
+						const Real t = castMoving(data.shapes, collider, moving, mover.begin, mover.d, mover.dd, best, skin);
 						return t;
 					});
 			}

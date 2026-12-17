@@ -117,12 +117,12 @@ namespace PS_AGONY2D::CcdDetail
 	}
 
 	// Earliest hit time of the moving shape against static or sleeping collider 'colliderIndex'. Only hits earlier than 'best' matter.
-	inline Real castMoving(const StaticShapes& s, ObjectDenseIndex colliderIndex, const MovingShape& m, Vec2 start, Vec2 d, Real dd, Real best, Real skin)
+	inline Real castMoving(const StaticShapes& s, ObjectDenseIndex colliderIndex, const MovingShape& m, Vec2 begin, Vec2 d, Real dd, Real best, Real skin)
 	{
 		const Real cs = s.cosR[colliderIndex];
 		const Real sn = s.sinR[colliderIndex];
-		const Real rx = start.x - s.posX[colliderIndex];
-		const Real ry = start.y - s.posY[colliderIndex];
+		const Real rx = begin.x - s.posX[colliderIndex];
+		const Real ry = begin.y - s.posY[colliderIndex];
 
 		// Into the static collider's local frame (inverse rotation).
 		const Vec2 q0 = { cs * rx + sn * ry, cs * ry - sn * rx };

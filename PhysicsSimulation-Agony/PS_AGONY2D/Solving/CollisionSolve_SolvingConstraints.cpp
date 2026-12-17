@@ -321,17 +321,18 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Solve collision velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
 
-		std::span<VelocityHotData> collisionDataSpan(velocityHotContainer.data() + pass.start, pass.size);
-		std::span<const VelocityConstraintData> constraintDataSpan(velocityConstraintContainer.data() + pass.start, pass.size);
-		std::span<const FrictionData> frictionDataSpan(frictionDataContainer.data() + pass.start, pass.size);
+		VelocityHotData* ECSTASY_RESTRICT collisionDataPtr = velocityHotContainer.data();
+		const VelocityConstraintData* ECSTASY_RESTRICT constraintDataPtr = velocityConstraintContainer.data();
+		const FrictionData* ECSTASY_RESTRICT frictionDataSpanPtr = frictionDataContainer.data();
 
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 
-		for (size_t c = 0; c < pass.size; c++)
+		for (size_t c = pass.begin; c < pass.begin + pass.size; c++)
 		{
-			VelocityHotData& collisionData = collisionDataSpan[c];
-			const VelocityConstraintData& velocityConstraintData = constraintDataSpan[c];
+			VelocityHotData& collisionData = collisionDataPtr[c];
+			const VelocityConstraintData& velocityConstraintData = constraintDataPtr[c];
+			const FrictionData& frictionData = frictionDataSpanPtr[c];
 
 			const ObjectDenseIndex bodyIndexA = collisionData.bodyA;
 			const ObjectDenseIndex bodyIndexB = collisionData.bodyB;
@@ -349,7 +350,6 @@ namespace PS_AGONY2D
 			const uint32_t contactCount = collisionData.contactCount;
 			const Vec2 tangent = { -normal.y, normal.x };
 
-			const FrictionData& frictionData = frictionDataSpan[c];
 			const Real staticFriction = frictionData.staticFriction;
 			const Real dynamicFriction = frictionData.dynamicFriction;
 
@@ -430,14 +430,14 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Solve collision position constraints", PS_AGONY2D::Profiling::Color::Indigo);
 
-		std::span<const PositionHotData> collisionDataSpan(positionHotContainer.data() + pass.start, pass.size);
+		const PositionHotData* ECSTASY_RESTRICT collisionDataPtr = positionHotContainer.data();
 
 		Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
 
-		for (size_t c = 0; c < pass.size; c++)
+		for (size_t c = pass.begin; c < pass.begin + pass.size; c++)
 		{
-			const auto& data = collisionDataSpan[c];
+			const auto& data = collisionDataPtr[c];
 			const ObjectDenseIndex bodyIndexA = data.bodyA;
 			const ObjectDenseIndex bodyIndexB = data.bodyB;
 

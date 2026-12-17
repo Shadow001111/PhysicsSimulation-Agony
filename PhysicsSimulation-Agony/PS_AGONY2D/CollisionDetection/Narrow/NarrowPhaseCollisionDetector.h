@@ -68,7 +68,7 @@ namespace PS_AGONY2D
 
 		struct alignas(64) ChunkData
 		{
-			size_t start = 0, end = 0;
+			size_t begin = 0, end = 0;
 			SymmetricMatrix<CacheLineAlignedVector<ObjectPair>, BODY_TYPE_COUNT> pairs; // Pairs of COLLIDER indices.
 			CacheLineAlignedVector<CollisionData> results;
 			alignas(64) std::atomic<bool> finished{ false };
@@ -80,7 +80,7 @@ namespace PS_AGONY2D
 
 			ChunkData(ChunkData&& other) noexcept
 			{
-				start = other.start;
+				begin = other.begin;
 				end = other.end;
 				pairs = std::move(other.pairs);
 				results = std::move(other.results);
@@ -90,7 +90,7 @@ namespace PS_AGONY2D
 			{
 				if (this != &other)
 				{
-					start = other.start;
+					begin = other.begin;
 					end = other.end;
 					pairs = std::move(other.pairs);
 					results = std::move(other.results);

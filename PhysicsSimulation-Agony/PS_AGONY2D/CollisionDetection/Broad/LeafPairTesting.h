@@ -82,8 +82,8 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		const Real* ECSTASY_RESTRICT leafMaxX = tree.leafMaxX + srcIndex;
 		const Real* ECSTASY_RESTRICT leafMinY = tree.leafMinY + srcIndex;
 		const Real* ECSTASY_RESTRICT leafMaxY = tree.leafMaxY + srcIndex;
-		const ObjectDenseIndex* ECSTASY_RESTRICT nodeIndicesPtr = tree.indices + node.start;
-		const uint32_t count = node.end - node.start;
+		const ObjectDenseIndex* ECSTASY_RESTRICT nodeIndicesPtr = tree.indices + node.begin;
+		const uint32_t count = node.end - node.begin;
 
 		for (uint32_t i = 0; i < count; i++)
 		{
@@ -143,7 +143,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		uint32_t* ECSTASY_RESTRICT masks,
 		PairPushBuffer& pushBuffer)
 	{
-		const uint32_t countA = nodeA.end - nodeA.start;
+		const uint32_t countA = nodeA.end - nodeA.begin;
 
 		const size_t srcIndexA = nodeA.leafIndex * BvhNode::KD_LEAF_SIZE;
 		const Real* ECSTASY_RESTRICT leafAMinX = treeA.leafMinX + srcIndexA;
@@ -157,8 +157,8 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		const Real* ECSTASY_RESTRICT leafBMinY = treeB.leafMinY + srcIndexB;
 		const Real* ECSTASY_RESTRICT leafBMaxY = treeB.leafMaxY + srcIndexB;
 
-		const ObjectDenseIndex* ECSTASY_RESTRICT nodeAIndicesPtr = treeA.indices + nodeA.start;
-		const ObjectDenseIndex* ECSTASY_RESTRICT nodeBIndicesPtr = treeB.indices + nodeB.start;
+		const ObjectDenseIndex* ECSTASY_RESTRICT nodeAIndicesPtr = treeA.indices + nodeA.begin;
+		const ObjectDenseIndex* ECSTASY_RESTRICT nodeBIndicesPtr = treeB.indices + nodeB.begin;
 
 		for (uint32_t i = 0; i < countA; i++)
 		{

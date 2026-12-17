@@ -102,7 +102,7 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Solve joint velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
 
-		std::span<const RevoluteJointConstraintData> constraintDataSpan(constraintContainer.data() + pass.start, pass.size);
+		std::span<const RevoluteJointConstraintData> constraintDataSpan(constraintContainer.data() + pass.begin, pass.size);
 
 		// Get pointers.
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();

@@ -98,7 +98,7 @@ namespace PS_AGONY2D::CreateParams
 		Body base;
 		Real length{ 0 };
 		Real radius{ 0 };
-		std::optional<Vec2> start{};
+		std::optional<Vec2> begin{};
 		std::optional<Vec2> end{};
 	};
 }

@@ -55,7 +55,7 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Warm start motors", PS_AGONY2D::Profiling::Color::Violet);
 
-		const MotorConstraintData* ECSTASY_RESTRICT dataPtr = constraintContainer.data() + pass.start;
+		const MotorConstraintData* ECSTASY_RESTRICT dataPtr = constraintContainer.data() + pass.begin;
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 
 		for (size_t n = 0; n < pass.size; n++)
@@ -70,7 +70,7 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Solve motor velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
 
-		MotorConstraintData* ECSTASY_RESTRICT dataPtr = constraintContainer.data() + pass.start;
+		MotorConstraintData* ECSTASY_RESTRICT dataPtr = constraintContainer.data() + pass.begin;
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 		Real* ECSTASY_RESTRICT accumulatedImpulsePtr = const_cast<Real*>(viewer.accumulatedImpulse);
 

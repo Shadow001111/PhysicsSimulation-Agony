@@ -65,7 +65,7 @@ namespace PS_AGONY2D::CcdDetail
 	{
 		ObjectDenseIndex body;
 		Real minExtent;
-		Vec2 start;
+		Vec2 begin;
 		Vec2 end;
 		Vec2 d;
 		Real dd;
@@ -110,13 +110,13 @@ namespace PS_AGONY2D::CcdDetail
 		const Real thresholdSq = threshold * threshold;
 		if (bodyDeltaSquaredLength <= thresholdSq) return false;
 
-		const Vec2 start = { m.prevColliderX[colliderIndex], m.prevColliderY[colliderIndex] };
+		const Vec2 begin = { m.prevColliderX[colliderIndex], m.prevColliderY[colliderIndex] };
 		const Vec2 end = { m.worldPosX[colliderIndex], m.worldPosY[colliderIndex] };
-		const Vec2 d = end - start;
+		const Vec2 d = end - begin;
 		const Real dd = glm::dot(d, d);
 		if (dd <= thresholdSq) return false;
 
-		out = { body, minExtent, start, end, d, dd };
+		out = { body, minExtent, begin, end, d, dd };
 		return true;
 	}
 
@@ -194,7 +194,7 @@ namespace PS_AGONY2D::CcdDetail
 				const uint32_t lane = std::countr_zero(mask);
 				mask &= mask - 1;
 
-				const ObjectDenseIndex collider = treeColliders[node.start + lane];
+				const ObjectDenseIndex collider = treeColliders[node.begin + lane];
 				best = std::fmin(best, cast(collider, best));
 			}
 		}

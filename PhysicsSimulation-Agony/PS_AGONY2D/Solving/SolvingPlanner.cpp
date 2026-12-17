@@ -54,7 +54,7 @@ namespace PS_AGONY2D
             for (size_t w = 0; w < workerCount; w++)
             {
                 Pass& pass = outPlan.passOffsets[waveStartPass + w];
-                pass.start = outPlan.flatIndices.size();
+                pass.begin = outPlan.flatIndices.size();
                 pass.size = queues[w].size();
                 outPlan.flatIndices.insert(outPlan.flatIndices.end(), queues[w].begin(), queues[w].end());
             }
@@ -687,7 +687,7 @@ namespace PS_AGONY2D
                 : static_cast<size_t>(std::lower_bound(offsets + group, offsets + groupCount, target) - offsets);
 
             Pass& pass = outPlan.passOffsets[w];
-            pass.start = offsets[group];
+            pass.begin = offsets[group];
             pass.size = offsets[groupEnd] - offsets[group];
             group = groupEnd;
         }
@@ -792,7 +792,7 @@ namespace PS_AGONY2D
 
                 for (size_t i = 0; i < pass.size; i++)
                 {
-                    const size_t idx = flatIndices[pass.start + i];
+                    const size_t idx = flatIndices[pass.begin + i];
                     if (idx >= collisions.size() || scheduled[idx] != 0)
                         return false;
                     scheduled[idx] = 1;

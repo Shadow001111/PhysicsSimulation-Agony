@@ -12,7 +12,7 @@ namespace PS_AGONY2D
     {
         struct Pass
         {
-            size_t start = 0;
+            size_t begin = 0;
             size_t size = 0;
         };
 

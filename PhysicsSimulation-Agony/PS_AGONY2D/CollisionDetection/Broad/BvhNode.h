@@ -19,15 +19,15 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		// AABB data must stay first.
 		Real minX, maxX, minY, maxY; // Merged AABB of all colliders in this subtree.
 		uint32_t leftChildIndex = INVALID_INDEX; // INVALID_INDEX for leaves.
-		uint32_t start, end; // Range in kdIndices: [start, end).
+		uint32_t begin, end; // Range in kdIndices: [start, end).
 		uint32_t leafIndex; // If node is a leaf, it's its index.
 
 		BvhNode() :
-			start(0), end(0)
+			begin(0), end(0)
 		{}
 
-		BvhNode(uint32_t start, uint32_t end) :
-			start(start), end(end)
+		BvhNode(uint32_t begin, uint32_t end) :
+			begin(begin), end(end)
 		{}
 
 		inline bool overlaps(const BvhNode& other) const noexcept

@@ -223,10 +223,10 @@ namespace PS_AGONY2D
         // are appended directly to 'allCollisionData': no intermediate buffer, no merge copy.
         const size_t total = colliderPairs.size();
         const size_t step = DETERMINISTIC ? DETERMINISTIC_CHUNK_SIZE : total;
-        for (size_t start = 0; start < total; start += step)
+        for (size_t begin = 0; begin < total; begin += step)
         {
-            cd.start = start;
-            cd.end = std::min(start + step, total);
+            cd.begin = begin;
+            cd.end = std::min(begin + step, total);
             cd.clear();
             processPairs(colliderPairs, cd, currentCollisionArray);
         }
@@ -263,8 +263,8 @@ namespace PS_AGONY2D
         for (size_t i = 0; i < chunkCount; i++)
         {
             ChunkData& cd = chunks[i];
-            cd.start = i * chunkSize;
-            cd.end = std::min(cd.start + chunkSize, colliderPairs.size());
+            cd.begin = i * chunkSize;
+            cd.end = std::min(cd.begin + chunkSize, colliderPairs.size());
             cd.finished = false;
         }
 
@@ -365,7 +365,7 @@ namespace PS_AGONY2D
 
             TRACY_SCOPE_N("Partition");
             auto pairsDA = chunkData.pairs.getDirectAccess();
-            for (size_t i = chunkData.start; i < chunkData.end; i++)
+            for (size_t i = chunkData.begin; i < chunkData.end; i++)
             {
                 auto [colliderIndexA, colliderIndexB] = pairs[i];
 
