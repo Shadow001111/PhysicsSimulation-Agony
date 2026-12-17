@@ -5,7 +5,7 @@
 
 LaunchConfig parseCmd(int argc, char* argv[])
 {
-    LaunchConfig config;
+    LaunchConfig config{};
 
     for (int i = 1; i < argc; i++)
     {

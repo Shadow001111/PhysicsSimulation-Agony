@@ -59,24 +59,19 @@ namespace PS_AGONY2D
 						workerResources.workNotDone.store(static_cast<uint32_t>(participants), std::memory_order_release);
 						workerResources.currentWaveTicket.fetch_add(1, std::memory_order_release);
 						workerResources.currentWaveTicket.notify_all();
-						localTicket++;
 					}
 					else
 					{
-						for (int i = 0; i < 2'000; i++)
+						for (int i = 0; i < 20'000; i++)
 						{
 							ECSTASY_SPIN_PAUSE();
 							if (workerResources.currentWaveTicket.load(std::memory_order_acquire) != localTicket)
 								break;
 						}
 
-						if (workerResources.currentWaveTicket.load(std::memory_order_acquire) == localTicket)
-						{
-							workerResources.currentWaveTicket.wait(localTicket, std::memory_order_acquire);
-						}
-
-						localTicket = workerResources.currentWaveTicket.load(std::memory_order_acquire);
+						workerResources.currentWaveTicket.wait(localTicket, std::memory_order_acquire);
 					}
+					localTicket++;
 				}
 
 				// Main (slot 0) never signals itself.
