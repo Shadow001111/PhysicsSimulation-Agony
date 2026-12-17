@@ -147,10 +147,10 @@ namespace PS_AGONY2D::CcdDetail
 		const Node* ECSTASY_RESTRICT nodes = tree.nodes;
 		const ObjectDenseIndex* ECSTASY_RESTRICT treeColliders = tree.indices;
 
-		const RealSimd vSweepMinX(sweep.minX);
-		const RealSimd vSweepMaxX(sweep.maxX);
-		const RealSimd vSweepMinY(sweep.minY);
-		const RealSimd vSweepMaxY(sweep.maxY);
+		const RealV vSweepMinX(sweep.minX);
+		const RealV vSweepMaxX(sweep.maxX);
+		const RealV vSweepMinY(sweep.minY);
+		const RealV vSweepMaxY(sweep.maxY);
 
 		uint32_t stack[TRAVERSAL_STACK_SIZE];
 		uint32_t stackSize = 0;
@@ -176,12 +176,12 @@ namespace PS_AGONY2D::CcdDetail
 			const Real* ECSTASY_RESTRICT leafMaxYPtr = tree.leafMaxY + srcIndex;
 
 			uint32_t mask = 0;
-			for (uint32_t j = 0; j < Node::KD_LEAF_SIZE; j += RealSimd::lanes)
+			for (uint32_t j = 0; j < Node::KD_LEAF_SIZE; j += RealV::lanes)
 			{
-				const RealSimd vMinX = Simd::load(leafMinXPtr + j);
-				const RealSimd vMaxX = Simd::load(leafMaxXPtr + j);
-				const RealSimd vMinY = Simd::load(leafMinYPtr + j);
-				const RealSimd vMaxY = Simd::load(leafMaxYPtr + j);
+				const RealV vMinX = Simd::load(leafMinXPtr + j);
+				const RealV vMaxX = Simd::load(leafMaxXPtr + j);
+				const RealV vMinY = Simd::load(leafMinYPtr + j);
+				const RealV vMaxY = Simd::load(leafMaxYPtr + j);
 
 				const auto overlap =
 					(vSweepMinX < vMaxX) & (vSweepMaxX > vMinX) &

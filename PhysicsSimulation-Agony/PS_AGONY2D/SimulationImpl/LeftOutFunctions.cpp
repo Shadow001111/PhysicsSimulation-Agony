@@ -17,25 +17,25 @@ namespace PS_AGONY2D
         Real* ECSTASY_RESTRICT rotationWrapCountPtr = bodies.renderRotationWrapCount.data();
 
         // Precompute.
-        const RealSimd oneV(1);
-        const RealSimd twoPIV(Constants::TWO_PI);
-        const RealSimd invTwoPIV(Real(1) / Constants::TWO_PI);
+        const RealV oneV(1);
+        const RealV twoPIV(Constants::TWO_PI);
+        const RealV invTwoPIV(Real(1) / Constants::TWO_PI);
 
         // Wrap.
         size_t i = range.begin;
-        for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
+        for (; i + RealV::lanes <= range.end; i += RealV::lanes)
         {
-            RealSimd rot = Simd::loadu(rotationPtr + i);
-            RealSimd oldWrapCount = Simd::loadu(rotationWrapCountPtr + i);
+            RealV rot = Simd::loadu(rotationPtr + i);
+            RealV oldWrapCount = Simd::loadu(rotationWrapCountPtr + i);
 
-            RealSimd wrapCount = Simd::roundTowardsZero(rot * invTwoPIV);
+            RealV wrapCount = Simd::roundTowardsZero(rot * invTwoPIV);
             rot = Simd::negMulAdd(
                 wrapCount,
                 twoPIV,
                 rot
             );
 
-            RealSimd isRotNegativeMask = Simd::maskToSimd(rot < RealSimd(0));
+            RealV isRotNegativeMask = Simd::maskToSimd(rot < RealV(0));
             rot += isRotNegativeMask & twoPIV;
             wrapCount -= isRotNegativeMask & oneV;
 
@@ -65,23 +65,23 @@ namespace PS_AGONY2D
         Real* ECSTASY_RESTRICT rotationPtr = colliders.worldRotation.data();
 
         // Precompute.
-        const RealSimd twoPIV(Constants::TWO_PI);
-        const RealSimd invTwoPIV(Real(1) / Constants::TWO_PI);
+        const RealV twoPIV(Constants::TWO_PI);
+        const RealV invTwoPIV(Real(1) / Constants::TWO_PI);
 
         // Wrap.
         size_t i = range.begin;
-        for (; i + RealSimd::lanes <= range.end; i += RealSimd::lanes)
+        for (; i + RealV::lanes <= range.end; i += RealV::lanes)
         {
-            RealSimd rot = Simd::loadu(rotationPtr + i);
+            RealV rot = Simd::loadu(rotationPtr + i);
 
-            RealSimd wrapCount = Simd::roundTowardsZero(rot * invTwoPIV);
+            RealV wrapCount = Simd::roundTowardsZero(rot * invTwoPIV);
             rot = Simd::negMulAdd(
                 wrapCount,
                 twoPIV,
                 rot
             );
 
-            RealSimd isRotNegativeMask = Simd::maskToSimd(rot < RealSimd(0));
+            RealV isRotNegativeMask = Simd::maskToSimd(rot < RealV(0));
             rot += isRotNegativeMask & twoPIV;
 
             Simd::storeu(rotationPtr + i, rot);

@@ -26,28 +26,28 @@ namespace PS_AGONY2D
         size_t i = 0;
         if constexpr (true)
         {
-            ObjectPair colliderPairsBatch[RealSimd::lanes];
+            ObjectPair colliderPairsBatch[RealV::lanes];
 
-            alignas(RealSimd::bytes) Real positionAXBatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real positionAYBatch[RealSimd::lanes];
+            alignas(RealV::bytes) Real positionAXBatch[RealV::lanes];
+            alignas(RealV::bytes) Real positionAYBatch[RealV::lanes];
 
-            alignas(RealSimd::bytes) Real positionBXBatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real positionBYBatch[RealSimd::lanes];
+            alignas(RealV::bytes) Real positionBXBatch[RealV::lanes];
+            alignas(RealV::bytes) Real positionBYBatch[RealV::lanes];
 
-            alignas(RealSimd::bytes) Real radiusABatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real radiusBBatch[RealSimd::lanes];
+            alignas(RealV::bytes) Real radiusABatch[RealV::lanes];
+            alignas(RealV::bytes) Real radiusBBatch[RealV::lanes];
 
-            alignas(RealSimd::bytes) Real normalXBatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real normalYBatch[RealSimd::lanes];
+            alignas(RealV::bytes) Real normalXBatch[RealV::lanes];
+            alignas(RealV::bytes) Real normalYBatch[RealV::lanes];
 
-            alignas(RealSimd::bytes) Real depthBatch[RealSimd::lanes];
+            alignas(RealV::bytes) Real depthBatch[RealV::lanes];
 
-            const RealSimd normalBX(DEFAULT_NORMAL.x);
-            const RealSimd normalBY(DEFAULT_NORMAL.y);
+            const RealV normalBX(DEFAULT_NORMAL.x);
+            const RealV normalBY(DEFAULT_NORMAL.y);
 
-            for (; i + RealSimd::lanes <= pairCount; i += RealSimd::lanes)
+            for (; i + RealV::lanes <= pairCount; i += RealV::lanes)
             {
-                for (size_t j = 0; j < RealSimd::lanes; j++)
+                for (size_t j = 0; j < RealV::lanes; j++)
                 {
                     const auto pair = pairs[i + j];
                     colliderPairsBatch[j] = pair;
@@ -67,39 +67,39 @@ namespace PS_AGONY2D
                     radiusBBatch[j] = radiusPtr[shapeB];
                 }
 
-                const RealSimd positionAX = Simd::load(positionAXBatch);
-                const RealSimd positionAY = Simd::load(positionAYBatch);
-                const RealSimd positionBX = Simd::load(positionBXBatch);
-                const RealSimd positionBY = Simd::load(positionBYBatch);
+                const RealV positionAX = Simd::load(positionAXBatch);
+                const RealV positionAY = Simd::load(positionAYBatch);
+                const RealV positionBX = Simd::load(positionBXBatch);
+                const RealV positionBY = Simd::load(positionBYBatch);
 
-                const RealSimd radiusA = Simd::load(radiusABatch);
-                const RealSimd radiusB = Simd::load(radiusBBatch);
+                const RealV radiusA = Simd::load(radiusABatch);
+                const RealV radiusB = Simd::load(radiusBBatch);
 
-                const RealSimd deltaPositionX = positionBX - positionAX;
-                const RealSimd deltaPositionY = positionBY - positionAY;
+                const RealV deltaPositionX = positionBX - positionAX;
+                const RealV deltaPositionY = positionBY - positionAY;
 
-                const RealSimd radiusSum = radiusA + radiusB;
-                const RealSimd radiusSumSquared = radiusSum * radiusSum;
+                const RealV radiusSum = radiusA + radiusB;
+                const RealV radiusSumSquared = radiusSum * radiusSum;
 
-                const RealSimd squaredDistance = deltaPositionX * deltaPositionX + deltaPositionY * deltaPositionY;
+                const RealV squaredDistance = deltaPositionX * deltaPositionX + deltaPositionY * deltaPositionY;
 
                 const auto isCollidingMask = squaredDistance < radiusSumSquared;
 
                 unsigned int collisionMask = Simd::movemask(isCollidingMask);
                 if (collisionMask == 0) continue;
 
-                const RealSimd distance = Simd::sqrt(squaredDistance);
-                const RealSimd depth = radiusSum - distance;
+                const RealV distance = Simd::sqrt(squaredDistance);
+                const RealV depth = radiusSum - distance;
 
-                const auto isCloseToZeroMask = distance < RealSimd(ZERO_DIVISION_BOUNDARY);
+                const auto isCloseToZeroMask = distance < RealV(ZERO_DIVISION_BOUNDARY);
 
-                const RealSimd invDistance = RealSimd(1) / distance;
+                const RealV invDistance = RealV(1) / distance;
 
-                const RealSimd normalAX = deltaPositionX * invDistance;
-                const RealSimd normalAY = deltaPositionY * invDistance;
+                const RealV normalAX = deltaPositionX * invDistance;
+                const RealV normalAY = deltaPositionY * invDistance;
 
-                const RealSimd normalX = Simd::blendv(normalAX, normalBX, isCloseToZeroMask);
-                const RealSimd normalY = Simd::blendv(normalAY, normalBY, isCloseToZeroMask);
+                const RealV normalX = Simd::blendv(normalAX, normalBX, isCloseToZeroMask);
+                const RealV normalY = Simd::blendv(normalAY, normalBY, isCloseToZeroMask);
 
                 Simd::store(normalXBatch, normalX);
                 Simd::store(normalYBatch, normalY);

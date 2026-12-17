@@ -266,11 +266,11 @@ namespace PS_AGONY2D
 		const Real invDx = Real(1) / dir.x;
 		const Real invDy = Real(1) / dir.y;
 
-		const RealSimd vOx(ray.origin.x);
-		const RealSimd vOy(ray.origin.y);
-		const RealSimd vInvDx(invDx);
-		const RealSimd vInvDy(invDy);
-		const RealSimd vZero(Real(0));
+		const RealV vOx(ray.origin.x);
+		const RealV vOy(ray.origin.y);
+		const RealV vInvDx(invDx);
+		const RealV vInvDy(invDy);
+		const RealV vZero(Real(0));
 
 		const BroadPhaseInternal::BvhTreeView view = tree.view();
 		const Node* ECSTASY_RESTRICT nodes = view.nodes;
@@ -343,28 +343,28 @@ namespace PS_AGONY2D
 			const Real* ECSTASY_RESTRICT leafMaxXPtr = view.leafMaxX + srcIndex;
 			const Real* ECSTASY_RESTRICT leafMaxYPtr = view.leafMaxY + srcIndex;
 
-			const RealSimd vBestDist(bestDist);
+			const RealV vBestDist(bestDist);
 			uint32_t mask = 0;
 
-			for (uint32_t j = 0; j < Node::KD_LEAF_SIZE; j += RealSimd::lanes)
+			for (uint32_t j = 0; j < Node::KD_LEAF_SIZE; j += RealV::lanes)
 			{
-				const RealSimd vMinX = Simd::load(leafMinXPtr + j);
-				const RealSimd vMaxX = Simd::load(leafMaxXPtr + j);
-				const RealSimd vMinY = Simd::load(leafMinYPtr + j);
-				const RealSimd vMaxY = Simd::load(leafMaxYPtr + j);
+				const RealV vMinX = Simd::load(leafMinXPtr + j);
+				const RealV vMaxX = Simd::load(leafMaxXPtr + j);
+				const RealV vMinY = Simd::load(leafMinYPtr + j);
+				const RealV vMaxY = Simd::load(leafMaxYPtr + j);
 
-				const RealSimd tx1 = (vMinX - vOx) * vInvDx;
-				const RealSimd tx2 = (vMaxX - vOx) * vInvDx;
-				const RealSimd ty1 = (vMinY - vOy) * vInvDy;
-				const RealSimd ty2 = (vMaxY - vOy) * vInvDy;
+				const RealV tx1 = (vMinX - vOx) * vInvDx;
+				const RealV tx2 = (vMaxX - vOx) * vInvDx;
+				const RealV ty1 = (vMinY - vOy) * vInvDy;
+				const RealV ty2 = (vMaxY - vOy) * vInvDy;
 
-				const RealSimd tMinX = Simd::min(tx1, tx2);
-				const RealSimd tMaxX = Simd::max(tx1, tx2);
-				const RealSimd tMinY = Simd::min(ty1, ty2);
-				const RealSimd tMaxY = Simd::max(ty1, ty2);
+				const RealV tMinX = Simd::min(tx1, tx2);
+				const RealV tMaxX = Simd::max(tx1, tx2);
+				const RealV tMinY = Simd::min(ty1, ty2);
+				const RealV tMaxY = Simd::max(ty1, ty2);
 
-				const RealSimd tEnter = Simd::max(Simd::max(tMinX, tMinY), vZero);
-				const RealSimd tExit = Simd::min(tMaxX, tMaxY);
+				const RealV tEnter = Simd::max(Simd::max(tMinX, tMinY), vZero);
+				const RealV tExit = Simd::min(tMaxX, tMaxY);
 
 				const auto hitMask = (tExit >= tEnter) & (tEnter < vBestDist);
 				mask |= Simd::movemask(hitMask) << j;

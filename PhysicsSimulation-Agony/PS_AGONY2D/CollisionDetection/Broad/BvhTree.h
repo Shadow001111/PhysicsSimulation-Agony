@@ -156,12 +156,12 @@ namespace PS_AGONY2D::BroadPhaseInternal
 				const Real* leafMaxY = leafMaxYPtr + srcIndex;
 
 				uint32_t mask = 0;
-				for (uint32_t j = 0; j < BvhNode::KD_LEAF_SIZE; j += RealSimd::lanes)
+				for (uint32_t j = 0; j < BvhNode::KD_LEAF_SIZE; j += RealV::lanes)
 				{
-					const RealSimd minXV = Simd::load(leafMinX + j);
-					const RealSimd maxXV = Simd::load(leafMaxX + j);
-					const RealSimd minYV = Simd::load(leafMinY + j);
-					const RealSimd maxYV = Simd::load(leafMaxY + j);
+					const RealV minXV = Simd::load(leafMinX + j);
+					const RealV maxXV = Simd::load(leafMaxX + j);
+					const RealV minYV = Simd::load(leafMinY + j);
+					const RealV maxYV = Simd::load(leafMaxY + j);
 
 					const auto overlap = shape.simdOverlap(minXV, maxXV, minYV, maxYV);
 

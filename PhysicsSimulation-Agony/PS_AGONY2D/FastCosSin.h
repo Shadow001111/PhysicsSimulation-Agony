@@ -13,15 +13,15 @@ namespace PS_AGONY2D::FastCosSin
 	Vec2 scalar(const Real inAngle);
 
 	void simd(
-		const RealSimd& inAngle,
-		RealSimd& outCos,
-		RealSimd& outSin
+		const RealV& inAngle,
+		RealV& outCos,
+		RealV& outSin
 	);
 
 	void simdInterleaved(
-		const RealSimd& inAngle,
-		RealSimd& outA,
-		RealSimd& outB
+		const RealV& inAngle,
+		RealV& outA,
+		RealV& outB
 	);
 
 	void array(

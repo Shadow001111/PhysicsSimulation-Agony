@@ -30,31 +30,31 @@ namespace PS_AGONY2D
         const size_t pairCount = pairs.size();
         size_t i = 0;
         {
-            ObjectPair colliderPairsBatch[RealSimd::lanes];
+            ObjectPair colliderPairsBatch[RealV::lanes];
 
-            alignas(RealSimd::bytes) Real positionAXBatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real positionAYBatch[RealSimd::lanes];
+            alignas(RealV::bytes) Real positionAXBatch[RealV::lanes];
+            alignas(RealV::bytes) Real positionAYBatch[RealV::lanes];
 
-            alignas(RealSimd::bytes) Real positionBXBatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real positionBYBatch[RealSimd::lanes];
+            alignas(RealV::bytes) Real positionBXBatch[RealV::lanes];
+            alignas(RealV::bytes) Real positionBYBatch[RealV::lanes];
 
-            alignas(RealSimd::bytes) Real cosBBatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real sinBBatch[RealSimd::lanes];
+            alignas(RealV::bytes) Real cosBBatch[RealV::lanes];
+            alignas(RealV::bytes) Real sinBBatch[RealV::lanes];
 
-            alignas(RealSimd::bytes) Real radiusABatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real halfLengthBBatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real radiusBBatch[RealSimd::lanes];
+            alignas(RealV::bytes) Real radiusABatch[RealV::lanes];
+            alignas(RealV::bytes) Real halfLengthBBatch[RealV::lanes];
+            alignas(RealV::bytes) Real radiusBBatch[RealV::lanes];
 
-            alignas(RealSimd::bytes) Real normalXBatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real normalYBatch[RealSimd::lanes];
-            alignas(RealSimd::bytes) Real depthBatch[RealSimd::lanes];
+            alignas(RealV::bytes) Real normalXBatch[RealV::lanes];
+            alignas(RealV::bytes) Real normalYBatch[RealV::lanes];
+            alignas(RealV::bytes) Real depthBatch[RealV::lanes];
 
-            const RealSimd zero(Real(0));
-            const RealSimd one(Real(1));
+            const RealV zero(Real(0));
+            const RealV one(Real(1));
 
-            for (; i + RealSimd::lanes <= pairCount; i += RealSimd::lanes)
+            for (; i + RealV::lanes <= pairCount; i += RealV::lanes)
             {
-                for (size_t j = 0; j < RealSimd::lanes; j++)
+                for (size_t j = 0; j < RealV::lanes; j++)
                 {
                     const auto pair = pairs[i + j];
                     colliderPairsBatch[j] = pair;
@@ -78,49 +78,49 @@ namespace PS_AGONY2D
                     radiusBBatch[j] = capsuleRadiusPtr[shapeB];
                 }
 
-                const RealSimd positionAX = Simd::load(positionAXBatch);
-                const RealSimd positionAY = Simd::load(positionAYBatch);
-                const RealSimd positionBX = Simd::load(positionBXBatch);
-                const RealSimd positionBY = Simd::load(positionBYBatch);
+                const RealV positionAX = Simd::load(positionAXBatch);
+                const RealV positionAY = Simd::load(positionAYBatch);
+                const RealV positionBX = Simd::load(positionBXBatch);
+                const RealV positionBY = Simd::load(positionBYBatch);
 
-                const RealSimd cosB = Simd::load(cosBBatch);
-                const RealSimd sinB = Simd::load(sinBBatch);
+                const RealV cosB = Simd::load(cosBBatch);
+                const RealV sinB = Simd::load(sinBBatch);
 
-                const RealSimd radiusA = Simd::load(radiusABatch);
-                const RealSimd halfLengthB = Simd::load(halfLengthBBatch);
-                const RealSimd radiusB = Simd::load(radiusBBatch);
+                const RealV radiusA = Simd::load(radiusABatch);
+                const RealV halfLengthB = Simd::load(halfLengthBBatch);
+                const RealV radiusB = Simd::load(radiusBBatch);
 
-                const RealSimd dX = positionAX - positionBX;
-                const RealSimd dY = positionAY - positionBY;
+                const RealV dX = positionAX - positionBX;
+                const RealV dY = positionAY - positionBY;
 
                 // Circle center -> closest point of the capsule core: clamp(t, -halfLength, halfLength).
-                const RealSimd negHalfLength = zero - halfLengthB;
-                const RealSimd alongAxis = dX * cosB + dY * sinB;
-                const RealSimd clampedLow = Simd::blendv(alongAxis, negHalfLength, alongAxis < negHalfLength);
-                const RealSimd t = Simd::blendv(clampedLow, halfLengthB, halfLengthB < clampedLow);
+                const RealV negHalfLength = zero - halfLengthB;
+                const RealV alongAxis = dX * cosB + dY * sinB;
+                const RealV clampedLow = Simd::blendv(alongAxis, negHalfLength, alongAxis < negHalfLength);
+                const RealV t = Simd::blendv(clampedLow, halfLengthB, halfLengthB < clampedLow);
 
-                const RealSimd deltaX = cosB * t - dX;
-                const RealSimd deltaY = sinB * t - dY;
+                const RealV deltaX = cosB * t - dX;
+                const RealV deltaY = sinB * t - dY;
 
-                const RealSimd radiusSum = radiusA + radiusB;
-                const RealSimd squaredDistance = deltaX * deltaX + deltaY * deltaY;
+                const RealV radiusSum = radiusA + radiusB;
+                const RealV squaredDistance = deltaX * deltaX + deltaY * deltaY;
 
                 unsigned int collisionMask = Simd::movemask(squaredDistance < radiusSum * radiusSum);
                 if (collisionMask == 0) continue;
 
-                const RealSimd distance = Simd::sqrt(squaredDistance);
-                const RealSimd invDistance = one / distance;
-                const auto isCloseToZeroMask = distance < RealSimd(ZERO_DIVISION_BOUNDARY);
+                const RealV distance = Simd::sqrt(squaredDistance);
+                const RealV invDistance = one / distance;
+                const auto isCloseToZeroMask = distance < RealV(ZERO_DIVISION_BOUNDARY);
 
                 // Circle center on the core: push out along the capsule side, away from the circle's side.
-                const RealSimd sideOffset = dY * cosB - dX * sinB;
+                const RealV sideOffset = dY * cosB - dX * sinB;
                 const auto flipMask = sideOffset < zero;
-                const RealSimd fallbackX = Simd::blendv(sinB, -sinB, flipMask);
-                const RealSimd fallbackY = Simd::blendv(-cosB, cosB, flipMask);
+                const RealV fallbackX = Simd::blendv(sinB, -sinB, flipMask);
+                const RealV fallbackY = Simd::blendv(-cosB, cosB, flipMask);
 
-                const RealSimd normalX = Simd::blendv(deltaX * invDistance, fallbackX, isCloseToZeroMask);
-                const RealSimd normalY = Simd::blendv(deltaY * invDistance, fallbackY, isCloseToZeroMask);
-                const RealSimd depth = radiusSum - distance;
+                const RealV normalX = Simd::blendv(deltaX * invDistance, fallbackX, isCloseToZeroMask);
+                const RealV normalY = Simd::blendv(deltaY * invDistance, fallbackY, isCloseToZeroMask);
+                const RealV depth = radiusSum - distance;
 
                 Simd::store(normalXBatch, normalX);
                 Simd::store(normalYBatch, normalY);

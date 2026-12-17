@@ -8,10 +8,10 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	struct AABBQuery
 	{
 		AABB aabb;
-		RealSimd aabbMinXV;
-		RealSimd aabbMaxXV;
-		RealSimd aabbMinYV;
-		RealSimd aabbMaxYV;
+		RealV aabbMinXV;
+		RealV aabbMaxXV;
+		RealV aabbMinYV;
+		RealV aabbMaxYV;
 
 		explicit AABBQuery(const AABB& inAABB) noexcept :
 			aabb(inAABB),
@@ -34,7 +34,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 				node.minY >= aabb.minY && node.maxY <= aabb.maxY;
 		}
 
-		[[nodiscard]] auto simdOverlap(RealSimd minXV, RealSimd maxXV, RealSimd minYV, RealSimd maxYV) const noexcept
+		[[nodiscard]] auto simdOverlap(RealV minXV, RealV maxXV, RealV minYV, RealV maxYV) const noexcept
 		{
 			return (minXV < aabbMaxXV) & (maxXV > aabbMinXV) &
 				(minYV < aabbMaxYV) & (maxYV > aabbMinYV);
@@ -45,10 +45,10 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	{
 		Vec2 pos;
 		Real radiusSq;
-		RealSimd posXV;
-		RealSimd posYV;
-		RealSimd zeroV;
-		RealSimd radiusSqV;
+		RealV posXV;
+		RealV posYV;
+		RealV zeroV;
+		RealV radiusSqV;
 
 		CircleQuery(Vec2 position, Real radius) noexcept :
 			pos(position),
@@ -74,11 +74,11 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			return (maxDx * maxDx + maxDy * maxDy) <= radiusSq;
 		}
 
-		[[nodiscard]] auto simdOverlap(RealSimd minXV, RealSimd maxXV, RealSimd minYV, RealSimd maxYV) const noexcept
+		[[nodiscard]] auto simdOverlap(RealV minXV, RealV maxXV, RealV minYV, RealV maxYV) const noexcept
 		{
-			const RealSimd dx = Simd::max(minXV - posXV, Simd::max(zeroV, posXV - maxXV));
-			const RealSimd dy = Simd::max(minYV - posYV, Simd::max(zeroV, posYV - maxYV));
-			const RealSimd distSq = dx * dx + dy * dy;
+			const RealV dx = Simd::max(minXV - posXV, Simd::max(zeroV, posXV - maxXV));
+			const RealV dy = Simd::max(minYV - posYV, Simd::max(zeroV, posYV - maxYV));
+			const RealV distSq = dx * dx + dy * dy;
 			return distSq <= radiusSqV;
 		}
 	};

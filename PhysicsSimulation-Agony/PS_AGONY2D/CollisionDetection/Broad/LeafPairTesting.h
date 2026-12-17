@@ -25,7 +25,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	template<uint32_t W, uint32_t H>
 	constexpr auto makeMaskArray()
 	{
-		constexpr uint32_t LANES = RealSimd::lanes;
+		constexpr uint32_t LANES = RealV::lanes;
 		constexpr uint32_t ALL_LANES_MASK = (1u << LANES) - 1u;
 		constexpr uint32_t LANES_LOG2 = ceilLog2(LANES);
 
@@ -40,7 +40,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		return arr;
 	}
 
-	inline constexpr uint32_t LEAF_TEST_LANES = RealSimd::lanes;
+	inline constexpr uint32_t LEAF_TEST_LANES = RealV::lanes;
 	inline constexpr uint32_t LEAF_TEST_LANES_LOG2 = ceilLog2(LEAF_TEST_LANES);
 	inline constexpr auto leafSelfCrossMaskArray = makeMaskArray<BvhNode::KD_LEAF_SIZE, BvhNode::KD_LEAF_SIZE / LEAF_TEST_LANES>();
 	inline constexpr size_t PAIR_PUSH_BUFFER_CAPACITY = 256;
@@ -87,10 +87,10 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 		for (uint32_t i = 0; i < count; i++)
 		{
-			const RealSimd vMinXi(leafMinX[i]);
-			const RealSimd vMaxXi(leafMaxX[i]);
-			const RealSimd vMinYi(leafMinY[i]);
-			const RealSimd vMaxYi(leafMaxY[i]);
+			const RealV vMinXi(leafMinX[i]);
+			const RealV vMaxXi(leafMaxX[i]);
+			const RealV vMinYi(leafMinY[i]);
+			const RealV vMaxYi(leafMaxY[i]);
 
 			const uint32_t* maskRow = leafSelfCrossMaskArray[i].data();
 			uint32_t totalMask = 0;
@@ -101,10 +101,10 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 				const uint32_t bigJ = j << LEAF_TEST_LANES_LOG2;
 
-				const RealSimd vMinXj = Simd::load(leafMinX + bigJ);
-				const RealSimd vMaxXj = Simd::load(leafMaxX + bigJ);
-				const RealSimd vMinYj = Simd::load(leafMinY + bigJ);
-				const RealSimd vMaxYj = Simd::load(leafMaxY + bigJ);
+				const RealV vMinXj = Simd::load(leafMinX + bigJ);
+				const RealV vMaxXj = Simd::load(leafMaxX + bigJ);
+				const RealV vMinYj = Simd::load(leafMinY + bigJ);
+				const RealV vMaxYj = Simd::load(leafMaxY + bigJ);
 
 				const auto overlap =
 					(vMinXi < vMaxXj) & (vMaxXi > vMinXj) &
@@ -162,18 +162,18 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 		for (uint32_t i = 0; i < countA; i++)
 		{
-			const RealSimd vMinXi(leafAMinX[i]);
-			const RealSimd vMaxXi(leafAMaxX[i]);
-			const RealSimd vMinYi(leafAMinY[i]);
-			const RealSimd vMaxYi(leafAMaxY[i]);
+			const RealV vMinXi(leafAMinX[i]);
+			const RealV vMaxXi(leafAMaxX[i]);
+			const RealV vMinYi(leafAMinY[i]);
+			const RealV vMaxYi(leafAMaxY[i]);
 
 			uint32_t totalMask = 0;
 			for (uint32_t j = 0; j < BvhNode::KD_LEAF_SIZE; j += LEAF_TEST_LANES)
 			{
-				const RealSimd vMinXj = Simd::load(leafBMinX + j);
-				const RealSimd vMaxXj = Simd::load(leafBMaxX + j);
-				const RealSimd vMinYj = Simd::load(leafBMinY + j);
-				const RealSimd vMaxYj = Simd::load(leafBMaxY + j);
+				const RealV vMinXj = Simd::load(leafBMinX + j);
+				const RealV vMaxXj = Simd::load(leafBMaxX + j);
+				const RealV vMinYj = Simd::load(leafBMinY + j);
+				const RealV vMaxYj = Simd::load(leafBMaxY + j);
 
 				const auto overlap =
 					(vMinXi < vMaxXj) & (vMaxXi > vMinXj) &

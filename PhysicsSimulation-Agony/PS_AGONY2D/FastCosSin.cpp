@@ -42,69 +42,69 @@ namespace PS_AGONY2D::FastCosSin
 		return { cos, sin };
 	}
 
-	void simd(const RealSimd& inAngle, RealSimd& outCos, RealSimd& outSin)
+	void simd(const RealV& inAngle, RealV& outCos, RealV& outSin)
 	{
 		// Constants.
-		const RealSimd coeff1V(coeff1);
-		const RealSimd coeff2V(coeff2);
-		const RealSimd coeff3V(coeff3);
-		const RealSimd coeff4V(coeff4);
+		const RealV coeff1V(coeff1);
+		const RealV coeff2V(coeff2);
+		const RealV coeff3V(coeff3);
+		const RealV coeff4V(coeff4);
 
-		const RealSimd piV(Constants::PI);
-		const RealSimd invPiV(Constants::INV_PI);
+		const RealV piV(Constants::PI);
+		const RealV invPiV(Constants::INV_PI);
 
-		const RealSimd shifterV(shifter);
+		const RealV shifterV(shifter);
 
-		RealSimd shifted = Simd::doNotOptimize(inAngle * invPiV + shifterV);
-		RealSimd quadrantF = Simd::doNotOptimize(shifted - shifterV);
-		RealSimd r = inAngle - quadrantF * piV;
+		RealV shifted = Simd::doNotOptimize(inAngle * invPiV + shifterV);
+		RealV quadrantF = Simd::doNotOptimize(shifted - shifterV);
+		RealV r = inAngle - quadrantF * piV;
 
-		RealSimd sign = Simd::as<RealSimd>(Simd::as<RealSizedIntSimd>(shifted) << paritySignShift);
+		RealV sign = Simd::as<RealV>(Simd::as<RealIntV>(shifted) << paritySignShift);
 
-		RealSimd r2 = r * r;
-		RealSimd sinMag = coeff4V;
+		RealV r2 = r * r;
+		RealV sinMag = coeff4V;
 		sinMag = sinMag * r2 + coeff3V;
 		sinMag = sinMag * r2 + coeff2V;
 		sinMag = sinMag * r2 + coeff1V;
 		sinMag = r2 * r * sinMag + r;
 
 		// TODO: try clamp with min. Because now fused mul-add is impossible.
-		RealSimd cosMag = Simd::sqrt(RealSimd(1) - Simd::min(sinMag * sinMag, RealSimd(1)));
+		RealV cosMag = Simd::sqrt(RealV(1) - Simd::min(sinMag * sinMag, RealV(1)));
 
 		outSin = sign ^ sinMag;
 		outCos = sign ^ cosMag;
 	}
 
-	void simdInterleaved(const RealSimd& inAngle, RealSimd& outA, RealSimd& outB)
+	void simdInterleaved(const RealV& inAngle, RealV& outA, RealV& outB)
 	{
 		// Constants.
-		const RealSimd coeff1V(coeff1);
-		const RealSimd coeff2V(coeff2);
-		const RealSimd coeff3V(coeff3);
-		const RealSimd coeff4V(coeff4);
+		const RealV coeff1V(coeff1);
+		const RealV coeff2V(coeff2);
+		const RealV coeff3V(coeff3);
+		const RealV coeff4V(coeff4);
 
-		const RealSimd piV(Constants::PI);
-		const RealSimd invPiV(Constants::INV_PI);
+		const RealV piV(Constants::PI);
+		const RealV invPiV(Constants::INV_PI);
 
-		const RealSimd shifterV(shifter);
+		const RealV shifterV(shifter);
 
-		RealSimd shifted = Simd::doNotOptimize(inAngle * invPiV + shifterV);
-		RealSimd quadrantF = Simd::doNotOptimize(shifted - shifterV);
-		RealSimd r = inAngle - quadrantF * piV;
+		RealV shifted = Simd::doNotOptimize(inAngle * invPiV + shifterV);
+		RealV quadrantF = Simd::doNotOptimize(shifted - shifterV);
+		RealV r = inAngle - quadrantF * piV;
 
-		RealSimd sign = Simd::as<RealSimd>(Simd::as<RealSizedIntSimd>(shifted) << paritySignShift);
+		RealV sign = Simd::as<RealV>(Simd::as<RealIntV>(shifted) << paritySignShift);
 
-		RealSimd r2 = r * r;
-		RealSimd sinMag = coeff4V;
+		RealV r2 = r * r;
+		RealV sinMag = coeff4V;
 		sinMag = sinMag * r2 + coeff3V;
 		sinMag = sinMag * r2 + coeff2V;
 		sinMag = sinMag * r2 + coeff1V;
 		sinMag = r2 * r * sinMag + r;
 
-		RealSimd cosMag = Simd::sqrt(RealSimd(1) - Simd::min(sinMag * sinMag, RealSimd(1)));
+		RealV cosMag = Simd::sqrt(RealV(1) - Simd::min(sinMag * sinMag, RealV(1)));
 
-		RealSimd sin = sign ^ sinMag;
-		RealSimd cos = sign ^ cosMag;
+		RealV sin = sign ^ sinMag;
+		RealV cos = sign ^ cosMag;
 
 		Simd::interleave(cos, sin, outA, outB);
 	}
@@ -117,13 +117,13 @@ namespace PS_AGONY2D::FastCosSin
 	)
 	{
 		// Main loop.
-		constexpr size_t LANES = RealSimd::lanes;
+		constexpr size_t LANES = RealV::lanes;
 
 		size_t i = 0;
 		for (; i + LANES <= size; i += LANES)
 		{
-			RealSimd x = Simd::loadu(inAngleArray + i);
-			RealSimd cos, sin;
+			RealV x = Simd::loadu(inAngleArray + i);
+			RealV cos, sin;
 
 			simd(x, cos, sin);
 
@@ -146,13 +146,13 @@ namespace PS_AGONY2D::FastCosSin
 		Real* ECSTASY_RESTRICT outRealArray = (Real*)outCosSinArray;
 
 		// Main loop.
-		constexpr size_t LANES = RealSimd::lanes;
+		constexpr size_t LANES = RealV::lanes;
 
 		size_t i = 0;
 		for (; i + LANES <= size; i += LANES)
 		{
-			RealSimd x = Simd::loadu(inAngleArray + i);
-			RealSimd a, b;
+			RealV x = Simd::loadu(inAngleArray + i);
+			RealV a, b;
 
 			simdInterleaved(x, a, b);
 

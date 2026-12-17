@@ -64,24 +64,24 @@ namespace PS_AGONY2D
             const Vec2 centerDelta = positionB - positionA;
 
             // Lanes: [A_RIGHT, A_UP, B_RIGHT, B_UP]. Built in registers (no store->load forwarding stalls).
-            const Real4Simd halfWidthV = makeReal4(halfWidthB, halfWidthB, halfWidthA, halfWidthA);
-            const Real4Simd halfHeightV = makeReal4(halfHeightB, halfHeightB, halfHeightA, halfHeightA);
-            const Real4Simd halfWidthHeightV = makeReal4(halfWidthA, halfHeightA, halfWidthB, halfHeightB);
-            const Real4Simd cosSinV1 = makeReal4(absRelativeCos, absRelativeSin, absRelativeCos, absRelativeSin);
-            const Real4Simd cosSinV2 = makeReal4(absRelativeSin, absRelativeCos, absRelativeSin, absRelativeCos);
+            const RealV4 halfWidthV = makeReal4(halfWidthB, halfWidthB, halfWidthA, halfWidthA);
+            const RealV4 halfHeightV = makeReal4(halfHeightB, halfHeightB, halfHeightA, halfHeightA);
+            const RealV4 halfWidthHeightV = makeReal4(halfWidthA, halfHeightA, halfWidthB, halfHeightB);
+            const RealV4 cosSinV1 = makeReal4(absRelativeCos, absRelativeSin, absRelativeCos, absRelativeSin);
+            const RealV4 cosSinV2 = makeReal4(absRelativeSin, absRelativeCos, absRelativeSin, absRelativeCos);
 
-            const Real4Simd radiusSumV = halfWidthV * cosSinV1 + halfHeightV * cosSinV2 + halfWidthHeightV;
+            const RealV4 radiusSumV = halfWidthV * cosSinV1 + halfHeightV * cosSinV2 + halfWidthHeightV;
 
             // Axis components per lane; dot(centerDelta, axis) = dx * axisX + dy * axisY.
-            const Real4Simd axisXV = makeReal4(cosA, -sinA, cosB, -sinB);
-            const Real4Simd axisYV = makeReal4(sinA, cosA, sinB, cosB);
-            const Real4Simd centerDeltaOnAxisV = Real4Simd(centerDelta.x) * axisXV + Real4Simd(centerDelta.y) * axisYV;
+            const RealV4 axisXV = makeReal4(cosA, -sinA, cosB, -sinB);
+            const RealV4 axisYV = makeReal4(sinA, cosA, sinB, cosB);
+            const RealV4 centerDeltaOnAxisV = RealV4(centerDelta.x) * axisXV + RealV4(centerDelta.y) * axisYV;
 
-            const Real4Simd overlap = radiusSumV - (Simd::getAbsMask<Real4Simd::ValueType, Real4Simd::bits>() & centerDeltaOnAxisV);
-            if (Simd::movemask(overlap < Real4Simd(0)) != 0) continue; // Abort!
+            const RealV4 overlap = radiusSumV - (Simd::getAbsMask<RealV4::ValueType, RealV4::bits>() & centerDeltaOnAxisV);
+            if (Simd::movemask(overlap < RealV4(0)) != 0) continue; // Abort!
 
             // Scalar branchless argmin (lowest index wins ties).
-            alignas(Real4Simd::bytes) Real overlapArray[4];
+            alignas(RealV4::bytes) Real overlapArray[4];
             Simd::store(overlapArray, overlap);
 
             const Real depth = std::fmin(std::fmin(overlapArray[0], overlapArray[1]), std::fmin(overlapArray[2], overlapArray[3]));
@@ -90,9 +90,9 @@ namespace PS_AGONY2D
             const uint32_t notAxis012 = notAxis01 & (uint32_t)(overlapArray[2] != depth);
             const uint32_t bestAxis = notAxis0 + notAxis01 + notAxis012;
 
-            alignas(Real4Simd::bytes) Real axisXArray[4];
-            alignas(Real4Simd::bytes) Real axisYArray[4];
-            alignas(Real4Simd::bytes) Real centerDeltaOnAxisArray[4];
+            alignas(RealV4::bytes) Real axisXArray[4];
+            alignas(RealV4::bytes) Real axisYArray[4];
+            alignas(RealV4::bytes) Real centerDeltaOnAxisArray[4];
             Simd::store(axisXArray, axisXV);
             Simd::store(axisYArray, axisYV);
             Simd::store(centerDeltaOnAxisArray, centerDeltaOnAxisV);

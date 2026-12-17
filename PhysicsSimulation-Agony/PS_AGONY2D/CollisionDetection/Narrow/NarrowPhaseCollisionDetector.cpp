@@ -164,8 +164,8 @@ namespace PS_AGONY2D
             const CollisionData& prevData = prevPtr[i];
 
             // Zero accumulators are identical to a lookup miss: don't store them.
-            const Real4Simd impulsesV = Simd::loadu<Real4Simd::ValueType, Real4Simd::bits>(reinterpret_cast<const Real*>(prevData.persistentContactData.data()));
-            uint32_t impulseMask = Simd::movemask(impulsesV != Simd::fillLanesWithZero<Real4Simd::ValueType, Real4Simd::bits>());
+            const RealV4 impulsesV = Simd::loadu<RealV4::ValueType, RealV4::bits>(reinterpret_cast<const Real*>(prevData.persistentContactData.data()));
+            uint32_t impulseMask = Simd::movemask(impulsesV != Simd::fillLanesWithZero<RealV4::ValueType, RealV4::bits>());
             impulseMask &= (1u << (2u * prevData.contactCount)) - 1;
             const bool any = impulseMask != 0;
             if (!any) continue;
