@@ -12,8 +12,8 @@ namespace PS_AGONY2D
     {
         struct Pass
         {
-            uint32_t start = 0;
-            uint32_t size = 0;
+            size_t start = 0;
+            size_t size = 0;
         };
 
         std::vector<size_t> flatIndices;
@@ -53,8 +53,8 @@ namespace PS_AGONY2D
         std::vector<size_t> simdRetry;
 
         std::vector<GroupPair> groupPairs;
-        std::vector<uint32_t> adjacencyOffsets;
-        std::vector<uint32_t> adjacencyCursor;
+        std::vector<size_t> adjacencyOffsets;
+        std::vector<size_t> adjacencyCursor;
         std::vector<uint32_t> adjacencyTargets;
         std::vector<uint8_t> groupWorker;
         std::vector<size_t> workerGroupCount;

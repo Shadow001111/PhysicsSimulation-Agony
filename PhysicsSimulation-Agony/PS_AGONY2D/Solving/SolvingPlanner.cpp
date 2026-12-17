@@ -21,9 +21,9 @@ namespace PS_AGONY2D
 
     namespace
     {
-        constexpr uint8_t kUnowned = -1;
-        constexpr size_t kMaxWorkers = 255;
-        constexpr size_t kTargetSlackPercent = 115;
+        constexpr uint8_t UNOWNED = -1;
+        constexpr size_t MAX_WORKERS = 255;
+        constexpr size_t TARGET_SLACK_PERCENT = 115;
 
         uint64_t hashGroupPair(uint32_t lo, uint32_t hi)
         {
@@ -39,7 +39,7 @@ namespace PS_AGONY2D
 
         void beginPlan(SolvingPlan& outPlan, size_t workerCount, size_t collisionCount)
         {
-            if (workerCount > kMaxWorkers)
+            if (workerCount > MAX_WORKERS)
                 throw std::invalid_argument("SolvingPlanner: workerCount must not exceed 255.");
 
             outPlan.workerCount = workerCount;
@@ -54,8 +54,8 @@ namespace PS_AGONY2D
             for (size_t w = 0; w < workerCount; w++)
             {
                 Pass& pass = outPlan.passOffsets[waveStartPass + w];
-                pass.start = static_cast<uint32_t>(outPlan.flatIndices.size());
-                pass.size = static_cast<uint32_t>(queues[w].size());
+                pass.start = outPlan.flatIndices.size();
+                pass.size = queues[w].size();
                 outPlan.flatIndices.insert(outPlan.flatIndices.end(), queues[w].begin(), queues[w].end());
             }
         }
@@ -158,7 +158,7 @@ namespace PS_AGONY2D
         const size_t groupCount = map.count;
 
         groupPairs.resize(collisionCount);
-        claimOwner.assign(groupCount, kUnowned);
+        claimOwner.assign(groupCount, UNOWNED);
         workerQueues.resize(workerCount);
         workerLoad.assign(workerCount, 0);
         pending.clear();
@@ -184,7 +184,7 @@ namespace PS_AGONY2D
                 if (ownerA == ownerB)
                 {
                     size_t worker;
-                    if (ownerA == kUnowned)
+                    if (ownerA == UNOWNED)
                     {
                         worker = leastLoadedWorker(loads, workerCount);
                         owners[ga] = static_cast<uint8_t>(worker);
@@ -203,7 +203,7 @@ namespace PS_AGONY2D
                     if constexpr (decltype(first)::value)
                         pairsPtr[idx] = GroupPair{ ga, gb };
 
-                    auto& vec = (ownerA == kUnowned || ownerB == kUnowned) ? halfClaimed : nextPending;
+                    auto& vec = (ownerA == UNOWNED || ownerB == UNOWNED) ? halfClaimed : nextPending;
                     vec.push_back(idx);
                 }
             };
@@ -214,7 +214,7 @@ namespace PS_AGONY2D
             outPlan.passOffsets.resize(waveStartPass + workerCount, Pass{ 0, 0 });
 
             std::fill_n(loads, workerCount, size_t(0));
-            std::fill_n(owners, groupCount, kUnowned);
+            std::fill_n(owners, groupCount, UNOWNED);
             halfClaimed.clear();
             nextPending.clear();
 
@@ -257,7 +257,7 @@ namespace PS_AGONY2D
                     const uint8_t ownerA = owners[g.a];
                     const uint8_t ownerB = owners[g.b];
 
-                    if (ownerA != kUnowned && ownerB != kUnowned && ownerA != ownerB)
+                    if (ownerA != UNOWNED && ownerB != UNOWNED && ownerA != ownerB)
                     {
                         nextPending.push_back(idx);
                         continue;
@@ -329,7 +329,7 @@ namespace PS_AGONY2D
 
         buildSchedulable(collisions, claimRange, staticRange, hasStaticStaticPairs, 0);
 
-        claimOwner.assign(bodySlots, kUnowned);
+        claimOwner.assign(bodySlots, UNOWNED);
         workerQueues.resize(workerCount);
         workerLoad.assign(workerCount, 0);
 
@@ -363,7 +363,7 @@ namespace PS_AGONY2D
             outPlan.passOffsets.resize(waveStartPass + workerCount, Pass{ 0, 0 });
 
             std::fill_n(loads, workerCount, size_t(0));
-            std::fill_n(owners, bodySlots, kUnowned);
+            std::fill_n(owners, bodySlots, UNOWNED);
             nextPending.clear();
 
             for (auto& queue : workerQueues)
@@ -387,7 +387,7 @@ namespace PS_AGONY2D
 
                         if (ownerA == ownerB)
                         {
-                            const size_t worker = ownerA == kUnowned ? leastLoadedWorker(loads, workerCount) : ownerA;
+                            const size_t worker = ownerA == UNOWNED ? leastLoadedWorker(loads, workerCount) : ownerA;
                             if (tryPlace(idx, worker))
                                 placedAny = true;
                             else
@@ -395,7 +395,7 @@ namespace PS_AGONY2D
                         }
                         else
                         {
-                            auto& vec = (ownerA == kUnowned || ownerB == kUnowned) ? halfClaimed : nextPending;
+                            auto& vec = (ownerA == UNOWNED || ownerB == UNOWNED) ? halfClaimed : nextPending;
                             vec.push_back(idx);
                         }
                     }
@@ -409,7 +409,7 @@ namespace PS_AGONY2D
                         const uint8_t ownerA = owners[g.a];
                         const uint8_t ownerB = owners[g.b];
 
-                        if (ownerA != kUnowned && ownerB != kUnowned && ownerA != ownerB)
+                        if (ownerA != UNOWNED && ownerB != UNOWNED && ownerA != ownerB)
                         {
                             nextPending.push_back(idx);
                             continue;
@@ -438,7 +438,7 @@ namespace PS_AGONY2D
 
     void SolvingPlanner::partitionGroups(size_t groupCount, size_t workerCount)
     {
-        groupWorker.assign(groupCount, kUnowned);
+        groupWorker.assign(groupCount, UNOWNED);
         workerGroupCount.assign(workerCount, 0);
 
         if (workerCount == 1)
@@ -459,7 +459,7 @@ namespace PS_AGONY2D
 
         bfsQueue.clear();
 
-        const size_t targetSize = std::max<size_t>(1, (groupCount * kTargetSlackPercent + 50 * workerCount) / (100 * workerCount));
+        const size_t targetSize = std::max<size_t>(1, (groupCount * TARGET_SLACK_PERCENT + 50 * workerCount) / (100 * workerCount));
 
         for (size_t w = 0; w < workerCount && w < groupCount; ++w)
         {
@@ -477,10 +477,10 @@ namespace PS_AGONY2D
             if (workerGroupCount[w] >= targetSize)
                 continue;
 
-            for (uint32_t i = adjacencyOffsets[node]; i < adjacencyOffsets[node + 1]; ++i)
+            for (size_t i = adjacencyOffsets[node]; i < adjacencyOffsets[node + 1]; ++i)
             {
                 const uint32_t neighbor = adjacencyTargets[i];
-                if (groupWorker[neighbor] == kUnowned)
+                if (groupWorker[neighbor] == UNOWNED)
                 {
                     groupWorker[neighbor] = w;
                     workerGroupCount[w]++;
@@ -491,7 +491,7 @@ namespace PS_AGONY2D
 
         for (size_t g = 0; g < groupCount; ++g)
         {
-            if (groupWorker[g] != kUnowned)
+            if (groupWorker[g] != UNOWNED)
                 continue;
 
             const size_t smallest = leastLoadedWorker(workerGroupCount.data(), workerCount);
@@ -547,7 +547,7 @@ namespace PS_AGONY2D
 
         partitionGroups(groupCount, workerCount);
 
-        waveClaim.assign(groupCount, kUnowned);
+        waveClaim.assign(groupCount, UNOWNED);
         workerQueues.resize(workerCount);
 
         const GroupPair* ECSTASY_RESTRICT pairsPtr = groupPairs.data();
@@ -563,7 +563,7 @@ namespace PS_AGONY2D
             halfClaimed.clear();
             interiorPending.clear();
             boundaryPending.clear();
-            std::fill_n(claims, groupCount, kUnowned);
+            std::fill_n(claims, groupCount, UNOWNED);
 
             for (auto& queue : workerQueues)
                 queue.clear();
@@ -592,11 +592,11 @@ namespace PS_AGONY2D
                 const uint8_t ownerB = claims[g.b];
 
                 uint8_t chosen;
-                if (ownerA == ownerB && ownerA != kUnowned)
+                if (ownerA == ownerB && ownerA != UNOWNED)
                 {
                     chosen = ownerA;
                 }
-                else if (ownerA == kUnowned && ownerB == kUnowned)
+                else if (ownerA == UNOWNED && ownerB == UNOWNED)
                 {
                     const uint32_t lo = std::min(g.a, g.b);
                     const uint32_t hi = std::max(g.a, g.b);
@@ -619,7 +619,7 @@ namespace PS_AGONY2D
                 const uint8_t ownerA = claims[g.a];
                 const uint8_t ownerB = claims[g.b];
 
-                if (ownerA != kUnowned && ownerB != kUnowned && ownerA != ownerB)
+                if (ownerA != UNOWNED && ownerB != UNOWNED && ownerA != ownerB)
                 {
                     nextPending.push_back(idx);
                     continue;
@@ -659,7 +659,7 @@ namespace PS_AGONY2D
         const ObjectDenseIndex* ECSTASY_RESTRICT objectsPtr = objects.data();
 
         adjacencyOffsets.assign(groupCount + 1, 0);
-        uint32_t* ECSTASY_RESTRICT offsets = adjacencyOffsets.data();
+        size_t* ECSTASY_RESTRICT offsets = adjacencyOffsets.data();
 
         size_t schedulable = 0;
         for (size_t i = 0; i < objectCount; i++)
@@ -693,7 +693,7 @@ namespace PS_AGONY2D
         }
 
         adjacencyCursor.assign(offsets, offsets + groupCount);
-        uint32_t* ECSTASY_RESTRICT cursor = adjacencyCursor.data();
+        size_t* ECSTASY_RESTRICT cursor = adjacencyCursor.data();
 
         outPlan.flatIndices.resize(schedulable);
         size_t* ECSTASY_RESTRICT flat = outPlan.flatIndices.data();
@@ -792,7 +792,7 @@ namespace PS_AGONY2D
 
                 for (size_t i = 0; i < pass.size; i++)
                 {
-                    const size_t idx = flatIndices[static_cast<size_t>(pass.start) + i];
+                    const size_t idx = flatIndices[pass.start + i];
                     if (idx >= collisions.size() || scheduled[idx] != 0)
                         return false;
                     scheduled[idx] = 1;
