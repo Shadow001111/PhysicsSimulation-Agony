@@ -2,7 +2,9 @@
 #include "SolverBase.h"
 
 #include "PS_AGONY2D/Objects/SoA/ColliderSoA.h"
+
 #include "PS_AGONY2D/CollisionDetection/Narrow/NarrowPhaseCollisionDetector.h"
+
 #include "PS_AGONY2D/Types/Material.h"
 #include "PS_AGONY2D/Types/CollisionEvent.h"
 
@@ -11,7 +13,7 @@
 
 namespace PS_AGONY2D
 {
-	class BodyCollisionSolver : public SolverBase
+	class CollisionSolver : public SolverBase
 	{
 		// Structures / classes.
 
@@ -98,12 +100,12 @@ namespace PS_AGONY2D
 
 		SimulationSettings simulationSettings;
 	public:
-		BodyCollisionSolver() = default;
-		~BodyCollisionSolver() override = default;
-		BodyCollisionSolver(const BodyCollisionSolver&) = delete;
-		BodyCollisionSolver& operator=(const BodyCollisionSolver&) = delete;
-		BodyCollisionSolver(BodyCollisionSolver&&) = delete;
-		BodyCollisionSolver& operator=(BodyCollisionSolver&&) = delete;
+		CollisionSolver() = default;
+		~CollisionSolver() override = default;
+		CollisionSolver(const CollisionSolver&) = delete;
+		CollisionSolver& operator=(const CollisionSolver&) = delete;
+		CollisionSolver(CollisionSolver&&) = delete;
+		CollisionSolver& operator=(CollisionSolver&&) = delete;
 
 		void setDataViewers(
 			BodySoA& bodies,
@@ -113,10 +115,10 @@ namespace PS_AGONY2D
 
 		// Fills internal array with colliders' owners.
 		// Must be called before solving.
-		std::span<const ObjectPair> fillCollidingBodyPairs(std::span<const BodyCollisionData> collisionData);
+		std::span<const ObjectPair> fillCollidingBodyPairs(std::span<const CollisionData> collisionData);
 
 		void solveCollisions(
-			std::span<BodyCollisionData> collisionData,
+			std::span<CollisionData> collisionData,
 			uint32_t velocityIterations,
 			uint32_t positionIterations
 		);
@@ -139,10 +141,10 @@ namespace PS_AGONY2D
 		size_t planWorkerCount(size_t collisionCount) const;
 
 		// Builds all constraint streams. If 'order' is not null, constraint c is built from source[order[c]].
-		void computeConstraintData(std::span<BodyCollisionData> source, const size_t* order);
+		void computeConstraintData(std::span<CollisionData> source, const size_t* order);
 
 		// Writes the solved impulses back to the detector's persistent contact data.
-		void scatterImpulses(std::span<BodyCollisionData> target, const size_t* order) const;
+		void scatterImpulses(std::span<CollisionData> target, const size_t* order) const;
 
 		void applyWarmStarting(SolvingPlan::Pass pass);
 

@@ -320,7 +320,7 @@
     <ClCompile Include="PS_AGONY2D\Integration\Integrator.cpp" />
     <ClCompile Include="PS_AGONY2D\Geometry\PhysicsGeometry.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\SoA\BodySoA.cpp" />
-    <ClCompile Include="PS_AGONY2D\Solving\BodyCollisionSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\Solving\CollisionSolver.cpp" />
     <ClCompile Include="PS_AGONY2D\Solving\SliderJointSolver.cpp" />
     <ClCompile Include="PS_AGONY2D\Solving\SolvingPlanner.cpp" />
     <ClCompile Include="PS_AGONY2D\FastCosSin.cpp" />
@@ -405,7 +405,7 @@
     <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\BoxSoA.h" />
     <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\CircleSoA.h" />
     <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\PolygonSoA.h" />
-    <ClInclude Include="PS_AGONY2D\Solving\BodyCollisionSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Solving\CollisionSolver.h" />
     <ClInclude Include="PS_AGONY2D\ContainerUtilities.h" />
     <ClInclude Include="PS_AGONY2D\Solving\SliderJointSolver.h" />
     <ClInclude Include="PS_AGONY2D\Solving\SolvingPlanner.h" />

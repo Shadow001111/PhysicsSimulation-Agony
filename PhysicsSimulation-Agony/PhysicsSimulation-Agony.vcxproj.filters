@@ -45,7 +45,7 @@
     <ClCompile Include="PS_AGONY2D\Solving\SolverBase.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\Solving\BodyCollisionSolver.cpp">
+    <ClCompile Include="PS_AGONY2D\Solving\CollisionSolver.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\Solving\SpringSolver.cpp">
@@ -251,7 +251,7 @@
     <ClInclude Include="PS_AGONY2D\Solving\SolverBase.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Solving\BodyCollisionSolver.h">
+    <ClInclude Include="PS_AGONY2D\Solving\CollisionSolver.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Solving\SpringSolver.h">

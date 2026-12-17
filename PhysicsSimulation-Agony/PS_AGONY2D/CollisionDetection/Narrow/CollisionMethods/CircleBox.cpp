@@ -8,7 +8,7 @@ namespace PS_AGONY2D
 {
     void NarrowPhaseCollisionDetector::collisionCircleBox(
         std::span<const ObjectPair> pairs,
-        CacheLineAlignedVector<BodyCollisionData>& outCollisionData)
+        CacheLineAlignedVector<CollisionData>& outCollisionData)
     {
         TRACY_SCOPE_N("Circle-box collision");
 

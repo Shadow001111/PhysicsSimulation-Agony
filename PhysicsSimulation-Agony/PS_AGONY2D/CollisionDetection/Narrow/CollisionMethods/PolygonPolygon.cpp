@@ -14,7 +14,7 @@ namespace PS_AGONY2D
 
     void NarrowPhaseCollisionDetector::collisionPolygonPolygon(
         std::span<const ObjectPair> pairs,
-        CacheLineAlignedVector<BodyCollisionData>& outCollisionData)
+        CacheLineAlignedVector<CollisionData>& outCollisionData)
     {
         TRACY_SCOPE_N("Polygon-polygon collision");
 

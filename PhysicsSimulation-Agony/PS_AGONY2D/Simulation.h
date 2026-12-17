@@ -12,7 +12,7 @@
 #include "Raycast/Raycast.h"
 
 #include "Solving/ConstraintScheduler.h"
-#include "Solving/BodyCollisionSolver.h"
+#include "Solving/CollisionSolver.h"
 
 #include "Interactivity/BodyHolder.h"
 
@@ -123,7 +123,7 @@ namespace PS_AGONY2D
 		ContinuousCollisionDetector continuousCollisionDetector;
 
 		// Solvers.
-		BodyCollisionSolver bodyCollisionSolver;
+		CollisionSolver collisionSolver;
 
 		// Time.
 		Real simulationRunTimer = 0;

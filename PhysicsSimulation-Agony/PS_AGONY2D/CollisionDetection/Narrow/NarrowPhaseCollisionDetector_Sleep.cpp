@@ -21,12 +21,12 @@ namespace PS_AGONY2D
         const uint32_t sleepSize = static_cast<uint32_t>(sleepingBodies.size());
 
         // Single stable compaction pass: preserves order. Manifolds of deleted colliders are dropped.
-        BodyCollisionData* ECSTASY_RESTRICT data = previousCollisionArray.data();
+        CollisionData* ECSTASY_RESTRICT data = previousCollisionArray.data();
         const size_t count = previousCollisionArray.size();
         size_t write = 0;
         for (size_t r = 0; r < count; r++)
         {
-            const BodyCollisionData& d = data[r];
+            const CollisionData& d = data[r];
 
             const uint32_t indexA = handles.indexOf(d.colliderA);
             const uint32_t indexB = handles.indexOf(d.colliderB);
@@ -68,8 +68,8 @@ namespace PS_AGONY2D
             const size_t slot = size_t(id) - FIRST_SLEEP_ISLAND_ID; // id < FIRST wraps and fails the bound check.
             if (slot >= islandManifolds.size()) [[unlikely]] continue;
 
-            std::vector<BodyCollisionData>& stored = islandManifolds[slot];
-            for (const BodyCollisionData& s : stored)
+            std::vector<CollisionData>& stored = islandManifolds[slot];
+            for (const CollisionData& s : stored)
             {
                 if (isAlive(s)) wakeStaging.push_back(s);
             }
@@ -91,16 +91,16 @@ namespace PS_AGONY2D
 
         // One read-only pass over this frame's manifolds: pairs generated this frame keep their fresh geometry and
         // take the stored impulses. A flipped collider order means different normal and ids: nothing to take.
-        BodyCollisionData* ECSTASY_RESTRICT cur = previousCollisionArray.data();
+        CollisionData* ECSTASY_RESTRICT cur = previousCollisionArray.data();
         const size_t currentCount = previousCollisionArray.size();
         for (size_t i = 0; i < currentCount; i++)
         {
-            BodyCollisionData& c = cur[i];
+            CollisionData& c = cur[i];
             const uint32_t idx = wakeCache.find(makePairKey(c.colliderA, c.colliderB));
             if (idx == ContactCache::NONE) continue;
 
             wakeConsumed[idx] = 1;
-            const BodyCollisionData& s = wakeStaging[idx];
+            const CollisionData& s = wakeStaging[idx];
             if (c.colliderA != s.colliderA || c.colliderB != s.colliderB) continue;
 
             for (uint32_t a = 0; a < c.contactCount; a++)
@@ -144,7 +144,7 @@ namespace PS_AGONY2D
 
         for (size_t slot = 0; slot < islandManifolds.size(); slot++)
         {
-            std::vector<BodyCollisionData>& stored = islandManifolds[slot];
+            std::vector<CollisionData>& stored = islandManifolds[slot];
             size_t write = 0;
             const size_t count = stored.size();
             for (size_t r = 0; r < count; r++)
@@ -159,7 +159,7 @@ namespace PS_AGONY2D
             outSleepIslandIds.push_back(static_cast<uint32_t>(slot + FIRST_SLEEP_ISLAND_ID));
         }
 
-        for (const BodyCollisionData& d : previousCollisionArray)
+        for (const CollisionData& d : previousCollisionArray)
         {
             const bool editedA = edited(d.colliderA);
             const bool editedB = edited(d.colliderB);

@@ -1,4 +1,4 @@
-#include "BodyCollisionSolver.h"
+#include "CollisionSolver.h"
 
 #include "PS_AGONY2D/Threading.h"
 
@@ -10,7 +10,7 @@
 
 namespace PS_AGONY2D
 {
-	void BodyCollisionSolver::setDataViewers(
+	void CollisionSolver::setDataViewers(
 		BodySoA& bodiesIn,
 		const ColliderSoAViewer& collidersIn,
 		const Material* materials
@@ -21,7 +21,7 @@ namespace PS_AGONY2D
 		this->materials = materials;
 	}
 
-	std::span<const ObjectPair> BodyCollisionSolver::fillCollidingBodyPairs(std::span<const BodyCollisionData> collisionData)
+	std::span<const ObjectPair> CollisionSolver::fillCollidingBodyPairs(std::span<const CollisionData> collisionData)
 	{
 		TRACY_SCOPE_NC("Collect body pairs from collision data", PS_AGONY2D::Profiling::Color::Red);
 		const ObjectDenseIndex* ECSTASY_RESTRICT bodyOwnerPtr = colliders.bodyIndex;
@@ -35,8 +35,8 @@ namespace PS_AGONY2D
 		return collidingBodyPairs;
 	}
 
-	void BodyCollisionSolver::solveCollisions(
-		std::span<BodyCollisionData> collisionData,
+	void CollisionSolver::solveCollisions(
+		std::span<CollisionData> collisionData,
 		uint32_t velocityIterations,
 		uint32_t positionIterations
 	)
@@ -86,7 +86,7 @@ namespace PS_AGONY2D
 
 			if (sleepingRange.end != dynamicRange.begin) [[unlikely]]
 			{
-				std::cerr << "[PS_AGONY2D][BodyCollisionSolver::solveCollisions]: Dynamic range doesn't start after sleeping range\n";
+				std::cerr << "[PS_AGONY2D][CollisionSolver::solveCollisions]: Dynamic range doesn't start after sleeping range\n";
 				std::abort();
 			}
 
@@ -125,20 +125,20 @@ namespace PS_AGONY2D
 		scatterImpulses(collisionData, flatIndicesPtr);
 	}
 
-	void BodyCollisionSolver::resetCollisionData()
+	void CollisionSolver::resetCollisionData()
 	{
 		activeCollisionCount = 0;
 		collisionEvents.clear();
 	}
 
-	void BodyCollisionSolver::setCollisionEventRecording(bool enabled)
+	void CollisionSolver::setCollisionEventRecording(bool enabled)
 	{
 		recordCollisionEvents = enabled;
 		if (enabled && collisionEvents.capacity() == 0)
 			collisionEvents.reserve(128);
 	}
 
-	Vec2 BodyCollisionSolver::computeConstraintErrors() const
+	Vec2 CollisionSolver::computeConstraintErrors() const
 	{
 		TRACY_SCOPE_NC("Compute (body collision) constraint errors", PS_AGONY2D::Profiling::Color::Gray);
 
@@ -189,9 +189,9 @@ namespace PS_AGONY2D
 		return { totalApproachSpeed, totalPenetration };
 	}
 
-	size_t BodyCollisionSolver::getMemoryUsage() const
+	size_t CollisionSolver::getMemoryUsage() const
 	{
-		size_t total = sizeof(BodyCollisionSolver);
+		size_t total = sizeof(CollisionSolver);
 
 		total += getVectorMemoryUsage(velocityHotContainer);
 		total += getVectorMemoryUsage(positionHotContainer);
@@ -206,7 +206,7 @@ namespace PS_AGONY2D
 		return total;
 	}
 
-	size_t BodyCollisionSolver::planWorkerCount(size_t collisionCount) const
+	size_t CollisionSolver::planWorkerCount(size_t collisionCount) const
 	{
 		// Having two additional threads drops execution time to 83% only.
 		// I think cache-sharing is happening between threads.
@@ -233,7 +233,7 @@ namespace PS_AGONY2D
 		return std::min(availableWorkerCount, neededWorkerCount);
 	}
 
-	void BodyCollisionSolver::computeConstraintData(std::span<BodyCollisionData> source, const size_t* order)
+	void CollisionSolver::computeConstraintData(std::span<CollisionData> source, const size_t* order)
 	{
 		TRACY_SCOPE_NC("Compute constraint data", PS_AGONY2D::Profiling::Color::Chocolate);
 
@@ -256,7 +256,7 @@ namespace PS_AGONY2D
 		velocityConstraintContainer.resize(collisionCount);
 		frictionDataContainer.resize(collisionCount);
 
-		const BodyCollisionData* ECSTASY_RESTRICT sourcePtr = source.data();
+		const CollisionData* ECSTASY_RESTRICT sourcePtr = source.data();
 
 		// Compute constant data.
 		// No need to zero-initialize point data. Active points will have their data overwritten.
@@ -394,12 +394,12 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BodyCollisionSolver::scatterImpulses(std::span<BodyCollisionData> target, const size_t* order) const
+	void CollisionSolver::scatterImpulses(std::span<CollisionData> target, const size_t* order) const
 	{
 		TRACY_SCOPE_N("Scatter persistent contact data back");
 
 		const VelocityHotData* ECSTASY_RESTRICT hotPtr = velocityHotContainer.data();
-		BodyCollisionData* ECSTASY_RESTRICT targetPtr = target.data();
+		CollisionData* ECSTASY_RESTRICT targetPtr = target.data();
 
 		const size_t collisionCount = target.size();
 		if (order)
@@ -418,7 +418,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BodyCollisionSolver::applyWarmStarting(SolvingPlan::Pass pass)
+	void CollisionSolver::applyWarmStarting(SolvingPlan::Pass pass)
 	{
 		TRACY_SCOPE_NC("Apply warm starting (body collisions)", PS_AGONY2D::Profiling::Color::Violet);
 
@@ -491,8 +491,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	// TODO: Try store velocities in single struct.
-	void BodyCollisionSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
+	void CollisionSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	{
 		TRACY_SCOPE_NC("Solve collision velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
 
@@ -603,7 +602,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BodyCollisionSolver::solvePositionConstraints(SolvingPlan::Pass pass)
+	void CollisionSolver::solvePositionConstraints(SolvingPlan::Pass pass)
 	{
 		TRACY_SCOPE_NC("Solve collision position constraints", PS_AGONY2D::Profiling::Color::Indigo);
 
@@ -648,7 +647,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BodyCollisionSolver::solveConstraintsThreaded(
+	void CollisionSolver::solveConstraintsThreaded(
 		uint32_t velocityIterations,
 		uint32_t positionIterations
 	)
@@ -699,7 +698,7 @@ namespace PS_AGONY2D
 		);
 	}
 
-	void BodyCollisionSolver::solveNormalIterative1P(
+	void CollisionSolver::solveNormalIterative1P(
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
 		BodyVelocities& velocities,
@@ -737,7 +736,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BodyCollisionSolver::solveFrictionIterative1P(
+	void CollisionSolver::solveFrictionIterative1P(
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
 		BodyVelocities& velocities,
@@ -777,7 +776,7 @@ namespace PS_AGONY2D
 		velocities.angularB += deltaJt * contactData.rBt * invInertiaB;
 	}
 
-	void BodyCollisionSolver::solveNormalIterative2P(
+	void CollisionSolver::solveNormalIterative2P(
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
 		BodyVelocities& velocities,
@@ -815,7 +814,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	bool BodyCollisionSolver::trySolveBlock2P(
+	bool CollisionSolver::trySolveBlock2P(
 		const VelocityConstraintData& velocityConstraintData,
 		Real accumulatedImpulse0,
 		Real accumulatedImpulse1,
@@ -898,7 +897,7 @@ namespace PS_AGONY2D
 		return false;
 	}
 
-	void BodyCollisionSolver::solveNormalBlock2P(
+	void CollisionSolver::solveNormalBlock2P(
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
 		BodyVelocities& velocities,
@@ -964,7 +963,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BodyCollisionSolver::solveFrictionIterative2P(
+	void CollisionSolver::solveFrictionIterative2P(
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
 		BodyVelocities& velocities,

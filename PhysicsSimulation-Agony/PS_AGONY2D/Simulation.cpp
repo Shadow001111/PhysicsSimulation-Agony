@@ -169,7 +169,7 @@ namespace PS_AGONY2D
     {
         TRACY_SCOPE_N("Dispatch collision events");
 
-        std::span<const CollisionEvent> events = bodyCollisionSolver.getCollisionEvents();
+        std::span<const CollisionEvent> events = collisionSolver.getCollisionEvents();
         collisionCallbackManager.invoke(events, *this);
     }
 
@@ -242,7 +242,7 @@ namespace PS_AGONY2D
         memoryTracking.createNode("Collision callbacks", collisionCallbackManager.getMemoryUsage(), root);
 
         const uint32_t solvers = memoryTracking.createNode("Solvers", 0, root);
-        memoryTracking.createNode("Body collision", bodyCollisionSolver.getMemoryUsage(), solvers);
+        memoryTracking.createNode("Collisions", collisionSolver.getMemoryUsage(), solvers);
         for (int i = 0; i < int(PS_AGONY2D::ConstraintType::COUNT); i++)
         {
             const auto& system = getConstraintSystem(PS_AGONY2D::ConstraintType(i));
@@ -279,10 +279,10 @@ namespace PS_AGONY2D
         simulationRunTimer += deltaTime;
 
         // Reset stuff.
-        bodyCollisionSolver.resetCollisionData();
+        collisionSolver.resetCollisionData();
 
         // Enable or disable collision event recording.
-        bodyCollisionSolver.setCollisionEventRecording(
+        collisionSolver.setCollisionEventRecording(
             simulationSettings.collisionEventsEnabled && collisionCallbackManager.hasCallbacks()
         );
 
@@ -395,7 +395,7 @@ namespace PS_AGONY2D
             CapsuleSoAViewer(objectManager.capsules)
         );
 
-        bodyCollisionSolver.setDataViewers(
+        collisionSolver.setDataViewers(
             objectManager.bodies,
             ColliderSoAViewer(objectManager.colliders),
             materialManager.getMaterials().data()
@@ -457,7 +457,7 @@ namespace PS_AGONY2D
         }
 
         // Narrow phase.
-        std::span<BodyCollisionData> narrow = narrowPhaseCollisionDetector.findCollisions(broad);
+        std::span<CollisionData> narrow = narrowPhaseCollisionDetector.findCollisions(broad);
         if (narrow.empty())
         {
             narrowPhaseCollisionDetector.rebuildContactCache();
@@ -473,10 +473,10 @@ namespace PS_AGONY2D
         narrow = narrowPhaseCollisionDetector.getBodyCollisionData();
 
         // Update span.
-        islandBodyCollisionEdges = bodyCollisionSolver.fillCollidingBodyPairs(narrow);
+        islandBodyCollisionEdges = collisionSolver.fillCollidingBodyPairs(narrow);
 
         // Collision resolution.
-        bodyCollisionSolver.solveCollisions(
+        collisionSolver.solveCollisions(
             narrow,
             simulationSettings.collisionVelocitySolvingIterations,
             simulationSettings.collisionPositionSolvingIterations
@@ -548,7 +548,7 @@ namespace PS_AGONY2D
             Vec2 errors{ 0 };
             if (simulationSettings.trackBodyCollisionSolverConstraintErrors)
             {
-                errors = bodyCollisionSolver.computeConstraintErrors();
+                errors = collisionSolver.computeConstraintErrors();
             }
             runtimeDebugData.bodyCollisionSolverVelocityError = errors.x;
             runtimeDebugData.bodyCollisionSolverPositionError = errors.y;

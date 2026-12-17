@@ -97,7 +97,7 @@ namespace PS_AGONY2D
         this->capsules = capsules;
     }
 
-    std::span<BodyCollisionData> NarrowPhaseCollisionDetector::findCollisions(
+    std::span<CollisionData> NarrowPhaseCollisionDetector::findCollisions(
         std::span<const ObjectPair> colliderPairs,
         ExecutionPolicy executionPolicy
     )
@@ -158,10 +158,10 @@ namespace PS_AGONY2D
         const size_t prevCount = previousCollisionArray.size();
         contactCache.reset(prevCount);
 
-        const BodyCollisionData* ECSTASY_RESTRICT prevPtr = previousCollisionArray.data();
+        const CollisionData* ECSTASY_RESTRICT prevPtr = previousCollisionArray.data();
         for (size_t i = 0; i < prevCount; i++)
         {
-            const BodyCollisionData& prevData = prevPtr[i];
+            const CollisionData& prevData = prevPtr[i];
 
             // Zero accumulators are identical to a lookup miss: don't store them.
             const Real4Simd impulsesV = Simd::loadu<Real4Simd::ValueType, Real4Simd::bits>(reinterpret_cast<const Real*>(prevData.persistentContactData.data()));
@@ -351,7 +351,7 @@ namespace PS_AGONY2D
         }
     }
 
-    void NarrowPhaseCollisionDetector::processPairs(std::span<const ObjectPair> pairs, ChunkData& chunkData, CacheLineAlignedVector<BodyCollisionData>& out)
+    void NarrowPhaseCollisionDetector::processPairs(std::span<const ObjectPair> pairs, ChunkData& chunkData, CacheLineAlignedVector<CollisionData>& out)
     {
         TRACY_SCOPE_N("Process pair range");
 
@@ -418,16 +418,16 @@ namespace PS_AGONY2D
         finalizeResults(firstResult, out);
     }
 
-    void NarrowPhaseCollisionDetector::finalizeResults(size_t firstResult, std::span<BodyCollisionData> results)
+    void NarrowPhaseCollisionDetector::finalizeResults(size_t firstResult, std::span<CollisionData> results)
     {
         TRACY_SCOPE_N("Finalize results");
 
         const HandleTable& handles = *colliders.handles;
-        BodyCollisionData* ECSTASY_RESTRICT resultPtr = results.data();
+        CollisionData* ECSTASY_RESTRICT resultPtr = results.data();
         const size_t end = results.size();
 
         // Overwrites the index view of the union with handles.
-        auto toHandles = [&handles](BodyCollisionData& d)
+        auto toHandles = [&handles](CollisionData& d)
             {
                 const ObjectDenseIndex indexA = d.indexA;
                 const ObjectDenseIndex indexB = d.indexB;
@@ -441,7 +441,7 @@ namespace PS_AGONY2D
             return;
         }
 
-        const BodyCollisionData* ECSTASY_RESTRICT prevDataPtr = previousCollisionArray.data();
+        const CollisionData* ECSTASY_RESTRICT prevDataPtr = previousCollisionArray.data();
 
         // Pair keys computed LOOKAHEAD results ahead (right after their handle conversion) and kept in a ring,
         // so each key is computed once: it is used for the prefetch now and for the lookup later.
@@ -452,7 +452,7 @@ namespace PS_AGONY2D
         const size_t warmupEnd = std::min(firstResult + LOOKAHEAD, end);
         for (size_t r = firstResult; r < warmupEnd; r++)
         {
-            BodyCollisionData& d = resultPtr[r];
+            CollisionData& d = resultPtr[r];
             toHandles(d);
             const uint64_t key = makePairKey(d.colliderA, d.colliderB);
             keys[(r - firstResult) & RING_MASK] = key;
@@ -468,18 +468,18 @@ namespace PS_AGONY2D
             const size_t ahead = r + LOOKAHEAD;
             if (ahead < end)
             {
-                BodyCollisionData& n = resultPtr[ahead];
+                CollisionData& n = resultPtr[ahead];
                 toHandles(n);
                 const uint64_t nextKey = makePairKey(n.colliderA, n.colliderB);
                 keys[slot] = nextKey;
                 contactCache.prefetch(nextKey);
             }
 
-            BodyCollisionData& currData = resultPtr[r];
+            CollisionData& currData = resultPtr[r];
             const uint32_t idx = contactCache.find(key);
             if (idx == ContactCache::NONE) continue;
 
-            const BodyCollisionData& prevData = prevDataPtr[idx];
+            const CollisionData& prevData = prevDataPtr[idx];
             if (prevData.colliderA != currData.colliderA || prevData.colliderB != currData.colliderB) continue;
             const uint32_t prevContactCount = prevData.contactCount;
 
