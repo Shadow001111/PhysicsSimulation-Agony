@@ -560,15 +560,10 @@ namespace PS_AGONY2D
 					Real targetJt = oldJt + jt;
 					const Real jn = jnSingle;
 
-					if (std::fabs(targetJt) <= jn * staticFriction)
-					{
-						accumulatedJt = targetJt;
-					}
-					else
-					{
-						const Real maxDynamic = jn * dynamicFriction;
-						accumulatedJt = glm::clamp(targetJt, -maxDynamic, maxDynamic);
-					}
+					const Real maxStatic = jn * staticFriction;
+					const Real maxDynamic = jn * dynamicFriction;
+					const Real dynamicJt = glm::clamp(targetJt, -maxDynamic, maxDynamic);
+					accumulatedJt = std::fabs(targetJt) <= maxStatic ? targetJt : dynamicJt;
 
 					const Real deltaJt = accumulatedJt - oldJt;
 					const Vec2 impulse = deltaJt * tangent;
@@ -732,15 +727,10 @@ namespace PS_AGONY2D
 							Real targetJt = oldJt + jt;
 							const Real jn = jnArray[i];
 
-							if (std::fabs(targetJt) <= jn * staticFriction)
-							{
-								accumulatedJt = targetJt;
-							}
-							else
-							{
-								const Real maxDynamic = jn * dynamicFriction;
-								accumulatedJt = glm::clamp(targetJt, -maxDynamic, maxDynamic);
-							}
+							const Real maxStatic = jn * staticFriction;
+							const Real maxDynamic = jn * dynamicFriction;
+							const Real dynamicJt = glm::clamp(targetJt, -maxDynamic, maxDynamic);
+							accumulatedJt = std::fabs(targetJt) <= maxStatic ? targetJt : dynamicJt;
 
 							const Real deltaJt = accumulatedJt - oldJt;
 							const Vec2 impulse = deltaJt * tangent;
@@ -749,138 +739,6 @@ namespace PS_AGONY2D
 							angularVelocityA -= deltaJt * contactData.rAt * invInertiaA;
 							linearVelocityB += impulse * invMassB;
 							angularVelocityB += deltaJt * contactData.rBt * invInertiaB;
-						}
-					};
-
-				auto solveFrictionBlock = [&]()
-					{
-						const auto& c0 = velocityConstraintData.points[0];
-						const auto& c1 = velocityConstraintData.points[1];
-
-						const Real dvn = glm::dot(linearVelocityB - linearVelocityA, tangent);
-						const Real velocityAlongTangent0 = dvn + c0.rBt * angularVelocityB - c0.rAt * angularVelocityA;
-						const Real velocityAlongTangent1 = dvn + c1.rBt * angularVelocityB - c1.rAt * angularVelocityA;
-
-						Real& accumulatedImpulse0 = collisionData.impulses[0].tangentImpulseAccumulator;
-						Real& accumulatedImpulse1 = collisionData.impulses[1].tangentImpulseAccumulator;
-
-						const Real K00 = effectiveMass + c0.rAt * c0.rAt * invInertiaA + c0.rBt * c0.rBt * invInertiaB;
-						const Real K11 = effectiveMass + c1.rAt * c1.rAt * invInertiaA + c1.rBt * c1.rBt * invInertiaB;
-						const Real K01 = effectiveMass + c0.rAt * c1.rAt * invInertiaA + c0.rBt * c1.rBt * invInertiaB;
-
-						const Real bPrime0 = -velocityAlongTangent0 + K00 * accumulatedImpulse0 + K01 * accumulatedImpulse1;
-						const Real bPrime1 = -velocityAlongTangent1 + K01 * accumulatedImpulse0 + K11 * accumulatedImpulse1;
-
-						const Real jn0 = jnArray[0];
-						const Real jn1 = jnArray[1];
-						const Real limit0 = jn0 * staticFriction;  // Free (sticking) acceptance.
-						const Real limit1 = jn1 * staticFriction;
-						const Real max0 = jn0 * dynamicFriction;   // Saturation value.
-						const Real max1 = jn1 * dynamicFriction;
-
-						Real x0 = 0, x1 = 0;
-
-						// Solves the 2x2 friction box-LCP:  x_i in [-max_i, max_i],
-						// where a point is either free (|x_i| <= limit_i, w_i = 0) or saturated (x_i = s * max_i, s * w_i <= 0),
-						// with w = Kx - b'.
-						// Returns true if one of the complementarity cases gave a valid solution.
-						// Returns false only for an ill-conditioned K or rounding at a case boundary.
-						auto trySolveBlock = [&]() -> bool
-							{
-								constexpr Real EPS = Real(1e-6);
-								constexpr Real signs[2] = { 1, -1 };
-
-								// Case 1: both points free (sticking). x = K^-1 * b'.
-								const Real det = K00 * K11 - K01 * K01;
-								const Real maxK = std::fmax(K00, K11);
-								if (maxK * maxK < SimulationSettings::MAX_CONDITION_NUMBER * det) // Implies det > 0.
-								{
-									const Real invDet = Real(1) / det;
-									const Real s0 = (K11 * bPrime0 - K01 * bPrime1) * invDet;
-									const Real s1 = (K00 * bPrime1 - K01 * bPrime0) * invDet;
-									if (std::fabs(s0) <= limit0 + EPS && std::fabs(s1) <= limit1 + EPS)
-									{
-										x0 = glm::clamp(s0, -limit0, limit0);
-										x1 = glm::clamp(s1, -limit1, limit1);
-										return true;
-									}
-								}
-
-								// Case 2: point 0 saturated at +-max0, point 1 free.
-								// Point 0 needs s * w0 <= 0.
-								if (K11 > 0)
-								{
-									for (const Real s : signs)
-									{
-										const Real t0 = s * max0;
-										const Real t1 = (bPrime1 - K01 * t0) / K11;
-										const Real w0 = K00 * t0 + K01 * t1 - bPrime0;
-										if (std::fabs(t1) <= limit1 + EPS && s * w0 <= EPS)
-										{
-											x0 = t0;
-											x1 = glm::clamp(t1, -limit1, limit1);
-											return true;
-										}
-									}
-								}
-
-								// Case 3: point 1 saturated at +-max1, point 0 free.
-								// Point 1 needs s * w1 <= 0.
-								if (K00 > 0)
-								{
-									for (const Real s : signs)
-									{
-										const Real t1 = s * max1;
-										const Real t0 = (bPrime0 - K01 * t1) / K00;
-										const Real w1 = K01 * t0 + K11 * t1 - bPrime1;
-										if (std::fabs(t0) <= limit0 + EPS && s * w1 <= EPS)
-										{
-											x0 = glm::clamp(t0, -limit0, limit0);
-											x1 = t1;
-											return true;
-										}
-									}
-								}
-
-								// Case 4: both points saturated. Each needs s_i * w_i <= 0.
-								for (const Real s0 : signs)
-								{
-									for (const Real s1 : signs)
-									{
-										const Real t0 = s0 * max0;
-										const Real t1 = s1 * max1;
-										const Real w0 = K00 * t0 + K01 * t1 - bPrime0;
-										const Real w1 = K01 * t0 + K11 * t1 - bPrime1;
-										if (s0 * w0 <= EPS && s1 * w1 <= EPS)
-										{
-											x0 = t0;
-											x1 = t1;
-											return true;
-										}
-									}
-								}
-
-								return false;
-							};
-
-						if (!trySolveBlock())
-						{
-							solveFrictionIterative();
-						}
-						else
-						{
-							const Real deltaJt0 = x0 - accumulatedImpulse0;
-							const Real deltaJt1 = x1 - accumulatedImpulse1;
-
-							accumulatedImpulse0 = x0;
-							accumulatedImpulse1 = x1;
-
-							const Real jtSum = deltaJt0 + deltaJt1;
-
-							linearVelocityA -= tangent * (jtSum * invMassA);
-							linearVelocityB += tangent * (jtSum * invMassB);
-							angularVelocityA -= (deltaJt0 * c0.rAt + deltaJt1 * c1.rAt) * invInertiaA;
-							angularVelocityB += (deltaJt0 * c0.rBt + deltaJt1 * c1.rBt) * invInertiaB;
 						}
 					};
 
@@ -893,14 +751,7 @@ namespace PS_AGONY2D
 					solveNormalIterative();
 				}
 
-				if (SimulationSettings::FRICTION_SOLVER_TYPE == SimulationSettings::SolverType::Block)
-				{
-					solveFrictionBlock();
-				}
-				else
-				{
-					solveFrictionIterative();
-				}
+				solveFrictionIterative();
 			}
 
 			// Store results.

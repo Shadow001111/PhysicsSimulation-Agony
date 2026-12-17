@@ -65,7 +65,6 @@ namespace PS_AGONY2D
 			static constexpr Real RESTITUTION_VELOCITY_THRESHOLD = 0.0;
 			static constexpr Real MAX_CONDITION_NUMBER = 1000.0f;
 			static constexpr SolverType NORMAL_SOLVER_TYPE = SolverType::Block;
-			static constexpr SolverType FRICTION_SOLVER_TYPE = SolverType::Iterative;
 
 			// Baumgarte stabilization.
 			const Real positionCorrectionPercent = 0.5;
