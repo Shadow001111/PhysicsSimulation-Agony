@@ -494,8 +494,7 @@ namespace PS_AGONY2D
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 
-		const size_t collisionCount = collisionDataSpan.size();
-		for (size_t c = 0; c < collisionCount; c++)
+		for (size_t c = 0; c < pass.size; c++)
 		{
 			VelocityHotData& collisionData = collisionDataSpan[c];
 			const VelocityConstraintData& velocityConstraintData = constraintDataSpan[c];
@@ -618,11 +617,7 @@ namespace PS_AGONY2D
 		Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
 
-		const size_t collisionCount = collisionDataSpan.size();
-
-		// Note: I tried to use Simd, it was slower, probably because of the gather-scatter, or just memory intensive.
-
-		for (size_t c = 0; c < collisionCount; c++)
+		for (size_t c = 0; c < pass.size; c++)
 		{
 			const auto& data = collisionDataSpan[c];
 			const ObjectDenseIndex bodyIndexA = data.bodyA;
