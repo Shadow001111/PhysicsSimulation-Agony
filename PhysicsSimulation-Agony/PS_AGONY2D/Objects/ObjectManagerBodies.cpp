@@ -455,7 +455,7 @@ namespace PS_AGONY2D
             if (area <= Real(0)) continue;
 
             const Real colliderMass = massPerArea * area;
-            const Vec2 offset(colliders.comOffsetX[colliderIndex], colliders.comOffsetY[colliderIndex]);
+            const Vec2 offset = colliders.comOffset[colliderIndex];
 
             const Real ownInertia = colliderInertia(*this, colliderIndex, colliderMass);
             

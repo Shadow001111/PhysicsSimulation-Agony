@@ -4,6 +4,7 @@
 
 #include "Ecstasy/Core/Portability.h"
 
+// TODO: Use simd gather. Or interleave 'worldPos X/Y'.
 namespace PS_AGONY2D
 {
     void buildCircleAABBs(ColliderSoA& colliders, const CircleSoA& circles, IndexRange shapeRange)

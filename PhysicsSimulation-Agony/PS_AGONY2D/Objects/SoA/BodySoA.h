@@ -9,15 +9,14 @@
 #include <optional>
 
 // Define all scalar SoA fields.
-// comX/comY is the world center of mass; bodies rotate about it. Body origin = com - R * localCenterOfMass.
+// 'com' is the world center of mass; bodies rotate about it. Body origin = com - R * localCenterOfMass.
 // boundRadius is the max distance from the center of mass to any collider point. Kept in sync by ObjectManager.
 #define PS_AGONY_BODY_SOA_SCALAR_FIELDS(F) \
     F(renderOldCom, Vec2) \
     F(renderOldRotation, Real) \
     F(renderRotationWrapCount, Real) \
     F(com, Vec2) \
-    F(localCenterOfMassX, Real) \
-    F(localCenterOfMassY, Real) \
+    F(localCenterOfMass, Vec2) \
     F(velocity, Vec2) \
     F(rotation, Real) \
     F(angularVelocity, Real) \

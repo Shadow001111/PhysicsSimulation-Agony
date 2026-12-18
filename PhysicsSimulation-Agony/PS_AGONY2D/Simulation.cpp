@@ -723,8 +723,7 @@ namespace PS_AGONY2D
         const Real* ECSTASY_RESTRICT bodySinPtr = objectManager.bodies.rotationSin.data();
 
         const ObjectDenseIndex* ECSTASY_RESTRICT ownerPtr = objectManager.colliders.bodyIndex.data();
-        const Real* ECSTASY_RESTRICT comOffXPtr = objectManager.colliders.comOffsetX.data();
-        const Real* ECSTASY_RESTRICT comOffYPtr = objectManager.colliders.comOffsetY.data();
+        const Vec2* ECSTASY_RESTRICT comOffsetPtr = objectManager.colliders.comOffset.data();
 
         Real* ECSTASY_RESTRICT worldPosXPtr = objectManager.colliders.worldPosX.data();
         Real* ECSTASY_RESTRICT worldPosYPtr = objectManager.colliders.worldPosY.data();
@@ -734,16 +733,15 @@ namespace PS_AGONY2D
         for (size_t i = colliderRange.begin; i < colliderRange.end; i++)
         {
             const ObjectDenseIndex body = ownerPtr[i];
-            const Real offX = comOffXPtr[i];
-            const Real offY = comOffYPtr[i];
+            const Vec2 offset = comOffsetPtr[i];
 
             const Real bCos = bodyCosPtr[body];
             const Real bSin = bodySinPtr[body];
 
             const Vec2 com = comPtr[body];
 
-            worldPosXPtr[i] = com.x + (offX * bCos - offY * bSin);
-            worldPosYPtr[i] = com.y + (offX * bSin + offY * bCos);
+            worldPosXPtr[i] = com.x + (offset.x * bCos - offset.y * bSin);
+            worldPosYPtr[i] = com.y + (offset.x * bSin + offset.y * bCos);
         }
     }
 
@@ -812,7 +810,7 @@ namespace PS_AGONY2D
             const Real sinRot = objectManager.bodies.rotationSin[bodyIndex];
 
             // Grab point relative to the COM (body-local offset is relative to the body origin).
-            const Vec2 localCenterOfMass = { objectManager.bodies.localCenterOfMassX[bodyIndex], objectManager.bodies.localCenterOfMassY[bodyIndex] };
+            const Vec2 localCenterOfMass = objectManager.bodies.localCenterOfMass[bodyIndex];
             const Vec2 localR = held.localOffset - localCenterOfMass;
 
             const Vec2 worldR = Vec2(

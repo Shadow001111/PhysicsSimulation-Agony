@@ -80,7 +80,7 @@ namespace PS_AGONY_EDITOR
 		if (bv.invMass[bi] == 0) return false;
 
 		// The holder stores the anchor relative to the body origin, not the center of mass.
-		const Vec2 localAnchor = worldToLocal(bv, bi, anchorWorld) + Vec2(bv.localCenterOfMassX[bi], bv.localCenterOfMassY[bi]);
+		const Vec2 localAnchor = worldToLocal(bv, bi, anchorWorld) + bv.localCenterOfMass[bi];
 
 		sim.getMainBodyHolder().heldBodies.push_back({
 			body,

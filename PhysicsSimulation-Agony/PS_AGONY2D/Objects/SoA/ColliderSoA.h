@@ -9,10 +9,8 @@
 // comOffset = localOffset - owner's localCenterOfMass. Kept in sync by ObjectManager.
 #define PS_AGONY_COLLIDER_SOA_SCALAR_FIELDS(F) \
 	F(bodyIndex, ObjectDenseIndex) \
-	F(localOffsetX, Real) \
-	F(localOffsetY, Real) \
-	F(comOffsetX, Real) \
-	F(comOffsetY, Real) \
+	F(localOffset, Vec2) \
+	F(comOffset, Vec2) \
 	F(localRotation, Real) \
 	F(worldPosX, Real) \
 	F(worldPosY, Real) \

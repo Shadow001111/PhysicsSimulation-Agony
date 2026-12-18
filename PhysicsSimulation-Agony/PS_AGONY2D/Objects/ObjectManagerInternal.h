@@ -23,8 +23,7 @@ namespace PS_AGONY2D::Internal
 	inline void refreshComOffset(const BodySoA& bodies, ColliderSoA& colliders, ObjectDenseIndex colliderIndex)
 	{
 		const ObjectDenseIndex bodyIndex = colliders.bodyIndex[colliderIndex];
-		colliders.comOffsetX[colliderIndex] = colliders.localOffsetX[colliderIndex] - bodies.localCenterOfMassX[bodyIndex];
-		colliders.comOffsetY[colliderIndex] = colliders.localOffsetY[colliderIndex] - bodies.localCenterOfMassY[bodyIndex];
+		colliders.comOffset[colliderIndex] = colliders.localOffset[colliderIndex] - bodies.localCenterOfMass[bodyIndex];
 	}
 
 	inline void setColliderExtents(ColliderSoA& colliders, ObjectDenseIndex colliderIndex, Real minExtent, Real maxExtent)
@@ -36,8 +35,7 @@ namespace PS_AGONY2D::Internal
 	// Farthest distance of the collider from the body's center of mass.
 	inline Real colliderReach(const ColliderSoA& colliders, ObjectDenseIndex colliderIndex)
 	{
-		const Real x = colliders.comOffsetX[colliderIndex];
-		const Real y = colliders.comOffsetY[colliderIndex];
+		const auto [x, y] = colliders.comOffset[colliderIndex];
 		return std::sqrt(x * x + y * y) + colliders.maxExtent[colliderIndex];
 	}
 

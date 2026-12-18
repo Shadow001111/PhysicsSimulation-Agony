@@ -412,7 +412,7 @@ namespace PS_AGONY2D
 
         ColliderData data;
         data.bodyHandle = bodies.handleAtUnchecked(colliders.bodyIndex[colliderIndex]);
-        data.localOffset = Vec2(colliders.localOffsetX[colliderIndex], colliders.localOffsetY[colliderIndex]);
+        data.localOffset = colliders.localOffset[colliderIndex];
         data.localRotation = colliders.localRotation[colliderIndex];
         data.worldPosition = Vec2(colliders.worldPosX[colliderIndex], colliders.worldPosY[colliderIndex]);
         data.worldRotation = colliders.worldRotation[colliderIndex];

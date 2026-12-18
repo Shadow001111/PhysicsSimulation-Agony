@@ -27,9 +27,9 @@ namespace PS_AGONY_RENDER
 	{
 		float minX, minY, maxX, maxY;
 
-		explicit CullRect(const AABB& aabb) noexcept
-			: minX(static_cast<float>(aabb.minX)), minY(static_cast<float>(aabb.minY))
-			, maxX(static_cast<float>(aabb.maxX)), maxY(static_cast<float>(aabb.maxY))
+		explicit CullRect(const AABB& aabb) noexcept :
+			minX(static_cast<float>(aabb.minX)), minY(static_cast<float>(aabb.minY)),
+			maxX(static_cast<float>(aabb.maxX)), maxY(static_cast<float>(aabb.maxY))
 		{
 		}
 
@@ -130,8 +130,7 @@ namespace PS_AGONY_RENDER
 
 		const ObjectDenseIndex* ECSTASY_RESTRICT bodyIndex;
 		const ObjectDenseIndex* ECSTASY_RESTRICT shapeIndex;
-		const Real* ECSTASY_RESTRICT comOffsetX;
-		const Real* ECSTASY_RESTRICT comOffsetY;
+		const Vec2* ECSTASY_RESTRICT comOffset;
 		const Real* ECSTASY_RESTRICT rotation;
 
 		[[nodiscard]] static ColliderPlacer make(const BodySoAViewer&, const ColliderSoAViewer& colliders, const BodyTransformContext& transform) noexcept
@@ -139,7 +138,7 @@ namespace PS_AGONY_RENDER
 			return ColliderPlacer{
 				transform,
 				colliders.bodyIndex, colliders.shapeIndex,
-				colliders.comOffsetX, colliders.comOffsetY, colliders.localRotation
+				colliders.comOffset, colliders.localRotation
 			};
 		}
 
@@ -148,12 +147,11 @@ namespace PS_AGONY_RENDER
 			const ObjectDenseIndex body = bodyIndex[colliderIndex];
 			const BodyTransformSample sample = transform.sample(body);
 
-			const Real offX = comOffsetX[colliderIndex];
-			const Real offY = comOffsetY[colliderIndex];
+			const Vec2 offset = comOffset[colliderIndex];
 
 			return {
-				static_cast<float>(sample.x + (offX * sample.cosR - offY * sample.sinR)),
-				static_cast<float>(sample.y + (offX * sample.sinR + offY * sample.cosR)),
+				static_cast<float>(sample.x + (offset.x * sample.cosR - offset.y * sample.sinR)),
+				static_cast<float>(sample.y + (offset.x * sample.sinR + offset.y * sample.cosR)),
 				static_cast<float>(sample.rotation + rotation[colliderIndex]),
 				shapeIndex[colliderIndex]
 			};

@@ -198,10 +198,9 @@ namespace PS_AGONY2D
             const Real rotation = bodies.rotation[bodyIndex];
             const Real cosR = std::cos(rotation);
             const Real sinR = std::sin(rotation);
-            const Real localX = bodies.localCenterOfMassX[bodyIndex];
-            const Real localY = bodies.localCenterOfMassY[bodyIndex];
-            const Real x = command.valueX + cosR * localX - sinR * localY;
-            const Real y = command.valueY + sinR * localX + cosR * localY;
+            const Vec2 localCOM = bodies.localCenterOfMass[bodyIndex];
+            const Real x = command.valueX + cosR * localCOM.x - sinR * localCOM.y;
+            const Real y = command.valueY + sinR * localCOM.x + cosR * localCOM.y;
             bodies.com[bodyIndex] = { x, y };
             bodies.renderOldCom[bodyIndex] = { x, y }; // Teleport: no render interpolation.
             spatialDirty = true;
@@ -247,13 +246,11 @@ namespace PS_AGONY2D
             const Real rotation = bodies.rotation[bodyIndex];
             const Real cosR = std::cos(rotation);
             const Real sinR = std::sin(rotation);
-            const Real deltaX = command.valueX - bodies.localCenterOfMassX[bodyIndex];
-            const Real deltaY = command.valueY - bodies.localCenterOfMassY[bodyIndex];
-            bodies.com[bodyIndex].x += cosR * deltaX - sinR * deltaY;
-            bodies.com[bodyIndex].y += sinR * deltaX + cosR * deltaY;
+            const Vec2 delta = Vec2(command.valueX, command.valueY) - bodies.localCenterOfMass[bodyIndex];
+            bodies.com[bodyIndex].x += cosR * delta.x - sinR * delta.y;
+            bodies.com[bodyIndex].y += sinR * delta.x + cosR * delta.y;
             bodies.renderOldCom[bodyIndex] = bodies.com[bodyIndex];
-            bodies.localCenterOfMassX[bodyIndex] = command.valueX;
-            bodies.localCenterOfMassY[bodyIndex] = command.valueY;
+            bodies.localCenterOfMass[bodyIndex] = { command.valueX, command.valueY };
             for (const ObjectDenseIndex colliderIndex : bodies.colliderIndices[bodyIndex])
             {
                 Internal::refreshComOffset(bodies, colliders, colliderIndex);
@@ -295,8 +292,7 @@ namespace PS_AGONY2D
             return;
 
         case Type::SetColliderLocalOffset:
-            colliders.localOffsetX[colliderIndex] = command.valueX;
-            colliders.localOffsetY[colliderIndex] = command.valueY;
+            colliders.localOffset[colliderIndex] = { command.valueX, command.valueY };
             Internal::refreshComOffset(bodies, colliders, colliderIndex);
             spatialDirty = true;
             break;
@@ -351,8 +347,8 @@ namespace PS_AGONY2D
 
             const Real cosL = std::cos(colliders.localRotation[colliderIndex]);
             const Real sinL = std::sin(colliders.localRotation[colliderIndex]);
-            colliders.localOffsetX[colliderIndex] += cosL * centroid.x - sinL * centroid.y;
-            colliders.localOffsetY[colliderIndex] += sinL * centroid.x + cosL * centroid.y;
+            colliders.localOffset[colliderIndex].x += cosL * centroid.x - sinL * centroid.y;
+            colliders.localOffset[colliderIndex].y += sinL * centroid.x + cosL * centroid.y;
             Internal::refreshComOffset(bodies, colliders, colliderIndex);
 
             polygons.geometry[shapeIndex] = std::move(pending);

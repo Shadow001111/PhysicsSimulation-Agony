@@ -1,4 +1,7 @@
 #include "BodySoA.h"
+
+#include "PS_AGONY2D/FastCosSin.h"
+
 #include <cmath>
 
 namespace PS_AGONY2D
@@ -11,13 +14,14 @@ namespace PS_AGONY2D
 	{
 		const ObjectDenseIndex newIndex = getCount();
 
+		const auto [cos, sin] = FastCosSin::scalar(rot);
+
 		this->renderOldCom.push_back(centerOfMass);
 		this->renderOldRotation.push_back(rot);
 		this->renderRotationWrapCount.push_back(0);
 
 		this->com.push_back(centerOfMass);
-		this->localCenterOfMassX.push_back(localCenterOfMass.x);
-		this->localCenterOfMassY.push_back(localCenterOfMass.y);
+		this->localCenterOfMass.push_back(localCenterOfMass);
 		this->velocity.push_back(vel);
 		this->rotation.push_back(rot);
 		this->angularVelocity.push_back(anglVel);
@@ -25,8 +29,8 @@ namespace PS_AGONY2D
 		this->invMass.push_back(invMass);
 		this->inertia.push_back(inertia);
 		this->invInertia.push_back(invInertia);
-		this->rotationCos.push_back(std::cos(rot)); // TODO: Use fast cos/sin.
-		this->rotationSin.push_back(std::sin(rot));
+		this->rotationCos.push_back(cos);
+		this->rotationSin.push_back(sin);
 		this->boundRadius.push_back(0);
 		this->sleepingTimer.push_back(0.0f);
 		this->islandId.push_back(-1);
@@ -161,19 +165,18 @@ namespace PS_AGONY2D
 		if (index >= getCount()) [[unlikely]] return std::nullopt;
 		const Real cosR = rotationCos[index];
 		const Real sinR = rotationSin[index];
-		const Real lx = localCenterOfMassX[index];
-		const Real ly = localCenterOfMassY[index];
 
-		const Vec2 com_ = com[index];
+		const Vec2 localCom = localCenterOfMass[index];
+		const Vec2 worldCom = com[index];
 
-		const Real posX = com_.x - (cosR * lx - sinR * ly);
-		const Real posY = com_.y - (sinR * lx + cosR * ly);
+		const Real posX = worldCom.x - (cosR * localCom.x - sinR * localCom.y);
+		const Real posY = worldCom.y - (sinR * localCom.x + cosR * localCom.y);
 
 		return BodyData
 		{
 			{ posX, posY },
-			{ lx, ly },
-			com_,
+			localCom,
+			worldCom,
 			velocity[index],
 			rotation[index], angularVelocity[index],
 			mass[index], invMass[index],
