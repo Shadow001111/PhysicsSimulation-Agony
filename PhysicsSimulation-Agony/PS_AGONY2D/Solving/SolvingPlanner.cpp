@@ -24,6 +24,7 @@ namespace PS_AGONY2D
         constexpr uint8_t UNOWNED = -1;
         constexpr size_t MAX_WORKERS = 255;
         constexpr size_t TARGET_SLACK_PERCENT = 115;
+        constexpr size_t MIN_WAVE_SIZE_PER_WORKER = 32;
 
         uint64_t hashGroupPair(uint32_t lo, uint32_t hi)
         {
@@ -46,6 +47,25 @@ namespace PS_AGONY2D
             outPlan.flatIndices.clear();
             outPlan.flatIndices.reserve(collisionCount);
             outPlan.passOffsets.clear();
+            outPlan.serialTailBegin = SIZE_MAX;
+        }
+
+        // A wave too small to pay for its synchronization is replaced by a serial one holding all pending work.
+        void collapseSmallWave(SolvingPlan& outPlan, std::vector<std::vector<size_t>>& queues, const std::vector<size_t>& pending, std::vector<size_t>& nextPending)
+        {
+            size_t waveSize = 0;
+            for (const auto& queue : queues)
+                waveSize += queue.size();
+
+            if (waveSize >= MIN_WAVE_SIZE_PER_WORKER * queues.size())
+                return;
+
+            for (auto& queue : queues)
+                queue.clear();
+
+            queues[0].assign(pending.begin(), pending.end());
+            nextPending.clear();
+            outPlan.serialTailBegin = outPlan.flatIndices.size();
         }
 
         void appendWave(SolvingPlan& outPlan, const std::vector<std::vector<size_t>>& queues, size_t workerCount, size_t waveStartPass)
@@ -271,6 +291,9 @@ namespace PS_AGONY2D
                 }
             }
 
+            if (!first)
+                collapseSmallWave(outPlan, workerQueues, pending, nextPending);
+
             appendWave(outPlan, workerQueues, workerCount, waveStartPass);
             pending.swap(nextPending);
 
@@ -431,6 +454,7 @@ namespace PS_AGONY2D
                 wavePool.swap(simdRetry);
             }
 
+            collapseSmallWave(outPlan, workerQueues, pending, nextPending);
             appendWave(outPlan, workerQueues, workerCount, waveStartPass);
             pending.swap(nextPending);
         }
@@ -631,6 +655,7 @@ namespace PS_AGONY2D
                 claims[g.b] = chosen;
             }
 
+            collapseSmallWave(outPlan, workerQueues, pending, nextPending);
             appendWave(outPlan, workerQueues, workerCount, waveStartPass);
             pending.swap(nextPending);
         }

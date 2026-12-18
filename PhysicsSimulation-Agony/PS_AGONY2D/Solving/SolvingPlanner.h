@@ -19,6 +19,8 @@ namespace PS_AGONY2D
         std::vector<size_t> flatIndices;
         std::vector<Pass> passOffsets;
         size_t workerCount = 0;
+        // Passes beginning at or after this flat index run serially and may share bodies between SIMD lanes.
+        size_t serialTailBegin = SIZE_MAX;
 
         void print() const;
 
@@ -26,6 +28,7 @@ namespace PS_AGONY2D
         [[nodiscard]] bool validateNoCrossing(std::span<const ObjectPair> collisions, IndexRange claimRange, IndexRange staticRange) const;
         [[nodiscard]] size_t getMemoryUsage() const;
         [[nodiscard]] size_t getWorkerCount() const noexcept { return workerCount; }
+        [[nodiscard]] size_t getSerialTailBegin() const noexcept { return serialTailBegin; }
         [[nodiscard]] const auto& getFlatIndices() const noexcept { return flatIndices; }
         [[nodiscard]] const auto& getPassOffsets() const noexcept { return passOffsets; }
     };
