@@ -22,7 +22,7 @@ namespace PS_AGONY2D
 	class BodyUpdaterBase
 	{
 		friend class UpdaterManager;
-		std::vector<Handle> targets;
+		CacheLineAlignedVector<Handle> targets;
 	public:
 		virtual ~BodyUpdaterBase() = default;
 
@@ -32,6 +32,7 @@ namespace PS_AGONY2D
 
 		// Duplicates are applied twice. Stale handles are dropped lazily.
 		void addTarget(Handle body) { targets.push_back(body); }
+
 		void removeTarget(Handle body)
 		{
 			const auto it = std::find(targets.begin(), targets.end(), body);
@@ -39,7 +40,11 @@ namespace PS_AGONY2D
 			*it = targets.back();
 			targets.pop_back();
 		}
+
 		void clearTargets() noexcept { targets.clear(); }
+
 		std::span<const Handle> getTargets() const noexcept { return targets; }
+
+		size_t getTargetsCapacity() const noexcept { return targets.capacity(); }
 	};
 }

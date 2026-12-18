@@ -4,13 +4,26 @@
 #include <cstdint>
 #include <memory>
 #include <type_traits>
-#include <utility>
-#include <vector>
 
 namespace PS_AGONY2D
 {
 	class UpdaterManager
 	{
+		struct Entry
+		{
+			std::unique_ptr<BodyUpdaterBase> updater;
+			int32_t priority = 0;
+			uint32_t creationId = 0; // For stable sorting/ordering.
+			bool enabled = true;
+		};
+
+		HandleTable handles;
+		std::vector<Entry> entries; // Dense, mirrors handles.
+		CacheLineAlignedVector<uint32_t> order; // Entry indices by execution order.
+		CacheLineAlignedVector<Handle> pendingDestroy;
+		CacheLineAlignedVector<ObjectDenseIndex> resolvedTargets;
+		uint32_t nextCreationId = 0;
+		bool orderDirty = false;
 	public:
 		// Returns the handle immediately. The updater first runs after the next flush.
 		template<class T, class... Args>
@@ -43,22 +56,6 @@ namespace PS_AGONY2D
 
 		size_t getMemoryUsage() const noexcept;
 	private:
-		struct Entry
-		{
-			std::unique_ptr<BodyUpdaterBase> updater;
-			int32_t priority = 0;
-			uint32_t sequence = 0;
-			bool enabled = true;
-		};
-
-		HandleTable handles;
-		std::vector<Entry> entries; // Dense, mirrors handles.
-		std::vector<uint32_t> order; // Entry indices by execution order.
-		std::vector<Handle> pendingDestroy;
-		std::vector<ObjectDenseIndex> resolvedTargets;
-		uint32_t nextSequence = 0;
-		bool orderDirty = false;
-
 		Handle add(std::unique_ptr<BodyUpdaterBase> updater, int32_t priority);
 	};
 }

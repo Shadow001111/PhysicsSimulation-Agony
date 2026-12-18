@@ -11,7 +11,7 @@ namespace PS_AGONY2D
         Entry entry;
         entry.updater = std::move(updater);
         entry.priority = priority;
-        entry.sequence = nextSequence++;
+        entry.creationId = nextCreationId++;
         entries.push_back(std::move(entry));
         orderDirty = true;
         return handle;
@@ -62,7 +62,7 @@ namespace PS_AGONY2D
         {
             const Entry& entryA = entries[a];
             const Entry& entryB = entries[b];
-            return entryA.priority != entryB.priority ? entryA.priority > entryB.priority : entryA.sequence < entryB.sequence;
+            return entryA.priority != entryB.priority ? entryA.priority > entryB.priority : entryA.creationId < entryB.creationId;
         });
     }
 
@@ -77,7 +77,7 @@ namespace PS_AGONY2D
             BodyUpdaterBase& updater = *entries[entryIndex].updater;
 
             resolvedTargets.clear();
-            std::vector<Handle>& targets = updater.targets;
+            auto& targets = updater.targets;
             for (size_t t = 0; t < targets.size();)
             {
                 const ObjectDenseIndex bodyIndex = bodies.indexOf(targets[t]);
@@ -99,13 +99,13 @@ namespace PS_AGONY2D
     size_t UpdaterManager::getMemoryUsage() const noexcept
     {
         size_t bytes = handles.getMemoryUsage() +
-            entries.capacity() * sizeof(Entry) +
-            order.capacity() * sizeof(uint32_t) +
-            pendingDestroy.capacity() * sizeof(Handle) +
-            resolvedTargets.capacity() * sizeof(ObjectDenseIndex);
+            getVectorMemoryUsage(entries) +
+            getVectorMemoryUsage(order) +
+            getVectorMemoryUsage(pendingDestroy) +
+            getVectorMemoryUsage(resolvedTargets);
         for (const Entry& entry : entries)
         {
-            bytes += entry.updater->getTargets().size() * sizeof(Handle);
+            bytes += entry.updater->getTargetsCapacity() * sizeof(Handle);
         }
         return bytes;
     }
