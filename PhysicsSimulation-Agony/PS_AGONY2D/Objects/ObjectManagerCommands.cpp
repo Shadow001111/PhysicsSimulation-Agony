@@ -140,22 +140,23 @@ namespace PS_AGONY2D
 
     void ObjectManager::applyCommand(const ObjectCommand& command)
     {
-        if (command.type == ObjectCommandType::DestroyConstraint)
-        {
-            applyConstraintCommand(command);
-        }
-        else if (command.type < ObjectCommandType::DestroyCollider)
+        if (command.type < ObjectCommandType::DestroyCollider)
         {
             applyBodyCommand(command);
         }
-        else
+        else if (command.type < ObjectCommandType::DestroyConstraint)
         {
             applyColliderCommand(command);
+        }
+        else if (command.type < ObjectCommandType::COUNT)
+        {
+            applyConstraintCommand(command);
         }
     }
 
     void ObjectManager::applyConstraintCommand(const ObjectCommand& command)
     {
+        // The only command is destroy, so no command type handling.
         const ConstraintType type = static_cast<ConstraintType>(command.index);
         const ObjectDenseIndex index = constraintSystems[size_t(type)]->indexOf(command.handle);
         if (index != Handle::NULL_DENSE_INDEX) destroyConstraintInternal(type, index);

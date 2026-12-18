@@ -210,7 +210,7 @@ int runWindowed(const LaunchConfig& launchCfg)
 
     PS_AGONY_EDITOR::Editor editor;
 
-    loadScene(simulation, 9);
+    loadScene(simulation, 1);
 
     // Simulation renderer.
     PS_AGONY_RENDER::SimulationRenderer simulationRenderer;

@@ -1,7 +1,8 @@
 #pragma once
 #include "PS_AGONY2D/Types/Types.h"
 
-#include <cstddef>
+#include "PS_AGONY2D/Macros/EnumOperators.h"
+
 #include <cstdint>
 
 namespace PS_AGONY2D
@@ -11,6 +12,8 @@ namespace PS_AGONY2D
     // TODO: Remove above comment if it will get fixed.
     // Used by bodies, colliders and shape SoAs (a collider and its shape always share the owner body's group).
     enum class BodyGroup : uint8_t { Static, Sleeping, Dynamic, Unused };
+
+    ENUM_CLASS_STEP_OPERATORS(BodyGroup)
 
     static_assert(
         size_t(BodyGroup::Sleeping) + 1 == size_t(BodyGroup::Dynamic) ||

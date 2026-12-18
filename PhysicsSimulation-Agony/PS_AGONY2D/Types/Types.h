@@ -49,7 +49,7 @@ namespace PS_AGONY2D
 		Real minX, maxX, minY, maxY;
 	};
 
-	enum class ConstraintType : uint32_t
+	enum class ConstraintType : uint16_t
 	{
 		Spring,
 		RevoluteJoint,

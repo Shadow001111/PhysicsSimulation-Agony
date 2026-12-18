@@ -31,7 +31,9 @@ namespace PS_AGONY2D
 		SetCapsuleShape,
 		SetPolygonGeometry,
 
-		DestroyConstraint // index = ConstraintType.
+		DestroyConstraint,
+
+		COUNT
 	};
 
 	struct ObjectCommand
@@ -46,19 +48,20 @@ namespace PS_AGONY2D
 	// Stores deferred modifications in call order.
 	class ObjectCommandQueue
 	{
+		CacheLineAlignedVector<ObjectCommand> commands;
+		CacheLineAlignedVector<PolygonGeometry> pendingPolygons;
 	public:
 		void push(ObjectCommandType type, Handle handle, Real valueX = 0, Real valueY = 0, uint32_t index = 0);
 
 		// Validated now (>= 3 vertices, simple, convex, <= MAX_POLYGON_VERTEX_COUNT after cleanup); false = nothing queued.
 		bool pushPolygon(Handle collider, std::span<const Vec2> localVertices);
 
-		bool empty() const noexcept;
-		const std::vector<ObjectCommand>& getCommands() const noexcept;
-		PolygonGeometry& getPendingPolygon(uint32_t slot) noexcept;
-		void clear() noexcept;
+		bool empty() const noexcept { return commands.empty(); }
 
-	private:
-		std::vector<ObjectCommand> commands;
-		std::vector<PolygonGeometry> pendingPolygons;
+		std::span<const ObjectCommand> getCommands() const noexcept { return commands; }
+
+		PolygonGeometry& getPendingPolygon(uint32_t slot) noexcept { return pendingPolygons[slot]; }
+
+		void clear() noexcept;
 	};
 }

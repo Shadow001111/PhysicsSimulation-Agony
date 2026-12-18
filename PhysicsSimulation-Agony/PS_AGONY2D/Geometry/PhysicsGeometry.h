@@ -1,8 +1,6 @@
 #pragma once
-
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Objects/SoA/Shapes/PolygonSoA.h"
-#include "PolygonDecomposition.h"
 
 #include <utility>
 #include <optional>

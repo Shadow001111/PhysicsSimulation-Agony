@@ -137,8 +137,8 @@ namespace PS_AGONY2D
     ObjectDenseIndex ObjectManager::moveConstraintToGroup(ConstraintType type, ObjectDenseIndex constraintIndex, ConstraintGroup targetGroup)
     {
         IConstraintSystem& system = *constraintSystems[size_t(type)];
-        const std::span<uint32_t> starts = system.groupStarts();
 
+        const std::span<uint32_t> starts = system.groupStarts();
         ConstraintGroup currentGroup = system.groupOf(constraintIndex);
 
         while (currentGroup != targetGroup)

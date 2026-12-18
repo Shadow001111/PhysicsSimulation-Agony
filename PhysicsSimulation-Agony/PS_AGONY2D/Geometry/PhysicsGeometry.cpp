@@ -226,7 +226,7 @@ namespace PS_AGONY2D::PhysicsGeometry
         std::vector<Vec2> uniqueVertices;
         uniqueVertices.reserve(vertices.size());
 
-        // Step 1: Forward pass collapsing contiguous duplicate neighbors in sequence.
+        // Forward pass collapsing contiguous duplicate neighbors in sequence.
         for (const Vec2& current : vertices)
         {
             if (uniqueVertices.empty() || !isClose(uniqueVertices.back(), current))
@@ -235,7 +235,7 @@ namespace PS_AGONY2D::PhysicsGeometry
             }
         }
 
-        // Step 2: Cyclic wrap-around pass (checking boundary adjacency between last and first vertex).
+        // Cyclic wrap-around pass (checking boundary adjacency between last and first vertex).
         while (uniqueVertices.size() > 1 && isClose(uniqueVertices.back(), uniqueVertices.front()))
         {
             uniqueVertices.pop_back();

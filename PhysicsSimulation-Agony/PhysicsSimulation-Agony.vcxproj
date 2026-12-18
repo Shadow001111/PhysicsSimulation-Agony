@@ -341,6 +341,7 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSoA.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\ConstraintGroup.h" />
+    <ClInclude Include="PS_AGONY2D\Macros\EnumOperators.h" />
     <ClInclude Include="PS_AGONY2D\Objects\AllObjectSoA.h" />
     <ClInclude Include="PS_AGONY2D\Objects\ObjectCommandQueue.h" />
     <ClInclude Include="PS_AGONY2D\Objects\ObjectManagerInternal.h" />

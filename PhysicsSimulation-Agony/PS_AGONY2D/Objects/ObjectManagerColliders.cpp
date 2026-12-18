@@ -15,29 +15,26 @@ namespace PS_AGONY2D
         // Moves 'index' to group 'target' with boundary swaps. 'swapFn(a, b)' must swap two dense entries.
         // Only one element may live in Unused at a time (the one being created/destroyed).
         template<class SwapFn>
-        ObjectDenseIndex moveInGroups(GroupRanges& ranges, ObjectDenseIndex index, BodyGroup target, SwapFn&& swapFn)
+        ObjectDenseIndex moveInGroups(GroupRanges& ranges, ObjectDenseIndex index, BodyGroup targetGroup, SwapFn&& swapFn)
         {
             uint32_t* starts = ranges.starts;
-            uint32_t group = static_cast<uint32_t>(ranges.groupOf(index));
-            const uint32_t targetGroup = static_cast<uint32_t>(target);
+            BodyGroup currentGroup = ranges.groupOf(index);
 
-            while (group != targetGroup)
+            while (currentGroup != targetGroup)
             {
-                if (group < targetGroup)
+                if (currentGroup < targetGroup)
                 {
-                    const ObjectDenseIndex last = starts[group + 1] - 1;
+                    const ObjectDenseIndex last = starts[size_t(currentGroup + 1)] - 1;
                     swapFn(index, last);
                     index = last;
-                    starts[group + 1]--;
-                    group++;
+                    starts[size_t(++currentGroup)]--;
                 }
                 else
                 {
-                    const ObjectDenseIndex first = starts[group];
+                    const ObjectDenseIndex first = starts[size_t(currentGroup)];
                     swapFn(index, first);
                     index = first;
-                    starts[group]++;
-                    group--;
+                    starts[size_t(currentGroup--)]++;
                 }
             }
             return index;
