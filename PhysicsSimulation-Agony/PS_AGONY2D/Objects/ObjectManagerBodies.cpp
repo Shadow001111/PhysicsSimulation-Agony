@@ -37,6 +37,44 @@ namespace PS_AGONY2D
                 return Real(0);
             }
         }
+
+        Real colliderInertia(const ObjectManager& objects, ObjectDenseIndex colliderIndex, Real colliderMass)
+        {
+            const ObjectDenseIndex shapeIndex = objects.colliders.shapeIndex[colliderIndex];
+            switch (objects.colliders.shapeType[colliderIndex])
+            {
+            case ColliderShapeType::Circle:
+                return PhysicsGeometry::calculateCircleInertia(
+                    colliderMass,
+                    objects.circles.radius[shapeIndex],
+                    Vec2(0)
+                );
+            case ColliderShapeType::Box:
+                return PhysicsGeometry::calculateBoxInertia(
+                    colliderMass,
+                    objects.boxes.halfWidth[shapeIndex] * Real(2),
+                    objects.boxes.halfHeight[shapeIndex] * Real(2),
+                    Vec2(0)
+                );
+            case ColliderShapeType::Capsule:
+                return PhysicsGeometry::calculateCapsuleInertia(
+                    colliderMass,
+                    objects.capsules.halfLength[shapeIndex] * Real(2),
+                    objects.capsules.radius[shapeIndex],
+                    Vec2(0)
+                );
+            case ColliderShapeType::Polygon:
+            {
+                // Polygons are centroid-centered, so the collider origin is their centroid.
+                const PolygonGeometry& geometry = objects.polygons.geometry[shapeIndex];
+                return PhysicsGeometry::calculatePolygonInertia(
+                    colliderMass, geometry.verticesSpan(), std::nullopt
+                ).first;
+            }
+            default:
+                return 0;
+            }
+        }
     }
 
     std::optional<ObjectDenseIndex> ObjectManager::createBody(const CreateParams::Body& params)
@@ -417,38 +455,10 @@ namespace PS_AGONY2D
             if (area <= Real(0)) continue;
 
             const Real colliderMass = massPerArea * area;
-            const ObjectDenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
             const Vec2 offset(colliders.comOffsetX[colliderIndex], colliders.comOffsetY[colliderIndex]);
-            Real ownInertia = Real(0);
 
-            switch (colliders.shapeType[colliderIndex])
-            {
-            case ColliderShapeType::Circle:
-                ownInertia = PhysicsGeometry::calculateCircleInertia(colliderMass, circles.radius[shapeIndex], Vec2(0));
-                break;
-            case ColliderShapeType::Box:
-                ownInertia = PhysicsGeometry::calculateBoxInertia(
-                    colliderMass, boxes.halfWidth[shapeIndex] * Real(2), boxes.halfHeight[shapeIndex] * Real(2), Vec2(0)
-                );
-                break;
-            case ColliderShapeType::Capsule:
-                ownInertia = PhysicsGeometry::calculateCapsuleInertia(
-                    colliderMass, capsules.halfLength[shapeIndex] * Real(2), capsules.radius[shapeIndex], Vec2(0)
-                );
-                break;
-            case ColliderShapeType::Polygon:
-            {
-                // Polygons are centroid-centered, so the collider origin is their centroid.
-                const PolygonGeometry& geometry = polygons.geometry[shapeIndex];
-                ownInertia = PhysicsGeometry::calculatePolygonInertia(
-                    colliderMass, { geometry.vertices(), geometry.size() }, std::nullopt
-                ).first;
-                break;
-            }
-            default:
-                break;
-            }
-
+            const Real ownInertia = colliderInertia(*this, colliderIndex, colliderMass);
+            
             inertia += ownInertia + colliderMass * (offset.x * offset.x + offset.y * offset.y);
         }
 
