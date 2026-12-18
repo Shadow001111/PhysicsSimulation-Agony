@@ -371,8 +371,8 @@ namespace PS_AGONY2D
 					(data.contactPoints[0] + data.contactPoints[1]) * Real(0.5) :
 					data.contactPoints[0];
 
-				const Handle handleA = bodies->handles.handleAt(bodyA);
-				const Handle handleB = bodies->handles.handleAt(bodyB);
+				const Handle handleA = bodies->handles.handleAtUnchecked(bodyA);
+				const Handle handleB = bodies->handles.handleAtUnchecked(bodyB);
 
 				if (fireA)
 					collisionEvents.emplace_back(

@@ -169,7 +169,7 @@ namespace PS_AGONY2D
 		template<class System>
 		static Handle handleOf(const System& system, ObjectDenseIndex index) noexcept
 		{
-			return index < system.getCount() ? system.handleAt(index) : Handle{};
+			return index < system.getCount() ? system.handleAtUnchecked(index) : Handle{};
 		}
 
 		template<class System>

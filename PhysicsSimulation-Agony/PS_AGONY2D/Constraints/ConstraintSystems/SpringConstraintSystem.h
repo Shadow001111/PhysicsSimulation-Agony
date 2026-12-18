@@ -67,8 +67,8 @@ namespace PS_AGONY2D
 			if (i >= soa.getCount()) return std::nullopt;
 			Data d;
 			const ObjectPair bodyIndexPair = soa.bodyIndexPair[i];
-			d.bodyHandleA = bodies.handleAt(bodyIndexPair.a);
-			d.bodyHandleB = bodies.handleAt(bodyIndexPair.b);
+			d.bodyHandleA = bodies.handleAtUnchecked(bodyIndexPair.a);
+			d.bodyHandleB = bodies.handleAtUnchecked(bodyIndexPair.b);
 			d.localAnchorA = soa.localAnchorA[i];
 			d.localAnchorB = soa.localAnchorB[i];
 			d.restLength = soa.restLength[i];

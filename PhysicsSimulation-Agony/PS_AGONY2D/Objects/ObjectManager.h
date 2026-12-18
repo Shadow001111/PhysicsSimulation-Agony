@@ -38,7 +38,6 @@ namespace PS_AGONY2D
 		const PolygonGeometry* polygon = nullptr; // Polygon.
 	};
 
-	// TODO: Add internal stuff to getMemoryUsage.
 	class ObjectManager
 	{
 	public:
@@ -224,6 +223,8 @@ namespace PS_AGONY2D
 		std::optional<ColliderData> getColliderData(Handle collider) const noexcept;
 
 	private:
+		// TODO: Add un-added vectors to getMemoryUsage or alternative.
+
 		ObjectCommandQueue commandQueue;
 		SleepIslands sleepIslands;
 		SleepDetector sleepDetector;
@@ -304,10 +305,12 @@ namespace PS_AGONY2D
 		// swapConstraints: swaps two constraints of one system and relinks their body attachments.
 		void swapConstraints(ConstraintType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB);
 		// Moves a constraint across group boundaries (boundary swaps). Returns the new dense index.
-		ObjectDenseIndex moveConstraintToGroup(ConstraintType type, ObjectDenseIndex index, ConstraintGroup target);
+		ObjectDenseIndex moveConstraintToGroup(ConstraintType type, ObjectDenseIndex constraintIndex, ConstraintGroup targetGroup);
+
 		// Inactive if every body is static, else Active (Sleeping constraints are left alone). Returns the new index.
-		ObjectDenseIndex refreshConstraintGroup(ConstraintType type, ObjectDenseIndex index);
-		// Refreshes every constraint attached to the body (call after its static/dynamic state changed).
+		ObjectDenseIndex refreshConstraintGroup(ConstraintType type, ObjectDenseIndex constraintIndex);
+
+		// Refreshes every constraint attached to the body (call after body's static/dynamic state changed).
 		void refreshBodyConstraintGroups(ObjectDenseIndex bodyIndex);
 
 		// Sleeping.

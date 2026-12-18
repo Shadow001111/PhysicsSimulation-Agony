@@ -74,7 +74,7 @@ namespace PS_AGONY2D
         );
 
         createCircleCollider({
-            .base.bodyHandle = bodies.handleAt(newBodyIndex),
+            .base.bodyHandle = bodies.handleAtUnchecked(newBodyIndex),
             .base.localOffset = Vec2(0),
             .base.localRotation = Real(0),
             .base.materialIndex = params.base.materialIndex,
@@ -101,7 +101,7 @@ namespace PS_AGONY2D
         );
 
         createBoxCollider({
-            .base.bodyHandle = bodies.handleAt(newBodyIndex),
+            .base.bodyHandle = bodies.handleAtUnchecked(newBodyIndex),
             .base.localOffset = Vec2(0),
             .base.localRotation = Real(0),
             .base.materialIndex = params.base.materialIndex,
@@ -204,7 +204,7 @@ namespace PS_AGONY2D
         );
 
         createCapsuleCollider({
-            .base.bodyHandle = bodies.handleAt(newBodyIndex),
+            .base.bodyHandle = bodies.handleAtUnchecked(newBodyIndex),
             .base.localOffset = Vec2(0),
             .base.localRotation = Real(0),
             .base.materialIndex = params.base.materialIndex,
@@ -244,7 +244,7 @@ namespace PS_AGONY2D
         bodyIndex = wakeBody(bodyIndex);
 
         // Cascade-delete constraints. Waking the other bodies moves indices (possibly ours), so track by handle.
-        const Handle bodyHandle = bodies.handleAt(bodyIndex);
+        const Handle bodyHandle = bodies.handleAtUnchecked(bodyIndex);
         for (;;)
         {
             bodyIndex = bodies.indexOfUnchecked(bodyHandle);

@@ -6,32 +6,40 @@ namespace PS_AGONY2D
     std::optional<Handle> ObjectManager::createConstraint(const Params& params)
     {
         constexpr ConstraintType type = System::TYPE;
-        constexpr size_t bodyCount = System::IsSingleBody ? 1 : 2;
 
-        Handle handles[bodyCount];
+        Handle handleA;
+        [[maybe_unused]] Handle handleB;
         if constexpr (System::IsSingleBody)
         {
-            handles[0] = params.bodyHandle;
+            handleA = params.bodyHandle;
         }
         else
         {
-            handles[0] = params.bodyHandleA;
-            handles[1] = params.bodyHandleB;
+            handleA = params.bodyHandleA;
+            handleB = params.bodyHandleB;
         }
 
-        for (const Handle handle : handles)
+        ObjectDenseIndex bodyIndexA = bodies.indexOf(handleA);
+        [[maybe_unused]] ObjectDenseIndex bodyIndexB;
+
+        if (bodyIndexA == Handle::NULL_DENSE_INDEX) return std::nullopt;
+        if constexpr (!System::IsSingleBody)
         {
-            if (bodies.indexOf(handle) == Handle::NULL_DENSE_INDEX) return std::nullopt;
-        }
-        for (const Handle handle : handles)
-        {
-            wakeBody(bodies.indexOfUnchecked(handle));
+            bodyIndexB = bodies.indexOf(handleB);
+            if (bodyIndexB == Handle::NULL_DENSE_INDEX) return std::nullopt;
         }
 
-        ObjectDenseIndex bodyIndices[bodyCount];
-        for (size_t i = 0; i < bodyCount; i++)
+        // Waking will move bodies; refresh indices.
+        wakeBody(bodyIndexA);
+        if constexpr (!System::IsSingleBody)
         {
-            bodyIndices[i] = bodies.indexOfUnchecked(handles[i]);
+            bodyIndexB = bodies.indexOfUnchecked(handleB);
+            wakeBody(bodyIndexB);
+        }
+        bodyIndexA = bodies.indexOfUnchecked(handleA);
+        if constexpr (!System::IsSingleBody)
+        {
+            bodyIndexB = bodies.indexOfUnchecked(handleB);
         }
 
         auto& system = static_cast<System&>(*constraintSystems[size_t(type)]);
@@ -39,22 +47,24 @@ namespace PS_AGONY2D
         ObjectDenseIndex constraintIndex;
         if constexpr (System::IsSingleBody)
         {
-            constraintIndex = system.createAt(bodyIndices[0], params);
+            constraintIndex = system.createAt(bodyIndexA, params);
         }
-        else if constexpr (requires { system.createAt(bodyIndices[0], bodyIndices[1], params, constBodies); })
+        else if constexpr (requires { system.createAt(bodyIndexA, bodyIndexB, params, constBodies); })
         {
-            constraintIndex = system.createAt(bodyIndices[0], bodyIndices[1], params, constBodies);
+            constraintIndex = system.createAt(bodyIndexA, bodyIndexB, params, constBodies);
         }
         else
         {
-            constraintIndex = system.createAt(bodyIndices[0], bodyIndices[1], params);
+            constraintIndex = system.createAt(bodyIndexA, bodyIndexB, params);
         }
 
-        for (const ObjectDenseIndex bodyIndex : bodyIndices)
+        bodies.addAttachment(bodyIndexA, type, constraintIndex);
+        if constexpr (!System::IsSingleBody)
         {
-            bodies.addAttachment(bodyIndex, type, constraintIndex);
+            bodies.addAttachment(bodyIndexB, type, constraintIndex);
         }
-        const Handle constraintHandle = system.handleAt(constraintIndex);
+
+        const Handle constraintHandle = system.handleAtUnchecked(constraintIndex);
         refreshConstraintGroup(type, constraintIndex);
         return constraintHandle;
     }
@@ -89,19 +99,17 @@ namespace PS_AGONY2D
         IConstraintSystem& system = *constraintSystems[size_t(type)];
         if (constraintIndex >= system.getCount()) return;
 
-        constexpr ObjectDenseIndex NONE = Handle::NULL_DENSE_INDEX;
-        ObjectDenseIndex bodyA, bodyB;
-        system.getBodyIndices(constraintIndex, bodyA, bodyB);
+        ObjectDenseIndex bodyIndexA, bodyIndexB;
+        system.getBodyIndices(constraintIndex, bodyIndexA, bodyIndexB);
 
-        bodies.removeAttachment(bodyA, type, constraintIndex);
-        bodies.removeAttachment(bodyB, type, constraintIndex);
+        bodies.removeAttachment(bodyIndexA, type, constraintIndex);
+        bodies.removeAttachment(bodyIndexB, type, constraintIndex);
 
         moveConstraintToGroup(type, constraintIndex, ConstraintGroup::Unused);
         system.popBack();
 
-        const Handle handleB = bodyB != NONE ? bodies.handleAt(bodyB) : Handle{};
-        wakeBody(bodyA);
-        if (bodyB != NONE) wakeBody(bodies.indexOfUnchecked(handleB));
+        wakeBody(bodyIndexA);
+        if (bodyIndexB != Handle::NULL_DENSE_INDEX) wakeBody(bodyIndexB);
     }
 
     void ObjectManager::swapConstraints(ConstraintType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB)
@@ -109,7 +117,6 @@ namespace PS_AGONY2D
         if (indexA == indexB) return;
 
         IConstraintSystem& system = *constraintSystems[size_t(type)];
-        constexpr ObjectDenseIndex NONE = Handle::NULL_DENSE_INDEX;
 
         ObjectDenseIndex firstBodyOfA, secondBodyOfA, firstBodyOfB, secondBodyOfB;
         system.getBodyIndices(indexA, firstBodyOfA, secondBodyOfA);
@@ -120,60 +127,61 @@ namespace PS_AGONY2D
         const auto relink = [&](ObjectDenseIndex firstBody, ObjectDenseIndex secondBody, ObjectDenseIndex from, ObjectDenseIndex to)
             {
                 bodies.replaceAttachment(firstBody, type, from, to);
-                if (secondBody != NONE) bodies.replaceAttachment(secondBody, type, from, to);
+                if (secondBody != Handle::NULL_DENSE_INDEX) bodies.replaceAttachment(secondBody, type, from, to);
             };
-        relink(firstBodyOfA, secondBodyOfA, indexA, NONE);
+        relink(firstBodyOfA, secondBodyOfA, indexA, Handle::NULL_DENSE_INDEX);
         relink(firstBodyOfB, secondBodyOfB, indexB, indexA);
-        relink(firstBodyOfA, secondBodyOfA, NONE, indexB);
+        relink(firstBodyOfA, secondBodyOfA, Handle::NULL_DENSE_INDEX, indexB);
     }
 
-    ObjectDenseIndex ObjectManager::moveConstraintToGroup(ConstraintType type, ObjectDenseIndex index, ConstraintGroup target)
+    ObjectDenseIndex ObjectManager::moveConstraintToGroup(ConstraintType type, ObjectDenseIndex constraintIndex, ConstraintGroup targetGroup)
     {
         IConstraintSystem& system = *constraintSystems[size_t(type)];
         const std::span<uint32_t> starts = system.groupStarts();
-        constexpr uint32_t ACTIVE = static_cast<uint32_t>(ConstraintGroup::Active);
 
-        uint32_t group = static_cast<uint32_t>(system.groupOf(index));
-        const uint32_t targetGroup = static_cast<uint32_t>(target);
+        ConstraintGroup currentGroup = system.groupOf(constraintIndex);
 
-        while (group != targetGroup)
+        while (currentGroup != targetGroup)
         {
-            const uint32_t previousGroup = group;
-            if (group < targetGroup)
+            const ConstraintGroup previousGroup = currentGroup;
+            if (currentGroup < targetGroup)
             {
-                const ObjectDenseIndex last = system.range(static_cast<ConstraintGroup>(group)).end - 1;
-                swapConstraints(type, index, last);
-                index = last;
-                starts[group + 1]--;
-                group++;
+                const ObjectDenseIndex last = system.range(currentGroup).end - 1;
+                swapConstraints(type, constraintIndex, last);
+                constraintIndex = last;
+                starts[size_t(++currentGroup)]--;
             }
             else
             {
-                const ObjectDenseIndex first = system.range(static_cast<ConstraintGroup>(group)).begin;
-                swapConstraints(type, index, first);
-                index = first;
-                starts[group]++;
-                group--;
+                const ObjectDenseIndex first = system.range(currentGroup).begin;
+                swapConstraints(type, constraintIndex, first);
+                constraintIndex = first;
+                starts[size_t(currentGroup--)]++;
             }
-            if (previousGroup == ACTIVE || group == ACTIVE) system.markSoAChanged();
+            if (previousGroup == ConstraintGroup::Active || currentGroup == ConstraintGroup::Active) system.markSoAChanged();
         }
-
-        return index;
+        return constraintIndex;
     }
 
-    ObjectDenseIndex ObjectManager::refreshConstraintGroup(ConstraintType type, ObjectDenseIndex index)
+    ObjectDenseIndex ObjectManager::refreshConstraintGroup(ConstraintType type, ObjectDenseIndex constraintIndex)
     {
         IConstraintSystem& system = *constraintSystems[size_t(type)];
-        if (system.groupOf(index) == ConstraintGroup::Sleeping) return index;
 
-        ObjectDenseIndex bodyA, bodyB;
-        system.getBodyIndices(index, bodyA, bodyB);
-        const bool inactive = bodies.invMass[bodyA] == Real(0) &&
-            (bodyB == Handle::NULL_DENSE_INDEX || bodies.invMass[bodyB] == Real(0));
+        const ConstraintGroup currentGroup = system.groupOf(constraintIndex);
+        if (currentGroup == ConstraintGroup::Sleeping) return constraintIndex;
 
-        // Static set of a plan may have changed even without a move.
-        if (!inactive) system.markSoAChanged();
-        return moveConstraintToGroup(type, index, inactive ? ConstraintGroup::Inactive : ConstraintGroup::Active);
+        ObjectDenseIndex bodyIndexA, bodyIndexB;
+        system.getBodyIndices(constraintIndex, bodyIndexA, bodyIndexB);
+
+        const bool inactiveA = bodies.inGroup(bodyIndexA, BodyGroup::Static);
+        const bool inactiveB = bodyIndexB == Handle::NULL_DENSE_INDEX || bodies.inGroup(bodyIndexB, BodyGroup::Static);
+
+        const bool inactive = inactiveA && inactiveB;
+        
+        // Moves into or out of Active already mark; this covers staying in Active.
+        if (!inactive && currentGroup == ConstraintGroup::Active) system.markSoAChanged();
+
+        return moveConstraintToGroup(type, constraintIndex, inactive ? ConstraintGroup::Inactive : ConstraintGroup::Active);
     }
 
     void ObjectManager::refreshBodyConstraintGroups(ObjectDenseIndex bodyIndex)

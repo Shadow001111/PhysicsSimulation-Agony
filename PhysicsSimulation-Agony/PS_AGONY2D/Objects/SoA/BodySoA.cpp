@@ -179,7 +179,7 @@ namespace PS_AGONY2D
 			mass[index], invMass[index],
 			inertia[index], invInertia[index],
 			rotationCos[index], rotationSin[index],
-			handles.handleAt(index)
+			handles.handleAtUnchecked(index)
 		};
 	}
 

@@ -2,6 +2,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "PS_AGONY2D/ContainerUtilities.h"
+
 namespace PS_AGONY2D
 {
 	struct Handle
@@ -24,8 +26,8 @@ namespace PS_AGONY2D
 			uint32_t index;
 			uint32_t generation;
 		};
-		std::vector<Slot> slots; // Indexed by Handle::slot.
-		std::vector<uint32_t> denseToSlot;
+		CacheLineAlignedVector<Slot> slots; // Indexed by Handle::slot.
+		CacheLineAlignedVector<uint32_t> denseToSlot;
 		uint32_t freeHead = Handle::NULL_DENSE_INDEX;
 	public:
 		// Registers a new element.
@@ -101,7 +103,7 @@ namespace PS_AGONY2D
 		}
 
 		// Dense index -> handle. Index must be in range.
-		Handle handleAt(uint32_t dense) const noexcept
+		Handle handleAtUnchecked(uint32_t dense) const noexcept
 		{
 			const uint32_t s = denseToSlot[dense];
 			return { s, slots[s].generation };

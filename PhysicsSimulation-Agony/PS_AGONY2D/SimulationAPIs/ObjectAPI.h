@@ -35,11 +35,11 @@ namespace PS_AGONY2D
 		// Dense indices are only stable until the next create/destroy; handles survive it.
 		Handle getBodyHandle(ObjectDenseIndex bodyIndex) const noexcept
 		{
-			return bodyIndex < objectManager.bodies.getCount() ? objectManager.bodies.handleAt(bodyIndex) : Handle{};
+			return bodyIndex < objectManager.bodies.getCount() ? objectManager.bodies.handleAtUnchecked(bodyIndex) : Handle{};
 		}
 		Handle getColliderHandle(ObjectDenseIndex colliderIndex) const noexcept
 		{
-			return colliderIndex < objectManager.colliders.getCount() ? objectManager.colliders.handleAt(colliderIndex) : Handle{};
+			return colliderIndex < objectManager.colliders.getCount() ? objectManager.colliders.handleAtUnchecked(colliderIndex) : Handle{};
 		}
 
 		bool isBodyValid(Handle h) const noexcept { return objectManager.bodies.isValid(h); }
@@ -113,11 +113,11 @@ namespace PS_AGONY2D
 	private:
 		std::optional<Handle> toBodyHandle(std::optional<ObjectDenseIndex> index) const noexcept
 		{
-			return index ? std::optional<Handle>(objectManager.bodies.handleAt(*index)) : std::nullopt;
+			return index ? std::optional<Handle>(objectManager.bodies.handleAtUnchecked(*index)) : std::nullopt;
 		}
 		std::optional<Handle> toColliderHandle(std::optional<ObjectDenseIndex> index) const noexcept
 		{
-			return index ? std::optional<Handle>(objectManager.colliders.handleAt(*index)) : std::nullopt;
+			return index ? std::optional<Handle>(objectManager.colliders.handleAtUnchecked(*index)) : std::nullopt;
 		}
 	};
 }

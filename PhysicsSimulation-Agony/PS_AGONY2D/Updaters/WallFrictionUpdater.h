@@ -24,7 +24,11 @@ namespace PS_AGONY2D
 			const Vec2* ECSTASY_RESTRICT positionPtr = context.bodies.com.data();
 			Vec2* ECSTASY_RESTRICT velocityPtr = context.bodies.velocity.data();
 
-			const ObjectDenseIndex c = context.simulation.objects().getBodyIndex(container);
+			const ObjectAPI& objects = context.simulation.objects();
+
+			const ObjectDenseIndex c = objects.getBodyIndex(container);
+			if (c == Handle::NULL_DENSE_INDEX) return;
+
 			const Vec2 center = positionPtr[c];
 			const Vec2 centerVelocity = velocityPtr[c];
 			const Real omega = context.bodies.angularVelocity.data()[c];

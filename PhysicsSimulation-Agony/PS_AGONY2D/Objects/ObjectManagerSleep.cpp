@@ -72,7 +72,7 @@ namespace PS_AGONY2D
             moveConstraintToGroup(attachment.type, attachment.objectIndex, ConstraintGroup::Sleeping);
         }
 
-        sleepIslands.addMember(sleepIslandId, bodies.handleAt(bodyIndex));
+        sleepIslands.addMember(sleepIslandId, bodies.handleAtUnchecked(bodyIndex));
         sleptSincePass = true;
         return bodyIndex;
     }
@@ -104,7 +104,7 @@ namespace PS_AGONY2D
         if (islandId == 0) [[unlikely]] return wakeOne(bodyIndex);
 
         // Other members move too, so track this body by handle.
-        const Handle handle = bodies.handleAt(bodyIndex);
+        const Handle handle = bodies.handleAtUnchecked(bodyIndex);
         wakeSleepIslands(std::span<const uint32_t>(&islandId, 1));
         return bodies.indexOfUnchecked(handle);
     }
@@ -116,10 +116,10 @@ namespace PS_AGONY2D
         wakeScratch.clear();
         for (const uint32_t id : ids)
         {
-            const std::vector<Handle>* members = sleepIslands.findMembers(id);
-            if (!members) continue; // Unknown or duplicate id.
+            std::span<const Handle> members = sleepIslands.findMembers(id);
+            if (members.empty()) continue; // Unknown or duplicate id.
 
-            for (const Handle handle : *members)
+            for (const Handle handle : members)
             {
                 const ObjectDenseIndex index = bodies.indexOf(handle);
                 if (index != Handle::NULL_DENSE_INDEX) [[likely]] wakeScratch.push_back(index);

@@ -3,13 +3,13 @@
 #include "PS_AGONY2D/Objects/SoA/ColliderSoA.h"
 
 #include <span>
-#include <vector>
 
 namespace PS_AGONY2D
 {
 	// Static colliders modified or destroyed since the last clear (by handle). Their saved contacts are stale.
 	class StaticEditTracker
 	{
+		CacheLineAlignedVector<Handle> editedColliders;
 	public:
 		// No-ops unless the owning body is Static.
 		void markCollider(BodySoA& bodies, ColliderSoA& colliders, ObjectDenseIndex colliderIndex);
@@ -17,8 +17,5 @@ namespace PS_AGONY2D
 
 		std::span<const Handle> getColliders() const noexcept;
 		void clear() noexcept;
-
-	private:
-		std::vector<Handle> editedColliders;
 	};
 }

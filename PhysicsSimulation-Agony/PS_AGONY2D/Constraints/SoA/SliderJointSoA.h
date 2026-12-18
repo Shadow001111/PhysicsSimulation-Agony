@@ -74,7 +74,7 @@ namespace PS_AGONY2D
         bool isValid(Handle h) const noexcept { return handles.isValid(h); }
         uint32_t indexOf(Handle h) const noexcept { return handles.indexOf(h); }
         uint32_t indexOfUnchecked(Handle h) const noexcept { return handles.indexOfUnchecked(h); }
-        Handle handleAt(size_t index) const noexcept { return handles.handleAt(index); }
+        Handle handleAtUnchecked(size_t index) const noexcept { return handles.handleAtUnchecked(index); }
 
         size_t getCount() const noexcept { return bodyIndexPair.size(); }
         size_t getMemoryUsage() const noexcept;

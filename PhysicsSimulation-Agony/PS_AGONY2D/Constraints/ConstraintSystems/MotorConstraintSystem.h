@@ -53,7 +53,7 @@ namespace PS_AGONY2D
 		{
 			if (i >= soa.getCount()) return std::nullopt;
 			Data d;
-			d.bodyHandle = bodies.handleAt(soa.bodyIndex[i]);
+			d.bodyHandle = bodies.handleAtUnchecked(soa.bodyIndex[i]);
 			d.targetSpeed = soa.targetSpeed[i];
 			d.maxTorque = soa.maxTorque[i];
 			d.accumulatedImpulse = soa.accumulatedImpulse[i];

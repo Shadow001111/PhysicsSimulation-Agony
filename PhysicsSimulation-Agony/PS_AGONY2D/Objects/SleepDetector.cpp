@@ -1,24 +1,30 @@
 #include "SleepDetector.h"
 
+#include "Ecstasy/Core/Portability.h"
+
 #include <algorithm>
 #include <cmath>
 
 namespace PS_AGONY2D
 {
     std::span<const ObjectDenseIndex> SleepDetector::findSleepyBodies(
-        BodySoA& bodies, float deltaTime, Real speedThreshold, float sleepTimeThreshold,
-        const IslandBuilder& islandBuilder, const Interactivity::BodyHolder& holder,
+        BodySoA& bodies,
+        float deltaTime,
+        Real speedThreshold,
+        float sleepTimeThreshold,
+        const IslandBuilder& islandBuilder,
+        const Interactivity::BodyHolder& holder,
         SleepIslands& sleepIslands
     )
     {
         const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);
         if (dynamic.empty()) return {};
-
-        float* const sleepingTimerPtr = bodies.sleepingTimer.data();
-        const Vec2* const velocityPtr = bodies.velocity.data();
-        const Real* const angularVelocityPtr = bodies.angularVelocity.data();
-        const Real* const boundRadiusPtr = bodies.boundRadius.data();
-        const ObjectDenseIndex* const islandIndexPtr = bodies.islandId.data();
+        
+        float* ECSTASY_RESTRICT sleepingTimerPtr = bodies.sleepingTimer.data();
+        const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
+        const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
+        const Real* ECSTASY_RESTRICT boundRadiusPtr = bodies.boundRadius.data();
+        const ObjectDenseIndex* islandIndexPtr = bodies.islandId.data();
 
         // Bodies woken after the islands were built have NO_ISLAND: they map to a trailing slot that stays 0.
         const uint32_t islandCount = islandBuilder.getIslandCount();
@@ -31,14 +37,19 @@ namespace PS_AGONY2D
         for (ObjectDenseIndex bodyIndex = dynamic.begin; bodyIndex < dynamic.end; bodyIndex++)
         {
             const Vec2 velocity = velocityPtr[bodyIndex];
-            const Real speed = std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y)
-                + std::fabs(angularVelocityPtr[bodyIndex]) * boundRadiusPtr[bodyIndex];
-            const bool quiet = speed <= speedThreshold;
+            const Real speed =
+                std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y) +
+                std::fabs(angularVelocityPtr[bodyIndex]) * boundRadiusPtr[bodyIndex];
 
-            const float timer = (sleepingTimerPtr[bodyIndex] + deltaTime) * float(quiet);
+            const bool quietMask = speed <= speedThreshold;
+
+            const float timer = (sleepingTimerPtr[bodyIndex] + deltaTime) * float(quietMask);
             sleepingTimerPtr[bodyIndex] = timer;
 
-            flags[std::min<uint32_t>(islandIndexPtr[bodyIndex], islandCount)] &= uint32_t(quiet) & uint32_t(timer >= sleepTimeThreshold);
+            // TODO: Check if 'std::min' is needed here and in other lines too.
+            const uint32_t flagIndex = std::min<uint32_t>(islandIndexPtr[bodyIndex], islandCount);
+
+            flags[flagIndex] &= uint32_t(quietMask) & uint32_t(timer >= sleepTimeThreshold);
         }
 
         for (const Interactivity::BodyHolder::HeldBody& held : holder.heldBodies)
@@ -46,14 +57,16 @@ namespace PS_AGONY2D
             const ObjectDenseIndex bodyIndex = bodies.indexOfUnchecked(held.body);
             if (bodyIndex - dynamic.begin < dynamic.size())
             {
-                flags[std::min<uint32_t>(islandIndexPtr[bodyIndex], islandCount)] = 0;
+                const uint32_t flagIndex = std::min<uint32_t>(islandIndexPtr[bodyIndex], islandCount);
+                flags[flagIndex] = 0;
             }
         }
 
         sleepyBodies.clear();
         for (ObjectDenseIndex bodyIndex = dynamic.begin; bodyIndex < dynamic.end; bodyIndex++)
         {
-            uint32_t& flag = flags[std::min<uint32_t>(islandIndexPtr[bodyIndex], islandCount)];
+            const uint32_t flagIndex = std::min<uint32_t>(islandIndexPtr[bodyIndex], islandCount);
+            uint32_t& flag = flags[flagIndex];
             if (flag == 0) continue;
             if (flag == 1) flag = sleepIslands.newIslandId();
             sleepyBodies.push_back(bodyIndex);

@@ -43,21 +43,15 @@ namespace Ecstasy::Simd
         static_assert(I2 >= 0 && I2 <= 7);
         static_assert(I3 >= 0 && I3 <= 7);
 
-        constexpr __mmask8 Mask = 0xFF;
-
         Simd<T, 512> s;
 
         if constexpr (IS_F32<T> || IS_I32<T> || IS_U32<T>)
         {
             constexpr __m512i Idx = _mm512_setr_epi32(
-                (I0 % 4) * 4, (I0 % 4) * 4 + 1,
-                (I0 % 4) * 4 + 2, (I0 % 4) * 4 + 3,
-                (I1 % 4) * 4, (I1 % 4) * 4 + 1,
-                (I1 % 4) * 4 + 2, (I1 % 4) * 4 + 3,
-                (I2 % 4) * 4, (I2 % 4) * 4 + 1,
-                (I2 % 4) * 4 + 2, (I2 % 4) * 4 + 3,
-                (I3 % 4) * 4, (I3 % 4) * 4 + 1,
-                (I3 % 4) * 4 + 2, (I3 % 4) * 4 + 3
+                I0 * 4, I0 * 4 + 1, I0 * 4 + 2, I0 * 4 + 3,
+                I1 * 4, I1 * 4 + 1, I1 * 4 + 2, I1 * 4 + 3,
+                I2 * 4, I2 * 4 + 1, I2 * 4 + 2, I2 * 4 + 3,
+                I3 * 4, I3 * 4 + 1, I3 * 4 + 2, I3 * 4 + 3
             );
 
             if constexpr (IS_F32<T>)
@@ -71,10 +65,10 @@ namespace Ecstasy::Simd
         else
         {
             constexpr __m512i Idx = _mm512_setr_epi64(
-                (I0 % 4) * 2, (I0 % 4) * 2 + 1,
-                (I1 % 4) * 2, (I1 % 4) * 2 + 1,
-                (I2 % 4) * 2, (I2 % 4) * 2 + 1,
-                (I3 % 4) * 2, (I3 % 4) * 2 + 1
+                I0 * 2, I0 * 2 + 1,
+                I1 * 2, I1 * 2 + 1,
+                I2 * 2, I2 * 2 + 1,
+                I3 * 2, I3 * 2 + 1
             );
 
             if constexpr (IS_F64<T>)

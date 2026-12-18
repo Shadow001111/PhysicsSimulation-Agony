@@ -113,8 +113,8 @@ namespace PS_AGONY2D
 
 				ObjectDenseIndex a, b;
 				getBodyIndices(resolved, a, b);
-				wake.push_back(bodies.handleAt(a));
-				if (b != Handle::NULL_DENSE_INDEX) wake.push_back(bodies.handleAt(b));
+				wake.push_back(bodies.handleAtUnchecked(a));
+				if (b != Handle::NULL_DENSE_INDEX) wake.push_back(bodies.handleAtUnchecked(b));
 			}
 			commands.clear();
 		}
@@ -218,7 +218,7 @@ namespace PS_AGONY2D
 			return static_cast<const Derived&>(*this).getDataAt(soa.indexOf(h), bodies);
 		}
 
-		Handle handleAt(ObjectDenseIndex index) const noexcept { return soa.handleAt(index); }
+		Handle handleAtUnchecked(ObjectDenseIndex index) const noexcept { return soa.handleAtUnchecked(index); }
 
 		size_t getCount() const noexcept final { return soa.getCount(); }
 		size_t getSoAMemoryUsage() const noexcept final { return soa.getMemoryUsage(); }

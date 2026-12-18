@@ -132,7 +132,7 @@ namespace PS_AGONY2D
         handles.resize(convexPieces.size());
         for (size_t i = 0; i < convexPieces.size(); i++)
         {
-            handles[i] = colliders.handleAt(createConvexPolygonColliderInternal(
+            handles[i] = colliders.handleAtUnchecked(createConvexPolygonColliderInternal(
                 bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, std::move(convexPieces[i])
             ));
         }
@@ -401,7 +401,7 @@ namespace PS_AGONY2D
         colliderMoveScratch.clear();
         for (const ObjectDenseIndex colliderIndex : colliderList)
         {
-            colliderMoveScratch.push_back(colliders.handleAt(colliderIndex));
+            colliderMoveScratch.push_back(colliders.handleAtUnchecked(colliderIndex));
         }
         for (const Handle handle : colliderMoveScratch)
         {
@@ -414,7 +414,7 @@ namespace PS_AGONY2D
         if (colliderIndex >= colliders.getCount()) return std::nullopt;
 
         ColliderData data;
-        data.bodyHandle = bodies.handleAt(colliders.bodyIndex[colliderIndex]);
+        data.bodyHandle = bodies.handleAtUnchecked(colliders.bodyIndex[colliderIndex]);
         data.localOffset = Vec2(colliders.localOffsetX[colliderIndex], colliders.localOffsetY[colliderIndex]);
         data.localRotation = colliders.localRotation[colliderIndex];
         data.worldPosition = Vec2(colliders.worldPosX[colliderIndex], colliders.worldPosY[colliderIndex]);

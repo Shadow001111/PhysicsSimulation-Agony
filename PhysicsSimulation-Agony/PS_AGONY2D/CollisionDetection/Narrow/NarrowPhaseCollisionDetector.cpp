@@ -431,8 +431,8 @@ namespace PS_AGONY2D
             {
                 const ObjectDenseIndex indexA = d.indexA;
                 const ObjectDenseIndex indexB = d.indexB;
-                d.colliderA = handles.handleAt(indexA);
-                d.colliderB = handles.handleAt(indexB);
+                d.colliderA = handles.handleAtUnchecked(indexA);
+                d.colliderB = handles.handleAtUnchecked(indexB);
             };
 
         if (contactCache.empty())
