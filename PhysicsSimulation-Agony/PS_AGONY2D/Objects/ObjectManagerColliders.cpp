@@ -49,14 +49,14 @@ namespace PS_AGONY2D
         bodyIndex = wakeBody(bodyIndex);
 
         const Real radius = std::fmax(Real(0), params.radius);
-        const MaterialIndex materialIndex = Internal::validMaterialIndex(materials, params.base.materialIndex);
+        const MaterialIndex materialIndex = ObjectManagerInternal::validMaterialIndex(materials, params.base.materialIndex);
         const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(circles.getCount());
 
         const ObjectDenseIndex newCollider = createColliderInternal(
             bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, ColliderShapeType::Circle, newShapeIndex
         );
         circles.append(newCollider, radius);
-        Internal::setColliderExtents(colliders, newCollider, radius, radius);
+        ObjectManagerInternal::setColliderExtents(colliders, newCollider, radius, radius);
 
         return placeNewCollider(newCollider);
     }
@@ -70,7 +70,7 @@ namespace PS_AGONY2D
 
         const Real width = std::fmax(Real(0), params.size.x);
         const Real height = std::fmax(Real(0), params.size.y);
-        const MaterialIndex materialIndex = Internal::validMaterialIndex(materials, params.base.materialIndex);
+        const MaterialIndex materialIndex = ObjectManagerInternal::validMaterialIndex(materials, params.base.materialIndex);
         const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(boxes.getCount());
 
         const ObjectDenseIndex newCollider = createColliderInternal(
@@ -82,7 +82,7 @@ namespace PS_AGONY2D
 
         const Real minExtent = std::fmin(halfWidth, halfHeight);
         const Real maxExtent = std::sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
-        Internal::setColliderExtents(colliders, newCollider, minExtent, maxExtent);
+        ObjectManagerInternal::setColliderExtents(colliders, newCollider, minExtent, maxExtent);
 
         return placeNewCollider(newCollider);
     }
@@ -110,7 +110,7 @@ namespace PS_AGONY2D
         }
         std::vector<Vec2>& uniqueVertices = *outline; // Deduped, no collinear points, CCW, simple.
 
-        const MaterialIndex materialIndex = Internal::validMaterialIndex(materials, params.base.materialIndex);
+        const MaterialIndex materialIndex = ObjectManagerInternal::validMaterialIndex(materials, params.base.materialIndex);
 
         std::vector<std::vector<Vec2>> convexPieces = PhysicsGeometry::decomposeConcave(uniqueVertices, params.concaveDecompositionMethod);
         PhysicsGeometry::limitConvexPieceVertexCount(
@@ -164,14 +164,14 @@ namespace PS_AGONY2D
         }
 
         const Real radius = std::fmax(Real(0), params.radius);
-        const MaterialIndex materialIndex = Internal::validMaterialIndex(materials, params.base.materialIndex);
+        const MaterialIndex materialIndex = ObjectManagerInternal::validMaterialIndex(materials, params.base.materialIndex);
         const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(capsules.getCount());
 
         const ObjectDenseIndex newCollider = createColliderInternal(
             bodyIndex, localOffset, localRotation, materialIndex, ColliderShapeType::Capsule, newShapeIndex
         );
         capsules.append(newCollider, length * Real(0.5), radius);
-        Internal::setColliderExtents(colliders, newCollider, radius, length * Real(0.5) + radius);
+        ObjectManagerInternal::setColliderExtents(colliders, newCollider, radius, length * Real(0.5) + radius);
 
         return placeNewCollider(newCollider);
     }
@@ -184,7 +184,7 @@ namespace PS_AGONY2D
         const ObjectDenseIndex newCollider = colliders.append(
             bodyIndex, localOffset, localRotation, materialIndex, shapeType, shapeIndex
         );
-        Internal::refreshComOffset(bodies, colliders, newCollider);
+        ObjectManagerInternal::refreshComOffset(bodies, colliders, newCollider);
         bodies.addCollider(bodyIndex, newCollider);
         spatialDirty = true;
 
@@ -217,7 +217,7 @@ namespace PS_AGONY2D
             bodyIndex, localOffset, localRotation, materialIndex, ColliderShapeType::Polygon, newShapeIndex
         );
         polygons.append(newCollider, std::move(geometry));
-        Internal::setColliderExtents(colliders, newCollider, minExtent, maxExtent);
+        ObjectManagerInternal::setColliderExtents(colliders, newCollider, minExtent, maxExtent);
 
         return placeNewCollider(newCollider);
     }
@@ -228,7 +228,7 @@ namespace PS_AGONY2D
 
         const ObjectDenseIndex bodyIndex = wakeBody(colliders.bodyIndex[colliderIndex]);
         destroyColliderInternal(bodyIndex, colliderIndex);
-        Internal::refreshBoundRadius(bodies, colliders, bodyIndex);
+        ObjectManagerInternal::refreshBoundRadius(bodies, colliders, bodyIndex);
     }
 
     void ObjectManager::destroyColliderInternal(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex)
@@ -379,7 +379,7 @@ namespace PS_AGONY2D
     ObjectDenseIndex ObjectManager::placeNewCollider(ObjectDenseIndex colliderIndex)
     {
         const ObjectDenseIndex bodyIndex = colliders.bodyIndex[colliderIndex];
-        bodies.boundRadius[bodyIndex] = std::fmax(bodies.boundRadius[bodyIndex], Internal::colliderReach(colliders, colliderIndex));
+        bodies.boundRadius[bodyIndex] = std::fmax(bodies.boundRadius[bodyIndex], ObjectManagerInternal::colliderReach(colliders, colliderIndex));
         return moveColliderToGroup(colliderIndex, bodies.groupOf(bodyIndex));
     }
 
@@ -387,14 +387,14 @@ namespace PS_AGONY2D
     {
         spatialDirty = true;
 
-        const std::vector<ObjectDenseIndex>& colliderList = bodies.colliderIndices[bodyIndex];
+        std::span<const ObjectDenseIndex> colliderList = bodies.colliderIndices[bodyIndex];
         if (colliderList.size() == 1)
         {
             moveColliderToGroup(colliderList[0], target);
             return;
         }
 
-        // Moves swap colliders (possibly of this same body), so walk by handle.
+        // Moves colliders in memory, making indices go stale. Handles prevent that.
         colliderMoveScratch.clear();
         for (const ObjectDenseIndex colliderIndex : colliderList)
         {

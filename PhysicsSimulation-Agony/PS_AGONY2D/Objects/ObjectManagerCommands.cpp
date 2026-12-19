@@ -236,7 +236,7 @@ namespace PS_AGONY2D
             if (bodies.invMass[bodyIndex] == 0) break;
             const Real inertia = std::fmax(Real(0), command.valueX);
             bodies.inertia[bodyIndex] = inertia;
-            bodies.invInertia[bodyIndex] = Internal::inverseOrZero(inertia);
+            bodies.invInertia[bodyIndex] = ObjectManagerInternal::inverseOrZero(inertia);
             break;
         }
 
@@ -253,9 +253,9 @@ namespace PS_AGONY2D
             bodies.localCenterOfMass[bodyIndex] = { command.valueX, command.valueY };
             for (const ObjectDenseIndex colliderIndex : bodies.colliderIndices[bodyIndex])
             {
-                Internal::refreshComOffset(bodies, colliders, colliderIndex);
+                ObjectManagerInternal::refreshComOffset(bodies, colliders, colliderIndex);
             }
-            Internal::refreshBoundRadius(bodies, colliders, bodyIndex);
+            ObjectManagerInternal::refreshBoundRadius(bodies, colliders, bodyIndex);
             spatialDirty = true;
             break;
         }
@@ -293,7 +293,7 @@ namespace PS_AGONY2D
 
         case Type::SetColliderLocalOffset:
             colliders.localOffset[colliderIndex] = { command.valueX, command.valueY };
-            Internal::refreshComOffset(bodies, colliders, colliderIndex);
+            ObjectManagerInternal::refreshComOffset(bodies, colliders, colliderIndex);
             spatialDirty = true;
             break;
 
@@ -303,13 +303,13 @@ namespace PS_AGONY2D
             break;
 
         case Type::SetColliderMaterial:
-            colliders.materialIndex[colliderIndex] = Internal::validMaterialIndex(materials, command.index);
+            colliders.materialIndex[colliderIndex] = ObjectManagerInternal::validMaterialIndex(materials, command.index);
             break;
 
         case Type::SetCircleRadius:
             if (shapeType != ColliderShapeType::Circle) break;
             circles.radius[shapeIndex] = std::fmax(Real(0), command.valueX);
-            Internal::setColliderExtents(colliders, colliderIndex, circles.radius[shapeIndex], circles.radius[shapeIndex]);
+            ObjectManagerInternal::setColliderExtents(colliders, colliderIndex, circles.radius[shapeIndex], circles.radius[shapeIndex]);
             spatialDirty = true;
             break;
 
@@ -320,7 +320,7 @@ namespace PS_AGONY2D
             const Real halfHeight = boxes.halfHeight[shapeIndex] = std::fmax(Real(0), command.valueY) * Real(0.5);
             const Real minExtent = std::fmin(halfWidth, halfHeight);
             const Real maxExtent = std::sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
-            Internal::setColliderExtents(colliders, colliderIndex, minExtent, maxExtent);
+            ObjectManagerInternal::setColliderExtents(colliders, colliderIndex, minExtent, maxExtent);
             spatialDirty = true;
             break;
         }
@@ -329,7 +329,7 @@ namespace PS_AGONY2D
             if (shapeType != ColliderShapeType::Capsule) break;
             capsules.halfLength[shapeIndex] = std::fmax(Real(0), command.valueX) * Real(0.5);
             capsules.radius[shapeIndex] = std::fmax(Real(0), command.valueY);
-            Internal::setColliderExtents(
+            ObjectManagerInternal::setColliderExtents(
                 colliders, colliderIndex,
                 capsules.radius[shapeIndex], capsules.halfLength[shapeIndex] + capsules.radius[shapeIndex]
             );
@@ -349,10 +349,10 @@ namespace PS_AGONY2D
             const Real sinL = std::sin(colliders.localRotation[colliderIndex]);
             colliders.localOffset[colliderIndex].x += cosL * centroid.x - sinL * centroid.y;
             colliders.localOffset[colliderIndex].y += sinL * centroid.x + cosL * centroid.y;
-            Internal::refreshComOffset(bodies, colliders, colliderIndex);
+            ObjectManagerInternal::refreshComOffset(bodies, colliders, colliderIndex);
 
             polygons.geometry[shapeIndex] = std::move(pending);
-            Internal::setColliderExtents(
+            ObjectManagerInternal::setColliderExtents(
                 colliders, colliderIndex,
                 PhysicsGeometry::calculatePolygonInnerRadius(polygons.geometry[shapeIndex]),
                 PhysicsGeometry::calculatePolygonOuterRadius(polygons.geometry[shapeIndex])
@@ -365,6 +365,6 @@ namespace PS_AGONY2D
             break;
         }
 
-        Internal::refreshBoundRadius(bodies, colliders, colliders.bodyIndex[colliderIndex]);
+        ObjectManagerInternal::refreshBoundRadius(bodies, colliders, colliders.bodyIndex[colliderIndex]);
     }
 }

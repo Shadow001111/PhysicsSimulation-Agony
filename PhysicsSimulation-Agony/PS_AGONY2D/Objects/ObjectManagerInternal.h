@@ -1,23 +1,22 @@
 #pragma once
 #include "PS_AGONY2D/Objects/AllObjectSoA.h"
-#include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Types/Material.h"
 
 #include <cmath>
 #include <cstdint>
-#include <vector>
+#include <span>
 
 // Helpers shared by the ObjectManager source files.
-namespace PS_AGONY2D::Internal
+namespace PS_AGONY2D::ObjectManagerInternal
 {
 	inline Real inverseOrZero(Real value)
 	{
 		return value > Real(0) ? Real(1) / value : Real(0);
 	}
 
-	inline MaterialIndex validMaterialIndex(const std::vector<Material>& materials, uint32_t materialIndex)
+	inline MaterialIndex validMaterialIndex(std::span<const Material> materials, uint32_t materialIndex)
 	{
-		return materialIndex < materials.size() ? static_cast<MaterialIndex>(materialIndex) : MaterialIndex(0);
+		return materialIndex < materials.size() ? MaterialIndex(materialIndex) : MaterialIndex(0);
 	}
 
 	inline void refreshComOffset(const BodySoA& bodies, ColliderSoA& colliders, ObjectDenseIndex colliderIndex)

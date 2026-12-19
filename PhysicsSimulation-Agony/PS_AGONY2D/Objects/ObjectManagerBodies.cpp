@@ -84,8 +84,8 @@ namespace PS_AGONY2D
         const Real mass = std::fmax(Real(0), params.mass);
         const Real inertia = std::fmax(Real(0), params.inertia);
 
-        const Real invMass = Internal::inverseOrZero(mass);
-        const Real invInertia = Internal::inverseOrZero(inertia);
+        const Real invMass = ObjectManagerInternal::inverseOrZero(mass);
+        const Real invInertia = ObjectManagerInternal::inverseOrZero(inertia);
 
         // No shape yet, so inertia starts at zero: no angular response until a collider/inertia is set.
         const ObjectDenseIndex newBodyIndex = appendBody(
@@ -103,8 +103,8 @@ namespace PS_AGONY2D
         const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
 
         const Real inertia = PhysicsGeometry::calculateCircleInertia(mass, radius, centerOfMass);
-        const Real invMass = Internal::inverseOrZero(mass);
-        const Real invInertia = Internal::inverseOrZero(inertia);
+        const Real invMass = ObjectManagerInternal::inverseOrZero(mass);
+        const Real invInertia = ObjectManagerInternal::inverseOrZero(inertia);
 
         const ObjectDenseIndex newBodyIndex = appendBody(
             params.base.position, params.base.velocity, params.base.rotation, params.base.angularVelocity,
@@ -130,8 +130,8 @@ namespace PS_AGONY2D
         const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
 
         const Real inertia = PhysicsGeometry::calculateBoxInertia(mass, width, height, centerOfMass);
-        const Real invMass = Internal::inverseOrZero(mass);
-        const Real invInertia = Internal::inverseOrZero(inertia);
+        const Real invMass = ObjectManagerInternal::inverseOrZero(mass);
+        const Real invInertia = ObjectManagerInternal::inverseOrZero(inertia);
 
         const ObjectDenseIndex newBodyIndex = appendBody(
             params.base.position, params.base.velocity, params.base.rotation, params.base.angularVelocity,
@@ -189,8 +189,8 @@ namespace PS_AGONY2D
             sinR * trueCenterOfMass.x + cosR * trueCenterOfMass.y
         );
 
-        const Real invMass = Internal::inverseOrZero(mass);
-        const Real invInertia = Internal::inverseOrZero(inertia);
+        const Real invMass = ObjectManagerInternal::inverseOrZero(mass);
+        const Real invInertia = ObjectManagerInternal::inverseOrZero(inertia);
 
         const ObjectDenseIndex newBodyIndex = appendBody(
             origin,
@@ -202,7 +202,7 @@ namespace PS_AGONY2D
             neededCenterOfMass
         );
 
-        const MaterialIndex materialIndex = Internal::validMaterialIndex(materials, params.base.materialIndex);
+        const MaterialIndex materialIndex = ObjectManagerInternal::validMaterialIndex(materials, params.base.materialIndex);
 
         for (std::vector<Vec2>& piece : convexPieces)
         {
@@ -233,8 +233,8 @@ namespace PS_AGONY2D
         const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
 
         const Real inertia = PhysicsGeometry::calculateCapsuleInertia(mass, length, radius, centerOfMass);
-        const Real invMass = Internal::inverseOrZero(mass);
-        const Real invInertia = Internal::inverseOrZero(inertia);
+        const Real invMass = ObjectManagerInternal::inverseOrZero(mass);
+        const Real invInertia = ObjectManagerInternal::inverseOrZero(inertia);
 
         const ObjectDenseIndex newBodyIndex = appendBody(
             position, params.base.velocity, rotation, params.base.angularVelocity,
@@ -390,7 +390,7 @@ namespace PS_AGONY2D
             bodies.mass[bodyIndex] = newMass;
             bodies.invMass[bodyIndex] = Real(1) / newMass;
             bodies.inertia[bodyIndex] = inertia;
-            bodies.invInertia[bodyIndex] = Internal::inverseOrZero(inertia);
+            bodies.invInertia[bodyIndex] = ObjectManagerInternal::inverseOrZero(inertia);
 
             target = BodyGroup::Dynamic;
         }
@@ -463,7 +463,7 @@ namespace PS_AGONY2D
         }
 
         bodies.inertia[bodyIndex] = inertia;
-        bodies.invInertia[bodyIndex] = Internal::inverseOrZero(inertia);
+        bodies.invInertia[bodyIndex] = ObjectManagerInternal::inverseOrZero(inertia);
     }
 
     std::optional<BodyData> ObjectManager::getBodyData(Handle body) const noexcept
