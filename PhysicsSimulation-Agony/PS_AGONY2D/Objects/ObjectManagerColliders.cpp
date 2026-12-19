@@ -108,7 +108,7 @@ namespace PS_AGONY2D
             std::cerr << "[AGONY][Simulation::createPolygonCollider]: Failed: outline is degenerate or self-intersecting.\n";
             return std::nullopt;
         }
-        std::vector<Vec2>& uniqueVertices = *outline; // Deduped, no collinear points, CCW, simple.
+        std::span<Vec2> uniqueVertices = *outline; // Deduped, no collinear points, CCW, simple.
 
         const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
 

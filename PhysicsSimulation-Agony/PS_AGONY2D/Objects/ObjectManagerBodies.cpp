@@ -179,7 +179,7 @@ namespace PS_AGONY2D
         const Real inertia = build.inertia;
         const Vec2 trueCenterOfMass = build.trueCenterOfMass;
         const Vec2 neededCenterOfMass = build.neededCenterOfMass;
-        std::vector<std::vector<Vec2>>& convexPieces = build.pieces;
+        std::span<std::vector<Vec2>> convexPieces = build.pieces;
 
         // The outline is centered on the true COM, so the body origin sits there.
         const Real cosR = std::cos(params.base.rotation);
@@ -436,7 +436,7 @@ namespace PS_AGONY2D
         const Real mass = bodies.mass[bodyIndex];
         if (mass <= Real(0)) return;
 
-        const std::vector<ObjectDenseIndex>& colliderList = bodies.colliderIndices[bodyIndex];
+        const std::span<const ObjectDenseIndex> colliderList = bodies.colliderIndices[bodyIndex];
 
         Real totalArea = Real(0);
         for (const ObjectDenseIndex colliderIndex : colliderList)
