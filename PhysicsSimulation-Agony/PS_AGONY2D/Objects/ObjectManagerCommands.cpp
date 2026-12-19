@@ -277,11 +277,12 @@ namespace PS_AGONY2D
     {
         using Type = ObjectCommandType;
 
-        const ObjectDenseIndex colliderIndex = colliders.indexOf(command.handle);
+        ObjectDenseIndex colliderIndex = colliders.indexOf(command.handle);
         if (colliderIndex == Handle::NULL_DENSE_INDEX) return;
 
         staticEdits.markCollider(bodies, colliders, colliderIndex);
         wakeBody(colliders.bodyIndex[colliderIndex]);
+        colliderIndex = colliders.indexOfUnchecked(command.handle);
         const ObjectDenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
         const ColliderShapeType shapeType = colliders.shapeType[colliderIndex];
 
