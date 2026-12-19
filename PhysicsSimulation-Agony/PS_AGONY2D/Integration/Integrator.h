@@ -14,9 +14,12 @@ namespace PS_AGONY2D::Integrator
 	struct Settings
 	{
 		Vec2 gravity{ 0.0, -9.81 };
-		Real angularVelocityDamping = 1.0; // Per second.
+		Real angularVelocityDamping = 0.5; // Per second.
 		IntegratorType integratorType = IntegratorType::VelocityVerlet;
 	};
+
+
+	void accelerateBodiesGravity(BodySoA& bodies, IndexRange range, const Settings& settings);
 
 	void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings);
 	void integrateKinematics_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings);

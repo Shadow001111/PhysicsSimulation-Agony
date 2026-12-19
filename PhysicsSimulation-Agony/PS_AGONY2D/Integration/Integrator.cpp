@@ -9,23 +9,33 @@
 // No need for Simd. I benchmarked and compiler does okay.
 namespace PS_AGONY2D::Integrator
 {
+    void accelerateBodiesGravity(BodySoA& bodies, IndexRange range, const Settings& settings)
+    {
+        TRACY_SCOPE_NC("Acceelrate bodies", PS_AGONY2D::Profiling::Color::Red);
+
+        Vec2* ECSTASY_RESTRICT accelerationPtr = bodies.acceleration.data();
+
+        for (size_t i = range.begin; i < range.end; i++)
+        {
+            accelerationPtr[i] = settings.gravity;
+        }
+    }
+
     void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings)
     {
         TRACY_SCOPE_NC("Integrate velocities (semi-implicit)", PS_AGONY2D::Profiling::Color::Red);
 
-        // Get pointers.
         Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
+        const Vec2* ECSTASY_RESTRICT accelerationPtr = bodies.acceleration.data();
         const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
-
-        // Precompute.
-        const Vec2 gravityDelta = settings.gravity * deltaTime;
 
         // Integrate.
         for (size_t i = range.begin; i < range.end; i++)
         {
+            const Vec2 acceleration = accelerationPtr[i];
             const Real invMass = invMassPtr[i];
             const Real movableMask = invMass != Real(0.0);
-            velocityPtr[i] += gravityDelta * movableMask;
+            velocityPtr[i] += acceleration * movableMask * deltaTime;
         }
     }
 
@@ -36,8 +46,7 @@ namespace PS_AGONY2D::Integrator
         // Get pointers.
         Vec2* ECSTASY_RESTRICT positionPtr = bodies.com.data();
         Real* ECSTASY_RESTRICT rotationPtr = bodies.rotation.data();
-
-        Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
+        const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
         const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
 
         // Integrate.
@@ -54,18 +63,19 @@ namespace PS_AGONY2D::Integrator
 
         // Get pointers.
         Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
+        const Vec2* ECSTASY_RESTRICT accelerationPtr = bodies.acceleration.data();
         const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
 
         // Precompute.
-        const Real halfDT = deltaTime * Real(0.5);
-        const Vec2 gravityDelta = settings.gravity * halfDT;
+        const Real halfDeltaTime = deltaTime * Real(0.5);
 
         // Integrate.
         for (size_t i = range.begin; i < range.end; i++)
         {
+            const Vec2 acceleration = accelerationPtr[i];
             const Real invMass = invMassPtr[i];
             const Real movableMask = invMass != Real(0.0);
-            velocityPtr[i] += gravityDelta * movableMask;
+            velocityPtr[i] += acceleration * movableMask * halfDeltaTime;
         }
     }
 
@@ -76,15 +86,14 @@ namespace PS_AGONY2D::Integrator
         // Get pointers.
         Vec2* ECSTASY_RESTRICT positionPtr = bodies.com.data();
         Real* ECSTASY_RESTRICT rotationPtr = bodies.rotation.data();
-
         Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
-        const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
 
+        const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
+        const Vec2* ECSTASY_RESTRICT accelerationPtr = bodies.acceleration.data();
         const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
 
         // Precompute.
-        const Real halfDT = deltaTime * Real(0.5);
-        const Vec2 gravityDelta = settings.gravity * halfDT;
+        const Real halfDeltaTime = deltaTime * Real(0.5);
 
         // Integrate.
         for (size_t i = range.begin; i < range.end; i++)
@@ -94,9 +103,10 @@ namespace PS_AGONY2D::Integrator
             rotationPtr[i] += angularVelocityPtr[i] * deltaTime;
 
             // Half velocity step.
+            const Vec2 acceleration = accelerationPtr[i];
             const Real invMass = invMassPtr[i];
             const Real movableMask = invMass != Real(0.0);
-            velocityPtr[i] += gravityDelta * movableMask;
+            velocityPtr[i] += acceleration * movableMask * halfDeltaTime;
         }
     }
 
@@ -116,6 +126,7 @@ namespace PS_AGONY2D::Integrator
 
         // Precompute.
         const Real damping = std::pow(settings.angularVelocityDamping, deltaTime);
+        const Real dampingM1 = damping - Real(1);
 
         // Damp.
         for (size_t i = range.begin; i < range.end; i++)
@@ -123,13 +134,9 @@ namespace PS_AGONY2D::Integrator
             const Real invInertia = invInertiaPtr[i];
             const Real movableMask = invInertia != Real(0.0);
 
-            const Real angVel = angularVelocityPtr[i];
+            const Real angularVelocity = angularVelocityPtr[i];
 
-            Real newAngVel = angVel * damping;
-
-            newAngVel = movableMask * newAngVel + (Real(1) - movableMask) * angVel;
-
-            angularVelocityPtr[i] = newAngVel;
+            angularVelocityPtr[i] = angularVelocity * (Real(1) + movableMask * dampingM1);
         }
     }
 

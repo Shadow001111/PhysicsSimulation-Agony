@@ -413,6 +413,18 @@ namespace PS_AGONY2D
     void Simulation::integrateAndApplyConstraints(Real deltaTime)
     {
         const IndexRange dynamicRange = objectManager.bodies.range(BodyGroup::Dynamic);
+
+        // Reset acceleration.
+        std::fill(
+            objectManager.bodies.acceleration.begin() + dynamicRange.begin,
+            objectManager.bodies.acceleration.begin() + dynamicRange.end,
+            Vec2()
+        );
+
+        // Accelerate.
+        Integrator::accelerateBodiesGravity(objectManager.bodies, dynamicRange, simulationSettings.integratorSettings);
+
+        // Integrate and apply constraints.
         if (simulationSettings.integratorSettings.integratorType == Integrator::IntegratorType::SemiImplicit)
         {
             // Integration first phase.

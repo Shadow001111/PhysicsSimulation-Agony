@@ -25,6 +25,7 @@ namespace PS_AGONY2D
 	{
 		ObjectDenseIndex begin = 0;
 		ObjectDenseIndex end = 0;
+
 		ObjectDenseIndex size() const noexcept { return end - begin; }
 		bool empty() const noexcept { return begin == end; }
 	};

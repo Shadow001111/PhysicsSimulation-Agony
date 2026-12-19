@@ -22,6 +22,7 @@ namespace PS_AGONY2D
 
 		this->com.push_back(centerOfMass);
 		this->localCenterOfMass.push_back(localCenterOfMass);
+		this->acceleration.push_back(Vec2());
 		this->velocity.push_back(vel);
 		this->rotation.push_back(rot);
 		this->angularVelocity.push_back(anglVel);

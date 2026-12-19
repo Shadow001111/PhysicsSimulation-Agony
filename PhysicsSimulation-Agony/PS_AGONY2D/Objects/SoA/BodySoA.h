@@ -17,6 +17,7 @@
     F(renderRotationWrapCount, Real) \
     F(com, Vec2) \
     F(localCenterOfMass, Vec2) \
+    F(acceleration, Vec2) \
     F(velocity, Vec2) \
     F(rotation, Real) \
     F(angularVelocity, Real) \

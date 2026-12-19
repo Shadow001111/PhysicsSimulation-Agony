@@ -34,4 +34,5 @@ void runHeadless(const LaunchConfig& launchCfg)
             simulation.update(updateInterval, false);
         }
     }
+    return;
 }
