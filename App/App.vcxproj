@@ -306,6 +306,18 @@
     <ClInclude Include="Render\SimulationRenderer.h" />
     <ClInclude Include="Render\SimulationRenderer_Internal.h" />
     <ClInclude Include="Scenes.h" />
+    <ClInclude Include="Scenes\CarRamp.h" />
+    <ClInclude Include="Scenes\CCDPerfTest.h" />
+    <ClInclude Include="Scenes\ConstraintBridges.h" />
+    <ClInclude Include="Scenes\ConstraintHell.h" />
+    <ClInclude Include="Scenes\GranularPatterns.h" />
+    <ClInclude Include="Scenes\LargeWorld.h" />
+    <ClInclude Include="Scenes\NonOverlappingCircles.h" />
+    <ClInclude Include="Scenes\Prefabs\Car.h" />
+    <ClInclude Include="Scenes\Prefabs\Tank.h" />
+    <ClInclude Include="Scenes\Shared.h" />
+    <ClInclude Include="Scenes\StackedPyramid.h" />
+    <ClInclude Include="Scenes\Tank.h" />
     <ClInclude Include="Threading.h" />
     <ClInclude Include="Windowed.h" />
   </ItemGroup>
