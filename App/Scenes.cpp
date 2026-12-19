@@ -1,7 +1,6 @@
 #include "Scenes.h"
 
 #include "PS_AGONY2D/Simulation.h"
-#include "PS_AGONY2D/Simd.h"
 
 #include "PS_AGONY2D/Updaters/LinearDragUpdater.h"
 #include "PS_AGONY2D/Updaters/WallFrictionUpdater.h"
@@ -14,6 +13,7 @@
 #include <vector>
 #include <array>
 #include <numbers>
+#include <iostream>
 
 
 struct SceneOrientation

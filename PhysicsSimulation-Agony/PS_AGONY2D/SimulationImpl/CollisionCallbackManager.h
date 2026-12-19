@@ -1,13 +1,11 @@
 #pragma once
 #include "PS_AGONY2D/Types/CollisionEvent.h"
+#include "PS_AGONY2D/ContainerUtilities.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
 #include <span>
-
-#include <iostream>
 
 namespace PS_AGONY2D
 {
@@ -23,9 +21,9 @@ namespace PS_AGONY2D
 
 		static constexpr size_t MAX_SLOTS = size_t(UINT16_MAX);
 
-		std::vector<Entry> entries;
-		std::vector<CollisionCallbackIndex> freeList; // LIFO.
-		std::vector<uint8_t> alive;
+		CacheLineAlignedVector<Entry> entries;
+		CacheLineAlignedVector<CollisionCallbackIndex> freeList; // LIFO.
+		CacheLineAlignedVector<uint8_t> alive;
 		size_t aliveCount = 0; // Excluding slot 0.
 	public:
 		CollisionCallbackManager()
@@ -110,9 +108,10 @@ namespace PS_AGONY2D
 
 		size_t getMemoryUsage() const noexcept
 		{
-			return entries.capacity() * sizeof(Entry)
-				+ freeList.capacity() * sizeof(CollisionCallbackIndex)
-				+ alive.capacity() * sizeof(uint8_t);
+			return
+				getVectorMemoryUsage(entries) +
+				getVectorMemoryUsage(freeList) +
+				getVectorMemoryUsage(alive);
 		}
 	};
 }

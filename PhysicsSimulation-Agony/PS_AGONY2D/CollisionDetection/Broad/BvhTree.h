@@ -38,7 +38,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	}
 
 	// With 'tree' at the end. Because used for memory collection.
-	constexpr char* treeTypeToString(BvhTreeType type) noexcept
+	constexpr const char* treeTypeToString(BvhTreeType type) noexcept
 	{
 		switch (type)
 		{

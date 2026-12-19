@@ -236,7 +236,7 @@ namespace PS_AGONY2D
 
         broadPhaseCollisionDetector.collectMemoryUsage(memoryTracking, root);
         narrowPhaseCollisionDetector.collectMemoryUsage(memoryTracking, root);
-
+        
         memoryTracking.createNode("Materials", materialManager.getMemoryUsage(), root);
 
         memoryTracking.createNode("Collision callbacks", collisionCallbackManager.getMemoryUsage(), root);
