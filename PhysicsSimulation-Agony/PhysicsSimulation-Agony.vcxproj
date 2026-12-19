@@ -427,8 +427,10 @@
     <ClInclude Include="PS_AGONY2D\Solving\WaveRunner.h" />
     <ClInclude Include="PS_AGONY2D\Solving\SolverBase.h" />
     <ClInclude Include="PS_AGONY2D\Solving\SpringSolver.h" />
-    <ClInclude Include="PS_AGONY2D\Updaters\BodyUpdaterBase.h" />
     <ClInclude Include="PS_AGONY2D\Updaters\LinearDragUpdater.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\RangeUpdaterBase.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\TargetUpdaterBase.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\UpdaterBase.h" />
     <ClInclude Include="PS_AGONY2D\Updaters\WallFrictionUpdater.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

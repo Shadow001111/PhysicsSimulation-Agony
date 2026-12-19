@@ -1,17 +1,17 @@
 #include "UpdaterManager.h"
 
 #include <algorithm>
-#include <numeric>
 
 namespace PS_AGONY2D
 {
-    Handle UpdaterManager::add(std::unique_ptr<BodyUpdaterBase> updater, int32_t priority)
+    Handle UpdaterManager::add(std::unique_ptr<UpdaterBase> updater, UpdaterPhase phase, int32_t priority)
     {
         const Handle handle = handles.push();
         Entry entry;
         entry.updater = std::move(updater);
         entry.priority = priority;
         entry.creationId = nextCreationId++;
+        entry.phase = phase;
         entries.push_back(std::move(entry));
         orderDirty = true;
         return handle;
@@ -20,22 +20,34 @@ namespace PS_AGONY2D
     void UpdaterManager::setEnabled(Handle handle, bool enabled) noexcept
     {
         const uint32_t index = handles.indexOf(handle);
-        if (index == Handle::NULL_DENSE_INDEX) return;
+        if (index == Handle::NULL_DENSE_INDEX)
+        {
+            return;
+        }
         entries[index].enabled = enabled;
     }
 
     void UpdaterManager::setPriority(Handle handle, int32_t priority) noexcept
     {
         const uint32_t index = handles.indexOf(handle);
-        if (index == Handle::NULL_DENSE_INDEX) return;
+        if (index == Handle::NULL_DENSE_INDEX)
+        {
+            return;
+        }
         entries[index].priority = priority;
         orderDirty = true;
     }
 
-    BodyUpdaterBase* UpdaterManager::get(Handle handle) noexcept
+    UpdaterBase* UpdaterManager::get(Handle handle) noexcept
     {
         const uint32_t index = handles.indexOf(handle);
         return index == Handle::NULL_DENSE_INDEX ? nullptr : entries[index].updater.get();
+    }
+
+    TargetUpdaterBase* UpdaterManager::getTargetUpdater(Handle handle) noexcept
+    {
+        UpdaterBase* updater = get(handle);
+        return updater ? updater->asTarget() : nullptr;
     }
 
     void UpdaterManager::flush()
@@ -43,7 +55,10 @@ namespace PS_AGONY2D
         for (const Handle handle : pendingDestroy)
         {
             const uint32_t index = handles.indexOf(handle);
-            if (index == Handle::NULL_DENSE_INDEX) continue;
+            if (index == Handle::NULL_DENSE_INDEX)
+            {
+                continue;
+            }
 
             handles.swapWithBack(index);
             entries[index] = std::move(entries.back());
@@ -53,46 +68,42 @@ namespace PS_AGONY2D
         }
         pendingDestroy.clear();
 
-        if (!orderDirty) return;
+        if (!orderDirty)
+        {
+            return;
+        }
         orderDirty = false;
 
-        order.resize(entries.size());
-        std::iota(order.begin(), order.end(), uint32_t(0));
-        std::sort(order.begin(), order.end(), [this](uint32_t a, uint32_t b)
+        for (auto& phaseOrder : orders)
         {
-            const Entry& entryA = entries[a];
-            const Entry& entryB = entries[b];
-            return entryA.priority != entryB.priority ? entryA.priority > entryB.priority : entryA.creationId < entryB.creationId;
-        });
+            phaseOrder.clear();
+        }
+        for (uint32_t entryIndex = 0; entryIndex < entries.size(); entryIndex++)
+        {
+            orders[size_t(entries[entryIndex].phase)].push_back(entryIndex);
+        }
+        for (auto& phaseOrder : orders)
+        {
+            std::sort(phaseOrder.begin(), phaseOrder.end(), [this](uint32_t a, uint32_t b)
+                {
+                    const Entry& entryA = entries[a];
+                    const Entry& entryB = entries[b];
+                    return entryA.priority != entryB.priority ? entryA.priority > entryB.priority : entryA.creationId < entryB.creationId;
+                });
+        }
     }
 
-    void UpdaterManager::run(const Simulation& simulation, BodySoA& bodies, Real deltaTime)
+    void UpdaterManager::run(UpdaterPhase phase, const Simulation& simulation, BodySoA& bodies, Real deltaTime)
     {
-        const IndexRange dynamicRange = bodies.range(BodyGroup::Dynamic);
-        if (dynamicRange.empty()) return;
-
-        for (const uint32_t entryIndex : order)
+        const UpdaterRunData runData{ bodies, simulation, bodies.range(BodyGroup::Dynamic), deltaTime, resolvedTargets };
+        for (const uint32_t entryIndex : orders[size_t(phase)])
         {
-            if (!entries[entryIndex].enabled) continue;
-            BodyUpdaterBase& updater = *entries[entryIndex].updater;
-
-            resolvedTargets.clear();
-            auto& targets = updater.targets;
-            for (size_t t = 0; t < targets.size();)
+            const Entry& entry = entries[entryIndex];
+            if (!entry.enabled)
             {
-                const ObjectDenseIndex bodyIndex = bodies.indexOf(targets[t]);
-                if (bodyIndex == Handle::NULL_DENSE_INDEX)
-                {
-                    targets[t] = targets.back();
-                    targets.pop_back();
-                    continue;
-                }
-                if (bodyIndex - dynamicRange.begin < dynamicRange.size()) resolvedTargets.push_back(bodyIndex);
-                t++;
+                continue;
             }
-
-            if (resolvedTargets.empty()) continue;
-            updater.update({ bodies, simulation, resolvedTargets, deltaTime });
+            entry.updater->execute(runData);
         }
     }
 
@@ -100,12 +111,15 @@ namespace PS_AGONY2D
     {
         size_t bytes = handles.getMemoryUsage() +
             getVectorMemoryUsage(entries) +
-            getVectorMemoryUsage(order) +
             getVectorMemoryUsage(pendingDestroy) +
             getVectorMemoryUsage(resolvedTargets);
+        for (const auto& phaseOrder : orders)
+        {
+            bytes += getVectorMemoryUsage(phaseOrder);
+        }
         for (const Entry& entry : entries)
         {
-            bytes += entry.updater->getTargetsCapacity() * sizeof(Handle);
+            bytes += entry.updater->getExtraMemoryUsage();
         }
         return bytes;
     }

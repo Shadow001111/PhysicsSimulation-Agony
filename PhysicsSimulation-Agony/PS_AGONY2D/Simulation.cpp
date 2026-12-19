@@ -236,7 +236,7 @@ namespace PS_AGONY2D
 
         broadPhaseCollisionDetector.collectMemoryUsage(memoryTracking, root);
         narrowPhaseCollisionDetector.collectMemoryUsage(memoryTracking, root);
-        
+
         memoryTracking.createNode("Materials", materialManager.getMemoryUsage(), root);
 
         memoryTracking.createNode("Collision callbacks", collisionCallbackManager.getMemoryUsage(), root);
@@ -423,6 +423,7 @@ namespace PS_AGONY2D
 
         // Accelerate.
         Integrator::accelerateBodiesGravity(objectManager.bodies, dynamicRange, simulationSettings.integratorSettings);
+        updaterManager.run(UpdaterPhase::Acceleration, *this, objectManager.bodies, deltaTime);
 
         // Integrate and apply constraints.
         if (simulationSettings.integratorSettings.integratorType == Integrator::IntegratorType::SemiImplicit)
@@ -430,7 +431,7 @@ namespace PS_AGONY2D
             // Integration first phase.
             Integrator::integrateVelocities_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
             Integrator::dampAngularVelocities(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
-            updaterManager.run(*this, objectManager.bodies, deltaTime);
+            updaterManager.run(UpdaterPhase::PostIntegration, *this, objectManager.bodies, deltaTime);
 
             // Solve constraints.
             applyBodyHolderConstraint(deltaTime, mainBodyHolder);
@@ -446,7 +447,7 @@ namespace PS_AGONY2D
             // Integration first phase.
             Integrator::integratePhase1_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
             Integrator::dampAngularVelocities(objectManager.bodies, dynamicRange, halfDT, simulationSettings.integratorSettings);
-            updaterManager.run(*this, objectManager.bodies, deltaTime);
+            updaterManager.run(UpdaterPhase::PostIntegration, *this, objectManager.bodies, deltaTime);
 
             // Solve constraints.
             applyBodyHolderConstraint(deltaTime, mainBodyHolder);

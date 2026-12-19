@@ -1,9 +1,13 @@
 #pragma once
-#include "PS_AGONY2D/Updaters/BodyUpdaterBase.h"
+#include "PS_AGONY2D/Updaters/UpdaterBase.h"
+#include "PS_AGONY2D/Updaters/TargetUpdaterBase.h"
+#include "PS_AGONY2D/Updaters/RangeUpdaterBase.h"
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <type_traits>
+#include <vector>
 
 namespace PS_AGONY2D
 {
@@ -11,15 +15,16 @@ namespace PS_AGONY2D
 	{
 		struct Entry
 		{
-			std::unique_ptr<BodyUpdaterBase> updater;
+			std::unique_ptr<UpdaterBase> updater;
 			int32_t priority = 0;
 			uint32_t creationId = 0; // For stable sorting/ordering.
+			UpdaterPhase phase = UpdaterPhase::PostIntegration;
 			bool enabled = true;
 		};
 
 		HandleTable handles;
 		std::vector<Entry> entries; // Dense, mirrors handles.
-		CacheLineAlignedVector<uint32_t> order; // Entry indices by execution order.
+		std::array<CacheLineAlignedVector<uint32_t>, size_t(UpdaterPhase::Count)> orders; // Entry indices by execution order, per phase.
 		CacheLineAlignedVector<Handle> pendingDestroy;
 		CacheLineAlignedVector<ObjectDenseIndex> resolvedTargets;
 		uint32_t nextCreationId = 0;
@@ -27,14 +32,20 @@ namespace PS_AGONY2D
 	public:
 		// Returns the handle immediately. The updater first runs after the next flush.
 		template<class T, class... Args>
-		Handle create(int32_t priority, Args&&... args)
+		Handle create(UpdaterPhase phase, int32_t priority, Args&&... args)
 		{
-			static_assert(std::is_base_of_v<BodyUpdaterBase, T>);
-			return add(std::make_unique<T>(std::forward<Args>(args)...), priority);
+			static_assert(std::is_base_of_v<UpdaterBase, T>);
+			return add(std::make_unique<T>(std::forward<Args>(args)...), phase, priority);
 		}
 
 		// Applied at the next flush. Stale handle: no-op.
-		void destroy(Handle handle) { if (handles.isValid(handle)) pendingDestroy.push_back(handle); }
+		void destroy(Handle handle)
+		{
+			if (handles.isValid(handle))
+			{
+				pendingDestroy.push_back(handle);
+			}
+		}
 
 		void setEnabled(Handle handle, bool enabled) noexcept;
 
@@ -43,7 +54,10 @@ namespace PS_AGONY2D
 
 		bool isValid(Handle handle) const noexcept { return handles.isValid(handle); }
 
-		BodyUpdaterBase* get(Handle handle) noexcept;
+		UpdaterBase* get(Handle handle) noexcept;
+
+		// Null for a stale handle or a range updater.
+		TargetUpdaterBase* getTargetUpdater(Handle handle) noexcept;
 
 		// Unchecked downcast: T must be the type passed to create.
 		template<class T>
@@ -52,10 +66,11 @@ namespace PS_AGONY2D
 		// Applies destroys and re-sorts if anything changed. Must not run during run().
 		void flush();
 
-		void run(const Simulation& simulation, BodySoA& bodies, Real deltaTime);
+		// Runs every enabled updater of the phase, even when there are no dynamic bodies.
+		void run(UpdaterPhase phase, const Simulation& simulation, BodySoA& bodies, Real deltaTime);
 
 		size_t getMemoryUsage() const noexcept;
 	private:
-		Handle add(std::unique_ptr<BodyUpdaterBase> updater, int32_t priority);
+		Handle add(std::unique_ptr<UpdaterBase> updater, UpdaterPhase phase, int32_t priority);
 	};
 }

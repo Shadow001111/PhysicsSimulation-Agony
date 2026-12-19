@@ -1,5 +1,5 @@
 #pragma once
-#include "BodyUpdaterBase.h"
+#include "PS_AGONY2D/Updaters/TargetUpdaterBase.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -10,23 +10,22 @@ namespace PS_AGONY2D
 {
 	// Constant deceleration against the velocity relative to a moving container wall.
 	// 'deceleration' is in length/s^2 and must be non-negative. Independent of body mass.
-	class WallFrictionUpdater final : public BodyUpdaterBase
+	class WallFrictionUpdater final : public TargetUpdaterBase
 	{
 	public:
 		Real deceleration;
 		Handle container;
 
 		WallFrictionUpdater(Handle container, Real deceleration) noexcept :
-			deceleration(deceleration), container(container) {}
+			deceleration(deceleration), container(container)
+		{}
 
-		void update(const UpdaterContext& context) override
+		void update(const TargetUpdaterContext& context) override
 		{
 			const Vec2* ECSTASY_RESTRICT positionPtr = context.bodies.com.data();
 			Vec2* ECSTASY_RESTRICT velocityPtr = context.bodies.velocity.data();
 
-			const ObjectAPI& objects = context.simulation.objects();
-
-			const ObjectDenseIndex c = objects.getBodyIndex(container);
+			const ObjectDenseIndex c = context.bodies.indexOf(container);
 			if (c == Handle::NULL_DENSE_INDEX) return;
 
 			const Vec2 center = positionPtr[c];

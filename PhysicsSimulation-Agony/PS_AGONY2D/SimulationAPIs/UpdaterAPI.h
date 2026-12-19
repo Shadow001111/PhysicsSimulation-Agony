@@ -17,7 +17,10 @@ namespace PS_AGONY2D
 
 		// Returns the handle immediately. The updater first runs after the next flush.
 		template<class T, class... Args>
-		Handle create(int32_t priority, Args&&... args) { return updaterManager.create<T>(priority, std::forward<Args>(args)...); }
+		Handle create(UpdaterPhase phase, int32_t priority, Args&&... args)
+		{
+			return updaterManager.create<T>(phase, priority, std::forward<Args>(args)...);
+		}
 
 		// Deferred. Stale handle: no-op.
 		void destroy(Handle updater) { updaterManager.destroy(updater); }
@@ -34,8 +37,29 @@ namespace PS_AGONY2D
 		T* get(Handle updater) noexcept { return updaterManager.get<T>(updater); }
 
 		// Targets are body handles. Only live dynamic bodies are passed to the updater.
-		void addTarget(Handle updater, Handle body) { if (BodyUpdaterBase* u = updaterManager.get(updater)) u->addTarget(body); }
-		void removeTarget(Handle updater, Handle body) { if (BodyUpdaterBase* u = updaterManager.get(updater)) u->removeTarget(body); }
-		void clearTargets(Handle updater) { if (BodyUpdaterBase* u = updaterManager.get(updater)) u->clearTargets(); }
+		// No-op for range updaters.
+		void addTarget(Handle updater, Handle body)
+		{
+			if (TargetUpdaterBase* targetUpdater = updaterManager.getTargetUpdater(updater))
+			{
+				targetUpdater->addTarget(body);
+			}
+		}
+
+		void removeTarget(Handle updater, Handle body)
+		{
+			if (TargetUpdaterBase* targetUpdater = updaterManager.getTargetUpdater(updater))
+			{
+				targetUpdater->removeTarget(body);
+			}
+		}
+
+		void clearTargets(Handle updater)
+		{
+			if (TargetUpdaterBase* targetUpdater = updaterManager.getTargetUpdater(updater))
+			{
+				targetUpdater->clearTargets();
+			}
+		}
 	};
 }

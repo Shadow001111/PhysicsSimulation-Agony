@@ -355,7 +355,12 @@ namespace Scenes
         {
             auto& updaters = simulation.updaters();
 
-            const auto friction = updaters.create<PS_AGONY2D::WallFrictionUpdater>(0, containerHandle, cfg.dragAcceleration);
+            const auto friction = updaters.create<PS_AGONY2D::WallFrictionUpdater>(
+                PS_AGONY2D::UpdaterPhase::PostIntegration,
+                0,
+                containerHandle,
+                cfg.dragAcceleration
+            );
             for (const auto body : beadHandles)
             {
                 updaters.addTarget(friction, body);
