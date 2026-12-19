@@ -6,7 +6,8 @@
 #include "StaticEditTracker.h"
 
 #include "PS_AGONY2D/Types/Types.h"
-#include "PS_AGONY2D/Types/Material.h"
+
+#include "PS_AGONY2D/SimulationImpl/MaterialManager.h"
 
 #include "PS_AGONY2D/Constraints/AllConstraintSystem.h"
 #include "PS_AGONY2D/IslandBuilder.h"
@@ -15,7 +16,6 @@
 #include <cstdint>
 #include <optional>
 #include <span>
-#include <vector>
 
 namespace PS_AGONY2D
 {
@@ -48,10 +48,12 @@ namespace PS_AGONY2D
 		PolygonSoA polygons;
 		CapsuleSoA capsules;
 
+		const MaterialManager& materialManager;
+
 		// Set by sleepBody, cleared by consumeSleptFlag.
 		bool sleptSincePass = false;
 
-		const std::vector<Material>& materials;
+		//std::span<const Material> materials;
 		ConstraintSystemArray& constraintSystems;
 
 		// Set when a collider is created/destroyed. Cleared by Simulation once the BVH trees are rebuilt.
@@ -65,7 +67,7 @@ namespace PS_AGONY2D
 		void markColliderEdited(ObjectDenseIndex colliderIndex);
 
 		explicit ObjectManager(
-			const std::vector<Material>& materials,
+			MaterialManager& materialManager,
 			ConstraintSystemArray& constraintSystems
 		);
 

@@ -13,7 +13,7 @@
 namespace PS_AGONY2D
 {
     Simulation::Simulation() :
-        objectManager(materialManager.getMaterials(), constraintSystems)
+        objectManager(materialManager, constraintSystems)
     {
         const auto registerSystem = [this](IConstraintSystem& system) { constraintSystems[size_t(system.getType())] = &system; };
         registerSystem(springConstraintSystem);

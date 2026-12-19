@@ -49,7 +49,7 @@ namespace PS_AGONY2D
         bodyIndex = wakeBody(bodyIndex);
 
         const Real radius = std::fmax(Real(0), params.radius);
-        const MaterialIndex materialIndex = ObjectManagerInternal::validMaterialIndex(materials, params.base.materialIndex);
+        const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
         const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(circles.getCount());
 
         const ObjectDenseIndex newCollider = createColliderInternal(
@@ -70,7 +70,7 @@ namespace PS_AGONY2D
 
         const Real width = std::fmax(Real(0), params.size.x);
         const Real height = std::fmax(Real(0), params.size.y);
-        const MaterialIndex materialIndex = ObjectManagerInternal::validMaterialIndex(materials, params.base.materialIndex);
+        const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
         const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(boxes.getCount());
 
         const ObjectDenseIndex newCollider = createColliderInternal(
@@ -110,7 +110,7 @@ namespace PS_AGONY2D
         }
         std::vector<Vec2>& uniqueVertices = *outline; // Deduped, no collinear points, CCW, simple.
 
-        const MaterialIndex materialIndex = ObjectManagerInternal::validMaterialIndex(materials, params.base.materialIndex);
+        const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
 
         std::vector<std::vector<Vec2>> convexPieces = PhysicsGeometry::decomposeConcave(uniqueVertices, params.concaveDecompositionMethod);
         PhysicsGeometry::limitConvexPieceVertexCount(
@@ -164,7 +164,7 @@ namespace PS_AGONY2D
         }
 
         const Real radius = std::fmax(Real(0), params.radius);
-        const MaterialIndex materialIndex = ObjectManagerInternal::validMaterialIndex(materials, params.base.materialIndex);
+        const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
         const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(capsules.getCount());
 
         const ObjectDenseIndex newCollider = createColliderInternal(

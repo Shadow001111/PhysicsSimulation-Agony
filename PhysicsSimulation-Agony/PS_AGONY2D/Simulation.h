@@ -17,8 +17,6 @@
 #include "Interactivity/BodyHolder.h"
 
 #include "Integration/Integrator.h"
-
-#include "SimulationImpl/MaterialManager.h"
 #include "SimulationImpl/CollisionCallbackManager.h"
 #include "SimulationImpl/UpdaterManager.h"
 #include "SimulationImpl/FixedClock.h"
@@ -86,8 +84,9 @@ namespace PS_AGONY2D
 			bool trackBodyCollisionSolverConstraintErrors = false;
 		};
 	private:
-		// Materials. Declared before objectManager, which references its storage.
+		// Materials. Declared before objectManager, which references it.
 		MaterialManager materialManager;
+
 		CollisionCallbackManager collisionCallbackManager;
 
 		// Internal helpers.
@@ -144,8 +143,8 @@ namespace PS_AGONY2D
 		Real renderAlpha = 0;
 
 		// Query colliders.
-		std::vector<ObjectDenseIndex> broadPhaseColliders;
-		std::vector<std::pair<ObjectDenseIndex, Real>> narrowPhaseColliders;
+		CacheLineAlignedVector<ObjectDenseIndex> broadPhaseColliders;
+		CacheLineAlignedVector<std::pair<ObjectDenseIndex, Real>> narrowPhaseColliders;
 
 		// Islands.
 		std::span<const ObjectPair> islandBodyCollisionEdges{};

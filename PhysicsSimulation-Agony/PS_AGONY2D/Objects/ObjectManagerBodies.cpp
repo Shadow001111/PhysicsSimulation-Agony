@@ -202,7 +202,7 @@ namespace PS_AGONY2D
             neededCenterOfMass
         );
 
-        const MaterialIndex materialIndex = ObjectManagerInternal::validMaterialIndex(materials, params.base.materialIndex);
+        const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
 
         for (std::vector<Vec2>& piece : convexPieces)
         {

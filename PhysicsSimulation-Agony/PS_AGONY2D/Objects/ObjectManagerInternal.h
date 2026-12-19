@@ -14,11 +14,6 @@ namespace PS_AGONY2D::ObjectManagerInternal
 		return value > Real(0) ? Real(1) / value : Real(0);
 	}
 
-	inline MaterialIndex validMaterialIndex(std::span<const Material> materials, uint32_t materialIndex)
-	{
-		return materialIndex < materials.size() ? MaterialIndex(materialIndex) : MaterialIndex(0);
-	}
-
 	inline void refreshComOffset(const BodySoA& bodies, ColliderSoA& colliders, ObjectDenseIndex colliderIndex)
 	{
 		const ObjectDenseIndex bodyIndex = colliders.bodyIndex[colliderIndex];

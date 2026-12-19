@@ -5,13 +5,12 @@
 namespace PS_AGONY2D
 {
     ObjectManager::ObjectManager(
-        const std::vector<Material>& materials,
+        MaterialManager& materialManager,
         ConstraintSystemArray& constraintSystems
     ) :
-        materials(materials),
+        materialManager(materialManager),
         constraintSystems(constraintSystems)
-    {
-    }
+    {}
 
     ObjectDenseIndex ObjectManager::findBody(Handle body, const char* callerName) const
     {

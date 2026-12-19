@@ -304,7 +304,7 @@ namespace PS_AGONY2D
             break;
 
         case Type::SetColliderMaterial:
-            colliders.materialIndex[colliderIndex] = ObjectManagerInternal::validMaterialIndex(materials, command.index);
+            colliders.materialIndex[colliderIndex] = materialManager.validMaterialIndex(command.index);
             break;
 
         case Type::SetCircleRadius:
