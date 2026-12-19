@@ -2,133 +2,136 @@
 
 namespace PS_AGONY_EDITOR
 {
-	// Draws selection AABBs and centers, box select rectangle, create ghost helpers
-	// and the pending constraint anchor on the background draw list.
+	// Collider AABBs and the center of mass of every selected body.
+	void Editor::drawSelectionOverlay(Simulation& sim, ImDrawList* drawList)
+	{
+		for (const Handle body : selected)
+		{
+			Bridge::getBodyColliderBounds(sim, body, boundsScratch);
+			for (const AABB& bounds : boundsScratch)
+			{
+				drawList->AddRect(
+					toScreen(Vec2(bounds.minX, bounds.maxY)),
+					toScreen(Vec2(bounds.maxX, bounds.minY)),
+					SELECT_COLOR, 0.0f, 0, 1.5f);
+			}
+
+			const std::optional<Bridge::BodyFrame> frame = Bridge::getBodyFrame(sim, body);
+			if (!frame) continue;
+
+			const ImVec2 center = toScreen(frame->center);
+			drawList->AddLine(ImVec2(center.x - 5, center.y), ImVec2(center.x + 5, center.y), SELECT_COLOR, 1.5f);
+			drawList->AddLine(ImVec2(center.x, center.y - 5), ImVec2(center.x, center.y + 5), SELECT_COLOR, 1.5f);
+		}
+	}
+
+	// Anchors and links of the constraints attached to selected bodies.
+	void Editor::drawConstraintOverlay(Simulation& sim, ImDrawList* drawList)
+	{
+		for (const Handle body : selected)
+		{
+			const std::optional<Bridge::BodyFrame> bodyFrame = Bridge::getBodyFrame(sim, body);
+			if (!bodyFrame) continue;
+
+			Bridge::getBodyConstraints(sim, body, constraintScratch);
+			for (const Bridge::ConstraintRef constraint : constraintScratch)
+			{
+				const std::optional<Bridge::ConstraintLink> link = Bridge::getConstraintLink(sim, constraint);
+				if (!link)
+				{
+					drawList->AddCircle(toScreen(bodyFrame->center), 9.0f, CONSTRAINT_COLOR, 16, 1.5f);
+					continue;
+				}
+
+				const std::optional<Bridge::BodyFrame> frameA = Bridge::getBodyFrame(sim, link->bodyA);
+				const std::optional<Bridge::BodyFrame> frameB = Bridge::getBodyFrame(sim, link->bodyB);
+				if (!frameA || !frameB) continue;
+
+				const ImVec2 anchorA = toScreen(Bridge::localToWorld(*frameA, link->localAnchorA));
+				const ImVec2 anchorB = toScreen(Bridge::localToWorld(*frameB, link->localAnchorB));
+				drawList->AddLine(anchorA, anchorB, CONSTRAINT_COLOR, 1.5f);
+				drawList->AddCircleFilled(anchorA, 3.5f, CONSTRAINT_COLOR);
+				drawList->AddCircleFilled(anchorB, 3.5f, CONSTRAINT_COLOR);
+			}
+		}
+	}
+
+	void Editor::drawBoxSelectOverlay(ImDrawList* drawList)
+	{
+		if (!isBoxSelecting) return;
+
+		drawList->AddRectFilled(toScreen(boxStart), toScreen(mouseWorld), SELECT_FILL_COLOR);
+		drawList->AddRect(toScreen(boxStart), toScreen(mouseWorld), SELECT_COLOR);
+	}
+
+	// Launch vector, capsule ghost and free polygon outline.
+	void Editor::drawCreateOverlay(ImDrawList* drawList)
+	{
+		if (isCreating && !createStatic)
+		{
+			const Vec2 launchTip = createStart * Real(2) - mouseWorld;
+			drawList->AddLine(toScreen(createStart), toScreen(launchTip), GHOST_COLOR, 2.0f);
+			drawList->AddCircleFilled(toScreen(launchTip), 4.0f, GHOST_COLOR);
+		}
+
+		if (isGhostVisible && createShape == CreateShape::Capsule)
+		{
+			const Real rotationCos = std::cos(createRotation);
+			const Real rotationSin = std::sin(createRotation);
+			const Real halfLength = capsuleLength * Real(0.5);
+			const Real radius = capsuleRadius;
+
+			const Vec2 axisHalf(rotationCos * halfLength, rotationSin * halfLength);
+			const Vec2 sideOffset(-rotationSin * radius, rotationCos * radius);
+			const Vec2 capStart = ghostPosition - axisHalf;
+			const Vec2 capEnd = ghostPosition + axisHalf;
+			const float radiusPixels = static_cast<float>(radius / worldPerPixel);
+
+			drawList->AddCircle(toScreen(capStart), radiusPixels, GHOST_COLOR, 24, 2.0f);
+			drawList->AddCircle(toScreen(capEnd), radiusPixels, GHOST_COLOR, 24, 2.0f);
+			drawList->AddLine(toScreen(capStart + sideOffset), toScreen(capEnd + sideOffset), GHOST_COLOR, 2.0f);
+			drawList->AddLine(toScreen(capStart - sideOffset), toScreen(capEnd - sideOffset), GHOST_COLOR, 2.0f);
+		}
+
+		if (createShape != CreateShape::FreePolygon) return;
+
+		for (size_t i = 0; i < freePoints.size(); i++)
+		{
+			const ImVec2 point = toScreen(freePoints[i]);
+			drawList->AddCircleFilled(point, 4.0f, GHOST_COLOR);
+			if (i > 0) drawList->AddLine(toScreen(freePoints[i - 1]), point, GHOST_COLOR, 2.0f);
+		}
+		if (!freePoints.empty() && !ImGui::GetIO().WantCaptureMouse)
+		{
+			drawList->AddLine(toScreen(freePoints.back()), toScreen(snap(mouseWorld)), HINT_COLOR, 1.0f);
+		}
+		if (freePoints.size() >= 3)
+		{
+			drawList->AddLine(toScreen(freePoints.back()), toScreen(freePoints.front()), GHOST_CLOSING_COLOR, 1.0f);
+		}
+	}
+
+	// First anchor of a two-body constraint and a line to the cursor.
+	void Editor::drawPendingAnchorOverlay(Simulation& sim, ImDrawList* drawList)
+	{
+		if (!hasFirstAnchor) return;
+
+		const std::optional<Bridge::BodyFrame> frame = Bridge::getBodyFrame(sim, firstBody);
+		if (!frame) return;
+
+		const ImVec2 anchor = toScreen(Bridge::localToWorld(*frame, firstLocalAnchor));
+		drawList->AddCircleFilled(anchor, 4.0f, SELECT_COLOR);
+		drawList->AddLine(anchor, toScreen(mouseWorld), HINT_COLOR, 1.5f);
+	}
+
 	void Editor::drawOverlay(Simulation& sim)
 	{
-		ImDrawList* dl = ImGui::GetBackgroundDrawList();
-		ObjectAPI& api = sim.objects();
-		const BodySoAViewer bv = api.getBodies();
-		const ColliderSoAViewer cv = api.getColliders();
+		ImDrawList* drawList = ImGui::GetBackgroundDrawList();
 
-		// Selected bodies: collider AABBs + center of mass.
-		for (const Handle h : selected)
-		{
-			const ObjectDenseIndex bi = api.getBodyIndex(h);
-			if (bi == Handle::NULL_DENSE_INDEX) continue;
-
-			for (const ObjectDenseIndex ci : api.getBodyColliders(bi))
-			{
-				dl->AddRect(
-					toScreen(Vec2(cv.aabbMinX[ci], cv.aabbMaxY[ci])),
-					toScreen(Vec2(cv.aabbMaxX[ci], cv.aabbMinY[ci])),
-					kSelectColor, 0.0f, 0, 1.5f);
-			}
-			const ImVec2 c = toScreen(bv.com[bi]);
-			dl->AddLine(ImVec2(c.x - 5, c.y), ImVec2(c.x + 5, c.y), kSelectColor, 1.5f);
-			dl->AddLine(ImVec2(c.x, c.y - 5), ImVec2(c.x, c.y + 5), kSelectColor, 1.5f);
-		}
-
-		// Constraints of selected bodies: anchors and links.
-		{
-			ConstraintAPI& cs = sim.constraints();
-			constexpr ImU32 kConstraintColor = IM_COL32(80, 200, 255, 255);
-
-			auto link = [&](Handle ha, Vec2 la, Handle hb, Vec2 lb)
-				{
-					const ObjectDenseIndex ia = api.getBodyIndex(ha), ib = api.getBodyIndex(hb);
-					if (ia == Handle::NULL_DENSE_INDEX || ib == Handle::NULL_DENSE_INDEX) return;
-					const ImVec2 p = toScreen(localToWorld(bv, ia, la));
-					const ImVec2 q = toScreen(localToWorld(bv, ib, lb));
-					dl->AddLine(p, q, kConstraintColor, 1.5f);
-					dl->AddCircleFilled(p, 3.5f, kConstraintColor);
-					dl->AddCircleFilled(q, 3.5f, kConstraintColor);
-				};
-
-			for (const Handle h : selected)
-			{
-				const ObjectDenseIndex bi = api.getBodyIndex(h);
-				if (bi == Handle::NULL_DENSE_INDEX) continue;
-
-				for (const BodyAttachment& at : bv.attachments[bi])
-				{
-					const uint32_t i = at.objectIndex;
-					switch (at.type)
-					{
-					case ConstraintType::Spring:
-						if (const auto d = cs.getSpringData(i)) link(d->bodyHandleA, d->localAnchorA, d->bodyHandleB, d->localAnchorB);
-						break;
-					case ConstraintType::RevoluteJoint:
-						if (const auto d = cs.getRevoluteJointData(i)) link(d->bodyHandleA, d->localAnchorA, d->bodyHandleB, d->localAnchorB);
-						break;
-					case ConstraintType::PrismaticJoint:
-						if (const auto d = cs.getPrismaticJointData(i)) link(d->bodyHandleA, d->localAnchorA, d->bodyHandleB, d->localAnchorB);
-						break;
-					case ConstraintType::SliderJoint:
-						if (const auto d = cs.getSliderJointData(i)) link(d->bodyHandleA, d->localAnchorA, d->bodyHandleB, d->localAnchorB);
-						break;
-					case ConstraintType::Motor:
-						dl->AddCircle(toScreen(bv.com[bi]), 9.0f, kConstraintColor, 16, 1.5f);
-						break;
-					default: break;
-					}
-				}
-			}
-		}
-
-		// Box select.
-		if (boxSelecting)
-		{
-			dl->AddRectFilled(toScreen(boxStart), toScreen(mouseWorld), IM_COL32(255, 220, 40, 30));
-			dl->AddRect(toScreen(boxStart), toScreen(mouseWorld), kSelectColor);
-		}
-
-		// Create tool.
-		if (tool == Tool::Create)
-		{
-			if (creating && !isStatic)
-			{
-				const Vec2 far(2 * createStart.x - mouseWorld.x, 2 * createStart.y - mouseWorld.y);
-				dl->AddLine(toScreen(createStart), toScreen(far), kGhostColor, 2.0f);
-				dl->AddCircleFilled(toScreen(far), 4.0f, kGhostColor);
-			}
-			if (ghostVisible && shape == CreateShape::Capsule)
-			{
-				const Real c = std::cos(rotation), s = std::sin(rotation);
-				const Real hl = capsuleLength * 0.5, r = capsuleRadius;
-				const Vec2 p0(ghostPos.x - c * hl, ghostPos.y - s * hl);
-				const Vec2 p1(ghostPos.x + c * hl, ghostPos.y + s * hl);
-				const float rp = static_cast<float>(r / worldPerPixel);
-				dl->AddCircle(toScreen(p0), rp, kGhostColor, 24, 2.0f);
-				dl->AddCircle(toScreen(p1), rp, kGhostColor, 24, 2.0f);
-				dl->AddLine(toScreen(Vec2(p0.x - s * r, p0.y + c * r)), toScreen(Vec2(p1.x - s * r, p1.y + c * r)), kGhostColor, 2.0f);
-				dl->AddLine(toScreen(Vec2(p0.x + s * r, p0.y - c * r)), toScreen(Vec2(p1.x + s * r, p1.y - c * r)), kGhostColor, 2.0f);
-			}
-			if (shape == CreateShape::FreePolygon)
-			{
-				for (size_t i = 0; i < freePoints.size(); i++)
-				{
-					const ImVec2 p = toScreen(freePoints[i]);
-					dl->AddCircleFilled(p, 4.0f, kGhostColor);
-					if (i > 0) dl->AddLine(toScreen(freePoints[i - 1]), p, kGhostColor, 2.0f);
-				}
-				if (!freePoints.empty() && !ImGui::GetIO().WantCaptureMouse)
-					dl->AddLine(toScreen(freePoints.back()), toScreen(snap(mouseWorld)), kHintColor, 1.0f);
-				if (freePoints.size() >= 3)
-					dl->AddLine(toScreen(freePoints.back()), toScreen(freePoints.front()), IM_COL32(60, 255, 90, 90), 1.0f);
-			}
-		}
-
-		// Constraint tool.
-		if (tool == Tool::Constraint && hasFirstAnchor)
-		{
-			const ObjectDenseIndex bi = api.getBodyIndex(firstBody);
-			if (bi != Handle::NULL_DENSE_INDEX)
-			{
-				const Vec2 w = localToWorld(bv, bi, firstLocalAnchor);
-				dl->AddCircleFilled(toScreen(w), 4.0f, kSelectColor);
-				dl->AddLine(toScreen(w), toScreen(mouseWorld), kHintColor, 1.5f);
-			}
-		}
+		drawSelectionOverlay(sim, drawList);
+		drawConstraintOverlay(sim, drawList);
+		drawBoxSelectOverlay(drawList);
+		if (tool == Tool::Create) drawCreateOverlay(drawList);
+		if (tool == Tool::Constraint) drawPendingAnchorOverlay(sim, drawList);
 	}
 }

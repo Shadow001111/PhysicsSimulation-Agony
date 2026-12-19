@@ -1,11 +1,12 @@
 #pragma once
 #include "Editor.h"
+#include "EditorBridge.h"
+#include "Editor_Widgets.h"
 
 #include "imgui.h"
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <numbers>
 #include <optional>
 
@@ -13,60 +14,24 @@ namespace PS_AGONY_EDITOR
 {
 	namespace Internal
 	{
-		constexpr ImU32 kSelectColor = IM_COL32(255, 220, 40, 255);
-		constexpr ImU32 kGhostColor = IM_COL32(60, 255, 90, 255);
-		constexpr ImU32 kHintColor = IM_COL32(255, 255, 255, 200);
+		constexpr ImU32 SELECT_COLOR = IM_COL32(255, 220, 40, 255);
+		constexpr ImU32 SELECT_FILL_COLOR = IM_COL32(255, 220, 40, 30);
+		constexpr ImU32 GHOST_COLOR = IM_COL32(60, 255, 90, 255);
+		constexpr ImU32 GHOST_CLOSING_COLOR = IM_COL32(60, 255, 90, 90);
+		constexpr ImU32 HINT_COLOR = IM_COL32(255, 255, 255, 200);
+		constexpr ImU32 CONSTRAINT_COLOR = IM_COL32(80, 200, 255, 255);
 
-		// TODO: express the pixel thresholds below as fractions of the screen resolution.
-		constexpr Real kPickTolerancePx = 3;
-		constexpr Real kMinDragPx = 4; // Dead zone for box select and launch.
+		constexpr Real PICK_TOLERANCE_PIXELS = 3;
+		constexpr Real MIN_DRAG_PIXELS = 4; // Dead zone for box select and launch.
 
-		// Wrapped, dimmed help row.
-		inline void hintRow(const char* text)
-		{
-			ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-			ImGui::TextWrapped("%s", text);
-			ImGui::PopStyleColor();
-		}
+		constexpr double ZOOM_FACTOR_PER_NOTCH = 0.9;
+		constexpr double HOLDER_ROTATION_PER_NOTCH = 0.15;
+		constexpr Real MIN_MASS = Real(0.001);
 
-		// Body-local (center of mass) <-> world helpers.
-		template<class BV>
-		inline Vec2 localToWorld(const BV& bv, ObjectDenseIndex bi, Vec2 l)
-		{
-			const Real c = bv.rotationCos[bi];
-			const Real s = bv.rotationSin[bi];
-			return Vec2(bv.com[bi].x + l.x * c - l.y * s, bv.com[bi].y + l.x * s + l.y * c);
-		}
-
-		template<class BV>
-		inline Vec2 worldDirToLocal(const BV& bv, ObjectDenseIndex bi, Vec2 d)
-		{
-			const Real c = bv.rotationCos[bi];
-			const Real s = bv.rotationSin[bi];
-			return Vec2(d.x * c + d.y * s, -d.x * s + d.y * c);
-		}
-
-		template<class BV>
-		inline Vec2 worldToLocal(const BV& bv, ObjectDenseIndex bi, Vec2 w)
-		{
-			return worldDirToLocal(bv, bi, Vec2(w.x - bv.com[bi].x, w.y - bv.com[bi].y));
-		}
-
-		inline bool dragVec2(const char* label, Vec2 v, Vec2& out, float speed = 0.01f)
-		{
-			float f[2] = { static_cast<float>(v.x), static_cast<float>(v.y) };
-			if (!ImGui::DragFloat2(label, f, speed)) return false;
-			out = Vec2(f[0], f[1]);
-			return true;
-		}
-
-		inline bool dragReal(const char* label, Real v, Real& out, float speed, float lo, float hi)
-		{
-			float f = static_cast<float>(v);
-			if (!ImGui::DragFloat(label, &f, speed, lo, hi)) return false;
-			out = static_cast<Real>(f);
-			return true;
-		}
+		constexpr Real NEW_CIRCLE_RADIUS = Real(0.5);
+		constexpr Real NEW_BOX_SIDE = Real(1);
+		constexpr Real NEW_CAPSULE_LENGTH = Real(1);
+		constexpr Real NEW_CAPSULE_RADIUS = Real(0.25);
 	}
 
 	using namespace Internal;

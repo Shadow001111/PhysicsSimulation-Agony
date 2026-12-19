@@ -258,6 +258,12 @@
     <ClCompile Include="..\thirdparty\imgui\imgui_draw.cpp" />
     <ClCompile Include="..\thirdparty\imgui\imgui_tables.cpp" />
     <ClCompile Include="..\thirdparty\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Bodies.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Colliders.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Constraints.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Materials.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Picking.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Simulation.cpp" />
     <ClCompile Include="Editor\Editor_Constraint.cpp" />
     <ClCompile Include="Editor\Editor_Core.cpp" />
     <ClCompile Include="Editor\Editor_Create.cpp" />
@@ -290,7 +296,9 @@
     <ClInclude Include="..\thirdparty\imgui\imstb_truetype.h" />
     <ClInclude Include="EcstasyThreadingBackend.h" />
     <ClInclude Include="Editor\Editor.h" />
+    <ClInclude Include="Editor\EditorBridge.h" />
     <ClInclude Include="Editor\Editor_Internal.h" />
+    <ClInclude Include="Editor\Editor_Widgets.h" />
     <ClInclude Include="Gui.h" />
     <ClInclude Include="Headless.h" />
     <ClInclude Include="LaunchConfig.h" />

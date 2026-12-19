@@ -2,126 +2,138 @@
 
 namespace PS_AGONY_EDITOR
 {
-	// Fills circleP / boxP / polyP from the create settings and the ghost transform.
-	// Regular polygon vertices are regenerated, free polygon vertices are taken from polyScratch as is.
+	// Fills the shape params from the create settings and the ghost transform.
+	// Regular polygon vertices are regenerated, free polygon vertices are taken from polygonScratch as is.
 	void Editor::rebuildGhost()
 	{
 		CreateParams::Body base;
-		base.position = ghostPos;
-		base.velocity = ghostVel;
-		base.rotation = rotation;
-		base.angularVelocity = angularVelocity;
-		base.mass = isStatic ? Real(0) : static_cast<Real>(mass);
+		base.position = ghostPosition;
+		base.velocity = ghostVelocity;
+		base.rotation = static_cast<Real>(createRotation);
+		base.angularVelocity = static_cast<Real>(createAngularVelocity);
+		base.mass = createStatic ? Real(0) : static_cast<Real>(createMass);
 		base.materialIndex = static_cast<MaterialIndex>(std::max(materialIndex, 0));
 
-		circleP.base = base;
-		circleP.radius = radius;
-		boxP.base = base;
-		boxP.size = Vec2(size[0], size[1]);
+		circleParams.base = base;
+		circleParams.radius = shapeRadius;
 
-		polyP.base = base;
-		if (shape == CreateShape::RegularPolygon)
+		boxParams.base = base;
+		boxParams.size = Vec2(boxSize[0], boxSize[1]);
+
+		capsuleParams.base = base;
+		capsuleParams.length = capsuleLength;
+		capsuleParams.radius = capsuleRadius;
+
+		polygonParams.base = base;
+		if (createShape == CreateShape::RegularPolygon)
 		{
-			const int n = std::max(sides, 3);
-			polyScratch.resize(static_cast<size_t>(n));
-			for (int i = 0; i < n; i++)
+			const size_t vertexCount = static_cast<size_t>(std::max(polygonSides, 3));
+			const double angleStep = 2.0 * std::numbers::pi / static_cast<double>(vertexCount);
+			polygonScratch.resize(vertexCount);
+			for (size_t i = 0; i < vertexCount; i++)
 			{
-				const double a = 2.0 * std::numbers::pi * i / n;
-				polyScratch[i] = Vec2(std::cos(a) * radius, std::sin(a) * radius);
+				const double angle = angleStep * static_cast<double>(i);
+				polygonScratch[i] = Vec2(std::cos(angle) * shapeRadius, std::sin(angle) * shapeRadius);
 			}
 		}
-		polyP.localVertices = std::span<Vec2>(polyScratch);
+		polygonParams.localVertices = std::span<Vec2>(polygonScratch);
 	}
 
-	// Creates a body from the current ghost params (not for free polygon) and selects it.
+	// Creates a body from the ghost params (not for free polygons) and selects it.
 	void Editor::spawn(Simulation& sim)
 	{
-		ObjectAPI& api = sim.objects();
-		std::optional<Handle> h;
+		std::optional<Handle> body;
 
-		switch (shape)
+		switch (createShape)
 		{
-		case CreateShape::Circle: h = api.createCircleH(circleP); break;
-		case CreateShape::Box: h = api.createBoxH(boxP); break;
-		case CreateShape::RegularPolygon: h = api.createPolygonH(polyP); break;
-		case CreateShape::Capsule:
-		{
-			CreateParams::Capsule p;
-			p.base = circleP.base;
-			p.length = capsuleLength;
-			p.radius = capsuleRadius;
-			h = api.createCapsuleH(p);
-			break;
-		}
-		default: break;
+		case CreateShape::Circle: body = Bridge::createCircle(sim, circleParams); break;
+		case CreateShape::Box: body = Bridge::createBox(sim, boxParams); break;
+		case CreateShape::Capsule: body = Bridge::createCapsule(sim, capsuleParams); break;
+		case CreateShape::RegularPolygon: body = Bridge::createPolygon(sim, polygonParams); break;
+		case CreateShape::FreePolygon: break;
 		}
 
-		if (!h) { setStatus("Creation failed."); return; }
+		if (!body)
+		{
+			setStatus("Creation failed.");
+			return;
+		}
 		selected.clear();
-		selected.push_back(*h);
+		selected.push_back(*body);
 	}
 
-	// Creates a polygon from freePoints, recentered on their mean, and selects it. Needs >= 3 points.
+	// Creates a polygon from freePoints, recentered on their mean, and selects it.
 	void Editor::spawnFreePolygon(Simulation& sim)
 	{
-		if (freePoints.size() < 3) { setStatus("Need at least 3 points."); return; }
+		if (freePoints.size() < 3)
+		{
+			setStatus("Need at least 3 points.");
+			return;
+		}
 
-		Real cx = 0, cy = 0;
-		for (const Vec2& p : freePoints) { cx += p.x; cy += p.y; }
-		cx /= static_cast<Real>(freePoints.size());
-		cy /= static_cast<Real>(freePoints.size());
+		Vec2 centroid{ 0, 0 };
+		for (const Vec2& point : freePoints)
+		{
+			centroid += point;
+		}
+		centroid /= static_cast<Real>(freePoints.size());
 
-		polyScratch.clear();
-		for (const Vec2& p : freePoints) polyScratch.emplace_back(p.x - cx, p.y - cy);
+		polygonScratch.clear();
+		for (const Vec2& point : freePoints)
+		{
+			polygonScratch.push_back(point - centroid);
+		}
 
 		rebuildGhost();
-		polyP.base.position = Vec2(cx, cy);
-		polyP.base.velocity = Vec2(0, 0);
+		polygonParams.base.position = centroid;
+		polygonParams.base.velocity = Vec2(0, 0);
 
-		const auto h = sim.objects().createPolygonH(polyP);
-		if (!h) { setStatus("Polygon rejected (degenerate or self-intersecting)."); return; }
+		const std::optional<Handle> body = Bridge::createPolygon(sim, polygonParams);
+		if (!body)
+		{
+			setStatus("Polygon rejected (degenerate or self-intersecting).");
+			return;
+		}
 
 		freePoints.clear();
 		selected.clear();
-		selected.push_back(*h);
+		selected.push_back(*body);
 	}
 
-	// Create tool, per frame. Ghost placement, Esc cancel, click-drag launch
-	// (velocity = (start - mouse) * launchScale, zero inside the dead zone), spawn on release.
+	// Ghost placement, Esc cancel, click-drag launch and spawn on release.
+	// Launch velocity = (start - mouse) * launchScale, zero inside the dead zone and for static bodies.
 	// Free polygon: click adds a point, Backspace removes the last, Enter finishes.
-	void Editor::updateCreate(Simulation& sim, bool overUI)
+	void Editor::updateCreate(Simulation& sim, bool isOverUI)
 	{
-		ImGuiIO& io = ImGui::GetIO();
+		const ImGuiIO& io = ImGui::GetIO();
 		const Vec2 snapped = snap(mouseWorld);
 
-		ghostVisible = !overUI || creating;
-		if (creating)
+		isGhostVisible = !isOverUI || isCreating;
+		if (isCreating)
 		{
-			ghostPos = createStart;
-			const Real dx = createStart.x - mouseWorld.x;
-			const Real dy = createStart.y - mouseWorld.y;
-			const Real dead = worldPerPixel * kMinDragPx;
-			// 1 if the mouse left the dead zone around createStart, else 0 (a plain click does not launch).
-			const Real moved = static_cast<Real>(dx * dx + dy * dy >= dead * dead);
-			const Real k = launchScale * moved * static_cast<Real>(!isStatic); // Static bodies never launch.
-			ghostVel = Vec2(dx * k, dy * k);
+			const Vec2 pull = createStart - mouseWorld;
+			const Real deadZone = worldPerPixel * MIN_DRAG_PIXELS;
+			const bool isLaunching = glm::dot(pull, pull) >= deadZone * deadZone;
+			const Real launchFactor = (isLaunching && !createStatic) ? static_cast<Real>(launchScale) : Real(0);
+			ghostPosition = createStart;
+			ghostVelocity = pull * launchFactor;
 		}
 		else
 		{
-			ghostPos = snapped;
-			ghostVel = Vec2(0, 0);
+			ghostPosition = snapped;
+			ghostVelocity = Vec2(0, 0);
 		}
-		if (shape != CreateShape::FreePolygon) rebuildGhost();
+		if (createShape != CreateShape::FreePolygon) rebuildGhost();
 
 		if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
 		{
-			creating = false;
+			isCreating = false;
 			freePoints.clear();
 		}
 
-		if (shape == CreateShape::FreePolygon)
+		if (createShape == CreateShape::FreePolygon)
 		{
-			if (!overUI && ImGui::IsMouseClicked(0)) freePoints.push_back(snapped);
+			if (!isOverUI && ImGui::IsMouseClicked(0)) freePoints.push_back(snapped);
 			if (!io.WantCaptureKeyboard)
 			{
 				if (ImGui::IsKeyPressed(ImGuiKey_Backspace) && !freePoints.empty()) freePoints.pop_back();
@@ -130,68 +142,72 @@ namespace PS_AGONY_EDITOR
 			return;
 		}
 
-		if (!overUI && ImGui::IsMouseClicked(0))
+		if (!isOverUI && ImGui::IsMouseClicked(0))
 		{
-			creating = true;
+			isCreating = true;
 			createStart = snapped;
 		}
-		if (creating && !io.MouseDown[0])
+		if (isCreating && !io.MouseDown[0])
 		{
 			rebuildGhost();
 			spawn(sim);
-			creating = false;
+			isCreating = false;
 		}
 	}
 
-	// Draws the ghost body for the active create shape. Stores the renderer's error for drawUI.
+	// Draws the ghost body. The renderer's error is shown by drawUI.
 	void Editor::renderPreview(PS_AGONY_RENDER::SimulationRenderer& renderer)
 	{
 		previewError = nullptr;
-		if (tool != Tool::Create || !ghostVisible) return;
+		if (tool != Tool::Create || !isGhostVisible) return;
 
-		switch (shape)
+		switch (createShape)
 		{
-		case CreateShape::Circle: previewError = renderer.renderObjectPreview(&circleP, ColliderShapeType::Circle); break;
-		case CreateShape::Box: previewError = renderer.renderObjectPreview(&boxP, ColliderShapeType::Box); break;
-		case CreateShape::RegularPolygon: previewError = renderer.renderObjectPreview(&polyP, ColliderShapeType::Polygon); break;
-		default: break; // Capsule and free polygon are drawn in the overlay.
+		case CreateShape::Circle: previewError = renderer.renderObjectPreview(&circleParams, ColliderShapeType::Circle); break;
+		case CreateShape::Box: previewError = renderer.renderObjectPreview(&boxParams, ColliderShapeType::Box); break;
+		case CreateShape::RegularPolygon: previewError = renderer.renderObjectPreview(&polygonParams, ColliderShapeType::Polygon); break;
+		case CreateShape::Capsule: break; // Drawn in the overlay.
+		case CreateShape::FreePolygon: break; // Drawn in the overlay.
 		}
 	}
 
-	// Edits create tool parameters.
 	void Editor::drawCreatePanel(Simulation& sim)
 	{
-		ImGui::Combo("Shape", reinterpret_cast<int*>(&shape), "Circle\0Box\0Capsule\0Regular polygon\0Free polygon\0");
+		int shapeIndex = static_cast<int>(createShape);
+		if (ImGui::Combo("Shape", &shapeIndex, "Circle\0Box\0Capsule\0Regular polygon\0Free polygon\0"))
+		{
+			createShape = static_cast<CreateShape>(shapeIndex);
+		}
 
-		switch (shape)
+		switch (createShape)
 		{
 		case CreateShape::Circle:
-			ImGui::DragFloat("Radius", &radius, 0.02f, 0.01f, 100.0f);
+			ImGui::DragFloat("Radius", &shapeRadius, 0.02f, 0.01f, 100.0f);
 			break;
 		case CreateShape::Box:
-			ImGui::DragFloat2("Size", size, 0.02f, 0.01f, 100.0f);
+			ImGui::DragFloat2("Size", boxSize, 0.02f, 0.01f, 100.0f);
 			break;
 		case CreateShape::Capsule:
 			ImGui::DragFloat("Length", &capsuleLength, 0.02f, 0.01f, 100.0f);
 			ImGui::DragFloat("Radius", &capsuleRadius, 0.02f, 0.01f, 100.0f);
 			break;
 		case CreateShape::RegularPolygon:
-			ImGui::SliderInt("Sides", &sides, 3, 16);
-			ImGui::DragFloat("Radius", &radius, 0.02f, 0.01f, 100.0f);
+			ImGui::SliderInt("Sides", &polygonSides, 3, 16);
+			ImGui::DragFloat("Radius", &shapeRadius, 0.02f, 0.01f, 100.0f);
 			break;
 		case CreateShape::FreePolygon:
 			ImGui::Text("Points: %zu (click to add, Enter = finish, Backspace = undo)", freePoints.size());
 			break;
 		}
 
-		ImGui::Checkbox("Static", &isStatic);
-		ImGui::BeginDisabled(isStatic);
-		ImGui::DragFloat("Mass", &mass, 0.1f, 0.001f, 1e6f);
+		ImGui::Checkbox("Static", &createStatic);
+		ImGui::BeginDisabled(createStatic);
+		ImGui::DragFloat("Mass", &createMass, 0.1f, 0.001f, 1e6f);
 		ImGui::EndDisabled();
-		ImGui::DragFloat("Rotation", &rotation, 0.02f);
-		ImGui::DragFloat("Angular velocity", &angularVelocity, 0.05f);
+		ImGui::DragFloat("Rotation", &createRotation, 0.02f);
+		ImGui::DragFloat("Angular velocity", &createAngularVelocity, 0.05f);
 		materialCombo(sim, "Material", materialIndex);
-		ImGui::BeginDisabled(isStatic);
+		ImGui::BeginDisabled(createStatic);
 		ImGui::DragFloat("Launch scale", &launchScale, 0.05f, 0.0f, 50.0f);
 		ImGui::EndDisabled();
 		ImGui::TextDisabled("Click to place, hold and drag backwards to launch.");

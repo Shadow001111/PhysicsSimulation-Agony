@@ -2,18 +2,21 @@
 #include "PS_AGONY2D/Simulation.h"
 #include "PS_AGONY2D/Types/Types.h"
 
+#include "EditorBridge.h"
 #include "Render/SimulationRenderer.h"
 
+#include <optional>
 #include <string>
 #include <vector>
 
 struct ImVec2;
+struct ImDrawList;
 
 namespace PS_AGONY_EDITOR
 {
 	using namespace PS_AGONY2D;
 
-	// Sandbox editor. Talks to the simulation only through ObjectAPI / Simulation public API, selection is stored as handles.
+	// Sandbox editor. Talks to the simulation only through EditorBridge, selection is stored as handles sorted by slot.
 	// Per frame: ImGui::NewFrame -> update() -> simulation.update() -> drawUI() -> renderSimulation() -> renderPreview().
 	class Editor
 	{
@@ -26,119 +29,129 @@ namespace PS_AGONY_EDITOR
 		void drawUI(Simulation& sim, PS_AGONY_RENDER::SimulationRenderer& renderer);
 		void renderPreview(PS_AGONY_RENDER::SimulationRenderer& renderer);
 	private:
+		static constexpr size_t CONSTRAINT_TYPE_COUNT = static_cast<size_t>(ConstraintType::COUNT);
+
 		Tool tool = Tool::Select;
 
 		// Frame cache.
 		Vec2 mouseWorld{ 0, 0 };
 		Real worldPerPixel = 0.01;
 		Mat4 viewProjection{};
-		std::vector<ObjectDenseIndex> foundScratch;
-		std::vector<ObjectDenseIndex> colliderScratch;
+		Bridge::QueryScratch queryScratch;
+		std::vector<Handle> bodyScratch;
+		std::vector<Handle> colliderScratch;
+		std::vector<AABB> boundsScratch;
+		std::vector<Bridge::ConstraintRef> constraintScratch;
 
 		// Snap.
 		bool snapEnabled = false;
 		float gridSize = 0.5f;
 
-		// Selection.
+		// Selection, sorted by slot.
 		std::vector<Handle> selected;
-		Handle activeCollider{};
+		std::optional<Handle> activeCollider;
 
-		// Drag / box select.
+		// Drag and box select.
 		DragMode dragMode = DragMode::None;
 		Handle dragBody{};
-		bool boxSelecting = false;
+		bool isBoxSelecting = false;
 		Vec2 boxStart{ 0, 0 };
 
 		// Create tool.
-		CreateShape shape = CreateShape::Circle;
-		float radius = 0.5f;
-		float size[2] = { 1.0f, 1.0f };
+		CreateShape createShape = CreateShape::Circle;
+		float shapeRadius = 0.5f;
+		float boxSize[2] = { 1.0f, 1.0f };
 		float capsuleLength = 1.0f;
 		float capsuleRadius = 0.25f;
-		int sides = 5;
-		float mass = 1.0f;
-		bool isStatic = false;
-		float rotation = 0.0f;
-		float angularVelocity = 0.0f;
+		int polygonSides = 5;
+		float createMass = 1.0f;
+		bool createStatic = false;
+		float createRotation = 0.0f;
+		float createAngularVelocity = 0.0f;
 		float launchScale = 3.0f;
 		int materialIndex = 0;
-		bool creating = false;
-		bool ghostVisible = false;
+		bool isCreating = false;
+		bool isGhostVisible = false;
 		Vec2 createStart{ 0, 0 };
-		Vec2 ghostPos{ 0, 0 };
-		Vec2 ghostVel{ 0, 0 };
+		Vec2 ghostPosition{ 0, 0 };
+		Vec2 ghostVelocity{ 0, 0 };
 		std::vector<Vec2> freePoints;
-		std::vector<Vec2> polyScratch;
-		CreateParams::Circle circleP;
-		CreateParams::Box boxP;
-		CreateParams::Polygon polyP;
+		std::vector<Vec2> polygonScratch;
+		CreateParams::Circle circleParams;
+		CreateParams::Box boxParams;
+		CreateParams::Capsule capsuleParams;
+		CreateParams::Polygon polygonParams;
 		const char* previewError = nullptr;
 
-		// Constraint tool.
-		int constraintKind = 0;
+		// Constraint tool. Settings are kept per constraint type.
+		int constraintTypeIndex = 0;
 		bool hasFirstAnchor = false;
 		Handle firstBody{};
 		Vec2 firstLocalAnchor{ 0, 0 };
-		// Defaults for new constraints. Kind index == ConstraintType.
-		float springStiffness = 100.0f;
-		float springDamping = 1.0f;
-		float jointStiffness = 50.0f;
-		float jointDamping = 0.0f;
-		float motorSpeed = 1.0f;
-		float motorTorque = 100.0f;
-		bool limitEnabled = false;
-		float limitLower = -1.0f;
-		float limitUpper = 1.0f;
-
-		struct ConstraintRef { ConstraintType type; Handle handle; };
-		std::vector<ConstraintRef> attachScratch;
+		Bridge::ConstraintSettings constraintSettings[CONSTRAINT_TYPE_COUNT];
+		std::string constraintNames[CONSTRAINT_TYPE_COUNT];
+		std::string constraintCombo; // Null-separated, for ImGui::Combo.
+		bool isConstraintInfoCached = false;
 
 		// Inspector.
 		float lastDynamicMass = 1.0f;
 		float density = 1.0f;
 
-		// Constraint system names, cached once from the simulation.
-		std::string constraintNames[static_cast<size_t>(ConstraintType::COUNT)];
-		std::string constraintCombo; // Null-separated, for ImGui::Combo.
-		bool namesCached = false;
-
 		// Feedback.
 		std::string status;
 		float statusTimer = 0.0f;
 
-		// Helpers.
-		Vec2 snap(Vec2 p) const noexcept;
+		// Core.
+		Vec2 snap(Vec2 point) const noexcept;
 		void setStatus(const char* text);
-		void cacheConstraintNames(Simulation& sim);
-		Vec2 screenToWorld(PS_AGONY2D::Camera2D& cam, float px, float py) const;
+		Vec2 screenToWorld(PS_AGONY2D::Camera2D& camera, float pixelX, float pixelY) const;
 		ImVec2 toScreen(Vec2 world) const;
-		int findSelected(const ObjectAPI& api, Handle body) const;
-		void select(const ObjectAPI& api, Handle body, bool additive);
+		std::vector<Handle>::const_iterator selectionPosition(Handle body) const;
+		void select(Handle body, bool isAdditive);
+		void deleteSelected(Simulation& sim);
+		void dropStaleHandles(Simulation& sim);
+		void updateCamera(PS_AGONY2D::Camera2D& camera);
+		void handleHotkeys(Simulation& sim);
 
-		bool pickCollider(Simulation& sim, Vec2 p, ObjectDenseIndex& out);
+		// Select tool.
+		void updateSelect(Simulation& sim, bool isOverUI, Real deltaTime);
 		void beginDrag(Simulation& sim, Handle body, Vec2 grabWorld);
-		void updateDrag(Simulation& sim, Real dt);
+		void updateDrag(Simulation& sim, Real deltaTime);
 		void endDrag(Simulation& sim);
-		bool holdBody(Simulation& sim, Handle body, Vec2 anchorWorld, Vec2 grabWorld);
-		void finishBoxSelect(Simulation& sim, Vec2 end, bool additive);
+		void finishBoxSelect(Simulation& sim, Vec2 end, bool isAdditive);
 
-		void updateSelect(Simulation& sim, bool overUI, Real dt);
-		void updateCreate(Simulation& sim, bool overUI);
-		void updateConstraint(Simulation& sim, bool overUI);
+		// Create tool.
+		void updateCreate(Simulation& sim, bool isOverUI);
 		void rebuildGhost();
 		void spawn(Simulation& sim);
 		void spawnFreePolygon(Simulation& sim);
-		void deleteSelected(Simulation& sim);
-		void createConstraint(Simulation& sim, Handle a, Vec2 localA, Handle b, Vec2 localB);
-		void drawConstraintEditor(Simulation& sim, ConstraintType type, Handle h);
-
-		void drawToolbar(Simulation& sim);
 		void drawCreatePanel(Simulation& sim);
-		void drawMaterials(Simulation& sim);
-		// Combo over alive materials. Returns true when the selection changed.
-		bool materialCombo(Simulation& sim, const char* label, int& materialIndex);
+
+		// Constraint tool.
+		ConstraintType currentConstraintType() const;
+		void cacheConstraintInfo(Simulation& sim);
+		void updateConstraint(Simulation& sim, bool isOverUI);
+		void createConstraint(Simulation& sim, Handle bodyA, Vec2 localAnchorA, Handle bodyB, Vec2 localAnchorB);
+		void drawConstraintPanel();
+		void drawConstraintEditor(Simulation& sim, Bridge::ConstraintRef constraint);
+
+		// Inspector.
 		void drawInspector(Simulation& sim);
-		void drawConstraintPanel(Simulation& sim);
+		void drawBodySection(Simulation& sim, Handle body);
+		void drawCollidersSection(Simulation& sim, Handle body);
+		void drawColliderEditor(Simulation& sim, Handle collider, const Bridge::ColliderInfo& info);
+		void drawAttachmentsSection(Simulation& sim, Handle body);
+
+		// Materials.
+		void drawMaterials(Simulation& sim);
+
+		// UI and overlay.
+		void drawToolbar(Simulation& sim);
 		void drawOverlay(Simulation& sim);
+		void drawSelectionOverlay(Simulation& sim, ImDrawList* drawList);
+		void drawConstraintOverlay(Simulation& sim, ImDrawList* drawList);
+		void drawBoxSelectOverlay(ImDrawList* drawList);
+		void drawCreateOverlay(ImDrawList* drawList);
+		void drawPendingAnchorOverlay(Simulation& sim, ImDrawList* drawList);
 	};
 }
