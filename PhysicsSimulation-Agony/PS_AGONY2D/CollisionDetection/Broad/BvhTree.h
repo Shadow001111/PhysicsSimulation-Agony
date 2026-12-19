@@ -37,6 +37,18 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		return static_cast<BvhTreeTypeFlag>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b));
 	}
 
+	// With 'tree' at the end. Because used for memory collection.
+	constexpr char* treeTypeToString(BvhTreeType type) noexcept
+	{
+		switch (type)
+		{
+		case BvhTreeType::Dynamic: return "Dynamic tree";
+		case BvhTreeType::Static: return "Static tree";
+		case BvhTreeType::Sleeping: return "Sleeping tree";
+		default: [[unlikely]] return "Unknown tree";
+		}
+	}
+
 	// Morton-ordered BVH over a subset of collider AABBs.
 	class BvhTree
 	{

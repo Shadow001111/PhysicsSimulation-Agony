@@ -4,6 +4,7 @@
 #include "QueryShapes.h"
 #include "Math.h"
 
+#include "PS_AGONY2D/MemoryUsageTracking.h"
 #include "PS_AGONY2D/Types/ExecutionPolicy.h"
 
 #include <atomic>
@@ -178,7 +179,7 @@ namespace PS_AGONY2D
 			return nullptr;
 		}
 
-		size_t getMemoryUsage() const;
+		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const;
 	private:
 		void updateTree(BroadPhaseInternal::BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio);
 

@@ -234,11 +234,11 @@ namespace PS_AGONY2D
             );
         }
 
-        memoryTracking.createNode("Broad phase", broadPhaseCollisionDetector.getMemoryUsage(), root);
-
+        broadPhaseCollisionDetector.collectMemoryUsage(memoryTracking, root);
         narrowPhaseCollisionDetector.collectMemoryUsage(memoryTracking, root);
 
         memoryTracking.createNode("Materials", materialManager.getMemoryUsage(), root);
+
         memoryTracking.createNode("Collision callbacks", collisionCallbackManager.getMemoryUsage(), root);
 
         const uint32_t solvers = memoryTracking.createNode("Solvers", 0, root);

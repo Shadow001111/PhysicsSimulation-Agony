@@ -148,32 +148,55 @@ namespace PS_AGONY2D
 		}
 	}
 
-	size_t BroadPhaseCollisionDetector::getMemoryUsage() const
+	void BroadPhaseCollisionDetector::collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const
 	{
-		size_t total = sizeof(BroadPhaseCollisionDetector);
+		const uint32_t root = memoryTracking.createNode("Broad phase", 0, parentNodeIndex);
 
-		for (const auto& t : trees) total += t.getMemoryUsage();
-
-		total += getVectorMemoryUsage(queryResources.selfNodePairs);
-		total += getVectorMemoryUsage(queryResources.selfLeafPairs);
-		total += getVectorMemoryUsage(queryResources.selfLeaves);
-		for (const auto& v : queryResources.crossNodePairs) total += getVectorMemoryUsage(v);
-		for (const auto& v : queryResources.crossLeafPairs) total += getVectorMemoryUsage(v);
-
-		total += getVectorMemoryUsage(queryPairsThreadedResources.workerData);
-		total += getVectorMemoryUsage(queryPairsThreadedResources.tasks);
-		total += getVectorMemoryUsage(queryPairsThreadedResources.taskOutputs);
-		for (const auto& v : queryPairsThreadedResources.crossScratch) total += getVectorMemoryUsage(v);
-		for (const auto& wData : queryPairsThreadedResources.workerData)
+		const uint32_t treesNode = memoryTracking.createNode("Trees", 0, root);
+		for (size_t i = 0; i < trees.size(); i++)
 		{
-			total += getVectorMemoryUsage(wData.nodePairsToTraverse);
-			total += getVectorMemoryUsage(wData.selfLeafPairs);
-			total += getVectorMemoryUsage(wData.crossLeafPairs);
-			total += getVectorMemoryUsage(wData.collisionData);
+			const auto& tree = trees[i];
+			const size_t bytes = tree.getMemoryUsage();
+
+			memoryTracking.createNode(
+				BroadPhaseInternal::treeTypeToString(
+					BroadPhaseInternal::BvhTreeType(i)
+				), bytes, treesNode
+			);
+		}
+		{
+			size_t bytes = 0;
+			bytes += getVectorMemoryUsage(queryResources.selfNodePairs);
+			bytes += getVectorMemoryUsage(queryResources.selfLeafPairs);
+			bytes += getVectorMemoryUsage(queryResources.selfLeaves);
+			for (const auto& v : queryResources.crossNodePairs) bytes += getVectorMemoryUsage(v);
+			for (const auto& v : queryResources.crossLeafPairs) bytes += getVectorMemoryUsage(v);
+
+			memoryTracking.createNode("Queries", bytes, root);
+		}
+		{
+			size_t bytes = 0;
+			bytes += getVectorMemoryUsage(queryPairsThreadedResources.workerData);
+			bytes += getVectorMemoryUsage(queryPairsThreadedResources.tasks);
+			bytes += getVectorMemoryUsage(queryPairsThreadedResources.taskOutputs);
+			for (const auto& v : queryPairsThreadedResources.crossScratch) bytes += getVectorMemoryUsage(v);
+
+			memoryTracking.createNode("Threaded queries", bytes, root);
+		}
+		{
+			size_t bytes = 0;
+			for (const auto& wData : queryPairsThreadedResources.workerData)
+			{
+				bytes += getVectorMemoryUsage(wData.nodePairsToTraverse);
+				bytes += getVectorMemoryUsage(wData.selfLeafPairs);
+				bytes += getVectorMemoryUsage(wData.crossLeafPairs);
+				bytes += getVectorMemoryUsage(wData.collisionData);
+			}
+
+			memoryTracking.createNode("Worker data", bytes, root);
 		}
 
-		total += getVectorMemoryUsage(collisionData);
-		return total;
+		memoryTracking.createNode("Collision data", getVectorMemoryUsage(collisionData), root);
 	}
 
 	void BroadPhaseCollisionDetector::updateTree(BroadPhaseInternal::BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio)
