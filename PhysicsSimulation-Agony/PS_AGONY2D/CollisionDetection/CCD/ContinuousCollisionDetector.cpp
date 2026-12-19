@@ -18,8 +18,8 @@ namespace PS_AGONY2D
 			prevCom.resize(bodyCount);
 		}
 
-		const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);
-		std::copy_n(bodies.com.data() + dynamic.begin, dynamic.size(), prevCom.data() + dynamic.begin);
+		const IndexRange dynamicBodies = bodies.range(BodyGroup::Dynamic);
+		std::copy_n(bodies.com.data() + dynamicBodies.begin, dynamicBodies.size(), prevCom.data() + dynamicBodies.begin);
 
 		const size_t colliderCount = colliders.worldPosX.size();
 		if (prevColliderX.size() < colliderCount)
@@ -28,9 +28,9 @@ namespace PS_AGONY2D
 			prevColliderY.resize(colliderCount);
 		}
 
-		const IndexRange cr = colliders.range(BodyGroup::Dynamic);
-		std::copy_n(colliders.worldPosX.data() + cr.begin, cr.size(), prevColliderX.data() + cr.begin);
-		std::copy_n(colliders.worldPosY.data() + cr.begin, cr.size(), prevColliderY.data() + cr.begin);
+		const IndexRange dynamicColliders = colliders.range(BodyGroup::Dynamic);
+		std::copy_n(colliders.worldPosX.data() + dynamicColliders.begin, dynamicColliders.size(), prevColliderX.data() + dynamicColliders.begin);
+		std::copy_n(colliders.worldPosY.data() + dynamicColliders.begin, dynamicColliders.size(), prevColliderY.data() + dynamicColliders.begin);
 	}
 
 	bool ContinuousCollisionDetector::resolve(
@@ -54,6 +54,7 @@ namespace PS_AGONY2D
 		const CcdDetail::StaticShapes shapes = {
 			colliders.worldPosX.data(), colliders.worldPosY.data(),
 			colliders.worldRotationCos.data(), colliders.worldRotationSin.data(),
+			colliders.maxExtent.data(),
 			colliders.shapeType.data(), colliders.shapeIndex.data(),
 			circles.radius.data(),
 			boxes.halfWidth.data(), boxes.halfHeight.data(),
@@ -61,7 +62,7 @@ namespace PS_AGONY2D
 			polygons.geometry.data()
 		};
 
-		const CcdDetail::StaticSweepData data = {
+		const CcdDetail::StaticSweepData sweepData = {
 			shapes,
 			hasStatic ? staticTree->view() : BroadPhaseInternal::BvhTreeView{},
 			hasSleeping ? sleepingTree->view() : BroadPhaseInternal::BvhTreeView{},
@@ -70,7 +71,11 @@ namespace PS_AGONY2D
 
 		hitBodies.clear();
 		const IndexRange bodyRange = bodies.range(BodyGroup::Dynamic);
-		if (bodyHitTime.size() < bodyRange.size()) bodyHitTime.resize(bodyRange.size(), Real(1));
+		if (bodyHitTime.size() < bodyRange.size())
+		{
+			bodyHitTime.resize(bodyRange.size(), Real(1));
+			bodyHitShift.resize(bodyRange.size());
+		}
 
 		// TODO: Try rewriting in stages to use SIMD.
 		// TODO: In tree traversal, replace the swept - AABB node test with a ray - vs - AABB slab test(nodes inflated by coreRadius).
@@ -78,7 +83,7 @@ namespace PS_AGONY2D
 		//		 Also prune nodes whose entry time is greater than bestTime, and push the nearer child last so it is visited first.
 		//	     (Tried that, but didn't work out).
 
-		#define PASS(temp) temp.range(BodyGroup::Dynamic), temp.colliderIndices.data(), bodies, colliders, data
+		#define PASS(shapeSoA) shapeSoA.range(BodyGroup::Dynamic), shapeSoA.colliderIndices.data(), bodies, colliders, sweepData
 		if (settings.cheapMode)
 		{
 			{
@@ -121,20 +126,19 @@ namespace PS_AGONY2D
 
 		if (hitBodies.empty()) return false;
 
-		// Move bodies back along their own displacement. Translation only: rotation (cos/sin) stays valid.
+		// Move bodies back by the shift of the collider that hit first. Translation only: rotation (cos/sin) stays valid.
 		Real* ECSTASY_RESTRICT shiftedHitTimePtr = bodyHitTime.data() - bodyRange.begin;
 		Vec2* ECSTASY_RESTRICT comPtr = bodies.com.data();
 		Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
 		Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
-		const Vec2* ECSTASY_RESTRICT prevComPtr = prevCom.data();
+		const Vec2* ECSTASY_RESTRICT shiftedHitShiftPtr = bodyHitShift.data() - bodyRange.begin;
 		{
 			TRACY_SCOPE_N("CCD: Shift hit bodies");
 			for (const ObjectDenseIndex body : hitBodies)
 			{
-				const Real back = shiftedHitTimePtr[body] - Real(1);
 				shiftedHitTimePtr[body] = Real(1); // Restore invariant.
 
-				const Vec2 shift = (comPtr[body] - prevComPtr[body]) * back;
+				const Vec2 shift = shiftedHitShiftPtr[body];
 
 				comPtr[body] += shift;
 
@@ -155,6 +159,7 @@ namespace PS_AGONY2D
 			getVectorMemoryUsage(prevColliderX) +
 			getVectorMemoryUsage(prevColliderY) +
 			getVectorMemoryUsage(hitBodies) +
-			getVectorMemoryUsage(bodyHitTime);
+			getVectorMemoryUsage(bodyHitTime) +
+			getVectorMemoryUsage(bodyHitShift);
 	}
 }

@@ -1,6 +1,8 @@
 #pragma once
 #include "Core.h"
 
+#include <algorithm>
+
 namespace PS_AGONY2D::CcdDetail
 {
 	// Convex core of a moving shape, point reflected, in the mover's own frame. Rounded shapes add 'radius'.
@@ -10,158 +12,174 @@ namespace PS_AGONY2D::CcdDetail
 		Vec2 normals[MAX_POLYGON_VERTEX_COUNT];
 		size_t count;
 		Real radius;
-		Real rotCos;
-		Real rotSin;
+		Real maxExtent;
+		Real rotationCos;
+		Real rotationSin;
 	};
 
 	template<ColliderShapeType Type>
-	MovingShape makeMovingShape(const StaticShapes& s, ObjectDenseIndex shape, Real rotCos, Real rotSin)
+	MovingShape makeMovingShape(const StaticShapes& shapes, ObjectDenseIndex shapeIndex, Real maxExtent, Real rotationCos, Real rotationSin)
 	{
-		MovingShape m;
-		m.rotCos = rotCos;
-		m.rotSin = rotSin;
+		MovingShape moving;
+		moving.maxExtent = maxExtent;
+		moving.rotationCos = rotationCos;
+		moving.rotationSin = rotationSin;
 		if constexpr (Type == ColliderShapeType::Box)
 		{
-			const Real hw = s.boxHalfWidth[shape];
-			const Real hh = s.boxHalfHeight[shape];
-			m.vertices[0] = { hw, hh };
-			m.vertices[1] = { -hw, hh };
-			m.vertices[2] = { -hw, -hh };
-			m.vertices[3] = { hw, -hh };
-			m.normals[0] = { Real(0), Real(1) };
-			m.normals[1] = { Real(-1), Real(0) };
-			m.normals[2] = { Real(0), Real(-1) };
-			m.normals[3] = { Real(1), Real(0) };
-			m.count = 4;
-			m.radius = Real(0);
+			const Real halfWidth = shapes.boxHalfWidth[shapeIndex];
+			const Real halfHeight = shapes.boxHalfHeight[shapeIndex];
+			moving.vertices[0] = { halfWidth, halfHeight };
+			moving.vertices[1] = { -halfWidth, halfHeight };
+			moving.vertices[2] = { -halfWidth, -halfHeight };
+			moving.vertices[3] = { halfWidth, -halfHeight };
+			moving.normals[0] = { Real(0), Real(1) };
+			moving.normals[1] = { Real(-1), Real(0) };
+			moving.normals[2] = { Real(0), Real(-1) };
+			moving.normals[3] = { Real(1), Real(0) };
+			moving.count = 4;
+			moving.radius = Real(0);
 		}
 		else if constexpr (Type == ColliderShapeType::Capsule)
 		{
-			const Real hl = s.capsuleHalfLength[shape];
-			m.vertices[0] = { hl, Real(0) };
-			m.vertices[1] = { -hl, Real(0) };
-			m.normals[0] = { Real(0), Real(1) };
-			m.normals[1] = { Real(0), Real(-1) };
-			m.count = 2;
-			m.radius = s.capsuleRadius[shape];
+			const Real halfLength = shapes.capsuleHalfLength[shapeIndex];
+			moving.vertices[0] = { halfLength, Real(0) };
+			moving.vertices[1] = { -halfLength, Real(0) };
+			moving.normals[0] = { Real(0), Real(1) };
+			moving.normals[1] = { Real(0), Real(-1) };
+			moving.count = 2;
+			moving.radius = shapes.capsuleRadius[shapeIndex];
 		}
 		else
 		{
-			const PolygonGeometry& g = s.polygons[shape];
-			m.count = g.size();
-			for (size_t i = 0; i < m.count; i++)
+			const PolygonGeometry& geometry = shapes.polygons[shapeIndex];
+			moving.count = geometry.size();
+			for (size_t vertexIndex = 0; vertexIndex < moving.count; vertexIndex++)
 			{
-				m.vertices[i] = -g.vertices()[i];
-				m.normals[i] = -g.normals()[i];
+				moving.vertices[vertexIndex] = -geometry.vertices()[vertexIndex];
+				moving.normals[vertexIndex] = -geometry.normals()[vertexIndex];
 			}
-			m.radius = Real(0);
+			moving.radius = Real(0);
 		}
-		return m;
+		return moving;
 	}
 
 	// Lowest vertex, lowest x on ties.
-	__forceinline size_t lowestVertex(const Vec2* v, size_t count)
+	__forceinline size_t lowestVertex(const Vec2* vertices, size_t count)
 	{
-		size_t lowest = 0;
-		for (size_t i = 1; i < count; i++)
+		size_t lowestIndex = 0;
+		for (size_t vertexIndex = 1; vertexIndex < count; vertexIndex++)
 		{
-			if (v[i].y < v[lowest].y || (v[i].y == v[lowest].y && v[i].x < v[lowest].x)) lowest = i;
+			if (vertices[vertexIndex].y < vertices[lowestIndex].y ||
+				(vertices[vertexIndex].y == vertices[lowestIndex].y && vertices[vertexIndex].x < vertices[lowestIndex].x))
+			{
+				lowestIndex = vertexIndex;
+			}
 		}
-		return lowest;
+		return lowestIndex;
 	}
 
 	// Minkowski sum of two convex counter-clockwise polygons (2 vertices = segment). Edges are merged by angle.
-	// Output edge i runs from ov[i] to ov[i + 1] with outward normal on[i]. Returns the vertex count.
+	// Output edge i runs from outVertices[i] to outVertices[i + 1] with outward normal outNormals[i]. Returns the vertex count.
 	inline size_t minkowskiSum(
-		const Vec2* pv, const Vec2* pn, size_t pc,
-		const Vec2* qv, const Vec2* qn, size_t qc,
-		Vec2* ov, Vec2* on
+		const Vec2* firstVertices, const Vec2* firstNormals, size_t firstCount,
+		const Vec2* secondVertices, const Vec2* secondNormals, size_t secondCount,
+		Vec2* outVertices, Vec2* outNormals
 	)
 	{
-		size_t i = lowestVertex(pv, pc);
-		size_t j = lowestVertex(qv, qc);
-		size_t pLeft = pc;
-		size_t qLeft = qc;
-		Vec2 current = pv[i] + qv[j];
-		size_t out = 0;
+		size_t firstIndex = lowestVertex(firstVertices, firstCount);
+		size_t secondIndex = lowestVertex(secondVertices, secondCount);
+		size_t firstLeft = firstCount;
+		size_t secondLeft = secondCount;
+		Vec2 current = firstVertices[firstIndex] + secondVertices[secondIndex];
+		size_t outCount = 0;
 
-		while (pLeft + qLeft != 0)
+		while (firstLeft + secondLeft != 0)
 		{
-			const size_t iNext = i + 1 == pc ? 0 : i + 1;
-			const size_t jNext = j + 1 == qc ? 0 : j + 1;
-			const Vec2 ep = pv[iNext] - pv[i];
-			const Vec2 eq = qv[jNext] - qv[j];
-			const Real cross = ep.x * eq.y - ep.y * eq.x;
+			const size_t firstNext = firstIndex + 1 == firstCount ? 0 : firstIndex + 1;
+			const size_t secondNext = secondIndex + 1 == secondCount ? 0 : secondIndex + 1;
+			const Vec2 firstEdge = firstVertices[firstNext] - firstVertices[firstIndex];
+			const Vec2 secondEdge = secondVertices[secondNext] - secondVertices[secondIndex];
+			const Real cross = firstEdge.x * secondEdge.y - firstEdge.y * secondEdge.x;
 
-			const bool takeP = qLeft == 0 || (pLeft != 0 && cross >= Real(0));
-			const bool takeQ = pLeft == 0 || (qLeft != 0 && cross <= Real(0));
+			const bool takeFirst = secondLeft == 0 || (firstLeft != 0 && cross >= Real(0));
+			const bool takeSecond = firstLeft == 0 || (secondLeft != 0 && cross <= Real(0));
 
-			ov[out] = current;
-			if (takeP)
+			outVertices[outCount] = current;
+			if (takeFirst)
 			{
-				on[out] = pn[i];
-				current += ep;
-				i = iNext;
-				pLeft--;
+				outNormals[outCount] = firstNormals[firstIndex];
+				current += firstEdge;
+				firstIndex = firstNext;
+				firstLeft--;
 			}
-			if (takeQ)
+			if (takeSecond)
 			{
-				if (!takeP) on[out] = qn[j];
-				current += eq;
-				j = jNext;
-				qLeft--;
+				if (!takeFirst) outNormals[outCount] = secondNormals[secondIndex];
+				current += secondEdge;
+				secondIndex = secondNext;
+				secondLeft--;
 			}
-			out++;
+			outCount++;
 		}
-		return out;
+		return outCount;
 	}
 
-	// Earliest hit time of the moving shape against static or sleeping collider 'colliderIndex'. Only hits earlier than 'best' matter.
-	inline Real castMoving(const StaticShapes& s, ObjectDenseIndex colliderIndex, const MovingShape& m, Vec2 begin, Vec2 d, Real dd, Real best, Real skin)
+	// Earliest hit time of the moving shape against static or sleeping collider 'colliderIndex'. Only hits earlier than 'bestTime' matter.
+	inline Real castMoving(
+		const StaticShapes& shapes, ObjectDenseIndex colliderIndex, const MovingShape& moving,
+		Vec2 begin, Vec2 delta, Real deltaSquaredLength, Real bestTime, Real skin
+	)
 	{
-		const Real cs = s.cosR[colliderIndex];
-		const Real sn = s.sinR[colliderIndex];
-		const Real rx = begin.x - s.posX[colliderIndex];
-		const Real ry = begin.y - s.posY[colliderIndex];
+		const Real staticCos = shapes.cosR[colliderIndex];
+		const Real staticSin = shapes.sinR[colliderIndex];
+		const Real relativeX = begin.x - shapes.posX[colliderIndex];
+		const Real relativeY = begin.y - shapes.posY[colliderIndex];
+
+		// Bounding circle reject: the closest approach of the origins exceeds the sum of both max extents.
+		const Real combinedExtent = moving.maxExtent + shapes.maxExtent[colliderIndex];
+		const Real closestTime = std::clamp(-(relativeX * delta.x + relativeY * delta.y) / deltaSquaredLength, Real(0), bestTime);
+		const Real closestX = relativeX + delta.x * closestTime;
+		const Real closestY = relativeY + delta.y * closestTime;
+		if (closestX * closestX + closestY * closestY > combinedExtent * combinedExtent) return NO_HIT;
 
 		// Into the static collider's local frame (inverse rotation).
-		const Vec2 q0 = { cs * rx + sn * ry, cs * ry - sn * rx };
-		const Vec2 dl = { cs * d.x + sn * d.y, cs * d.y - sn * d.x };
+		const Vec2 startLocal = { staticCos * relativeX + staticSin * relativeY, staticCos * relativeY - staticSin * relativeX };
+		const Vec2 deltaLocal = { staticCos * delta.x + staticSin * delta.y, staticCos * delta.y - staticSin * delta.x };
 
 		// Mover orientation relative to the static collider.
-		const Real rc = m.rotCos * cs + m.rotSin * sn;
-		const Real rs = m.rotSin * cs - m.rotCos * sn;
+		const Real relativeCos = moving.rotationCos * staticCos + moving.rotationSin * staticSin;
+		const Real relativeSin = moving.rotationSin * staticCos - moving.rotationCos * staticSin;
 
 		Vec2 moverVertices[MAX_POLYGON_VERTEX_COUNT];
 		Vec2 moverNormals[MAX_POLYGON_VERTEX_COUNT];
-		for (size_t i = 0; i < m.count; i++)
+		for (size_t vertexIndex = 0; vertexIndex < moving.count; vertexIndex++)
 		{
-			const Vec2 v = m.vertices[i];
-			const Vec2 n = m.normals[i];
-			moverVertices[i] = { rc * v.x - rs * v.y, rs * v.x + rc * v.y };
-			moverNormals[i] = { rc * n.x - rs * n.y, rs * n.x + rc * n.y };
+			const Vec2 vertex = moving.vertices[vertexIndex];
+			const Vec2 normal = moving.normals[vertexIndex];
+			moverVertices[vertexIndex] = { relativeCos * vertex.x - relativeSin * vertex.y, relativeSin * vertex.x + relativeCos * vertex.y };
+			moverNormals[vertexIndex] = { relativeCos * normal.x - relativeSin * normal.y, relativeSin * normal.x + relativeCos * normal.y };
 		}
 
-		const ObjectDenseIndex shape = s.shapeIndex[colliderIndex];
+		const ObjectDenseIndex shapeIndex = shapes.shapeIndex[colliderIndex];
 		Vec2 localVertices[4];
 		Vec2 localNormals[4];
 		const Vec2* staticVertices = localVertices;
 		const Vec2* staticNormals = localNormals;
 		size_t staticCount = 0;
 		Real staticRadius = Real(0);
-		switch (s.type[colliderIndex])
+		switch (shapes.type[colliderIndex])
 		{
 		case ColliderShapeType::Circle:
-			staticRadius = s.circleRadius[shape];
+			staticRadius = shapes.circleRadius[shapeIndex];
 			break;
 		case ColliderShapeType::Box:
 		{
-			const Real hw = s.boxHalfWidth[shape];
-			const Real hh = s.boxHalfHeight[shape];
-			localVertices[0] = { -hw, -hh };
-			localVertices[1] = { hw, -hh };
-			localVertices[2] = { hw, hh };
-			localVertices[3] = { -hw, hh };
+			const Real halfWidth = shapes.boxHalfWidth[shapeIndex];
+			const Real halfHeight = shapes.boxHalfHeight[shapeIndex];
+			localVertices[0] = { -halfWidth, -halfHeight };
+			localVertices[1] = { halfWidth, -halfHeight };
+			localVertices[2] = { halfWidth, halfHeight };
+			localVertices[3] = { -halfWidth, halfHeight };
 			localNormals[0] = { Real(0), Real(-1) };
 			localNormals[1] = { Real(1), Real(0) };
 			localNormals[2] = { Real(0), Real(1) };
@@ -171,31 +189,38 @@ namespace PS_AGONY2D::CcdDetail
 		}
 		case ColliderShapeType::Polygon:
 		{
-			const PolygonGeometry& g = s.polygons[shape];
-			staticVertices = g.vertices();
-			staticNormals = g.normals();
-			staticCount = g.size();
+			const PolygonGeometry& geometry = shapes.polygons[shapeIndex];
+			staticVertices = geometry.vertices();
+			staticNormals = geometry.normals();
+			staticCount = geometry.size();
 			break;
 		}
 		case ColliderShapeType::Capsule:
 		{
-			const Real hl = s.capsuleHalfLength[shape];
-			localVertices[0] = { -hl, Real(0) };
-			localVertices[1] = { hl, Real(0) };
+			const Real halfLength = shapes.capsuleHalfLength[shapeIndex];
+			localVertices[0] = { -halfLength, Real(0) };
+			localVertices[1] = { halfLength, Real(0) };
 			localNormals[0] = { Real(0), Real(-1) };
 			localNormals[1] = { Real(0), Real(1) };
 			staticCount = 2;
-			staticRadius = s.capsuleRadius[shape];
+			staticRadius = shapes.capsuleRadius[shapeIndex];
 			break;
 		}
 		}
 
-		const Real radius = m.radius + staticRadius;
-		if (staticCount == 0) return castConvex(q0, dl, dd, moverVertices, moverNormals, m.count, radius, best, skin);
+		const Real radius = moving.radius + staticRadius;
+		if (staticCount == 0)
+		{
+			return castConvex(startLocal, deltaLocal, deltaSquaredLength, moverVertices, moverNormals, moving.count, radius, bestTime, skin);
+		}
 
 		Vec2 sumVertices[MAX_CONVEX_VERTEX_COUNT];
 		Vec2 sumNormals[MAX_CONVEX_VERTEX_COUNT];
-		const size_t sumCount = minkowskiSum(staticVertices, staticNormals, staticCount, moverVertices, moverNormals, m.count, sumVertices, sumNormals);
-		return castConvex(q0, dl, dd, sumVertices, sumNormals, sumCount, radius, best, skin);
+		const size_t sumCount = minkowskiSum(
+			staticVertices, staticNormals, staticCount,
+			moverVertices, moverNormals, moving.count,
+			sumVertices, sumNormals
+		);
+		return castConvex(startLocal, deltaLocal, deltaSquaredLength, sumVertices, sumNormals, sumCount, radius, bestTime, skin);
 	}
 }

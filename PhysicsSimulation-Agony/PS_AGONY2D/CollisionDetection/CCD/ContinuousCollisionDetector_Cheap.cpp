@@ -17,7 +17,7 @@ namespace PS_AGONY2D
 		const ObjectDenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
 		const BodySoA& bodies,
 		const ColliderSoA& colliders,
-		const CcdDetail::StaticSweepData& data
+		const CcdDetail::StaticSweepData& sweepData
 	)
 	{
 		using namespace CcdDetail;
@@ -25,7 +25,7 @@ namespace PS_AGONY2D
 		const MoverData movers = makeMoverData(
 			bodies, colliders,
 			prevCom.data(), prevColliderX.data(), prevColliderY.data(),
-			bodyHitTime.data(), settings.fastFactor, MIN_DISPLACEMENT_SQ
+			bodyHitTime.data(), bodyHitShift.data(), settings.fastFactor, MIN_DISPLACEMENT_SQUARED
 		);
 		const Real coreFraction = settings.coreFraction;
 
@@ -35,12 +35,12 @@ namespace PS_AGONY2D
 			if (!selectMover(movers, colliderIndexPtr[shapeIndex], mover)) continue;
 
 			const Real coreRadius = coreFraction * mover.minExtent;
-			const Real bestTime = sweepStatic(data, makeBounds(mover.begin, mover.end, coreRadius), [&](ObjectDenseIndex collider, Real best)
+			const Real bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, coreRadius), [&](ObjectDenseIndex collider, Real bestSoFar)
 				{
-					return castCore(data.shapes, collider, mover.begin, mover.d, mover.dd, coreRadius, best);
+					return castCore(sweepData.shapes, collider, mover.begin, mover.delta, mover.deltaSquaredLength, coreRadius, bestSoFar);
 				});
 
-			if (bestTime < Real(1)) recordHit(movers, hitBodies, mover.body, bestTime);
+			if (bestTime < Real(1)) recordHit(movers, hitBodies, mover.body, mover.delta, bestTime);
 		}
 	}
 }

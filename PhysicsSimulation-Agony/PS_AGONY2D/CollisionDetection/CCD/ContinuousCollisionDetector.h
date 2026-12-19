@@ -17,7 +17,7 @@ namespace PS_AGONY2D
 	//   Each fast collider is swept from its previous to its current position against the static and sleeping BVHs.
 	//   Exact mode (default): the real shape of the collider is swept.
 	//   Cheap mode: a "core" circle at the collider origin (radius = coreFraction * min extent) is swept instead.
-	//   On the earliest hit the body is moved back along its own displacement to that time of impact. Velocity and rotation
+	//   On the earliest hit the body is moved back along the hit collider's displacement to that time of impact. Velocity and rotation
 	//   are kept: the narrow phase then sees a normal (overlapping) contact and the existing solver resolves it in the same step.
 	//
 	// Pipeline contract (per physics step):
@@ -40,7 +40,7 @@ namespace PS_AGONY2D
 			Real penetrationFraction = 0.05; // Exact mode only. Overlap left at impact / min extent, so the solver sees a contact.
 		};
 
-		static constexpr Real MIN_DISPLACEMENT_SQ = Real(1e-8); // Skip (almost) stationary bodies before any other work.
+		static constexpr Real MIN_DISPLACEMENT_SQUARED = Real(1e-8); // Skip (almost) stationary bodies before any other work.
 
 		Settings settings;
 	public:
@@ -65,7 +65,7 @@ namespace PS_AGONY2D
 			const ObjectDenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
 			const BodySoA& bodies,
 			const ColliderSoA& colliders,
-			const CcdDetail::StaticSweepData& data
+			const CcdDetail::StaticSweepData& sweepData
 		);
 
 		// Sweeps all fast dynamic colliders of one shape type with their real shape.
@@ -75,7 +75,7 @@ namespace PS_AGONY2D
 			const ObjectDenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
 			const BodySoA& bodies,
 			const ColliderSoA& colliders,
-			const CcdDetail::StaticSweepData& data
+			const CcdDetail::StaticSweepData& sweepData
 		);
 
 		// Orientation before integration.
@@ -85,5 +85,6 @@ namespace PS_AGONY2D
 
 		CacheLineAlignedVector<ObjectDenseIndex> hitBodies; // Per step scratch.
 		CacheLineAlignedVector<Real> bodyHitTime; // Indexed by body. Invariant: all 1 between calls.
+		CacheLineAlignedVector<Vec2> bodyHitShift; // Indexed by body. Valid while the body hit time is below 1.
 	};
 }

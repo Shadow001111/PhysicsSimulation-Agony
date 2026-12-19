@@ -19,7 +19,7 @@ namespace PS_AGONY2D
 		const ObjectDenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
 		const BodySoA& bodies,
 		const ColliderSoA& colliders,
-		const CcdDetail::StaticSweepData& data
+		const CcdDetail::StaticSweepData& sweepData
 	)
 	{
 		using namespace CcdDetail;
@@ -27,7 +27,7 @@ namespace PS_AGONY2D
 		const MoverData movers = makeMoverData(
 			bodies, colliders,
 			prevCom.data(), prevColliderX.data(), prevColliderY.data(),
-			bodyHitTime.data(), settings.fastFactor, MIN_DISPLACEMENT_SQ
+			bodyHitTime.data(), bodyHitShift.data(), settings.fastFactor, MIN_DISPLACEMENT_SQUARED
 		);
 		[[maybe_unused]] const Real* ECSTASY_RESTRICT maxExtentPtr = colliders.maxExtent.data();
 		[[maybe_unused]] const Real* ECSTASY_RESTRICT rotationCosPtr = colliders.worldRotationCos.data();
@@ -38,38 +38,33 @@ namespace PS_AGONY2D
 		{
 			const ObjectDenseIndex colliderIndex = colliderIndexPtr[shapeIndex];
 			Mover mover;
-			if (!selectMover(movers, colliderIndex, mover))
-			{
-				continue;
-			}
+			if (!selectMover(movers, colliderIndex, mover)) continue;
 
 			const Real skin = penetrationFraction * mover.minExtent;
 			Real bestTime;
 			if constexpr (Type == ColliderShapeType::Circle)
 			{
-				const Real radius = data.shapes.circleRadius[data.shapes.shapeIndex[colliderIndex]];
-				bestTime = sweepStatic(data, makeBounds(mover.begin, mover.end, radius), [&](ObjectDenseIndex collider, Real best)
+				const Real radius = sweepData.shapes.circleRadius[sweepData.shapes.shapeIndex[colliderIndex]];
+				bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, radius), [&](ObjectDenseIndex collider, Real bestSoFar)
 					{
-						const Real t = castCore(data.shapes, collider, mover.begin, mover.d, mover.dd, radius, best, skin);
-						return t;
+						return castCore(sweepData.shapes, collider, mover.begin, mover.delta, mover.deltaSquaredLength, radius, bestSoFar, skin);
 					});
 			}
 			else
 			{
 				const MovingShape moving = makeMovingShape<Type>(
-					data.shapes, data.shapes.shapeIndex[colliderIndex], rotationCosPtr[colliderIndex], rotationSinPtr[colliderIndex]
+					sweepData.shapes, sweepData.shapes.shapeIndex[colliderIndex], maxExtentPtr[colliderIndex], rotationCosPtr[colliderIndex], rotationSinPtr[colliderIndex]
 				);
-				bestTime = sweepStatic(data, makeBounds(mover.begin, mover.end, maxExtentPtr[colliderIndex]), [&](ObjectDenseIndex collider, Real best)
+				bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, maxExtentPtr[colliderIndex]), [&](ObjectDenseIndex collider, Real bestSoFar)
 					{
-						const Real t = castMoving(data.shapes, collider, moving, mover.begin, mover.d, mover.dd, best, skin);
-						return t;
+						return castMoving(sweepData.shapes, collider, moving, mover.begin, mover.delta, mover.deltaSquaredLength, bestSoFar, skin);
 					});
 			}
 
 			if (bestTime >= Real(1)) continue;
 
-			if (bestTime > Real(0)) bestTime = std::fmin(bestTime + skin / std::sqrt(mover.dd), Real(1));
-			if (bestTime < Real(1)) recordHit(movers, hitBodies, mover.body, bestTime);
+			if (bestTime > Real(0)) bestTime = std::fmin(bestTime + skin / std::sqrt(mover.deltaSquaredLength), Real(1));
+			if (bestTime < Real(1)) recordHit(movers, hitBodies, mover.body, mover.delta, bestTime);
 		}
 	}
 
