@@ -422,40 +422,37 @@ namespace PS_AGONY2D
         );
 
         // Accelerate.
-        Integrator::accelerateBodiesGravity(objectManager.bodies, dynamicRange, simulationSettings.integratorSettings);
+        //Integrator::accelerateBodiesGravity(objectManager.bodies, dynamicRange, simulationSettings.integratorSettings);
         updaterManager.run(UpdaterPhase::Acceleration, *this, objectManager.bodies, deltaTime);
 
         // Integrate and apply constraints.
-        if (simulationSettings.integratorSettings.integratorType == Integrator::IntegratorType::SemiImplicit)
+        if (simulationSettings.integratorType == Integrator::IntegratorType::SemiImplicit)
         {
             // Integration first phase.
-            Integrator::integrateVelocities_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
-            Integrator::dampAngularVelocities(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
-            updaterManager.run(UpdaterPhase::PostIntegration, *this, objectManager.bodies, deltaTime);
+            Integrator::integrateVelocities_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime);
+            updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectManager.bodies, deltaTime);
 
             // Solve constraints.
             applyBodyHolderConstraint(deltaTime, mainBodyHolder);
             constraintScheduler.solve(constraintSystems, deltaTime, objectManager.bodies);
 
             // Integration second phase.
-            Integrator::integrateKinematics_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
+            Integrator::integrateKinematics_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime);
         }
-        else if (simulationSettings.integratorSettings.integratorType == Integrator::IntegratorType::VelocityVerlet)
+        else if (simulationSettings.integratorType == Integrator::IntegratorType::VelocityVerlet)
         {
             const Real halfDT = deltaTime * Real(0.5);
 
             // Integration first phase.
-            Integrator::integratePhase1_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
-            Integrator::dampAngularVelocities(objectManager.bodies, dynamicRange, halfDT, simulationSettings.integratorSettings);
-            updaterManager.run(UpdaterPhase::PostIntegration, *this, objectManager.bodies, deltaTime);
+            Integrator::integratePhase1_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime);
+            updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectManager.bodies, deltaTime);
 
             // Solve constraints.
             applyBodyHolderConstraint(deltaTime, mainBodyHolder);
             constraintScheduler.solve(constraintSystems, deltaTime, objectManager.bodies);
 
             // Integration second phase.
-            Integrator::integratePhase2_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime, simulationSettings.integratorSettings);
-            Integrator::dampAngularVelocities(objectManager.bodies, dynamicRange, halfDT, simulationSettings.integratorSettings);
+            Integrator::integratePhase2_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime);
         }
     }
 

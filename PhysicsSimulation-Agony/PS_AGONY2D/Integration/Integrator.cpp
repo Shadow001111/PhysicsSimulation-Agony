@@ -9,19 +9,19 @@
 // No need for Simd. I benchmarked and compiler does okay.
 namespace PS_AGONY2D::Integrator
 {
-    void accelerateBodiesGravity(BodySoA& bodies, IndexRange range, const Settings& settings)
-    {
-        TRACY_SCOPE_NC("Acceelrate bodies", PS_AGONY2D::Profiling::Color::Red);
+    //void accelerateBodiesGravity(BodySoA& bodies, IndexRange range)
+    //{
+    //    TRACY_SCOPE_NC("Acceelrate bodies", PS_AGONY2D::Profiling::Color::Red);
+    //
+    //    Vec2* ECSTASY_RESTRICT accelerationPtr = bodies.acceleration.data();
+    //
+    //    for (size_t i = range.begin; i < range.end; i++)
+    //    {
+    //        accelerationPtr[i] = settings.gravity;
+    //    }
+    //}
 
-        Vec2* ECSTASY_RESTRICT accelerationPtr = bodies.acceleration.data();
-
-        for (size_t i = range.begin; i < range.end; i++)
-        {
-            accelerationPtr[i] = settings.gravity;
-        }
-    }
-
-    void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings)
+    void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime)
     {
         TRACY_SCOPE_NC("Integrate velocities (semi-implicit)", PS_AGONY2D::Profiling::Color::Red);
 
@@ -39,7 +39,7 @@ namespace PS_AGONY2D::Integrator
         }
     }
 
-    void integrateKinematics_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings)
+    void integrateKinematics_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime)
     {
         TRACY_SCOPE_NC("Integrate kinematics (semi-implicit)", PS_AGONY2D::Profiling::Color::Blue);
 
@@ -57,7 +57,7 @@ namespace PS_AGONY2D::Integrator
         }
     }
 
-    void integratePhase1_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings)
+    void integratePhase1_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime)
     {
         TRACY_SCOPE_NC("Integrate phase1 (velocity-verlet)", PS_AGONY2D::Profiling::Color::Red);
 
@@ -79,7 +79,7 @@ namespace PS_AGONY2D::Integrator
         }
     }
 
-    void integratePhase2_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings)
+    void integratePhase2_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime)
     {
         TRACY_SCOPE_NC("Integrate phase2 (velocity-verlet)", PS_AGONY2D::Profiling::Color::Red);
 
@@ -110,36 +110,7 @@ namespace PS_AGONY2D::Integrator
         }
     }
 
-    // TODO: Remove functions below from this file.
-    void dampAngularVelocities(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings)
-    {
-        if (!(settings.angularVelocityDamping >= 0 && settings.angularVelocityDamping < 1))
-        {
-            return;
-        }
-
-        TRACY_SCOPE_NC("Damp angular velocities", PS_AGONY2D::Profiling::Color::Red);
-
-        // Get pointers.
-        Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
-        Real* ECSTASY_RESTRICT invInertiaPtr = bodies.invInertia.data();
-
-        // Precompute.
-        const Real damping = std::pow(settings.angularVelocityDamping, deltaTime);
-        const Real dampingM1 = damping - Real(1);
-
-        // Damp.
-        for (size_t i = range.begin; i < range.end; i++)
-        {
-            const Real invInertia = invInertiaPtr[i];
-            const Real movableMask = invInertia != Real(0.0);
-
-            const Real angularVelocity = angularVelocityPtr[i];
-
-            angularVelocityPtr[i] = angularVelocity * (Real(1) + movableMask * dampingM1);
-        }
-    }
-
+    // TODO: Move that out.
     void computeRotationCosSin(BodySoA& bodies, IndexRange range)
     {
         TRACY_SCOPE_NC("Compute rotation cos/sin", PS_AGONY2D::Profiling::Color::Teal);

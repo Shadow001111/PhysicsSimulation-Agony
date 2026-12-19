@@ -21,7 +21,7 @@ namespace Scenes
         Ecstasy::Random::Generator& randomGenerator,
         const ConstraintHellConfig& config = {})
     {
-        simulation.getSimulationSettings().integratorSettings.gravity = { 0.0f, 0.0f };
+        // No gravity.
 
         if (config.columns <= 0 || config.rows <= 0) return;
 

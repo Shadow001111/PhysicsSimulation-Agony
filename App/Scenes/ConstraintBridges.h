@@ -1,10 +1,17 @@
 #pragma once
 #include "Shared.h"
 
+#include "PS_AGONY2D/Updaters/AccelerationUpdater.h"
+
 namespace Scenes
 {
     void load_ConstraintBridges(PS_AGONY2D::Simulation& simulation, Ecstasy::Random::Generator& randomGenerator)
     {
+        // Gravity.
+        auto& updaters = simulation.updaters();
+        updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
+
+        //
         auto& objects = simulation.objects();
         auto& constraints = simulation.constraints();
 

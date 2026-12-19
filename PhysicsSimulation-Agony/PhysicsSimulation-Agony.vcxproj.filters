@@ -440,7 +440,7 @@
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\QueryAPI.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Updaters\LinearDragUpdater.h">
+    <ClInclude Include="PS_AGONY2D\Updaters\AccelerationUpdater.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\SimulationImpl\UpdaterManager.h">

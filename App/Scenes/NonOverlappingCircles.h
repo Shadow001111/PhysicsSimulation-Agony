@@ -12,7 +12,7 @@ namespace Scenes
         float minGap = 0.01f
     )
     {
-        simulation.getSimulationSettings().integratorSettings.gravity = { 0.0f, 0.0f };
+        // No gravity.
 
         if (bodyCount <= 0) return;
 

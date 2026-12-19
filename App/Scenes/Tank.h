@@ -4,11 +4,18 @@
 #include "Prefabs/Car.h"
 #include "Prefabs/Tank.h"
 
+#include "PS_AGONY2D/Updaters/AccelerationUpdater.h"
+
 namespace Scenes
 {
     // Flat ground with configurable obstacles, a tank (scale 2) and a car (scale 1) in front of it.
     void load_Tank(PS_AGONY2D::Simulation& simulation)
     {
+        // Gravity.
+        auto& updaters = simulation.updaters();
+        updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
+
+        //
         auto& objects = simulation.objects();
 
         constexpr float groundWidth = 400.0f;

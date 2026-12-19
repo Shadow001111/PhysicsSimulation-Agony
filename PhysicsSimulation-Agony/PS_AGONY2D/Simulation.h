@@ -64,7 +64,7 @@ namespace PS_AGONY2D
 			bool collisionEventsEnabled = true;
 
 			// Integration.
-			Integrator::Settings integratorSettings;
+			Integrator::IntegratorType integratorType = Integrator::IntegratorType::VelocityVerlet;
 
 			// Continuous collision (fast dynamic vs static). Zero cost when disabled.
 			bool continuousCollisionEnabled = true;

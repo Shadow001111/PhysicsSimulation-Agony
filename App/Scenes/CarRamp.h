@@ -3,6 +3,8 @@
 
 #include "Prefabs/Car.h"
 
+#include "PS_AGONY2D/Updaters/AccelerationUpdater.h"
+
 namespace Scenes
 {
     // Chassis center height above flat ground at rest for scale 1. Multiply by scale.
@@ -10,6 +12,11 @@ namespace Scenes
 
     void load_CarRamp(PS_AGONY2D::Simulation& simulation, Ecstasy::Random::Generator& randomGenerator)
     {
+        // Gravity.
+        auto& updaters = simulation.updaters();
+        updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
+
+        //
         auto& objects = simulation.objects();
 
         PS_AGONY2D::Material environmentMaterial = {

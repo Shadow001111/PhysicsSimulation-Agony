@@ -1,6 +1,8 @@
 #pragma once
 #include "Shared.h"
 
+#include "PS_AGONY2D/Updaters/AccelerationUpdater.h"
+
 namespace Scenes
 {
     void load_CCDPerfTest(
@@ -9,6 +11,11 @@ namespace Scenes
         const int totalBodies
     )
     {
+        // Gravity.
+        auto& updaters = simulation.updaters();
+        updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
+
+        //
         auto& objects = simulation.objects();
 
         PS_AGONY2D::Material ccdMaterial = {

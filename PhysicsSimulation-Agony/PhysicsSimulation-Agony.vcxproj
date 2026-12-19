@@ -427,7 +427,7 @@
     <ClInclude Include="PS_AGONY2D\Solving\WaveRunner.h" />
     <ClInclude Include="PS_AGONY2D\Solving\SolverBase.h" />
     <ClInclude Include="PS_AGONY2D\Solving\SpringSolver.h" />
-    <ClInclude Include="PS_AGONY2D\Updaters\LinearDragUpdater.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\AccelerationUpdater.h" />
     <ClInclude Include="PS_AGONY2D\Updaters\RangeUpdaterBase.h" />
     <ClInclude Include="PS_AGONY2D\Updaters\TargetUpdaterBase.h" />
     <ClInclude Include="PS_AGONY2D\Updaters\UpdaterBase.h" />

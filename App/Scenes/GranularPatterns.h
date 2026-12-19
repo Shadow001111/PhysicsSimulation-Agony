@@ -2,6 +2,7 @@
 #include "Shared.h"
 
 #include "PS_AGONY2D/Updaters/WallFrictionUpdater.h"
+#include "PS_AGONY2D/Updaters/AccelerationUpdater.h"
 
 namespace Scenes
 {
@@ -59,6 +60,11 @@ namespace Scenes
         const GranularSceneConfig& cfg
     )
     {
+        // Gravity.
+        auto& updaters = simulation.updaters();
+        updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
+
+        //
         auto& objects = simulation.objects();
         auto& constraints = simulation.constraints();
 
@@ -356,7 +362,7 @@ namespace Scenes
             auto& updaters = simulation.updaters();
 
             const auto friction = updaters.create<PS_AGONY2D::WallFrictionUpdater>(
-                PS_AGONY2D::UpdaterPhase::PostIntegration,
+                PS_AGONY2D::UpdaterPhase::BeforeConstraints,
                 0,
                 containerHandle,
                 cfg.dragAcceleration

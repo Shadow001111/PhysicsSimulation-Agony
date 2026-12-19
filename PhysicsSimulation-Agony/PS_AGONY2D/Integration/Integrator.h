@@ -11,23 +11,11 @@ namespace PS_AGONY2D::Integrator
 		COUNT
 	};
 
-	struct Settings
-	{
-		Vec2 gravity{ 0.0, -9.81 };
-		Real angularVelocityDamping = 0.5; // Per second.
-		IntegratorType integratorType = IntegratorType::VelocityVerlet;
-	};
+	void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime);
+	void integrateKinematics_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime);
 
-
-	void accelerateBodiesGravity(BodySoA& bodies, IndexRange range, const Settings& settings);
-
-	void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings);
-	void integrateKinematics_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings);
-
-	void integratePhase1_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings);
-	void integratePhase2_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings);
-
-	void dampAngularVelocities(BodySoA& bodies, IndexRange range, Real deltaTime, const Settings& settings);
+	void integratePhase1_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime);
+	void integratePhase2_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime);
 
 	void computeRotationCosSin(BodySoA& bodies, IndexRange range);
 

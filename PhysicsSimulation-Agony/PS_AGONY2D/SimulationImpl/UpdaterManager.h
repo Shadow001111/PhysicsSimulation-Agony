@@ -18,7 +18,7 @@ namespace PS_AGONY2D
 			std::unique_ptr<UpdaterBase> updater;
 			int32_t priority = 0;
 			uint32_t creationId = 0; // For stable sorting/ordering.
-			UpdaterPhase phase = UpdaterPhase::PostIntegration;
+			UpdaterPhase phase = UpdaterPhase::BeforeConstraints;
 			bool enabled = true;
 		};
 

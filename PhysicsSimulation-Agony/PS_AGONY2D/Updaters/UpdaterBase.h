@@ -14,7 +14,7 @@ namespace PS_AGONY2D
 	enum class UpdaterPhase : uint8_t
 	{
 		Acceleration, // After gravity, before integration.
-		PostIntegration, // After velocity integration, before constraint solving.
+		BeforeConstraints, // After velocity integration, before constraint solving.
 		Count
 	};
 

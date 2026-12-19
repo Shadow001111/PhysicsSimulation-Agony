@@ -166,7 +166,7 @@ static void renderCollisionSettings(PS_AGONY2D::Simulation::SimulationSettings& 
 
 static void renderIntegratorSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
 {
-    const auto current = settings.integratorSettings.integratorType;
+    const auto current = settings.integratorType;
     if (ImGui::BeginCombo("Type", PS_AGONY2D::Integrator::integratorTypeToString(current)))
     {
         for (int i = 0; i < static_cast<int>(PS_AGONY2D::Integrator::IntegratorType::COUNT); i++)
@@ -176,7 +176,7 @@ static void renderIntegratorSettings(PS_AGONY2D::Simulation::SimulationSettings&
 
             if (ImGui::Selectable(PS_AGONY2D::Integrator::integratorTypeToString(value), isSelected))
             {
-                settings.integratorSettings.integratorType = value;
+                settings.integratorType = value;
             }
             if (isSelected)
             {
