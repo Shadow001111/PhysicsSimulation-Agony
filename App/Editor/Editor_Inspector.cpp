@@ -76,6 +76,10 @@ namespace PS_AGONY_EDITOR
 			const ObjectDenseIndex bi = api.getBodyIndex(h);
 			colliderScratch.clear();
 			for (const ObjectDenseIndex ci : api.getBodyColliders(bi)) colliderScratch.push_back(ci);
+			std::sort(colliderScratch.begin(), colliderScratch.end(), [&api](ObjectDenseIndex a, ObjectDenseIndex b)
+				{
+					return api.getColliderHandle(a).slot < api.getColliderHandle(b).slot;
+				});
 
 			Handle toDelete{};
 			bool deleteRequested = false;
@@ -92,8 +96,8 @@ namespace PS_AGONY_EDITOR
 				ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen;
 				if (api.getColliderIndex(ch) == api.getColliderIndex(activeCollider)) flags |= ImGuiTreeNodeFlags_Selected;
 
-				ImGui::PushID(static_cast<int>(ci));
-				if (ImGui::TreeNodeEx("##c", flags, "%s #%u", names[typeIdx], static_cast<unsigned>(ci)))
+				ImGui::PushID(static_cast<int>(ch.slot));
+				if (ImGui::TreeNodeEx("##c", flags, "%s #%u", names[typeIdx], static_cast<unsigned>(ch.slot)))
 				{
 					float off[2] = { static_cast<float>(cd->localOffset.x), static_cast<float>(cd->localOffset.y) };
 					if (ImGui::DragFloat2("Offset", off, 0.01f)) api.setColliderLocalOffset(ch, Vec2(off[0], off[1]));
