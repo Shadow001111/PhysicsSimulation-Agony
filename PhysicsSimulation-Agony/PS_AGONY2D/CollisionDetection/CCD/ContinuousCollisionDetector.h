@@ -65,6 +65,8 @@ namespace PS_AGONY2D
 
 		size_t getMemoryUsage() const;
 	private:
+		void giveScratchBack();
+
 		// Sweeps all fast dynamic colliders of one shape range with a core circle.
 		void processCheap(
 			IndexRange shapeRange,

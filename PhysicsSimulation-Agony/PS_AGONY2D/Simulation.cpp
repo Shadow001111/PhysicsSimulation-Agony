@@ -52,9 +52,10 @@ namespace PS_AGONY2D
 			{
 				TRACY_SCOPE_NC("Physics step", PS_AGONY2D::Profiling::Color::Orange);
 				physicsStep(fixedDeltaTime);
-				scratchPool.giveBackAll();
 			}
 			postUpdate(enableRenderInterpolation);
+
+			scratchPool.giveBackAll();
 
 			updateDebugData(deltaTime, stepCount);
 		}
@@ -461,8 +462,6 @@ namespace PS_AGONY2D
 		}
 		else if (simulationSettings.integratorType == Integrator::IntegratorType::VelocityVerlet)
 		{
-			const Real halfDT = deltaTime * Real(0.5);
-
 			// Integration first phase.
 			Integrator::integratePhase1_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime);
 			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectManager.bodies, deltaTime);

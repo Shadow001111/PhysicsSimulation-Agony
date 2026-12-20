@@ -62,8 +62,16 @@ namespace PS_AGONY2D
 
 		const bool hasStatic = staticTree && !staticTree->empty();
 		const bool hasSleeping = sleepingTree && !sleepingTree->empty();
-		if (!hasStatic && !hasSleeping) return false;
-		if (colliders.range(BodyGroup::Dynamic).empty()) return false;
+		if (!hasStatic && !hasSleeping)
+		{
+			giveScratchBack();
+			return false;
+		}
+		if (colliders.range(BodyGroup::Dynamic).empty())
+		{
+			giveScratchBack();
+			return false;
+		}
 
 		const CcdDetail::StaticShapes shapes = {
 			colliders.worldPosX.data(), colliders.worldPosY.data(),
@@ -150,7 +158,11 @@ namespace PS_AGONY2D
 		}
 		#undef PASS
 
-		if (hitBodies.empty()) return false;
+		if (hitBodies.empty())
+		{
+			giveScratchBack();
+			return false;
+		}
 
 		// Move bodies back by the shift of the collider that hit first. Translation only: rotation (cos/sin) stays valid.
 		Real* ECSTASY_RESTRICT shiftedHitTimePtr = bodyHitTimeSB.data() - bodyRange.begin;
@@ -175,11 +187,21 @@ namespace PS_AGONY2D
 				}
 			}
 		}
+		giveScratchBack();
 		return true;
 	}
 
 	size_t ContinuousCollisionDetector::getMemoryUsage() const
 	{
 		return getVectorMemoryUsage(hitBodies);
+	}
+
+	void ContinuousCollisionDetector::giveScratchBack()
+	{
+		scratchPoolPtr->giveBack(prevComSB);
+		scratchPoolPtr->giveBack(prevColliderXSB);
+		scratchPoolPtr->giveBack(prevColliderYSB);
+		scratchPoolPtr->giveBack(bodyHitTimeSB);
+		scratchPoolPtr->giveBack(bodyHitShiftSB);
 	}
 }
