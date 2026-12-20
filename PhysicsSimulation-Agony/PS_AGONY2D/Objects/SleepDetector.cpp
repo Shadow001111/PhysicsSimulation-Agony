@@ -1,5 +1,7 @@
 #include "SleepDetector.h"
 
+#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+
 #include "Ecstasy/Core/Portability.h"
 
 #include <algorithm>
@@ -19,6 +21,8 @@ namespace PS_AGONY2D
     {
         const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);
         if (dynamic.empty()) return {};
+
+        TRACY_SCOPE_N("Find sleepy bodies");
         
         float* ECSTASY_RESTRICT sleepingTimerPtr = bodies.sleepingTimer.data();
         const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
