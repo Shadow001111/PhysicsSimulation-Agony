@@ -17,7 +17,7 @@ namespace PS_AGONY2D
 
 	void ContinuousCollisionDetector::snapshotPoses(const BodySoA& bodies, const ColliderSoA& colliders)
 	{
-		if (!scratchPoolPtr)
+		if (!scratchPoolPtr) [[unlikely]]
 		{
 			std::cerr << "[CCD][snapshotPoses]: 'scratchPoolPtr' is null.\n";
 			return;
@@ -52,7 +52,7 @@ namespace PS_AGONY2D
 		const BroadPhaseInternal::BvhTree* sleepingTree
 	)
 	{
-		if (!scratchPoolPtr)
+		if (!scratchPoolPtr) [[unlikely]]
 		{
 			std::cerr << "[CCD][resolve]: 'scratchPoolPtr' is null.\n";
 			return false;

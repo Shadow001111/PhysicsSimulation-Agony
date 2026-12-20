@@ -1,5 +1,6 @@
 #include "Simulation.h"
 #include "FastCosSin.h"
+#include "IslandBuilder.h"
 
 #include "SimulationImpl/ColliderAABBBuilder.h"
 #include "SimulationImpl/LeftOutFunctions.h"
@@ -259,8 +260,6 @@ namespace PS_AGONY2D
 
 		memoryTracking.createNode("Constraint scheduler", constraintScheduler.getMemoryUsage(), root);
 
-		memoryTracking.createNode("Island manager", islandBuilder.getMemoryUsage(), root);
-
 		memoryTracking.createNode("CCD", continuousCollisionDetector.getMemoryUsage(), root);
 
 		memoryTracking.createNode("Updater manager", updaterManager.getMemoryUsage(), root);
@@ -370,19 +369,23 @@ namespace PS_AGONY2D
 		const bool sleepingEnabled = simulationSettings.sleepingEnabled;
 
 		// Build islands.
+		uint32_t islandCount;
 		if (sleepingEnabled)
 		{
 			TRACY_SCOPE_N("Build islands");
 
-			islandBuilder.reset(objectManager.bodies);
+			IslandBuilder builder;
+			builder.setScratchPool(scratchPool);
+			builder.reset(objectManager.bodies);
 
-			islandBuilder.step(islandBodyCollisionEdges);
+			builder.step(islandBodyCollisionEdges);
 			for (auto* constraintSystem : constraintSystems)
 			{
-				islandBuilder.step(constraintSystem->getActiveEdges());
+				builder.step(constraintSystem->getActiveEdges());
 			}
 
-			islandBuilder.finalize(objectManager.bodies);
+			builder.finalize(objectManager.bodies);
+			islandCount = builder.getIslandCount();
 		}
 
 		//
@@ -393,7 +396,7 @@ namespace PS_AGONY2D
 				static_cast<float>(deltaTime),
 				simulationSettings.sleepSpeedThreshold,
 				simulationSettings.sleepTimeThreshold,
-				islandBuilder.getIslandCount(),
+				islandCount,
 				mainBodyHolder
 			);
 			sleepContactData();

@@ -114,6 +114,7 @@ namespace PS_AGONY2D
 
 		void giveBack(ScratchBuffer& buffer) noexcept
 		{
+			if (&buffer == nullptr) [[unlikely]] return;
 			for (Entry& entry : entries)
 			{
 				if (&entry.buffer == &buffer)

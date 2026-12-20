@@ -1,11 +1,9 @@
 #pragma once
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
-#include "PS_AGONY2D/Types/Types.h"
-#include "PS_AGONY2D/ContainerUtilities.h"
+#include "PS_AGONY2D/ScratchPool.h"
 
 #include <cstdint>
 #include <span>
-#include <vector>
 
 namespace PS_AGONY2D
 {
@@ -13,15 +11,19 @@ namespace PS_AGONY2D
     // Usage per physics step: reset() once, step(edges) any number of times, finalize() when islands are needed.
     class IslandBuilder
     {
-        CacheLineAlignedVector<int32_t> parentArray;  // Local DSU (index - dynBegin).
-        CacheLineAlignedVector<uint32_t> rootToId;    // Local root -> island id (finalize scratch).
-        CacheLineAlignedVector<uint32_t> startArray;
-        CacheLineAlignedVector<uint32_t> membersArray; // Global body indices.
-        uint32_t dynBegin = 0;
-        uint32_t dynEnd = 0;
+        ScratchPool* scratchPoolPtr = nullptr;
+
+        TypedScratch<int32_t> parentArray;  // Local DSU (index - dynBegin).
+        TypedScratch<uint32_t> rootToId;    // Local root -> island id (finalize scratch).
+        TypedScratch<uint32_t> startArray;
+        TypedScratch<uint32_t> membersArray; // Global body indices.
+
+        IndexRange dynamicRange;
         uint32_t islandCount = 0;
     public:
         static constexpr uint32_t NO_ISLAND = ~0u;
+
+        void setScratchPool(ScratchPool& scratchPool);
 
         // Preparation before the first step: every Dynamic body is its own set.
         // Sets islandId of non-Dynamic bodies to NO_ISLAND. Islands are stale until finalize().
@@ -37,14 +39,6 @@ namespace PS_AGONY2D
         void finalize(BodySoA& bodies);
 
         uint32_t getIslandCount() const noexcept { return islandCount; }
-
-        // Bodies of island i (global indices), ascending uint32_t.
-        std::span<const uint32_t> island(uint32_t i) const noexcept
-        {
-            return { membersArray.data() + startArray[i], startArray[i + 1] - startArray[i] };
-        }
-
-        [[nodiscard]] size_t getMemoryUsage() const;
     private:
         // Iterative path halving. Valid for both roots and non-roots.
         uint32_t find(uint32_t x) noexcept;

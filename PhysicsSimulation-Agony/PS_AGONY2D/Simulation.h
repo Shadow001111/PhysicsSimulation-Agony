@@ -1,5 +1,4 @@
 #pragma once
-#include "IslandBuilder.h"
 #include "Constants.h"
 #include "MemoryUsageTracking.h"
 #include "ScratchPool.h"
@@ -149,7 +148,6 @@ namespace PS_AGONY2D
 
 		// Islands.
 		std::span<const ObjectPair> islandBodyCollisionEdges{};
-		IslandBuilder islandBuilder;
 
 		// Static edit wake scratch.
 		std::vector<uint32_t> staticEditIslandIds;
@@ -224,9 +222,6 @@ namespace PS_AGONY2D
 		const QueryAPI& queries() const noexcept { return queryAPI; }
 		UpdaterAPI& updaters() noexcept { return updaterAPI; }
 		const UpdaterAPI& updaters() const noexcept { return updaterAPI; }
-
-		IslandBuilder& islands() noexcept { return islandBuilder; }
-		const IslandBuilder& islands() const noexcept { return islandBuilder; }
 	private:
 		void physicsStep(Real deltaTime);
 
