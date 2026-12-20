@@ -51,17 +51,12 @@ namespace PS_AGONY2D
 
     ObjectDenseIndex ObjectManager::sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId)
     {
-        if (!bodies.inGroup(bodyIndex, BodyGroup::Dynamic)) [[unlikely]] return bodyIndex;
-
-        // Callers sleeping a whole island pass its shared id (>= 2). 0 means a standalone body: fresh id.
-        if (sleepIslandId == 0) sleepIslandId = newSleepIslandId();
         bodies.sleepIslandId[bodyIndex] = sleepIslandId;
 
         // preUpdate no longer refreshes render-old values for this body.
         bodies.renderOldCom[bodyIndex] = bodies.com[bodyIndex];
         bodies.renderOldRotation[bodyIndex] = bodies.rotation[bodyIndex];
         bodies.renderRotationWrapCount[bodyIndex] = Real(0);
-        bodies.sleepingTimer[bodyIndex] = 0.0f;
 
         bodyIndex = moveBodyToAdjacentGroup<BodyGroup::Dynamic, BodyGroup::Sleeping>(bodyIndex);
 
@@ -82,7 +77,6 @@ namespace PS_AGONY2D
         if (!bodies.inGroup(bodyIndex, BodyGroup::Sleeping)) [[unlikely]] return bodyIndex;
 
         bodies.sleepingTimer[bodyIndex] = 0.0f;
-        bodies.sleepIslandId[bodyIndex] = 0;
 
         bodyIndex = moveBodyToAdjacentGroup<BodyGroup::Sleeping, BodyGroup::Dynamic>(bodyIndex);
 
@@ -100,10 +94,8 @@ namespace PS_AGONY2D
     {
         if (!bodies.inGroup(bodyIndex, BodyGroup::Sleeping)) [[unlikely]] return bodyIndex;
 
-        const uint32_t islandId = bodies.sleepIslandId[bodyIndex];
-        if (islandId == 0) [[unlikely]] return wakeOne(bodyIndex);
-
         // Other members move too, so track this body by handle.
+        const uint32_t islandId = bodies.sleepIslandId[bodyIndex];
         const Handle handle = bodies.handleAtUnchecked(bodyIndex);
         wakeSleepIslands(std::span<const uint32_t>(&islandId, 1));
         return bodies.indexOfUnchecked(handle);
@@ -116,13 +108,15 @@ namespace PS_AGONY2D
         wakeScratch.clear();
         for (const uint32_t id : ids)
         {
-            std::span<const Handle> members = sleepIslands.findMembers(id);
-            if (members.empty()) continue; // Unknown or duplicate id.
+            const std::span<const Handle> members = sleepIslands.findMembers(id);
+            if (members.empty())
+            {
+                continue; // Unknown or duplicate id.
+            }
 
             for (const Handle handle : members)
             {
-                const ObjectDenseIndex index = bodies.indexOf(handle);
-                if (index != Handle::NULL_DENSE_INDEX) [[likely]] wakeScratch.push_back(index);
+                wakeScratch.push_back(bodies.indexOfUnchecked(handle));
             }
             sleepIslands.release(id);
         }
@@ -139,12 +133,6 @@ namespace PS_AGONY2D
         wakeIdScratch.clear();
         sleepIslands.appendLiveIds(wakeIdScratch);
         wakeSleepIslands(wakeIdScratch);
-
-        // Standalone sleeping bodies.
-        for (IndexRange sleeping = bodies.range(BodyGroup::Sleeping); !sleeping.empty(); sleeping = bodies.range(BodyGroup::Sleeping))
-        {
-            wakeOne(sleeping.begin);
-        }
     }
 
     void ObjectManager::wakeCollectedIslandIds()
@@ -158,6 +146,8 @@ namespace PS_AGONY2D
         const IslandBuilder& islandBuilder, const Interactivity::BodyHolder& holder
     )
     {
+        TRACY_SCOPE_N("Update sleeping");
+
         const std::span<const ObjectDenseIndex> sleepyBodies = sleepDetector.findSleepyBodies(
             bodies, deltaTime, speedThreshold, sleepTimeThreshold, islandBuilder, holder, sleepIslands
         );
@@ -166,11 +156,6 @@ namespace PS_AGONY2D
             {
                 sleepBody(index, sleepDetector.getSleepIslandId(bodies.islandId[index]));
             });
-    }
-
-    uint32_t ObjectManager::newSleepIslandId()
-    {
-        return sleepIslands.newIslandId();
     }
 
     std::span<const uint32_t> ObjectManager::takeWokenIslandIds()

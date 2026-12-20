@@ -1,5 +1,7 @@
 #include "IslandBuilder.h"
 
+#include "Ecstasy/Core/Portability.h"
+
 #include <algorithm>
 
 namespace PS_AGONY2D
@@ -36,7 +38,7 @@ namespace PS_AGONY2D
     void IslandBuilder::finalize(BodySoA& bodies)
     {
         const uint32_t count = dynEnd - dynBegin;
-        uint32_t* islandId = bodies.islandId.data() + dynBegin;
+        uint32_t* ECSTASY_RESTRICT islandId = bodies.islandId.data() + dynBegin;
 
         // Pass 1: number roots in index order, store their sizes in startArray.
         startArray.resize(count + 1);
@@ -47,8 +49,7 @@ namespace PS_AGONY2D
             if (parentArray[i] < 0)
             {
                 startArray[k] = static_cast<uint32_t>(-parentArray[i]);
-                rootToId[i] = k;
-                k++;
+                rootToId[i] = k++;
             }
         }
 
@@ -109,8 +110,10 @@ namespace PS_AGONY2D
         uint32_t rootB = find(b);
         if (rootA == rootB) return;
         // More negative = larger set. Attach smaller under larger.
+        
         if (parentArray[rootA] > parentArray[rootB])
             std::swap(rootA, rootB);
+
         parentArray[rootA] += parentArray[rootB];
         parentArray[rootB] = static_cast<int32_t>(rootA);
     }

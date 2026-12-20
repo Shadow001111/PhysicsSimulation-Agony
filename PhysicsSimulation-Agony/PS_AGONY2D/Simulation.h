@@ -148,7 +148,7 @@ namespace PS_AGONY2D
 
 		// Islands.
 		std::span<const ObjectPair> islandBodyCollisionEdges{};
-		IslandBuilder islandManager;
+		IslandBuilder islandBuilder;
 
 		// Static edit wake scratch.
 		std::vector<uint32_t> staticEditIslandIds;
@@ -221,8 +221,8 @@ namespace PS_AGONY2D
 		UpdaterAPI& updaters() noexcept { return updaterAPI; }
 		const UpdaterAPI& updaters() const noexcept { return updaterAPI; }
 
-		IslandBuilder& islands() noexcept { return islandManager; }
-		const IslandBuilder& islands() const noexcept { return islandManager; }
+		IslandBuilder& islands() noexcept { return islandBuilder; }
+		const IslandBuilder& islands() const noexcept { return islandBuilder; }
 	private:
 		void physicsStep(Real deltaTime);
 
@@ -255,9 +255,6 @@ namespace PS_AGONY2D
 		void rebuildSpatialData();
 		// Per-step pass: dynamic bodies and the dynamic tree only.
 		void updateDynamicSpatialData();
-
-		// Puts dynamic bodies below the sleep threshold to sleep. Held bodies are skipped.
-		void updateSleeping(float deltaTimeF);
 
 		// Held bodies are modified by the holder every step, so they must be awake before integration.
 		void wakeHeldBodies();

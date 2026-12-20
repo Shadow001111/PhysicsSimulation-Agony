@@ -157,7 +157,7 @@ namespace PS_AGONY2D
 		// Islands containing held bodies stay awake.
 		void updateSleeping(
 			float deltaTime, Real speedThreshold, float sleepTimeThreshold,
-			const IslandBuilder& islandManager, const Interactivity::BodyHolder& holder
+			const IslandBuilder& islandBuilder, const Interactivity::BodyHolder& holder
 		);
 
 		// Island ids woken since the last call, in wake order. Also releases the ids for reuse, so the caller must

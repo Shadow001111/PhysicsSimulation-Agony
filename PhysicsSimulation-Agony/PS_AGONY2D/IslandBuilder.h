@@ -21,7 +21,7 @@ namespace PS_AGONY2D
         uint32_t dynEnd = 0;
         uint32_t islandCount = 0;
     public:
-        static constexpr uint32_t NO_ISLAND = -1;
+        static constexpr uint32_t NO_ISLAND = ~0u;
 
         // Preparation before the first step: every Dynamic body is its own set.
         // Sets islandId of non-Dynamic bodies to NO_ISLAND. Islands are stale until finalize().

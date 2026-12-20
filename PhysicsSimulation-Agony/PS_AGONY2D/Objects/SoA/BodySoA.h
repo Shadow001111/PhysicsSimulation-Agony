@@ -9,8 +9,7 @@
 #include <optional>
 
 // Define all scalar SoA fields.
-// 'com' is the world center of mass; bodies rotate about it. Body origin = com - R * localCenterOfMass.
-// boundRadius is the max distance from the center of mass to any collider point. Kept in sync by ObjectManager.
+// 'com' is the world center of mass; bodies rotate around it. Body origin = com - R * localCenterOfMass.
 #define PS_AGONY_BODY_SOA_SCALAR_FIELDS(F) \
     F(renderOldCom, Vec2) \
     F(renderOldRotation, Real) \
@@ -29,8 +28,8 @@
     F(rotationSin, Real) \
     F(boundRadius, Real) \
     F(sleepingTimer, float) \
-    F(islandId, ObjectDenseIndex) \
-    F(sleepIslandId, ObjectDenseIndex)
+    F(islandId, uint32_t) \
+    F(sleepIslandId, uint32_t)
 
 // Define complex vector-of-vector fields.
 #define PS_AGONY_BODY_SOA_VECTOR_FIELDS(F) \
@@ -67,7 +66,7 @@ namespace PS_AGONY2D
 
         HandleTable handles;
 
-        // Changed by ObjectManager::moveBodyToGroup only.
+        // Changed by ObjectManager only.
         uint32_t groupCounts[size_t(BodyGroup::Unused)]{};
         uint32_t groupStarts[size_t(BodyGroup::Unused) + 1]{};
 

@@ -3,25 +3,21 @@
 
 #include <cstdint>
 #include <span>
+#include <vector>
 
 namespace PS_AGONY2D
 {
 	// Membership and id lifetime of sleeping islands. Does not move bodies.
 	class SleepIslands
 	{
-		struct Island
-		{
-			CacheLineAlignedVector<Handle> bodies; // Members, by handle (dense indices move).
-			bool live = false;
-		};
-
-		CacheLineAlignedVector<Island> islands; // Indexed by islandId - FIRST_SLEEP_ISLAND_ID.
+		// Members by handle (dense indices move), indexed by islandId - FIRST_SLEEP_ISLAND_ID. An island is live when it has members.
+		CacheLineAlignedVector<CacheLineAlignedVector<Handle>> islands;
 		CacheLineAlignedVector<uint32_t> freeSlots;
-		CacheLineAlignedVector<uint32_t> pendingFreeSlots; // Woken, released by takeWokenIds.
 		CacheLineAlignedVector<uint32_t> wokenIds;
 		CacheLineAlignedVector<uint32_t> wokenIdsTaken;
 	public:
 		// Unique among live sleeping islands (id = pool slot + 2, recycled after the wake is drained). Never 0 or 1.
+		// The island must receive a member before the next call.
 		uint32_t newIslandId();
 
 		void addMember(uint32_t islandId, Handle body);

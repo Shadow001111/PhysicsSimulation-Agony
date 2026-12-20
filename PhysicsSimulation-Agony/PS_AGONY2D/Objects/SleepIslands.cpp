@@ -18,13 +18,12 @@ namespace PS_AGONY2D
             slot = static_cast<uint32_t>(islands.size());
             islands.emplace_back();
         }
-        islands[slot].live = true;
         return slot + FIRST_SLEEP_ISLAND_ID;
     }
 
     void SleepIslands::addMember(uint32_t islandId, Handle body)
     {
-        islands[islandId - FIRST_SLEEP_ISLAND_ID].bodies.push_back(body);
+        islands[islandId - FIRST_SLEEP_ISLAND_ID].push_back(body);
     }
 
     std::span<const Handle> SleepIslands::findMembers(uint32_t islandId) const noexcept
@@ -33,22 +32,12 @@ namespace PS_AGONY2D
         const size_t slot = size_t(islandId) - FIRST_SLEEP_ISLAND_ID;
         if (slot >= islands.size()) [[unlikely]] return {};
 
-        const Island& island = islands[slot];
-
-        if (island.live)
-        {
-            return island.bodies;
-        }
-        return {};
+        return islands[slot];
     }
 
     void SleepIslands::release(uint32_t islandId)
     {
-        const uint32_t slot = islandId - FIRST_SLEEP_ISLAND_ID;
-        Island& island = islands[slot];
-        island.bodies.clear();
-        island.live = false;
-        pendingFreeSlots.push_back(slot);
+        islands[islandId - FIRST_SLEEP_ISLAND_ID].clear();
         wokenIds.push_back(islandId);
     }
 
@@ -56,7 +45,7 @@ namespace PS_AGONY2D
     {
         for (size_t slot = 0; slot < islands.size(); slot++)
         {
-            if (islands[slot].live)
+            if (!islands[slot].empty())
             {
                 islandIds.push_back(static_cast<uint32_t>(slot) + FIRST_SLEEP_ISLAND_ID);
             }
@@ -68,8 +57,10 @@ namespace PS_AGONY2D
         wokenIdsTaken.swap(wokenIds);
         wokenIds.clear();
 
-        freeSlots.insert(freeSlots.end(), pendingFreeSlots.begin(), pendingFreeSlots.end());
-        pendingFreeSlots.clear();
+        for (const uint32_t islandId : wokenIdsTaken)
+        {
+            freeSlots.push_back(islandId - FIRST_SLEEP_ISLAND_ID);
+        }
         return wokenIdsTaken;
     }
 
@@ -84,12 +75,11 @@ namespace PS_AGONY2D
             getVectorMemoryUsage(wokenIds) +
             getVectorMemoryUsage(wokenIdsTaken) +
             getVectorMemoryUsage(freeSlots) +
-            getVectorMemoryUsage(pendingFreeSlots) +
             getVectorMemoryUsage(islands);
 
-        for (const Island& island : islands)
+        for (const CacheLineAlignedVector<Handle>& members : islands)
         {
-            total += getVectorMemoryUsage(island.bodies);
+            total += getVectorMemoryUsage(members);
         }
         return total;
     }

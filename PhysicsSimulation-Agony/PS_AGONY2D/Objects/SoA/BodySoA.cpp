@@ -2,8 +2,6 @@
 
 #include "PS_AGONY2D/FastCosSin.h"
 
-#include <cmath>
-
 namespace PS_AGONY2D
 {
 	ObjectDenseIndex BodySoA::append(
