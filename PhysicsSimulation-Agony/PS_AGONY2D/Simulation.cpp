@@ -65,6 +65,8 @@ namespace PS_AGONY2D
 		renderAlpha = clock.getRenderAlpha();
 
 		stepRequested = false;
+
+		scratchPool.giveBackAll();
 	}
 
 	MaterialIndex Simulation::createMaterial(const Material& material)
@@ -262,6 +264,18 @@ namespace PS_AGONY2D
 		memoryTracking.createNode("CCD", continuousCollisionDetector.getMemoryUsage(), root);
 
 		memoryTracking.createNode("Updater manager", updaterManager.getMemoryUsage(), root);
+
+		{
+			const uint32_t buffersRoot = memoryTracking.createNode("Scratch buffers", 0, root);
+
+			const size_t bufferCount = scratchPool.bufferCount();
+			for (size_t i = 0; i < bufferCount; i++)
+			{
+				const size_t capacity = scratchPool.bufferCapacityBytes(i);
+
+				memoryTracking.createNode("Buffer", capacity, buffersRoot);
+			}
+		}
 
 		const size_t otherBytes =
 			getVectorMemoryUsage(broadPhaseColliders) +

@@ -355,6 +355,8 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.h" />
     <ClInclude Include="PS_AGONY2D\GroupRanges.h" />
     <ClInclude Include="PS_AGONY2D\IslandBuilder.h" />
+    <ClInclude Include="PS_AGONY2D\ScratchBuffer.h" />
+    <ClInclude Include="PS_AGONY2D\ScratchPool.h" />
     <ClInclude Include="PS_AGONY2D\Simd.h" />
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\ConstraintAPI.h" />
     <ClInclude Include="PS_AGONY2D\HandleTable.h" />

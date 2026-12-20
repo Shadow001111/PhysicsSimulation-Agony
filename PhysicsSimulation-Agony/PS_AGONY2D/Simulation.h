@@ -2,6 +2,7 @@
 #include "IslandBuilder.h"
 #include "Constants.h"
 #include "MemoryUsageTracking.h"
+#include "ScratchPool.h"
 
 #include "Types/Material.h"
 #include "Types/Types.h"
@@ -153,6 +154,9 @@ namespace PS_AGONY2D
 		// Static edit wake scratch.
 		std::vector<uint32_t> staticEditIslandIds;
 		std::vector<Handle> staticEditPartners;
+
+		// Scratch storage.
+		ScratchPool<> scratchPool;
 	public:
 		Simulation();
 		~Simulation() = default;

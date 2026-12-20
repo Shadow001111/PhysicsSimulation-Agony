@@ -21,7 +21,8 @@ namespace PS_AGONY2D
 		const IndexRange dynamicBodies = bodies.range(BodyGroup::Dynamic);
 		std::copy_n(bodies.com.data() + dynamicBodies.begin, dynamicBodies.size(), prevCom.data() + dynamicBodies.begin);
 
-		const size_t colliderCount = colliders.worldPosX.size();
+		// TODO: Reserve for dynamic colliders only.
+		const size_t colliderCount = colliders.getCount();
 		if (prevColliderX.size() < colliderCount)
 		{
 			prevColliderX.resize(colliderCount);

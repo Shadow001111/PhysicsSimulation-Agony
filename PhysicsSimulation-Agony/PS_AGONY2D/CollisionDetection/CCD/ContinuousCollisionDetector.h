@@ -1,8 +1,7 @@
 #pragma once
-#include "PS_AGONY2D/Objects/AllObjectSoA.h"
-#include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Limits.h"
 #include "PS_AGONY2D/CollisionDetection/Broad/BvhTree.h"
+#include "PS_AGONY2D/Objects/AllObjectSoA.h"
 
 namespace PS_AGONY2D
 {
@@ -31,6 +30,14 @@ namespace PS_AGONY2D
 	// Useful note: Stateless/pipeline. Inside containers can reuse memory from shared buffers.
 	class ContinuousCollisionDetector
 	{
+		// Orientation before integration.
+		CacheLineAlignedVector<Vec2> prevCom;
+		CacheLineAlignedVector<Real> prevColliderX;
+		CacheLineAlignedVector<Real> prevColliderY;
+
+		CacheLineAlignedVector<ObjectDenseIndex> hitBodies; // Per step scratch.
+		CacheLineAlignedVector<Real> bodyHitTime; // Indexed by body. Invariant: all 1 between calls.
+		CacheLineAlignedVector<Vec2> bodyHitShift; // Indexed by body. Valid while the body hit time is below 1.
 	public:
 		struct Settings
 		{
@@ -77,14 +84,5 @@ namespace PS_AGONY2D
 			const ColliderSoA& colliders,
 			const CcdDetail::StaticSweepData& sweepData
 		);
-
-		// Orientation before integration.
-		CacheLineAlignedVector<Vec2> prevCom;
-		CacheLineAlignedVector<Real> prevColliderX;
-		CacheLineAlignedVector<Real> prevColliderY;
-
-		CacheLineAlignedVector<ObjectDenseIndex> hitBodies; // Per step scratch.
-		CacheLineAlignedVector<Real> bodyHitTime; // Indexed by body. Invariant: all 1 between calls.
-		CacheLineAlignedVector<Vec2> bodyHitShift; // Indexed by body. Valid while the body hit time is below 1.
 	};
 }
