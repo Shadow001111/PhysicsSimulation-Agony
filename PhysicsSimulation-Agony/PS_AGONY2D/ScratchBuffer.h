@@ -6,13 +6,14 @@
 
 namespace PS_AGONY2D
 {
-	template <typename T, size_t MaxAlignment>
-	concept ScratchData = std::is_trivially_destructible_v<T> && alignof(T) <= MaxAlignment;
+	inline constexpr size_t SCRATCH_ALIGNMENT = 64;
 
-	template <size_t MaxAlignment = 64>
+	template <typename T>
+	concept ScratchData = std::is_trivially_destructible_v<T> && alignof(T) <= SCRATCH_ALIGNMENT;
+
 	class ScratchBuffer
 	{
-		AlignedStorage<std::byte, MaxAlignment> storage;
+		AlignedStorage<std::byte, SCRATCH_ALIGNMENT> storage;
 	public:
 		ScratchBuffer() noexcept = default;
 
@@ -21,19 +22,7 @@ namespace PS_AGONY2D
 		ScratchBuffer(ScratchBuffer&&) = delete;
 		ScratchBuffer& operator=(ScratchBuffer&&) = delete;
 
-		template <ScratchData<MaxAlignment> T>
-		[[nodiscard]] T* get() noexcept
-		{
-			return reinterpret_cast<T*>(storage.data());
-		}
-
-		template <ScratchData<MaxAlignment> T>
-		[[nodiscard]] const T* get() const noexcept
-		{
-			return reinterpret_cast<const T*>(storage.data());
-		}
-
-		template <ScratchData<MaxAlignment> T>
+		template <ScratchData T>
 		void grow(size_t count)
 		{
 			const size_t requiredBytes = sizeof(T) * count;
@@ -43,7 +32,19 @@ namespace PS_AGONY2D
 			}
 		}
 
-		template <ScratchData<MaxAlignment> T>
+		template <ScratchData T>
+		[[nodiscard]] T* data() noexcept
+		{
+			return reinterpret_cast<T*>(storage.data());
+		}
+
+		template <ScratchData T>
+		[[nodiscard]] const T* data() const noexcept
+		{
+			return reinterpret_cast<const T*>(storage.data());
+		}
+
+		template <ScratchData T>
 		[[nodiscard]] size_t capacity() const noexcept
 		{
 			return storage.size() / sizeof(T);
@@ -52,6 +53,49 @@ namespace PS_AGONY2D
 		[[nodiscard]] size_t capacityBytes() const noexcept
 		{
 			return storage.size();
+		}
+	};
+
+	template <ScratchData T>
+	class TypedScratch
+	{
+		ScratchBuffer* bufferPtr = nullptr;
+	public:
+		TypedScratch() noexcept = default;
+
+		TypedScratch(ScratchBuffer& buffer) noexcept :
+			bufferPtr(&buffer)
+		{
+		}
+
+		void grow(size_t count)
+		{
+			bufferPtr->grow<T>(count);
+		}
+
+		[[nodiscard]] T* data() noexcept
+		{
+			return bufferPtr->data<T>();
+		}
+
+		[[nodiscard]] const T* data() const noexcept
+		{
+			return bufferPtr->data<T>();
+		}
+
+		[[nodiscard]] size_t capacity() const noexcept
+		{
+			return bufferPtr->capacity<T>();
+		}
+
+		[[nodiscard]] size_t capacityBytes() const noexcept
+		{
+			return bufferPtr->capacityBytes();
+		}
+
+		[[nodiscard]] ScratchBuffer& buffer() const noexcept
+		{
+			return *bufferPtr;
 		}
 	};
 }

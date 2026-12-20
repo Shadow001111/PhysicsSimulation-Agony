@@ -52,6 +52,7 @@ namespace PS_AGONY2D
 			{
 				TRACY_SCOPE_NC("Physics step", PS_AGONY2D::Profiling::Color::Orange);
 				physicsStep(fixedDeltaTime);
+				scratchPool.giveBackAll();
 			}
 			postUpdate(enableRenderInterpolation);
 
@@ -65,8 +66,6 @@ namespace PS_AGONY2D
 		renderAlpha = clock.getRenderAlpha();
 
 		stepRequested = false;
-
-		scratchPool.giveBackAll();
 	}
 
 	MaterialIndex Simulation::createMaterial(const Material& material)
@@ -316,6 +315,7 @@ namespace PS_AGONY2D
 		const bool continuousCollision = simulationSettings.continuousCollisionEnabled;
 		if (continuousCollision)
 		{
+			continuousCollisionDetector.setScratchPool(scratchPool);
 			continuousCollisionDetector.settings = simulationSettings.ccdSettings;
 			continuousCollisionDetector.snapshotPoses(objectManager.bodies, objectManager.colliders);
 		}

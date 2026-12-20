@@ -156,7 +156,7 @@ namespace PS_AGONY2D
 		std::vector<Handle> staticEditPartners;
 
 		// Scratch storage.
-		ScratchPool<> scratchPool;
+		ScratchPool scratchPool;
 	public:
 		Simulation();
 		~Simulation() = default;

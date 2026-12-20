@@ -6,32 +6,39 @@
 #include "Ecstasy/Core/Portability.h"
 
 #include <algorithm>
-#include <cstdio>
+#include <iostream>
 
 namespace PS_AGONY2D
 {
+	void ContinuousCollisionDetector::setScratchPool(ScratchPool& scratchPool)
+	{
+		scratchPoolPtr = &scratchPool;
+	}
+
 	void ContinuousCollisionDetector::snapshotPoses(const BodySoA& bodies, const ColliderSoA& colliders)
 	{
-		const size_t bodyCount = bodies.getCount();
-		if (prevCom.size() < bodyCount)
+		if (!scratchPoolPtr)
 		{
-			prevCom.resize(bodyCount);
+			std::cerr << "[CCD][snapshotPoses]: 'scratchPoolPtr' is null.\n";
+			return;
 		}
+
+		const size_t bodyCount = bodies.getCount();
+		const size_t colliderCount = colliders.getCount();
 
 		const IndexRange dynamicBodies = bodies.range(BodyGroup::Dynamic);
-		std::copy_n(bodies.com.data() + dynamicBodies.begin, dynamicBodies.size(), prevCom.data() + dynamicBodies.begin);
-
-		// TODO: Reserve for dynamic colliders only.
-		const size_t colliderCount = colliders.getCount();
-		if (prevColliderX.size() < colliderCount)
-		{
-			prevColliderX.resize(colliderCount);
-			prevColliderY.resize(colliderCount);
-		}
-
 		const IndexRange dynamicColliders = colliders.range(BodyGroup::Dynamic);
-		std::copy_n(colliders.worldPosX.data() + dynamicColliders.begin, dynamicColliders.size(), prevColliderX.data() + dynamicColliders.begin);
-		std::copy_n(colliders.worldPosY.data() + dynamicColliders.begin, dynamicColliders.size(), prevColliderY.data() + dynamicColliders.begin);
+
+		// Resize scratch data (doesn't shrink).
+		// TODO: Reserve for dynamic bodies only. Dynamic bodies are stored together with no spaces.
+		prevComSB = scratchPoolPtr->acquire<Vec2>(bodyCount);
+		prevColliderXSB = scratchPoolPtr->acquire<Real>(colliderCount);
+		prevColliderYSB = scratchPoolPtr->acquire<Real>(colliderCount);
+
+		// Copy data.
+		std::copy_n(bodies.com.data() + dynamicBodies.begin, dynamicBodies.size(), prevComSB.data() + dynamicBodies.begin);
+		std::copy_n(colliders.worldPosX.data() + dynamicColliders.begin, dynamicColliders.size(), prevColliderXSB.data() + dynamicColliders.begin);
+		std::copy_n(colliders.worldPosY.data() + dynamicColliders.begin, dynamicColliders.size(), prevColliderYSB.data() + dynamicColliders.begin);
 	}
 
 	bool ContinuousCollisionDetector::resolve(
@@ -45,6 +52,12 @@ namespace PS_AGONY2D
 		const BroadPhaseInternal::BvhTree* sleepingTree
 	)
 	{
+		if (!scratchPoolPtr)
+		{
+			std::cerr << "[CCD][resolve]: 'scratchPoolPtr' is null.\n";
+			return false;
+		}
+
 		TRACY_SCOPE_N("Continuous collision");
 
 		const bool hasStatic = staticTree && !staticTree->empty();
@@ -72,10 +85,22 @@ namespace PS_AGONY2D
 
 		hitBodies.clear();
 		const IndexRange bodyRange = bodies.range(BodyGroup::Dynamic);
-		if (bodyHitTime.size() < bodyRange.size())
+
 		{
-			bodyHitTime.resize(bodyRange.size(), Real(1));
-			bodyHitShift.resize(bodyRange.size());
+			const size_t bodyCount = bodyRange.size();
+
+			bodyHitShiftSB = scratchPoolPtr->acquire<Vec2>(bodyCount);
+			bodyHitTimeSB = scratchPoolPtr->acquire<Real>();
+
+			const size_t oldSize = bodyHitTimeSB.capacity();
+			if (oldSize < bodyCount)
+			{
+				bodyHitTimeSB.grow(bodyCount);
+				for (size_t i = oldSize; i < bodyCount; i++)
+				{
+					bodyHitTimeSB.data()[i] = Real(1);
+				}
+			}
 		}
 
 		// TODO: Try rewriting in stages to use SIMD.
@@ -128,11 +153,11 @@ namespace PS_AGONY2D
 		if (hitBodies.empty()) return false;
 
 		// Move bodies back by the shift of the collider that hit first. Translation only: rotation (cos/sin) stays valid.
-		Real* ECSTASY_RESTRICT shiftedHitTimePtr = bodyHitTime.data() - bodyRange.begin;
+		Real* ECSTASY_RESTRICT shiftedHitTimePtr = bodyHitTimeSB.data() - bodyRange.begin;
 		Vec2* ECSTASY_RESTRICT comPtr = bodies.com.data();
 		Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
 		Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
-		const Vec2* ECSTASY_RESTRICT shiftedHitShiftPtr = bodyHitShift.data() - bodyRange.begin;
+		const Vec2* ECSTASY_RESTRICT shiftedHitShiftPtr = bodyHitShiftSB.data() - bodyRange.begin;
 		{
 			TRACY_SCOPE_N("CCD: Shift hit bodies");
 			for (const ObjectDenseIndex body : hitBodies)
@@ -155,12 +180,6 @@ namespace PS_AGONY2D
 
 	size_t ContinuousCollisionDetector::getMemoryUsage() const
 	{
-		return
-			getVectorMemoryUsage(prevCom) +
-			getVectorMemoryUsage(prevColliderX) +
-			getVectorMemoryUsage(prevColliderY) +
-			getVectorMemoryUsage(hitBodies) +
-			getVectorMemoryUsage(bodyHitTime) +
-			getVectorMemoryUsage(bodyHitShift);
+		return getVectorMemoryUsage(hitBodies);
 	}
 }

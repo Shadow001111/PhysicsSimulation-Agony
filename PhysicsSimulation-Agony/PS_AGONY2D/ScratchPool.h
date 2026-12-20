@@ -6,24 +6,27 @@
 
 namespace PS_AGONY2D
 {
+	template <typename T>
+	concept ScratchDataOrVoid = std::is_void_v<T> || ScratchData<T>;
+
 	// TODO: Add shrink to release memory of free buffers.
-	template <size_t MaxAlignment = 64>
 	class ScratchPool
 	{
-		using Buffer = ScratchBuffer<MaxAlignment>;
-
 		struct Entry
 		{
-			Buffer buffer;
+			ScratchBuffer buffer;
 			bool isInUse = false;
 		};
 
 		std::deque<Entry> entries;
 	public:
-		template <ScratchData<MaxAlignment> T>
-		[[nodiscard]] Buffer& acquire(size_t count)
+		// Returns best-fit array. Grows buffer.
+		template <ScratchDataOrVoid T = void>
+		[[nodiscard]] decltype(auto) acquire(size_t count)
 		{
-			const size_t requiredBytes = sizeof(T) * count;
+			using ElementType = std::conditional_t<std::is_void_v<T>, std::byte, T>;
+
+			const size_t requiredBytes = sizeof(ElementType) * count;
 
 			Entry* bestFitEntry = nullptr;
 			Entry* largestFreeEntry = nullptr;
@@ -55,12 +58,61 @@ namespace PS_AGONY2D
 				chosenEntry = &entries.emplace_back();
 			}
 
-			chosenEntry->buffer.template grow<T>(count);
+			ScratchBuffer& buffer = chosenEntry->buffer;
+			buffer.grow<ElementType>(count);
 			chosenEntry->isInUse = true;
-			return chosenEntry->buffer;
+
+			if constexpr (std::is_void_v<T>)
+			{
+				return buffer;
+			}
+			else
+			{
+				return TypedScratch<T>(buffer);
+			}
 		}
 
-		void giveBack(Buffer& buffer) noexcept
+		// Returns first free buffer.
+		template <ScratchDataOrVoid T = void>
+		[[nodiscard]] decltype(auto) acquire()
+		{
+			Entry* chosenEntry = nullptr;
+
+			for (Entry& entry : entries)
+			{
+				if (!entry.isInUse)
+				{
+					chosenEntry = &entry;
+					break;
+				}
+			}
+
+			if (!chosenEntry)
+			{
+				chosenEntry = &entries.emplace_back();
+			}
+
+			chosenEntry->isInUse = true;
+
+			ScratchBuffer& buffer = chosenEntry->buffer;
+
+			if constexpr (std::is_void_v<T>)
+			{
+				return buffer;
+			}
+			else
+			{
+				return TypedScratch<T>(buffer);
+			}
+		}
+
+		template <ScratchData T>
+		void giveBack(const TypedScratch<T>& scratch) noexcept
+		{
+			giveBack(scratch.buffer());
+		}
+
+		void giveBack(ScratchBuffer& buffer) noexcept
 		{
 			for (Entry& entry : entries)
 			{

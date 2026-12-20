@@ -1,5 +1,6 @@
 #pragma once
-#include "PS_AGONY2D/Limits.h"
+#include "PS_AGONY2D/ScratchPool.h"
+
 #include "PS_AGONY2D/CollisionDetection/Broad/BvhTree.h"
 #include "PS_AGONY2D/Objects/AllObjectSoA.h"
 
@@ -19,25 +20,21 @@ namespace PS_AGONY2D
 	//   On the earliest hit the body is moved back along the hit collider's displacement to that time of impact. Velocity and rotation
 	//   are kept: the narrow phase then sees a normal (overlapping) contact and the existing solver resolves it in the same step.
 	//
-	// Pipeline contract (per physics step):
-	//   1. snapshotPoses()  after bodies were woken/reordered, BEFORE integration.
-	//   2. resolve()        after collider world positions + static/sleeping/dynamic trees are valid, BEFORE the broad phase pairs.
-	//                       Returns true when any body moved: caller must rebuild dynamic AABBs and refit the dynamic tree.
-	//
 	// Limits: no rotational CCD, no dynamic-vs-dynamic. Collider origin must lie inside its shape (polygons whose origin
 	// is outside are skipped).
-	//
-	// Useful note: Stateless/pipeline. Inside containers can reuse memory from shared buffers.
 	class ContinuousCollisionDetector
 	{
-		// Orientation before integration.
-		CacheLineAlignedVector<Vec2> prevCom;
-		CacheLineAlignedVector<Real> prevColliderX;
-		CacheLineAlignedVector<Real> prevColliderY;
+		ScratchPool* scratchPoolPtr = nullptr;
 
-		CacheLineAlignedVector<ObjectDenseIndex> hitBodies; // Per step scratch.
-		CacheLineAlignedVector<Real> bodyHitTime; // Indexed by body. Invariant: all 1 between calls.
-		CacheLineAlignedVector<Vec2> bodyHitShift; // Indexed by body. Valid while the body hit time is below 1.
+		// Orientation before integration.
+		TypedScratch<Vec2> prevComSB;
+		TypedScratch<Real> prevColliderXSB;
+		TypedScratch<Real> prevColliderYSB;
+
+		TypedScratch<Real> bodyHitTimeSB; // Indexed by body. Invariant: all 1 between calls.
+		TypedScratch<Vec2> bodyHitShiftSB; // Indexed by body. Valid while the body hit time is below 1.
+
+		CacheLineAlignedVector<ObjectDenseIndex> hitBodies; // TODO: Reuse as scratch.
 	public:
 		struct Settings
 		{
@@ -51,6 +48,8 @@ namespace PS_AGONY2D
 
 		Settings settings;
 	public:
+		void setScratchPool(ScratchPool& scratchPool);
+
 		void snapshotPoses(const BodySoA& bodies, const ColliderSoA& colliders);
 
 		bool resolve(
