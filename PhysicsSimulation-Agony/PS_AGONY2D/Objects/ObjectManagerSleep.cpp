@@ -143,13 +143,13 @@ namespace PS_AGONY2D
 
     void ObjectManager::updateSleeping(
         float deltaTime, Real speedThreshold, float sleepTimeThreshold,
-        const IslandBuilder& islandBuilder, const Interactivity::BodyHolder& holder
+        uint32_t islandCount, const Interactivity::BodyHolder& holder
     )
     {
         TRACY_SCOPE_N("Update sleeping");
 
         const std::span<const ObjectDenseIndex> sleepyBodies = sleepDetector.findSleepyBodies(
-            bodies, deltaTime, speedThreshold, sleepTimeThreshold, islandBuilder, holder, sleepIslands
+            bodies, deltaTime, speedThreshold, sleepTimeThreshold, islandCount, holder, sleepIslands
         );
 
         forEachNearestBoundaryFirst<true>(sleepyBodies, [this](ObjectDenseIndex index)

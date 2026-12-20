@@ -1,8 +1,7 @@
 #pragma once
 #include "SleepIslands.h"
 
-#include "PS_AGONY2D/Types/Types.h"
-#include "PS_AGONY2D/IslandBuilder.h"
+#include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 #include "PS_AGONY2D/Interactivity/BodyHolder.h"
 
 #include <cstdint>
@@ -23,7 +22,7 @@ namespace PS_AGONY2D
 			float deltaTime,
 			Real speedThreshold,
 			float sleepTimeThreshold,
-			const IslandBuilder& islandBuilder,
+			uint32_t islandCount,
 			const Interactivity::BodyHolder& holder,
 			SleepIslands& sleepIslands
 		);

@@ -10,7 +10,6 @@
 #include "PS_AGONY2D/SimulationImpl/MaterialManager.h"
 
 #include "PS_AGONY2D/Constraints/AllConstraintSystem.h"
-#include "PS_AGONY2D/IslandBuilder.h"
 #include "PS_AGONY2D/Interactivity/BodyHolder.h"
 
 #include <cstdint>
@@ -157,7 +156,7 @@ namespace PS_AGONY2D
 		// Islands containing held bodies stay awake.
 		void updateSleeping(
 			float deltaTime, Real speedThreshold, float sleepTimeThreshold,
-			const IslandBuilder& islandBuilder, const Interactivity::BodyHolder& holder
+			uint32_t islandCount, const Interactivity::BodyHolder& holder
 		);
 
 		// Island ids woken since the last call, in wake order. Also releases the ids for reuse, so the caller must

@@ -13,7 +13,7 @@ namespace PS_AGONY2D
         float deltaTime,
         Real speedThreshold,
         float sleepTimeThreshold,
-        const IslandBuilder& islandBuilder,
+        uint32_t islandCount,
         const Interactivity::BodyHolder& holder,
         SleepIslands& sleepIslands
     )
@@ -30,7 +30,6 @@ namespace PS_AGONY2D
         const uint32_t* ECSTASY_RESTRICT islandIndexPtr = bodies.islandId.data();
 
         // Flag slot = islandId + 1. NO_ISLAND (bodies woken after the islands were built) wraps to slot 0, which stays 0.
-        const uint32_t islandCount = islandBuilder.getIslandCount();
 
         islandSleepFlags.assign(size_t(islandCount) + 1, 1u);
         islandSleepFlags[0] = 0;

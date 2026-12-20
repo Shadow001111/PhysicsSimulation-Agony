@@ -393,7 +393,7 @@ namespace PS_AGONY2D
 				static_cast<float>(deltaTime),
 				simulationSettings.sleepSpeedThreshold,
 				simulationSettings.sleepTimeThreshold,
-				islandBuilder,
+				islandBuilder.getIslandCount(),
 				mainBodyHolder
 			);
 			sleepContactData();
