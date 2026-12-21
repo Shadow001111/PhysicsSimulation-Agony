@@ -1,6 +1,7 @@
 #include "PrismaticJointSolver.h"
 
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
+
 #include "Ecstasy/Core/Portability.h"
 
 #include <cmath>
@@ -53,6 +54,8 @@ namespace PS_AGONY2D
 
 		const size_t* ECSTASY_RESTRICT jointIndicesPtr = jointIndices.data();
 
+		PrismaticJointConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + outOffset;
+
 		const Real invDeltaTime = deltaTime > Real(1e-12) ? Real(1) / deltaTime : Real(0);
 
 		constexpr Real LIMIT_SLOP = Real(0.005);
@@ -62,7 +65,7 @@ namespace PS_AGONY2D
 		for (size_t jointIndex = 0; jointIndex < jointCount; jointIndex++)
 		{
 			const size_t i = jointIndicesPtr[jointIndex];
-			PrismaticJointConstraintData& constraintData = constraintContainer[outOffset + jointIndex];
+			PrismaticJointConstraintData& constraintData = constraintDataPtr[jointIndex];
 
 			const ObjectPair bodyIndexPair = viewer.bodyIndexPair[i];
 			const ObjectDenseIndex bodyIndexA = bodyIndexPair.a;
@@ -198,20 +201,17 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Solve prismatic joint velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
 
-		std::span<PrismaticJointConstraintData> constraintDataSpan(constraintContainer.data() + pass.begin, pass.size);
-
 		// Get pointers.
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
 		const Real* ECSTASY_RESTRICT invInertiaPtr = bodies->invInertia.data();
+		PrismaticJointConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + pass.begin;
 
 		// Main loop.
-		const size_t jointCount = constraintDataSpan.size();
-
-		for (size_t c = 0; c < jointCount; c++)
+		for (size_t c = 0; c < pass.size; c++)
 		{
-			PrismaticJointConstraintData& constraintData = constraintDataSpan[c];
+			PrismaticJointConstraintData& constraintData = constraintDataPtr[c];
 			if (!constraintData.blockValid && constraintData.limitDirection == Real(0)) continue;
 
 			const ObjectDenseIndex bodyIndexA = constraintData.bodyIndexA;

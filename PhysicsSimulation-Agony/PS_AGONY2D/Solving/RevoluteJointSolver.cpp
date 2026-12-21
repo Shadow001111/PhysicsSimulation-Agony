@@ -1,6 +1,7 @@
 #include "RevoluteJointSolver.h"
 
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
+
 #include "Ecstasy/Core/Portability.h"
 
 namespace PS_AGONY2D
@@ -27,11 +28,13 @@ namespace PS_AGONY2D
 
 		const size_t* ECSTASY_RESTRICT jointIndicesPtr = jointIndices.data();
 
+		RevoluteJointConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + outOffset;
+
 		// Compute constant data.
 		for (size_t jointIndex = 0; jointIndex < jointCount; jointIndex++)
 		{
 			const size_t i = jointIndicesPtr[jointIndex];
-			RevoluteJointConstraintData& constraintData = constraintContainer[outOffset + jointIndex];
+			RevoluteJointConstraintData& constraintData = constraintDataPtr[jointIndex];
 
 			const ObjectPair bodyIndexPair = viewer.bodyIndexPair[i];
 			const ObjectDenseIndex bodyIndexA = bodyIndexPair.a;
@@ -102,20 +105,17 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Solve joint velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
 
-		std::span<const RevoluteJointConstraintData> constraintDataSpan(constraintContainer.data() + pass.begin, pass.size);
-
 		// Get pointers.
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
 		const Real* ECSTASY_RESTRICT invInertiaPtr = bodies->invInertia.data();
+		RevoluteJointConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + pass.begin;
 
 		// Main loop.
-		const size_t jointCount = constraintDataSpan.size();
-
-		for (size_t c = 0; c < jointCount; c++)
+		for (size_t c = 0; c < pass.size; c++)
 		{
-			const RevoluteJointConstraintData& constraintData = constraintDataSpan[c];
+			const RevoluteJointConstraintData& constraintData = constraintDataPtr[c];
 			if (constraintData.invK11 == Real(0) && constraintData.invK12 == Real(0) && constraintData.invK22 == Real(0)) continue;
 
 			// Get body indices.
@@ -147,7 +147,7 @@ namespace PS_AGONY2D
 			const Vec2 rhs = relativeVelocity + constraintData.bias;
 
 			// Apply the inverse effective mass matrix (symmetric: [invK11 invK12; invK12 invK22]).
-			const Vec2 impulse
+			const Vec2 accumulatedImpulse
 			{
 				constraintData.invK11 * rhs.x + constraintData.invK12 * rhs.y,
 				constraintData.invK12 * rhs.x + constraintData.invK22 * rhs.y
@@ -156,9 +156,9 @@ namespace PS_AGONY2D
 			// Apply impulse.
 			if (invMassA > 0) [[likely]]
 			{
-				linearVelocityA += impulse * invMassA;
+				linearVelocityA += accumulatedImpulse * invMassA;
 
-				const Real torqueA = rotatedAnchorA.x * impulse.y - rotatedAnchorA.y * impulse.x;
+				const Real torqueA = rotatedAnchorA.x * accumulatedImpulse.y - rotatedAnchorA.y * accumulatedImpulse.x;
 				angularVelocityA += torqueA * invInertiaA;
 
 				velocityPtr[bodyIndexA] = linearVelocityA;
@@ -167,9 +167,9 @@ namespace PS_AGONY2D
 			}
 			if (invMassB > 0) [[likely]]
 			{
-				linearVelocityB -= impulse * invMassB;
+				linearVelocityB -= accumulatedImpulse * invMassB;
 
-				const Real torqueB = rotatedAnchorB.x * impulse.y - rotatedAnchorB.y * impulse.x;
+				const Real torqueB = rotatedAnchorB.x * accumulatedImpulse.y - rotatedAnchorB.y * accumulatedImpulse.x;
 				angularVelocityB -= torqueB * invInertiaB;
 
 				velocityPtr[bodyIndexB] = linearVelocityB;

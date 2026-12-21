@@ -57,7 +57,7 @@ namespace PS_AGONY2D
 		virtual void flushCommands(const BodySoA& bodies, std::vector<Handle>& bodiesToWake) = 0;
 
 		// Binds data views and (re)plans if this type changed. Solving is driven by ConstraintScheduler through getSolver().
-		virtual void prepare(BodySoA& bodies) = 0;
+		virtual void prepare(BodySoA& bodies, ScratchPool& scratchPool) = 0;
 
 		// Body pairs of the Active range only (empty for single-body types). Element i is constraint index range(Active).begin + i.
 		virtual std::span<const ObjectPair> getActiveEdges() const = 0;
@@ -184,10 +184,10 @@ namespace PS_AGONY2D
 			if (index >= soa.groupStarts[size_t(ConstraintGroup::Active)]) soa.wasSoAChanged = true;
 		}
 
-		void prepare(BodySoA& bodies) final
+		void prepare(BodySoA& bodies, ScratchPool& scratchPool) final
 		{
 			solver.setDataViewers(bodies, Viewer(soa, soa.range(ConstraintGroup::Active)));
-			solver.prepare(soa.wasSoAChanged);
+			solver.prepare(soa.wasSoAChanged, scratchPool);
 			soa.wasSoAChanged = false;
 		}
 

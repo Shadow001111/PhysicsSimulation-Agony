@@ -1,7 +1,9 @@
 #pragma once
-#include "PS_AGONY2D/Constraints/AllConstraintSystem.h"
-
 #include "WaveRunner.h"
+
+#include "PS_AGONY2D/ScratchPool.h"
+
+#include "PS_AGONY2D/Constraints/AllConstraintSystem.h"
 
 #include <vector>
 
@@ -38,7 +40,7 @@ namespace PS_AGONY2D
 		std::vector<Active> active;
 		WaveRunner runner;
 	public:
-		void solve(const ConstraintSystemArray& systems, Real deltaTime, BodySoA& bodies);
+		void solve(const ConstraintSystemArray& systems, Real deltaTime, BodySoA& bodies, ScratchPool& scratchPool);
 
 		size_t getMemoryUsage() const noexcept;
 	};

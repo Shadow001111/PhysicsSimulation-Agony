@@ -464,7 +464,7 @@ namespace PS_AGONY2D
 
 			// Solve constraints.
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
-			constraintScheduler.solve(constraintSystems, deltaTime, objectManager.bodies);
+			constraintScheduler.solve(constraintSystems, deltaTime, objectManager.bodies, scratchPool);
 
 			// Integration second phase.
 			Integrator::integrateKinematics_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime);
@@ -477,7 +477,7 @@ namespace PS_AGONY2D
 
 			// Solve constraints.
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
-			constraintScheduler.solve(constraintSystems, deltaTime, objectManager.bodies);
+			constraintScheduler.solve(constraintSystems, deltaTime, objectManager.bodies, scratchPool);
 
 			// Integration second phase.
 			Integrator::integratePhase2_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime);

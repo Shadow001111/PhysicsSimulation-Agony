@@ -21,7 +21,7 @@ namespace PS_AGONY2D
 		Handle selfBody, otherBody;
 		Vec2 point;            // Average of the manifold's contact points.
 		Vec2 normal;           // Points from self towards other.
-		Real impulse;          // Impact impulse: max over contacts of (approach speed * normal effective mass), pre-solve.
+		Real accumulatedImpulse;          // Impact impulse: max over contacts of (approach speed * normal effective mass), pre-solve.
 		CollisionCallbackIndex callbackId;
 	};
 

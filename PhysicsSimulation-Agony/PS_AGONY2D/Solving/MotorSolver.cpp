@@ -1,6 +1,7 @@
 #include "MotorSolver.h"
 
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
+
 #include "Ecstasy/Core/Portability.h"
 
 namespace PS_AGONY2D
@@ -20,10 +21,12 @@ namespace PS_AGONY2D
 		const size_t count = constraintIndices.size();
 		const size_t* ECSTASY_RESTRICT indicesPtr = constraintIndices.data();
 
+		MotorConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + outOffset;
+
 		for (size_t n = 0; n < count; n++)
 		{
 			const size_t i = indicesPtr[n];
-			MotorConstraintData& data = constraintContainer[outOffset + n];
+			MotorConstraintData& data = constraintDataPtr[n];
 
 			const ObjectDenseIndex bodyIndex = bodyIndexPtr[i];
 			const Real invInertia = invInertiaPtr[bodyIndex];
@@ -41,13 +44,13 @@ namespace PS_AGONY2D
 			const Real maxImpulse = maxTorquePtr[i] * deltaTime;
 
 			// Clamp to the (possibly changed) limit.
-			const Real impulse = glm::clamp(accumulatedImpulsePtr[i], -maxImpulse, maxImpulse);
+			const Real accumulatedImpulse = glm::clamp(accumulatedImpulsePtr[i], -maxImpulse, maxImpulse);
 
 			data.inertia = Real(1) / invInertia;
 			data.targetSpeed = targetSpeedPtr[i];
 			data.maxImpulse = maxImpulse;
-			data.impulse = impulse;
-			accumulatedImpulsePtr[i] = impulse;
+			data.accumulatedImpulse = accumulatedImpulse;
+			accumulatedImpulsePtr[i] = accumulatedImpulse;
 		}
 	}
 
@@ -55,14 +58,14 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Warm start motors", PS_AGONY2D::Profiling::Color::Violet);
 
-		const MotorConstraintData* ECSTASY_RESTRICT dataPtr = constraintContainer.data() + pass.begin;
+		const MotorConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + pass.begin;
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 
 		for (size_t n = 0; n < pass.size; n++)
 		{
-			const MotorConstraintData& data = dataPtr[n];
+			const MotorConstraintData& data = constraintDataPtr[n];
 			if (data.invInertia == Real(0)) continue;
-			angularVelocityPtr[data.bodyIndex] += data.impulse * data.invInertia;
+			angularVelocityPtr[data.bodyIndex] += data.accumulatedImpulse * data.invInertia;
 		}
 	}
 
@@ -70,15 +73,13 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Solve motor velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
 
-		MotorConstraintData* ECSTASY_RESTRICT dataPtr = constraintContainer.data() + pass.begin;
+		MotorConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + pass.begin;
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 		Real* ECSTASY_RESTRICT accumulatedImpulsePtr = const_cast<Real*>(viewer.accumulatedImpulse);
 
-		const size_t count = pass.size;
-
-		for (size_t n = 0; n < count; n++)
+		for (size_t n = 0; n < pass.size; n++)
 		{
-			MotorConstraintData& data = dataPtr[n];
+			MotorConstraintData& data = constraintDataPtr[n];
 			const Real invInertia = data.invInertia;
 			if (invInertia == Real(0)) continue;
 
@@ -88,9 +89,9 @@ namespace PS_AGONY2D
 			const Real lambda = (data.targetSpeed - w) * data.inertia;
 
 			// Clamp the accumulated impulse, apply only the delta.
-			const Real oldImpulse = data.impulse;
+			const Real oldImpulse = data.accumulatedImpulse;
 			const Real newImpulse = glm::clamp(oldImpulse + lambda, -data.maxImpulse, data.maxImpulse);
-			data.impulse = newImpulse;
+			data.accumulatedImpulse = newImpulse;
 			accumulatedImpulsePtr[data.soaIndex] = newImpulse;
 
 			angularVelocityPtr[data.bodyIndex] = w + (newImpulse - oldImpulse) * invInertia;

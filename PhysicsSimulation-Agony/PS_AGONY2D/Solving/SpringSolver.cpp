@@ -29,11 +29,13 @@ namespace PS_AGONY2D
 
 		const size_t* ECSTASY_RESTRICT springIndicesPtr = springIndices.data();
 
+		SpringConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data();
+
 		// Compute constant data.
 		for (size_t springIndex = 0; springIndex < springCount; springIndex++)
 		{
 			const size_t i = springIndicesPtr[springIndex];
-			SpringConstraintData& constraintData = constraintContainer[outOffset + springIndex];
+			SpringConstraintData& constraintData = constraintDataPtr[outOffset + springIndex];
 
 			const ObjectPair bodyIndexPair = viewer.bodyIndexPair[i];
 			const ObjectDenseIndex bodyIndexA = bodyIndexPair.a;
@@ -110,20 +112,18 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_NC("Solve spring velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
 
-		std::span<const SpringConstraintData> constraintDataSpan(constraintContainer.data() + pass.begin, pass.size);
-
 		// Get pointers.
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
 		const Real* ECSTASY_RESTRICT invInertiaPtr = bodies->invInertia.data();
+		const SpringConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + pass.begin;
 
 		// Main loop.
-		const size_t springCount = constraintDataSpan.size();
-
+		const size_t springCount = pass.size;
 		for (size_t c = 0; c < springCount; c++)
 		{
-			const SpringConstraintData& constraintData = constraintDataSpan[c];
+			const SpringConstraintData& constraintData = constraintDataPtr[c];
 			if (constraintData.invEffectiveMass == Real(0)) continue;
 
 			// Get body indices.
@@ -157,14 +157,14 @@ namespace PS_AGONY2D
 
 			// Compute impulse.
 			const Real impulseMag = (Cdot + constraintData.bias) * constraintData.invEffectiveMass;
-			const Vec2 impulse = dir * impulseMag;
+			const Vec2 accumulatedImpulse = dir * impulseMag;
 
 			// Apply impulse.
 			if (invMassA > 0) [[likely]]
 			{
-				linearVelocityA += impulse * invMassA;
+				linearVelocityA += accumulatedImpulse * invMassA;
 
-				const Real torqueA = rotatedAnchorA.x * impulse.y - rotatedAnchorA.y * impulse.x;
+				const Real torqueA = rotatedAnchorA.x * accumulatedImpulse.y - rotatedAnchorA.y * accumulatedImpulse.x;
 				angularVelocityA += torqueA * invInertiaA;
 
 				velocityPtr[bodyIndexA] = linearVelocityA;
@@ -172,9 +172,9 @@ namespace PS_AGONY2D
 			}
 			if (invMassB > 0) [[likely]]
 			{
-				linearVelocityB -= impulse * invMassB;
+				linearVelocityB -= accumulatedImpulse * invMassB;
 
-				const Real torqueB = rotatedAnchorB.x * impulse.y - rotatedAnchorB.y * impulse.x;
+				const Real torqueB = rotatedAnchorB.x * accumulatedImpulse.y - rotatedAnchorB.y * accumulatedImpulse.x;
 				angularVelocityB -= torqueB * invInertiaB;
 
 				velocityPtr[bodyIndexB] = linearVelocityB;

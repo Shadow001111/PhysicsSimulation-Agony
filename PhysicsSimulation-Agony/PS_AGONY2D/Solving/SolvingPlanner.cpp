@@ -68,7 +68,7 @@ namespace PS_AGONY2D
             outPlan.serialTailBegin = outPlan.flatIndices.size();
         }
 
-        void appendWave(SolvingPlan& outPlan, const std::vector<std::vector<size_t>>& queues, size_t workerCount, size_t waveStartPass)
+        void appendWave(SolvingPlan& outPlan, std::span<const std::vector<size_t>> queues, size_t workerCount, size_t waveStartPass)
         {
             TRACY_SCOPE_NC("Append to flatIndices", PS_AGONY2D::Profiling::Color::Magenta);
             for (size_t w = 0; w < workerCount; w++)
@@ -663,7 +663,7 @@ namespace PS_AGONY2D
 
     void SolvingPlanner::planSingleStandardExecution(
         SolvingPlan& outPlan,
-        const std::vector<ObjectDenseIndex>& objects,
+        std::span<const ObjectDenseIndex> objects,
         IndexRange claimRange,
         IndexRange staticRange,
         bool hasStaticStaticPairs,

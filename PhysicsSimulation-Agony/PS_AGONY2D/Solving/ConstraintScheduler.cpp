@@ -6,7 +6,7 @@
 
 namespace PS_AGONY2D
 {
-	void ConstraintScheduler::solve(const ConstraintSystemArray& systems, Real deltaTime, BodySoA& bodies)
+	void ConstraintScheduler::solve(const ConstraintSystemArray& systems, Real deltaTime, BodySoA& bodies, ScratchPool& scratchPool)
 	{
 		TRACY_SCOPE_NC("Solve constraints", PS_AGONY2D::Profiling::Color::OliveDrab);
 
@@ -20,10 +20,14 @@ namespace PS_AGONY2D
 		{
 			if (system->getCount() == 0) continue;
 
-			system->prepare(bodies);
+			system->prepare(bodies, scratchPool);
 
 			IConstraintSolver& solver = system->getSolver();
-			if (solver.getWaveCount() == 0) continue;
+			if (solver.getWaveCount() == 0)
+			{
+				solver.releaseScratch(scratchPool);
+				continue;
+			}
 
 			active.push_back({ &solver, system->iterations });
 			maxIterations = std::max(maxIterations, system->iterations);
@@ -77,10 +81,13 @@ namespace PS_AGONY2D
 		if (runWorkers <= 1)
 		{
 			for (size_t t = 0; t < ticks.size(); t++) runTick(t, 0);
-			return;
+		}
+		else
+		{
+			runner.run(runWorkers, static_cast<uint32_t>(ticks.size()), runTick);
 		}
 
-		runner.run(runWorkers, static_cast<uint32_t>(ticks.size()), runTick);
+		for (const Active& a : active) a.solver->releaseScratch(scratchPool);
 	}
 
 	size_t ConstraintScheduler::getMemoryUsage() const noexcept

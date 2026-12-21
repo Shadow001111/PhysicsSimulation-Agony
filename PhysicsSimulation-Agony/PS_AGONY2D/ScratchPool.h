@@ -109,6 +109,7 @@ namespace PS_AGONY2D
 		template <ScratchData T>
 		void giveBack(TypedScratch<T>& scratch) noexcept
 		{
+			if (!scratch.bufferPointer()) return;
 			giveBack(scratch.buffer());
 			scratch = {}; // Set buffer pointer to nullptr;
 		}

@@ -4,6 +4,7 @@
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 #include "PS_AGONY2D/ContainerUtilities.h"
 #include "PS_AGONY2D/Threading.h"
+#include "PS_AGONY2D/ScratchPool.h"
 
 #include "Ecstasy/Core/Portability.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
@@ -36,11 +37,12 @@ namespace PS_AGONY2D
 		virtual void computeData(Real deltaTime, size_t workerIndex) = 0;      // Read-only on bodies, so slices run in parallel.
 		virtual void warmStartWave(size_t waveIndex, size_t workerIndex) = 0;  // Writes bodies, uses the solving plan.
 		virtual void solveWave(size_t waveIndex, size_t workerIndex) = 0;      // One velocity iteration of one wave.
+		virtual void releaseScratch(ScratchPool& scratchPool) = 0;             // Returns the solver's scratch buffers; call after the last wave.
 	};
 
 	// Shared solving logic. Derived provides:
 	//   BodyRef makeBodyRef(size_t i) const;
-	//   void planExecution(size_t workerCount);
+	//   void planExecution(size_t workerCount, std::span<const BodyRef> bodyRefSpan);
 	//   void computeConstraintData(Real, std::span<const size_t> indices, size_t outOffset);
 	//   void solveVelocityConstraints(const SolvingPlan::Pass&);
 	//   optional: void warmStart(const SolvingPlan::Pass&);
@@ -62,8 +64,7 @@ namespace PS_AGONY2D
 
 	protected:
 		Viewer viewer;
-		std::vector<ConstraintData> constraintContainer; // Indexed by position in `order`.
-		std::vector<BodyRef> bodyRefs;
+		TypedScratch<ConstraintData> constraintScratch; // Indexed by position in `order`.
 
 		explicit ConstraintSolverBase(const ConstraintSolverTuning& tuningIn) noexcept : tuning(tuningIn) {}
 
@@ -76,15 +77,11 @@ namespace PS_AGONY2D
 
 		size_t getMemoryUsage() const override
 		{
-			return
-				getVectorMemoryUsage(bodyRefs) +
-				getVectorMemoryUsage(identityOrder) +
-				getVectorMemoryUsage(constraintContainer) +
-				solvingPlan.getMemoryUsage();
+			return getVectorMemoryUsage(identityOrder) + solvingPlan.getMemoryUsage();
 		}
 
 		// Chooses the execution mode and replans only when this type changed.
-		void prepare(bool wasSoAChanged)
+		void prepare(bool wasSoAChanged, ScratchPool& scratchPool)
 		{
 			Derived& self = static_cast<Derived&>(*this);
 
@@ -113,18 +110,23 @@ namespace PS_AGONY2D
 				workerCount = 1;
 				waveCount = 1;
 				planValid = false; // Plan (if any) is stale once we skip changes in single-threaded mode.
-				constraintContainer.resize(count);
+				constraintScratch = scratchPool.acquire<ConstraintData>(count);
 				return;
 			}
 
 			if (!planValid || wasSoAChanged || plannedCount != count || plannedWorkerCount != plannedWorkers)
 			{
-				bodyRefs.resize(count);
+				TypedScratch<BodyRef> bodyRefScratch;
+				bodyRefScratch = scratchPool.acquire<BodyRef>(count);
+				BodyRef* ECSTASY_RESTRICT bodyRefPtr = bodyRefScratch.data();
+
 				for (size_t i = 0; i < count; i++)
 				{
-					bodyRefs[i] = self.makeBodyRef(i);
+					bodyRefPtr[i] = self.makeBodyRef(i);
 				}
-				self.planExecution(plannedWorkers);
+				self.planExecution(plannedWorkers, std::span<const BodyRef>(bodyRefPtr, count));
+
+				scratchPool.giveBack(bodyRefScratch);
 
 				plannedCount = count;
 				plannedWorkerCount = plannedWorkers;
@@ -135,7 +137,7 @@ namespace PS_AGONY2D
 			workerCount = solvingPlan.getWorkerCount();
 			order = solvingPlan.getFlatIndices(); // May be shorter than count: all-static constraints are not planned.
 			waveCount = workerCount > 0 ? solvingPlan.getPassOffsets().size() / workerCount : 0;
-			constraintContainer.resize(order.size());
+			constraintScratch = scratchPool.acquire<ConstraintData>(order.size());
 		}
 
 		size_t getWorkerCount() const noexcept override { return workerCount; }
@@ -175,6 +177,10 @@ namespace PS_AGONY2D
 			static_cast<Derived&>(*this).solveVelocityConstraints(pass);
 		}
 
+		void releaseScratch(ScratchPool& scratchPool) override
+		{
+			scratchPool.giveBack(constraintScratch);
+		}
 	private:
 		bool getPass(size_t waveIndex, size_t workerIndex, SolvingPlan::Pass& out) const
 		{
@@ -220,7 +226,7 @@ namespace PS_AGONY2D
 			return { this->viewer.bodyIndexPair[i] };
 		}
 
-		void planExecution(size_t workerCount)
+		void planExecution(size_t workerCount, std::span<const ObjectPair> bodyRefSpan)
 		{
 			TRACY_SCOPE_N("Plan pair constraint execution");
 
@@ -231,7 +237,7 @@ namespace PS_AGONY2D
 
 			SolvingPlanner::threadLocal().planCacheSharingAwareExecution(
 				this->solvingPlan,
-				this->bodyRefs,
+				bodyRefSpan,
 				claimRange,
 				staticRange,
 				false,
@@ -253,7 +259,7 @@ namespace PS_AGONY2D
 			return this->viewer.bodyIndex[i];
 		}
 
-		void planExecution(size_t workerCount)
+		void planExecution(size_t workerCount, std::span<const ObjectDenseIndex> bodyRefSpan)
 		{
 			TRACY_SCOPE_N("Plan single constraint execution");
 
@@ -264,7 +270,7 @@ namespace PS_AGONY2D
 
 			SolvingPlanner::threadLocal().planSingleStandardExecution(
 				this->solvingPlan,
-				this->bodyRefs,
+				bodyRefSpan,
 				claimRange,
 				staticRange,
 				false,

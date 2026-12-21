@@ -1,10 +1,11 @@
 #pragma once
 #include "PS_AGONY2D/Types/Types.h"
+#include "PS_AGONY2D/ContainerUtilities.h"
 
 #include <cstdint>
 #include <span>
-#include <vector>
 
+// TODO: Use scratch storage for solving planner's internal data. Make ScratchPool thread-safe.
 namespace PS_AGONY2D
 {
     // Wave and worker schedule for one solver's constraint set.
@@ -29,8 +30,8 @@ namespace PS_AGONY2D
         [[nodiscard]] size_t getMemoryUsage() const;
         [[nodiscard]] size_t getWorkerCount() const noexcept { return workerCount; }
         [[nodiscard]] size_t getSerialTailBegin() const noexcept { return serialTailBegin; }
-        [[nodiscard]] const auto& getFlatIndices() const noexcept { return flatIndices; }
-        [[nodiscard]] const auto& getPassOffsets() const noexcept { return passOffsets; }
+        [[nodiscard]] std::span<const size_t> getFlatIndices() const noexcept { return flatIndices; }
+        [[nodiscard]] std::span<const Pass> getPassOffsets() const noexcept { return passOffsets; }
     };
 
     // Planning engine with reusable scratch buffers. Not reentrant on the same instance.
@@ -124,7 +125,7 @@ namespace PS_AGONY2D
 
         void planSingleStandardExecution(
             SolvingPlan& outPlan,
-            const std::vector<ObjectDenseIndex>& objects,
+            std::span<const ObjectDenseIndex> objects,
             IndexRange claimRange,
             IndexRange staticRange,
             bool hasStaticStaticPairs,
