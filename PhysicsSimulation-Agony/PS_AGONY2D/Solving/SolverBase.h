@@ -8,7 +8,7 @@
 
 namespace PS_AGONY2D
 {
-	struct BodySoA;
+	class BodySoA;
 
 	class SolverBase
 	{

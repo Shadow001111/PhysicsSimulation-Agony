@@ -438,12 +438,17 @@ namespace PS_AGONY2D
 	{
 		const IndexRange dynamicRange = objectManager.bodies.range(BodyGroup::Dynamic);
 
+		objectManager.bodies.acquireAccelerationScratchField(scratchPool);
+		
 		// Reset acceleration.
-		std::fill(
-			objectManager.bodies.acceleration.begin() + dynamicRange.begin,
-			objectManager.bodies.acceleration.begin() + dynamicRange.end,
-			Vec2()
-		);
+		{
+			auto ptr = objectManager.bodies.getAccelerationPtr().get();
+			std::fill(
+				ptr + dynamicRange.begin,
+				ptr + dynamicRange.end,
+				Vec2()
+			);
+		}
 
 		// Accelerate.
 		//Integrator::accelerateBodiesGravity(objectManager.bodies, dynamicRange, simulationSettings.integratorSettings);
@@ -455,6 +460,7 @@ namespace PS_AGONY2D
 			// Integration first phase.
 			Integrator::integrateVelocities_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime);
 			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectManager.bodies, deltaTime);
+			objectManager.bodies.giveBackAccelerationScratchField(scratchPool);
 
 			// Solve constraints.
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
@@ -475,6 +481,8 @@ namespace PS_AGONY2D
 
 			// Integration second phase.
 			Integrator::integratePhase2_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime);
+
+			objectManager.bodies.giveBackAccelerationScratchField(scratchPool);
 		}
 	}
 

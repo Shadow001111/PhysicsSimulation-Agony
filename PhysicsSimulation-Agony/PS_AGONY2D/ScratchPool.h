@@ -107,14 +107,14 @@ namespace PS_AGONY2D
 		}
 
 		template <ScratchData T>
-		void giveBack(const TypedScratch<T>& scratch) noexcept
+		void giveBack(TypedScratch<T>& scratch) noexcept
 		{
 			giveBack(scratch.buffer());
+			scratch = {}; // Set buffer pointer to nullptr;
 		}
 
 		void giveBack(ScratchBuffer& buffer) noexcept
 		{
-			if (&buffer == nullptr) [[unlikely]] return;
 			for (Entry& entry : entries)
 			{
 				if (&entry.buffer == &buffer)

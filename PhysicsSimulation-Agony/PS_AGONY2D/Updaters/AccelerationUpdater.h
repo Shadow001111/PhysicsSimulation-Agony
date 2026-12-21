@@ -3,6 +3,8 @@
 
 #include "Ecstasy/Core/Portability.h"
 
+#include <iostream>
+
 namespace PS_AGONY2D
 {
 	class AccelerationUpdater final : public RangeUpdaterBase
@@ -16,7 +18,14 @@ namespace PS_AGONY2D
 
 		void update(const RangeUpdaterContext& context) override
 		{
-			Vec2* ECSTASY_RESTRICT accelerationPtr = context.bodies.acceleration.data();
+			auto accelerationOpt = context.bodies.getAccelerationPtr();
+			if (!accelerationOpt) [[unlikely]]
+			{
+				std::cerr << "[AccelerationUpdater][update]: 'acceleration' scratch is unavailable.\n";
+				return;
+			}
+
+			Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();
 
 			for (ObjectDenseIndex i = context.dynamicRange.begin; i < context.dynamicRange.end; i++)
 			{

@@ -422,6 +422,7 @@
     <ClInclude Include="PS_AGONY2D\Simulation.h" />
     <ClInclude Include="PS_AGONY2D\SymmetricMatrix.h" />
     <ClInclude Include="PS_AGONY2D\Threading.h" />
+    <ClInclude Include="PS_AGONY2D\Types\Ptr.h" />
     <ClInclude Include="PS_AGONY2D\Types\Types.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\SoA\PrismaticJointSoA.h" />
     <ClInclude Include="PS_AGONY2D\Solving\PrismaticJointSolver.h" />

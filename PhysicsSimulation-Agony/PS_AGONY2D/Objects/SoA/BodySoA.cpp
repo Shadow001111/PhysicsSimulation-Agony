@@ -20,7 +20,6 @@ namespace PS_AGONY2D
 
 		this->com.push_back(centerOfMass);
 		this->localCenterOfMass.push_back(localCenterOfMass);
-		this->acceleration.push_back(Vec2());
 		this->velocity.push_back(vel);
 		this->rotation.push_back(rot);
 		this->angularVelocity.push_back(anglVel);
@@ -38,10 +37,15 @@ namespace PS_AGONY2D
 		this->attachments.emplace_back();
 		this->colliderIndices.emplace_back();
 		this->handles.push();
+
+		// Grow scratch buffers by capacity, to follow vector's exponential growth.
+		if (acceleration.bufferPointer())
+		{
+			acceleration.grow(com.capacity());
+			acceleration.data()[newIndex] = Vec2();
+		}
 		return newIndex;
 	}
-
-	#define PS_AGONY_SWAP_WITH_BACK(vector, index) std::swap((vector)[(index)], (vector).back())
 
 	void BodySoA::swapWithBack(ObjectDenseIndex index)
 	{
@@ -51,13 +55,36 @@ namespace PS_AGONY2D
 		}
 		handles.swapWithBack(index);
 
-		#define SWAP_FIELD(name, type) PS_AGONY_SWAP_WITH_BACK(name, index);
+		#define SWAP_FIELD(name, type) std::swap((name)[index], (name).back());
 		PS_AGONY_BODY_SOA_SCALAR_FIELDS(SWAP_FIELD)
 		#undef SWAP_FIELD
 
-		#define SWAP_VECTOR_FIELD(name, innerType) PS_AGONY_SWAP_WITH_BACK(name, index);
+		#define SWAP_VECTOR_FIELD(name, innerType) std::swap((name)[index], (name).back());
 		PS_AGONY_BODY_SOA_VECTOR_FIELDS(SWAP_VECTOR_FIELD)
 		#undef SWAP_VECTOR_FIELD
+
+		const size_t backIndex = getCount() - 1;
+
+		#define SWAP_VECTOR_FIELD(name, type) if ((name).bufferPointer()) std::swap((name).data()[index], (name).data()[(backIndex)]);
+		PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(SWAP_VECTOR_FIELD)
+		#undef SWAP_VECTOR_FIELD
+	}
+
+	void BodySoA::acquireAccelerationScratchField(ScratchPool& scratchPool)
+	{
+		if (!acceleration.bufferPointer()) [[likely]]
+		{
+			acceleration = scratchPool.acquire<Vec2>();
+			acceleration.grow(com.capacity());
+		}
+	}
+
+	void BodySoA::giveBackAccelerationScratchField(ScratchPool& scratchPool)
+	{
+		if (acceleration.bufferPointer()) [[likely]]
+		{
+			scratchPool.giveBack(acceleration);
+		}
 	}
 
 	void BodySoA::swap(ObjectDenseIndex a, ObjectDenseIndex b)
@@ -69,12 +96,16 @@ namespace PS_AGONY2D
 
 		handles.swap(a, b);
 
-		#define SWAP_FIELD(name, type) std::swap(name[a], name[b]);
+		#define SWAP_FIELD(name, type) std::swap((name)[a], (name)[b]);
 		PS_AGONY_BODY_SOA_SCALAR_FIELDS(SWAP_FIELD)
 		#undef SWAP_FIELD
 
-		#define SWAP_VECTOR_FIELD(name, innerType) std::swap(name[a], name[b]);
+		#define SWAP_VECTOR_FIELD(name, innerType) std::swap((name)[a], (name)[b]);
 		PS_AGONY_BODY_SOA_VECTOR_FIELDS(SWAP_VECTOR_FIELD)
+		#undef SWAP_VECTOR_FIELD
+
+		#define SWAP_VECTOR_FIELD(name, type) if ((name).bufferPointer()) std::swap((name).data()[a], (name).data()[b]);
+		PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(SWAP_VECTOR_FIELD)
 		#undef SWAP_VECTOR_FIELD
 	}
 
@@ -93,6 +124,8 @@ namespace PS_AGONY2D
 		#define POP_VECTOR_FIELD(name, innerType) name.pop_back();
 		PS_AGONY_BODY_SOA_VECTOR_FIELDS(POP_VECTOR_FIELD)
 		#undef POP_VECTOR_FIELD
+
+		// Scratch doesn't pop.
 	}
 
 	void BodySoA::addAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex)

@@ -6,27 +6,24 @@
 
 #include "PS_AGONY2D/FastCosSin.h"
 
-// No need for Simd. I benchmarked and compiler does okay.
+#include <iostream>
+
 namespace PS_AGONY2D::Integrator
 {
-    //void accelerateBodiesGravity(BodySoA& bodies, IndexRange range)
-    //{
-    //    TRACY_SCOPE_NC("Acceelrate bodies", PS_AGONY2D::Profiling::Color::Red);
-    //
-    //    Vec2* ECSTASY_RESTRICT accelerationPtr = bodies.acceleration.data();
-    //
-    //    for (size_t i = range.begin; i < range.end; i++)
-    //    {
-    //        accelerationPtr[i] = settings.gravity;
-    //    }
-    //}
-
     void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime)
     {
         TRACY_SCOPE_NC("Integrate velocities (semi-implicit)", PS_AGONY2D::Profiling::Color::Red);
 
+        auto accelerationOpt = bodies.getAccelerationPtr();
+        if (!accelerationOpt) [[unlikely]]
+        {
+            std::cerr << "[Integrator][integrateVelocities_SemiImplicit]: 'accelerationOpt' is null.\n";
+            return;
+        }
+        const Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();
+
+        // Get pointers.
         Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
-        const Vec2* ECSTASY_RESTRICT accelerationPtr = bodies.acceleration.data();
         const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
 
         // Integrate.
@@ -61,9 +58,16 @@ namespace PS_AGONY2D::Integrator
     {
         TRACY_SCOPE_NC("Integrate phase1 (velocity-verlet)", PS_AGONY2D::Profiling::Color::Red);
 
+        auto accelerationOpt = bodies.getAccelerationPtr();
+        if (!accelerationOpt) [[unlikely]]
+        {
+            std::cerr << "[Integrator][integrateVelocities_SemiImplicit]: 'accelerationOpt' is null.\n";
+            return;
+        }
+        const Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();
+
         // Get pointers.
         Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
-        const Vec2* ECSTASY_RESTRICT accelerationPtr = bodies.acceleration.data();
         const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
 
         // Precompute.
@@ -83,13 +87,20 @@ namespace PS_AGONY2D::Integrator
     {
         TRACY_SCOPE_NC("Integrate phase2 (velocity-verlet)", PS_AGONY2D::Profiling::Color::Red);
 
+        auto accelerationOpt = bodies.getAccelerationPtr();
+        if (!accelerationOpt) [[unlikely]]
+        {
+            std::cerr << "[Integrator][integrateVelocities_SemiImplicit]: 'accelerationOpt' is null.\n";
+            return;
+        }
+        const Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();
+
         // Get pointers.
         Vec2* ECSTASY_RESTRICT positionPtr = bodies.com.data();
         Real* ECSTASY_RESTRICT rotationPtr = bodies.rotation.data();
         Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
 
         const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
-        const Vec2* ECSTASY_RESTRICT accelerationPtr = bodies.acceleration.data();
         const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
 
         // Precompute.

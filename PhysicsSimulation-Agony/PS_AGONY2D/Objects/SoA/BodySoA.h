@@ -2,7 +2,9 @@
 #include "PS_AGONY2D/ContainerUtilities.h"
 #include "PS_AGONY2D/HandleTable.h"
 #include "PS_AGONY2D/GroupRanges.h"
+#include "PS_AGONY2D/ScratchPool.h"
 #include "PS_AGONY2D/Types/Types.h"
+#include "PS_AGONY2D/Types/Ptr.h"
 
 #include <cstdint>
 #include <vector>
@@ -16,7 +18,6 @@
     F(renderRotationWrapCount, Real) \
     F(com, Vec2) \
     F(localCenterOfMass, Vec2) \
-    F(acceleration, Vec2) \
     F(velocity, Vec2) \
     F(rotation, Real) \
     F(angularVelocity, Real) \
@@ -36,119 +37,133 @@
     F(attachments, BodyAttachment) \
     F(colliderIndices, ObjectDenseIndex)
 
+// Define scratch scalar fields.
+#define PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(F) \
+    F(acceleration, Vec2)
+
 namespace PS_AGONY2D
 {
-    inline constexpr uint32_t FIRST_SLEEP_ISLAND_ID = 2;
+	inline constexpr uint32_t FIRST_SLEEP_ISLAND_ID = 2;
 
-    struct BodyData
-    {
-        Vec2 position; // Body origin in world space.
-        Vec2 localCenterOfMass;
-        Vec2 worldCenter; // Center of mass in world space.
-        Vec2 velocity;
-        Real rotation;
-        Real angularVelocity;
-        Real mass, invMass;
-        Real inertia, invInertia;
-        Real rotationCos, rotationSin;
-        Handle handle;
-    };
+	struct BodyData
+	{
+		Vec2 position; // Body origin in world space.
+		Vec2 localCenterOfMass;
+		Vec2 worldCenter; // Center of mass in world space.
+		Vec2 velocity;
+		Real rotation;
+		Real angularVelocity;
+		Real mass, invMass;
+		Real inertia, invInertia;
+		Real rotationCos, rotationSin;
+		Handle handle;
+	};
 
-    struct BodySoA
-    {
-        #define DECLARE_FIELD(name, type) CacheLineAlignedVector<type> name;
-        PS_AGONY_BODY_SOA_SCALAR_FIELDS(DECLARE_FIELD)
-        #undef DECLARE_FIELD
+	class BodySoA
+	{
+		#define DECLARE_VECTOR_FIELD(name, type) TypedScratch<type> name;
+		PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(DECLARE_VECTOR_FIELD)
+		#undef DECLARE_VECTOR_FIELD
+	public:
+		#define DECLARE_FIELD(name, type) CacheLineAlignedVector<type> name;
+		PS_AGONY_BODY_SOA_SCALAR_FIELDS(DECLARE_FIELD)
+		#undef DECLARE_FIELD
 
-        #define DECLARE_VECTOR_FIELD(name, innerType) CacheLineAlignedVector<std::vector<innerType>> name;
-        PS_AGONY_BODY_SOA_VECTOR_FIELDS(DECLARE_VECTOR_FIELD)
-        #undef DECLARE_VECTOR_FIELD
+		#define DECLARE_VECTOR_FIELD(name, innerType) CacheLineAlignedVector<std::vector<innerType>> name;
+		PS_AGONY_BODY_SOA_VECTOR_FIELDS(DECLARE_VECTOR_FIELD)
+		#undef DECLARE_VECTOR_FIELD
 
-        HandleTable handles;
+		HandleTable handles;
 
-        // Changed by ObjectManager only.
-        uint32_t groupCounts[size_t(BodyGroup::Unused)]{};
-        uint32_t groupStarts[size_t(BodyGroup::Unused) + 1]{};
+		// Changed by ObjectManager only.
+		uint32_t groupCounts[size_t(BodyGroup::Unused)]{};
+		uint32_t groupStarts[size_t(BodyGroup::Unused) + 1]{};
+	public:
+		void acquireAccelerationScratchField(ScratchPool& scratchPool);
+		void giveBackAccelerationScratchField(ScratchPool& scratchPool);
 
-        IndexRange range(BodyGroup group) const noexcept
-        {
-            const size_t index = static_cast<size_t>(group);
-            if (index < size_t(BodyGroup::Unused)) [[likely]]
-            {
-                return { groupStarts[index], groupStarts[index + 1] };
-            }
-            return { groupStarts[size_t(BodyGroup::Unused)], static_cast<ObjectDenseIndex>(getCount()) };
-        }
+		auto getAccelerationPtr() noexcept { return NullablePtr(acceleration.data()); }
+		auto getAccelerationPtr() const noexcept { return NullablePtr(acceleration.data()); }
 
-        IndexRange liveRange() const noexcept
-        {
-            return { 0, groupStarts[size_t(BodyGroup::Unused)] };
-        }
+		IndexRange range(BodyGroup group) const noexcept
+		{
+			const size_t index = static_cast<size_t>(group);
+			if (index < size_t(BodyGroup::Unused)) [[likely]]
+			{
+				return { groupStarts[index], groupStarts[index + 1] };
+			}
+			return { groupStarts[size_t(BodyGroup::Unused)], static_cast<ObjectDenseIndex>(getCount()) };
+		}
 
-        bool inGroup(ObjectDenseIndex index, BodyGroup group) const noexcept
-        {
-            const IndexRange r = range(group);
-            return index - r.begin < r.size();
-        }
+		IndexRange liveRange() const noexcept
+		{
+			return { 0, groupStarts[size_t(BodyGroup::Unused)] };
+		}
 
-        BodyGroup groupOf(ObjectDenseIndex index) const noexcept
-        {
-            for (size_t i = 0; i < size_t(BodyGroup::Unused); i++)
-            {
-                if (index >= groupStarts[i] && index < groupStarts[i + 1])
-                {
-                    return static_cast<BodyGroup>(i);
-                }
-            }
-            return BodyGroup::Unused;
-        }
+		bool inGroup(ObjectDenseIndex index, BodyGroup group) const noexcept
+		{
+			const IndexRange r = range(group);
+			return index - r.begin < r.size();
+		}
 
-        // Swaps two bodies in every field (handles included). Does not touch groups or external references.
-        void swap(ObjectDenseIndex a, ObjectDenseIndex b);
+		BodyGroup groupOf(ObjectDenseIndex index) const noexcept
+		{
+			for (size_t i = 0; i < size_t(BodyGroup::Unused); i++)
+			{
+				if (index >= groupStarts[i] && index < groupStarts[i + 1])
+				{
+					return static_cast<BodyGroup>(i);
+				}
+			}
+			return BodyGroup::Unused;
+		}
 
-        ObjectDenseIndex append(
-            Vec2 centerOfMass, Vec2 vel, Real rot, Real anglVel,
-            Real mass, Real invMass, Real inertia, Real invInertia,
-            Vec2 localCenterOfMass
-        );
+		// Swaps two bodies in every field (handles included). Does not touch groups or external references.
+		void swap(ObjectDenseIndex a, ObjectDenseIndex b);
 
-        void swapWithBack(ObjectDenseIndex index);
-        void popBack();
+		ObjectDenseIndex append(
+			Vec2 centerOfMass, Vec2 vel, Real rot, Real anglVel,
+			Real mass, Real invMass, Real inertia, Real invInertia,
+			Vec2 localCenterOfMass
+		);
 
-        void addAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex);
-        void removeAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex);
-        // In place (position in the list is kept). No-op if not found.
-        void replaceAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex oldObjectIndex, ObjectDenseIndex newObjectIndex);
+		void swapWithBack(ObjectDenseIndex index);
+		void popBack();
 
-        void addCollider(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex);
-        void removeCollider(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex);
+		void addAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex);
+		void removeAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex);
+		// In place (position in the list is kept). No-op if not found.
+		void replaceAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex oldObjectIndex, ObjectDenseIndex newObjectIndex);
 
-        bool isValid(Handle h) const noexcept { return handles.isValid(h); }
-        ObjectDenseIndex indexOf(Handle h) const noexcept { return handles.indexOf(h); }
-        ObjectDenseIndex indexOfUnchecked(Handle h) const noexcept { return handles.indexOfUnchecked(h); }
-        Handle handleAtUnchecked(ObjectDenseIndex index) const noexcept { return handles.handleAtUnchecked(index); }
+		void addCollider(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex);
+		void removeCollider(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex);
 
-        std::optional<BodyData> getBodyData(ObjectDenseIndex index) const noexcept;
+		bool isValid(Handle h) const noexcept { return handles.isValid(h); }
+		ObjectDenseIndex indexOf(Handle h) const noexcept { return handles.indexOf(h); }
+		ObjectDenseIndex indexOfUnchecked(Handle h) const noexcept { return handles.indexOfUnchecked(h); }
+		Handle handleAtUnchecked(ObjectDenseIndex index) const noexcept { return handles.handleAtUnchecked(index); }
 
-        size_t getCount() const noexcept { return liveRange().size(); }
-        size_t getMemoryUsage() const noexcept;
-    };
+		std::optional<BodyData> getBodyData(ObjectDenseIndex index) const noexcept;
 
-    class BodySoAViewer
-    {
-        size_t count = 0;
-    public:
-        #define DECLARE_VIEWER_FIELD(name, type) const type* name = nullptr;
-        PS_AGONY_BODY_SOA_SCALAR_FIELDS(DECLARE_VIEWER_FIELD)
-        #undef DECLARE_VIEWER_FIELD
+		size_t getCount() const noexcept { return liveRange().size(); }
+		size_t getMemoryUsage() const noexcept;
+	};
 
-        #define DECLARE_VIEWER_VECTOR_FIELD(name, innerType) const std::vector<innerType>* name = nullptr;
-        PS_AGONY_BODY_SOA_VECTOR_FIELDS(DECLARE_VIEWER_VECTOR_FIELD)
-        #undef DECLARE_VIEWER_VECTOR_FIELD
+	class BodySoAViewer
+	{
+		size_t count = 0;
+	public:
+		#define DECLARE_VIEWER_FIELD(name, type) const type* name = nullptr;
+		PS_AGONY_BODY_SOA_SCALAR_FIELDS(DECLARE_VIEWER_FIELD)
+		#undef DECLARE_VIEWER_FIELD
 
-        BodySoAViewer() = default;
-        explicit BodySoAViewer(const BodySoA& data) noexcept;
+		#define DECLARE_VIEWER_VECTOR_FIELD(name, innerType) const std::vector<innerType>* name = nullptr;
+		PS_AGONY_BODY_SOA_VECTOR_FIELDS(DECLARE_VIEWER_VECTOR_FIELD)
+		#undef DECLARE_VIEWER_VECTOR_FIELD
 
-        size_t getCount() const noexcept { return count; }
-    };
+		BodySoAViewer() = default;
+		explicit BodySoAViewer(const BodySoA& data) noexcept;
+
+		size_t getCount() const noexcept { return count; }
+	};
 }

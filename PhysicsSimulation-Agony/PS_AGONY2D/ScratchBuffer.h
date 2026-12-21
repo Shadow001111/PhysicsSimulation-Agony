@@ -93,9 +93,24 @@ namespace PS_AGONY2D
 			return bufferPtr->capacityBytes();
 		}
 
-		[[nodiscard]] ScratchBuffer& buffer() const noexcept
+		[[nodiscard]] ScratchBuffer& buffer() noexcept
 		{
 			return *bufferPtr;
+		}
+
+		[[nodiscard]] const ScratchBuffer& buffer() const noexcept
+		{
+			return *bufferPtr;
+		}
+
+		[[nodiscard]] ScratchBuffer* bufferPointer() noexcept
+		{
+			return bufferPtr;
+		}
+
+		[[nodiscard]] const ScratchBuffer* bufferPointer() const noexcept
+		{
+			return bufferPtr;
 		}
 	};
 }
