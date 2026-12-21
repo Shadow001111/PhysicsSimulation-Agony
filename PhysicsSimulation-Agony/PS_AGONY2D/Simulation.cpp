@@ -334,8 +334,8 @@ namespace PS_AGONY2D
 		// Fast dynamic vs static: move tunneling bodies back to their time of impact, then refresh their AABBs.
 		if (continuousCollision)
 		{
-			const auto* staticTreePtr = broadPhaseCollisionDetector.getTree(BroadPhaseInternal::BvhTreeType::Static);
-			const auto* sleepingTreePtr = broadPhaseCollisionDetector.getTree(BroadPhaseInternal::BvhTreeType::Sleeping);
+			const auto* staticTreePtr = broadPhaseCollisionDetector.getTree(BvhTreeType::Static);
+			const auto* sleepingTreePtr = broadPhaseCollisionDetector.getTree(BvhTreeType::Sleeping);
 
 			bool const anyHit = continuousCollisionDetector.resolve(
 				objectManager.bodies, objectManager.colliders,
@@ -349,7 +349,7 @@ namespace PS_AGONY2D
 			if (anyHit)
 			{
 				buildColliderAABBs(false);
-				broadPhaseCollisionDetector.refitTrees(BroadPhaseInternal::BvhTreeTypeFlag::Dynamic);
+				broadPhaseCollisionDetector.refitTrees(BvhTreeTypeFlag::Dynamic);
 			}
 		}
 
@@ -607,13 +607,13 @@ namespace PS_AGONY2D
 
 		TreesUpdateParams params{};
 
-		params.types[size_t(BroadPhaseInternal::BvhTreeType::Dynamic)] = TreeUpdate::Rebuild;
-		params.types[size_t(BroadPhaseInternal::BvhTreeType::Static)] = TreeUpdate::Refit;
-		params.types[size_t(BroadPhaseInternal::BvhTreeType::Sleeping)] = TreeUpdate::Rebuild;
+		params.types[size_t(BvhTreeType::Dynamic)] = TreeUpdate::Rebuild;
+		params.types[size_t(BvhTreeType::Static)] = TreeUpdate::Refit;
+		params.types[size_t(BvhTreeType::Sleeping)] = TreeUpdate::Rebuild;
 
-		params.ranges[size_t(BroadPhaseInternal::BvhTreeType::Dynamic)] = objectManager.colliders.range(BodyGroup::Dynamic);
-		params.ranges[size_t(BroadPhaseInternal::BvhTreeType::Static)] = objectManager.colliders.range(BodyGroup::Static);
-		params.ranges[size_t(BroadPhaseInternal::BvhTreeType::Sleeping)] = objectManager.colliders.range(BodyGroup::Sleeping);
+		params.ranges[size_t(BvhTreeType::Dynamic)] = objectManager.colliders.range(BodyGroup::Dynamic);
+		params.ranges[size_t(BvhTreeType::Static)] = objectManager.colliders.range(BodyGroup::Static);
+		params.ranges[size_t(BvhTreeType::Sleeping)] = objectManager.colliders.range(BodyGroup::Sleeping);
 
 		broadPhaseCollisionDetector.updateTrees(params);
 
@@ -628,15 +628,15 @@ namespace PS_AGONY2D
 
 		TreesUpdateParams params{};
 
-		params.types[size_t(BroadPhaseInternal::BvhTreeType::Dynamic)] =
+		params.types[size_t(BvhTreeType::Dynamic)] =
 			simulationSettings.adaptiveTreeRefit ? TreeUpdate::RefitAdaptive : TreeUpdate::Rebuild;
 		params.adaptiveRebuildRatio = simulationSettings.adpativeTreeRebuildRatio;
-		params.types[size_t(BroadPhaseInternal::BvhTreeType::Static)] = TreeUpdate::None;
-		params.types[size_t(BroadPhaseInternal::BvhTreeType::Sleeping)] = TreeUpdate::None;
+		params.types[size_t(BvhTreeType::Static)] = TreeUpdate::None;
+		params.types[size_t(BvhTreeType::Sleeping)] = TreeUpdate::None;
 
-		params.ranges[size_t(BroadPhaseInternal::BvhTreeType::Dynamic)] = objectManager.colliders.range(BodyGroup::Dynamic);
-		params.ranges[size_t(BroadPhaseInternal::BvhTreeType::Static)] = objectManager.colliders.range(BodyGroup::Static);
-		params.ranges[size_t(BroadPhaseInternal::BvhTreeType::Sleeping)] = objectManager.colliders.range(BodyGroup::Sleeping);
+		params.ranges[size_t(BvhTreeType::Dynamic)] = objectManager.colliders.range(BodyGroup::Dynamic);
+		params.ranges[size_t(BvhTreeType::Static)] = objectManager.colliders.range(BodyGroup::Static);
+		params.ranges[size_t(BvhTreeType::Sleeping)] = objectManager.colliders.range(BodyGroup::Sleeping);
 
 		broadPhaseCollisionDetector.updateTrees(params);
 	}
@@ -724,7 +724,7 @@ namespace PS_AGONY2D
 		computeColliderWorldRotations(objectManager.colliders.range(BodyGroup::Dynamic));
 		buildColliderAABBs(false);
 
-		broadPhaseCollisionDetector.refitTrees(BroadPhaseInternal::BvhTreeTypeFlag::Dynamic);
+		broadPhaseCollisionDetector.refitTrees(BvhTreeTypeFlag::Dynamic);
 	}
 
 	void Simulation::buildColliderAABBs(bool includeStaticAndSleeping)

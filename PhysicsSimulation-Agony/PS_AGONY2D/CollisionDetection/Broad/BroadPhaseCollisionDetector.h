@@ -15,9 +15,6 @@
 
 namespace PS_AGONY2D
 {
-	using BvhNode = BroadPhaseInternal::BvhNode;
-	using BvhNodePair = BroadPhaseInternal::BvhNodePair;
-
 	// How the static tree is updated by buildTrees.
 	enum class TreeUpdate : uint8_t
 	{
@@ -28,10 +25,10 @@ namespace PS_AGONY2D
 	};
 
 	// Cross-tree query pairs, ordered (first, second). Add a line here to enable another pair.
-	struct TreePair { BroadPhaseInternal::BvhTreeType first, second; };
+	struct TreePair { BvhTreeType first, second; };
 	inline constexpr std::array CROSS_TREE_PAIRS{
-		TreePair{ BroadPhaseInternal::BvhTreeType::Dynamic, BroadPhaseInternal::BvhTreeType::Static },
-		TreePair{ BroadPhaseInternal::BvhTreeType::Dynamic, BroadPhaseInternal::BvhTreeType::Sleeping }
+		TreePair{ BvhTreeType::Dynamic, BvhTreeType::Static },
+		TreePair{ BvhTreeType::Dynamic, BvhTreeType::Sleeping }
 	};
 	inline constexpr size_t CROSS_PAIR_COUNT = CROSS_TREE_PAIRS.size();
 
@@ -126,7 +123,7 @@ namespace PS_AGONY2D
 		AABBSoAViewer collidersAABB;
 		const ObjectDenseIndex* colliderBodyIndex = nullptr; // Collider -> owning body; rejects same-body pairs.
 
-		std::array<BroadPhaseInternal::BvhTree, 3> trees;
+		std::array<BvhTree, 3> trees;
 
 		QueryResources queryResources;
 		QueryPairsThreadedResources queryPairsThreadedResources;
@@ -153,26 +150,26 @@ namespace PS_AGONY2D
 
 		void updateTrees(const TreesUpdateParams& params);
 
-		void refitTrees(BroadPhaseInternal::BvhTreeTypeFlag flags);
+		void refitTrees(BvhTreeTypeFlag flags);
 
 		// Finds overlapping collider pairs: dynamic-dynamic and dynamic-static. Dynamic-static
 		// pairs are ordered (dynamic, static). Returns empty if there are no dynamic colliders.
 		std::span<const ObjectPair> findCollisions(ExecutionPolicy executionPolicy = ExecutionPolicy::Auto);
 
-		void getLeafNodeAABBs(BroadPhaseInternal::BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const;
+		void getLeafNodeAABBs(BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const;
 
 		// Returns COLLIDER indices (dynamic first, then static) whose AABB overlaps the query shape.
 		template <typename ShapeQuery>
-		void queryCollidersInShape(const ShapeQuery& shape, BroadPhaseInternal::BvhTreeTypeFlag flags, std::vector<ObjectDenseIndex>& outColliders) const;
+		void queryCollidersInShape(const ShapeQuery& shape, BvhTreeTypeFlag flags, std::vector<ObjectDenseIndex>& outColliders) const;
 
 		// Returns the AABBs of leaf nodes (of both trees) overlapping the query shape.
 		template <typename ShapeQuery>
-		void queryLeafNodeAABBsInShape(const ShapeQuery& shape, BroadPhaseInternal::BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const;
+		void queryLeafNodeAABBsInShape(const ShapeQuery& shape, BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const;
 
 		// Returns nullptr if type is invalid.
-		const BroadPhaseInternal::BvhTree* getTree(BroadPhaseInternal::BvhTreeType type) const noexcept
+		const BvhTree* getTree(BvhTreeType type) const noexcept
 		{
-			if (size_t(type) < size_t(BroadPhaseInternal::BvhTreeType::COUNT)) [[likely]]
+			if (size_t(type) < size_t(BvhTreeType::COUNT)) [[likely]]
 			{
 				return &trees[size_t(type)];
 			}
@@ -181,7 +178,7 @@ namespace PS_AGONY2D
 
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const;
 	private:
-		void updateTree(BroadPhaseInternal::BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio);
+		void updateTree(BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio);
 
 		void queryPairs();
 		void queryPairsThreaded();
@@ -190,7 +187,7 @@ namespace PS_AGONY2D
 	template <typename ShapeQuery>
 	inline void BroadPhaseCollisionDetector::queryCollidersInShape(
 		const ShapeQuery& shape,
-		BroadPhaseInternal::BvhTreeTypeFlag flags,
+		BvhTreeTypeFlag flags,
 		std::vector<ObjectDenseIndex>& outColliders
 	) const
 	{
@@ -206,7 +203,7 @@ namespace PS_AGONY2D
 	template <typename ShapeQuery>
 	inline void BroadPhaseCollisionDetector::queryLeafNodeAABBsInShape(
 		const ShapeQuery& shape,
-		BroadPhaseInternal::BvhTreeTypeFlag flags,
+		BvhTreeTypeFlag flags,
 		std::vector<AABB>& outAABBs
 	) const
 	{

@@ -56,7 +56,7 @@ namespace PS_AGONY_EDITOR::Bridge
 		scratch.found.clear();
 		sim.getBroadPhaseCollisionDetector().queryCollidersInShape(
 			BroadPhaseInternal::CircleQuery(point, tolerance),
-			BroadPhaseInternal::BvhTreeTypeFlag::All,
+			BvhTreeTypeFlag::All,
 			scratch.found);
 
 		ObjectAPI& objects = sim.objects();
@@ -96,7 +96,7 @@ namespace PS_AGONY_EDITOR::Bridge
 		scratch.found.clear();
 		sim.getBroadPhaseCollisionDetector().queryCollidersInShape(
 			BroadPhaseInternal::AABBQuery(box),
-			BroadPhaseInternal::BvhTreeTypeFlag::All,
+			BvhTreeTypeFlag::All,
 			scratch.found);
 
 		ObjectAPI& objects = sim.objects();

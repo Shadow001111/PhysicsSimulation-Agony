@@ -251,11 +251,10 @@ namespace PS_AGONY2D
 	template <bool StopOnFirstHit>
 	RaycastHit Raycaster::executeRaycast(
 		const Ray& ray,
-		const BroadPhaseInternal::BvhTree& tree,
+		const BvhTree& tree,
 		const RaycastFilter& filter
 	) const
 	{
-		using Node = BroadPhaseInternal::BvhNode;
 		RaycastHit result{};
 		if (tree.empty() || ray.maxDistance <= Real(0)) return result;
 
@@ -272,8 +271,8 @@ namespace PS_AGONY2D
 		const RealV vInvDy(invDy);
 		const RealV vZero(Real(0));
 
-		const BroadPhaseInternal::BvhTreeView view = tree.view();
-		const Node* ECSTASY_RESTRICT nodes = view.nodes;
+		const BvhTreeView view = tree.view();
+		const BvhNode* ECSTASY_RESTRICT nodes = view.nodes;
 		const ObjectDenseIndex* ECSTASY_RESTRICT treeColliders = view.indices;
 
 		Real bestDist = ray.maxDistance;
@@ -285,7 +284,7 @@ namespace PS_AGONY2D
 
 		while (stackSize != 0)
 		{
-			const Node& node = nodes[stack[--stackSize]];
+			const BvhNode& node = nodes[stack[--stackSize]];
 
 			Real nodeTMin;
 			if (!intersectRayAabb(ray.origin.x, ray.origin.y, invDx, invDy, node.minX, node.minY, node.maxX, node.maxY, bestDist, nodeTMin))
@@ -293,7 +292,7 @@ namespace PS_AGONY2D
 				continue;
 			}
 
-			if (node.leftChildIndex != Node::INVALID_INDEX)
+			if (node.leftChildIndex != BvhNode::INVALID_INDEX)
 			{
 				const uint32_t leftIdx = node.leftChildIndex;
 				const uint32_t rightIdx = leftIdx + 1;
@@ -337,7 +336,7 @@ namespace PS_AGONY2D
 			}
 
 			// SIMD slab test across packed leaf AABBs.
-			const uint32_t srcIndex = node.leafIndex * Node::KD_LEAF_SIZE;
+			const uint32_t srcIndex = node.leafIndex * BvhNode::KD_LEAF_SIZE;
 			const Real* ECSTASY_RESTRICT leafMinXPtr = view.leafMinX + srcIndex;
 			const Real* ECSTASY_RESTRICT leafMinYPtr = view.leafMinY + srcIndex;
 			const Real* ECSTASY_RESTRICT leafMaxXPtr = view.leafMaxX + srcIndex;
@@ -346,7 +345,7 @@ namespace PS_AGONY2D
 			const RealV vBestDist(bestDist);
 			uint32_t mask = 0;
 
-			for (uint32_t j = 0; j < Node::KD_LEAF_SIZE; j += RealV::lanes)
+			for (uint32_t j = 0; j < BvhNode::KD_LEAF_SIZE; j += RealV::lanes)
 			{
 				const RealV vMinX = Simd::load(leafMinXPtr + j);
 				const RealV vMaxX = Simd::load(leafMaxXPtr + j);
@@ -422,7 +421,7 @@ namespace PS_AGONY2D
 
 	RaycastHit Raycaster::raycast(
 		const Ray& ray,
-		const BroadPhaseInternal::BvhTree& tree,
+		const BvhTree& tree,
 		const RaycastFilter& filter
 	) const
 	{
@@ -432,7 +431,7 @@ namespace PS_AGONY2D
 
 	bool Raycaster::raycastAny(
 		const Ray& ray,
-		const BroadPhaseInternal::BvhTree& tree,
+		const BvhTree& tree,
 		const RaycastFilter& filter
 	) const
 	{

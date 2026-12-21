@@ -277,7 +277,7 @@ static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
     {
         auto& aabbs = renderOptions.broadphaseAABBs;
 
-        using T = PS_AGONY2D::BroadPhaseInternal::BvhTreeType;
+        using T = PS_AGONY2D::BvhTreeType;
 
         colorToggle("Dynamic", aabbs.enabled[size_t(T::Dynamic)], "##DynamicAABBColor", aabbs.colors[size_t(T::Dynamic)]);
         colorToggle("Static", aabbs.enabled[size_t(T::Static)], "##StaticAABBColor", aabbs.colors[size_t(T::Static)]);

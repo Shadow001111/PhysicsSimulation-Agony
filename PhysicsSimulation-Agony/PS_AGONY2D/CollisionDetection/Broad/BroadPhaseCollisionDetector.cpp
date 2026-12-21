@@ -21,13 +21,13 @@ namespace PS_AGONY2D
 		constexpr size_t TASKS_PER_WORKER = 16; // Per task category; more tasks = better balance.
 
 		template <size_t N, size_t... I>
-		std::array<BPI::BvhTreeView, N> makeViewsImpl(const std::array<BPI::BvhTree, N>& t, std::index_sequence<I...>)
+		std::array<BvhTreeView, N> makeViewsImpl(const std::array<BvhTree, N>& t, std::index_sequence<I...>)
 		{
 			return { t[I].view()... };
 		}
 
 		template <size_t N>
-		std::array<BPI::BvhTreeView, N> makeViews(const std::array<BPI::BvhTree, N>& t)
+		std::array<BvhTreeView, N> makeViews(const std::array<BvhTree, N>& t)
 		{
 			return makeViewsImpl(t, std::make_index_sequence<N>{});
 		}
@@ -35,13 +35,13 @@ namespace PS_AGONY2D
 		// Runs leaf tests for one thread and batches the resulting pairs.
 		struct LeafTester
 		{
-			const BPI::BvhTreeView& dyn;
+			const BvhTreeView& dyn;
 			const ObjectDenseIndex* owner;
 			std::array<uint32_t, BvhNode::KD_LEAF_SIZE> masks;
 			BPI::PairPushBuffer pushBuffer;
 
 			LeafTester(
-				const BPI::BvhTreeView& dynIn,
+				const BvhTreeView& dynIn,
 				const ObjectDenseIndex* ownerIn,
 				CacheLineAlignedVector<ObjectPair>& dest) noexcept :
 				dyn(dynIn), owner(ownerIn), pushBuffer(dest)
@@ -58,7 +58,7 @@ namespace PS_AGONY2D
 				BPI::testLeafPairCross<true>(dyn.nodes[p.a], dyn, dyn.nodes[p.b], dyn, owner, masks.data(), pushBuffer);
 			}
 
-			void crossPair(const BPI::BvhTreeView& a, const BPI::BvhTreeView& b, const BvhNodePair& p)
+			void crossPair(const BvhTreeView& a, const BvhTreeView& b, const BvhNodePair& p)
 			{
 				BPI::testLeafPairCross<false>(a.nodes[p.a], a, b.nodes[p.b], b, nullptr, masks.data(), pushBuffer);
 			}
@@ -95,7 +95,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BroadPhaseCollisionDetector::refitTrees(BroadPhaseInternal::BvhTreeTypeFlag flags)
+	void BroadPhaseCollisionDetector::refitTrees(BvhTreeTypeFlag flags)
 	{
 		uint32_t mask = static_cast<uint32_t>(flags);
 		while (mask)
@@ -112,7 +112,7 @@ namespace PS_AGONY2D
 
 		collisionData.clear();
 
-		constexpr size_t dynIdx = size_t(BPI::BvhTreeType::Dynamic);
+		constexpr size_t dynIdx = size_t(BvhTreeType::Dynamic);
 		if (trees[dynIdx].empty()) return collisionData;
 
 		collisionData.reserve(trees[dynIdx].colliderCount());
@@ -137,7 +137,7 @@ namespace PS_AGONY2D
 		return collisionData;
 	}
 
-	void BroadPhaseCollisionDetector::getLeafNodeAABBs(BroadPhaseInternal::BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const
+	void BroadPhaseCollisionDetector::getLeafNodeAABBs(BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const
 	{
 		uint32_t mask = static_cast<uint32_t>(flags);
 		while (mask)
@@ -159,8 +159,8 @@ namespace PS_AGONY2D
 			const size_t bytes = tree.getMemoryUsage();
 
 			memoryTracking.createNode(
-				BroadPhaseInternal::treeTypeToString(
-					BroadPhaseInternal::BvhTreeType(i)
+				treeTypeToString(
+					BvhTreeType(i)
 				), bytes, treesNode
 			);
 		}
@@ -199,7 +199,7 @@ namespace PS_AGONY2D
 		memoryTracking.createNode("Collision data", getVectorMemoryUsage(collisionData), root);
 	}
 
-	void BroadPhaseCollisionDetector::updateTree(BroadPhaseInternal::BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio)
+	void BroadPhaseCollisionDetector::updateTree(BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio)
 	{
 		if (updateType == TreeUpdate::None) return;
 
@@ -223,7 +223,7 @@ namespace PS_AGONY2D
 		TRACY_SCOPE_N("Query pairs");
 
 		const auto views = makeViews(trees);
-		const BPI::BvhTreeView& dyn = views[size_t(BPI::BvhTreeType::Dynamic)];
+		const BvhTreeView& dyn = views[size_t(BvhTreeType::Dynamic)];
 
 		auto& r = queryResources;
 		r.selfNodePairs.clear();
@@ -284,7 +284,7 @@ namespace PS_AGONY2D
 		auto& tr = queryPairsThreadedResources;
 
 		const auto views = makeViews(trees);
-		const BPI::BvhTreeView& dyn = views[size_t(BPI::BvhTreeType::Dynamic)];
+		const BvhTreeView& dyn = views[size_t(BvhTreeType::Dynamic)];
 
 		auto& r = queryResources;
 		r.selfNodePairs.clear();

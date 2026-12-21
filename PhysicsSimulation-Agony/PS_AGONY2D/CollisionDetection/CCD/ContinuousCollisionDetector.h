@@ -59,8 +59,8 @@ namespace PS_AGONY2D
 			const BoxSoA& boxes,
 			const PolygonSoA& polygons,
 			const CapsuleSoA& capsules,
-			const BroadPhaseInternal::BvhTree* staticTree = nullptr,
-			const BroadPhaseInternal::BvhTree* sleepingTree = nullptr
+			const BvhTree* staticTree = nullptr,
+			const BvhTree* sleepingTree = nullptr
 		);
 
 		size_t getMemoryUsage() const;

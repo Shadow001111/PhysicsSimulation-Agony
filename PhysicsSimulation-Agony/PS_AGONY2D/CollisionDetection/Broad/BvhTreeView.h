@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Types/Types.h"
 
-namespace PS_AGONY2D::BroadPhaseInternal
+namespace PS_AGONY2D
 {
 	// Non-owning pointers into a BvhTree. Valid until the tree is rebuilt.
 	struct BvhTreeView

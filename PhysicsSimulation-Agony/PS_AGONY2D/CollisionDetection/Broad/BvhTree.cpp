@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <limits>
 
-namespace PS_AGONY2D::BroadPhaseInternal
+namespace PS_AGONY2D
 {
 	namespace
 	{
@@ -363,7 +363,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 		uint32_t leafCount = 0;
 
-		uint32_t stack[MAX_STACK_CAPACITY];
+		uint32_t stack[BroadPhaseInternal::MAX_STACK_CAPACITY];
 		uint32_t stackSize = 0;
 
 		nodes.emplace_back(0u, count); // Insert root.

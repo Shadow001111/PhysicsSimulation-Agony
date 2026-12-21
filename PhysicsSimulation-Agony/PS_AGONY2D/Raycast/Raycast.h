@@ -45,13 +45,13 @@ namespace PS_AGONY2D
 
 		RaycastHit raycast(
 			const Ray& ray,
-			const BroadPhaseInternal::BvhTree& tree,
+			const BvhTree& tree,
 			const RaycastFilter& filter = {}
 		) const;
 
 		bool raycastAny(
 			const Ray& ray,
-			const BroadPhaseInternal::BvhTree& tree,
+			const BvhTree& tree,
 			const RaycastFilter& filter = {}
 		) const;
 	private:
@@ -64,7 +64,7 @@ namespace PS_AGONY2D
 		template <bool StopOnFirstHit>
 		RaycastHit executeRaycast(
 			const Ray& ray,
-			const BroadPhaseInternal::BvhTree& tree,
+			const BvhTree& tree,
 			const RaycastFilter& filter
 		) const;
 

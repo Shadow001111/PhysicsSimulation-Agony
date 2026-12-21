@@ -48,8 +48,8 @@ namespace PS_AGONY2D
 		const BoxSoA& boxes,
 		const PolygonSoA& polygons,
 		const CapsuleSoA& capsules,
-		const BroadPhaseInternal::BvhTree* staticTree,
-		const BroadPhaseInternal::BvhTree* sleepingTree
+		const BvhTree* staticTree,
+		const BvhTree* sleepingTree
 	)
 	{
 		if (!scratchPoolPtr) [[unlikely]]
@@ -86,8 +86,8 @@ namespace PS_AGONY2D
 
 		const CcdDetail::StaticSweepData sweepData = {
 			shapes,
-			hasStatic ? staticTree->view() : BroadPhaseInternal::BvhTreeView{},
-			hasSleeping ? sleepingTree->view() : BroadPhaseInternal::BvhTreeView{},
+			hasStatic ? staticTree->view() : BvhTreeView{},
+			hasSleeping ? sleepingTree->view() : BvhTreeView{},
 			hasStatic, hasSleeping
 		};
 

@@ -41,8 +41,8 @@ namespace PS_AGONY2D::CcdDetail
 	struct StaticSweepData
 	{
 		StaticShapes shapes;
-		BroadPhaseInternal::BvhTreeView staticView;
-		BroadPhaseInternal::BvhTreeView sleepingView;
+		BvhTreeView staticView;
+		BvhTreeView sleepingView;
 		bool hasStatic;
 		bool hasSleeping;
 	};
@@ -148,11 +148,9 @@ namespace PS_AGONY2D::CcdDetail
 
 	// Earliest hit time reported by 'castCollider(collider, bestTime)' over all colliders of 'tree'. Only hits earlier than 'bestTime' matter.
 	template<typename CastFn>
-	Real sweepTree(const BroadPhaseInternal::BvhTreeView& tree, const AABB& sweepBounds, Real bestTime, const CastFn& castCollider)
+	Real sweepTree(const BvhTreeView& tree, const AABB& sweepBounds, Real bestTime, const CastFn& castCollider)
 	{
-		using Node = BroadPhaseInternal::BvhNode;
-
-		const Node* ECSTASY_RESTRICT nodes = tree.nodes;
+		const BvhNode* ECSTASY_RESTRICT nodes = tree.nodes;
 		const ObjectDenseIndex* ECSTASY_RESTRICT treeColliders = tree.indices;
 
 		const RealV vSweepMinX(sweepBounds.minX);
@@ -166,10 +164,10 @@ namespace PS_AGONY2D::CcdDetail
 
 		while (stackSize != 0)
 		{
-			const Node& node = nodes[stack[--stackSize]];
+			const  BvhNode& node = nodes[stack[--stackSize]];
 			if (node.maxX < sweepBounds.minX || node.minX > sweepBounds.maxX || node.maxY < sweepBounds.minY || node.minY > sweepBounds.maxY) continue;
 
-			if (node.leftChildIndex != Node::INVALID_INDEX) // Has children.
+			if (node.leftChildIndex != BvhNode::INVALID_INDEX) // Has children.
 			{
 				stack[stackSize++] = node.leftChildIndex + 1;
 				stack[stackSize++] = node.leftChildIndex;
@@ -177,14 +175,14 @@ namespace PS_AGONY2D::CcdDetail
 			}
 
 			// Leaf node.
-			const uint32_t leafStart = node.leafIndex * Node::KD_LEAF_SIZE;
+			const uint32_t leafStart = node.leafIndex * BvhNode::KD_LEAF_SIZE;
 			const Real* ECSTASY_RESTRICT leafMinXPtr = tree.leafMinX + leafStart;
 			const Real* ECSTASY_RESTRICT leafMinYPtr = tree.leafMinY + leafStart;
 			const Real* ECSTASY_RESTRICT leafMaxXPtr = tree.leafMaxX + leafStart;
 			const Real* ECSTASY_RESTRICT leafMaxYPtr = tree.leafMaxY + leafStart;
 
 			uint32_t overlapMask = 0;
-			for (uint32_t laneOffset = 0; laneOffset < Node::KD_LEAF_SIZE; laneOffset += RealV::lanes)
+			for (uint32_t laneOffset = 0; laneOffset < BvhNode::KD_LEAF_SIZE; laneOffset += RealV::lanes)
 			{
 				const RealV vMinX = Simd::load(leafMinXPtr + laneOffset);
 				const RealV vMaxX = Simd::load(leafMaxXPtr + laneOffset);

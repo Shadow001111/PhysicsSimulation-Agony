@@ -64,8 +64,8 @@ namespace PS_AGONY_RENDER
 
 		struct BroadPhaseAABBs
 		{
-			std::array<bool, size_t(BroadPhaseInternal::BvhTreeType::COUNT)> enabled{ false };
-			std::array<glm::vec3, size_t(BroadPhaseInternal::BvhTreeType::COUNT)> colors = {
+			std::array<bool, size_t(BvhTreeType::COUNT)> enabled{ false };
+			std::array<glm::vec3, size_t(BvhTreeType::COUNT)> colors = {
 				glm::vec3{ 0.0f, 1.0f, 0.0f },
 				glm::vec3{ 0.2f, 0.4f, 1.0f },
 				glm::vec3{ 0.2f, 0.2f, 0.2f }

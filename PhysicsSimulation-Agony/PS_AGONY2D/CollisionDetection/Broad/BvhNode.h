@@ -4,7 +4,7 @@
 
 #include "Math.h"
 
-namespace PS_AGONY2D::BroadPhaseInternal
+namespace PS_AGONY2D
 {
 	// Note: Splitting on cold and hot didn't help.
 	struct BvhNode
@@ -45,8 +45,11 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		BvhNodePair swap() const noexcept { return { b, a }; }
 	};
 
-	// Upper bound on traversal stack depth for a tree over up to UINT32_MAX
-	// colliders with leaves of size BvhNode::KD_LEAF_SIZE.
-	static constexpr uint64_t MAX_STACK_CAPACITY =
-		2ull * (32ull + ceilLog2(UINT32_MAX, BvhNode::KD_LEAF_SIZE)) + 1ull;
+	namespace BroadPhaseInternal
+	{
+		// Upper bound on traversal stack depth for a tree over up to UINT32_MAX
+		// colliders with leaves of size BvhNode::KD_LEAF_SIZE.
+		static constexpr uint64_t MAX_STACK_CAPACITY =
+			2ull * (32ull + BroadPhaseInternal::ceilLog2(UINT32_MAX, BvhNode::KD_LEAF_SIZE)) + 1ull;
+	}
 }

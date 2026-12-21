@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace PS_AGONY2D::BroadPhaseInternal
+namespace PS_AGONY2D
 {
 	enum class BvhTreeType : uint8_t
 	{
@@ -101,8 +101,6 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			CacheLineAlignedVector<LeafData> maxY;
 		};
 
-		static constexpr uint64_t MAX_STACK_CAPACITY = BroadPhaseInternal::MAX_STACK_CAPACITY;
-
 		AABB gatherCentroids(const AABBSoAViewer& aabbs, IndexRange colliderRange);
 		void transformCentroids(uint32_t count, const AABB& bounds);
 		void computeMortonCodes(uint32_t count);
@@ -140,7 +138,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		const BvhNode* ECSTASY_RESTRICT nodePtr = nodes.data();
 		const ObjectDenseIndex* ECSTASY_RESTRICT indicesPtr = colliderIndices.data();
 
-		uint32_t stack[MAX_STACK_CAPACITY];
+		uint32_t stack[BroadPhaseInternal::MAX_STACK_CAPACITY];
 		uint32_t stackSize = 0;
 
 		stack[stackSize++] = 0;
@@ -216,7 +214,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 		const BvhNode* ECSTASY_RESTRICT nodePtr = nodes.data();
 
-		uint32_t stack[MAX_STACK_CAPACITY];
+		uint32_t stack[BroadPhaseInternal::MAX_STACK_CAPACITY];
 		uint32_t stackSize = 0;
 
 		stack[stackSize++] = 0;
