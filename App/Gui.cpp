@@ -1,6 +1,7 @@
 #include "Gui.h"
 
 #include "imgui.h"
+#include "imgui_internal.h"
 
 #include <cmath>
 #include <cstdio>
@@ -304,7 +305,10 @@ static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
 
 static void renderMemory(const PS_AGONY2D::MemoryUsageTracking& tracking)
 {
-    if (!ImGui::BeginTable("MemoryExperimentalTable", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable))
+    constexpr float kDepthTintStrength = 0.12f;
+    constexpr ImVec4 kDepthTintColor = ImVec4(0.25f, 0.45f, 0.85f, 1.0f);
+
+    if (!ImGui::BeginTable("MemoryExperimentalTable", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable))
     {
         return;
     }
@@ -318,10 +322,42 @@ static void renderMemory(const PS_AGONY2D::MemoryUsageTracking& tracking)
     double percentScale = 0.0; // 100 / root total. First item is the root.
     bool isRoot = true;
 
-    for (const auto& item : tracking)
+    size_t openTreeDepth = 0;
+    size_t collapsedDepth = 0;
+    bool skipCollapsedChildren = false;
+
+    size_t index = 0;
+    auto next = tracking.begin();
+    if (next != tracking.end())
     {
+        ++next;
+    }
+
+    for (auto it = tracking.begin(); it != tracking.end(); ++it, ++next, ++index)
+    {
+        const auto& item = *it;
+
+        if (skipCollapsedChildren)
+        {
+            if (item.depth > collapsedDepth)
+            {
+                continue;
+            }
+
+            skipCollapsedChildren = false;
+        }
+
+        // Close tree nodes when moving to a sibling or ancestor.
+        while (openTreeDepth > static_cast<size_t>(item.depth))
+        {
+            ImGui::TreePop();
+            ImGui::PopID();
+            --openTreeDepth;
+        }
+
         const auto& node = item.node;
         const size_t total = node.ownBytes + node.childrenSumBytes;
+
         if (isRoot)
         {
             percentScale = total > 0 ? 100.0 / static_cast<double>(total) : 0.0;
@@ -329,19 +365,53 @@ static void renderMemory(const PS_AGONY2D::MemoryUsageTracking& tracking)
         }
 
         const char* name = node.string ? node.string : "?";
+        const bool hasChildren = next != tracking.end() && (*next).depth > item.depth;
 
         ImGui::TableNextRow();
+
+        // Apply depth-based background tint.
+        ImVec4 rowColor = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+        const float tintStrength = 1.0f - std::pow(1.0f - kDepthTintStrength, static_cast<float>(item.depth));
+
+        rowColor.x = ImLerp(rowColor.x, kDepthTintColor.x, tintStrength);
+        rowColor.y = ImLerp(rowColor.y, kDepthTintColor.y, tintStrength);
+        rowColor.z = ImLerp(rowColor.z, kDepthTintColor.z, tintStrength);
+        rowColor.w = 1.0f;
+
+        ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::ColorConvertFloat4ToU32(rowColor));
+
         ImGui::TableSetColumnIndex(0);
-        if (item.depth > 0)
+
+        ImGui::PushID(static_cast<int>(index));
+
+        ImGuiTreeNodeFlags flags =
+            ImGuiTreeNodeFlags_SpanAvailWidth |
+            ImGuiTreeNodeFlags_DrawLinesToNodes;
+
+        if (hasChildren)
         {
-            const float indent = 12.0f * static_cast<float>(item.depth);
-            ImGui::Indent(indent);
-            ImGui::TextDisabled("* %s", name);
-            ImGui::Unindent(indent);
+            flags |= ImGuiTreeNodeFlags_DefaultOpen;
+
+            if (ImGui::TreeNodeEx(name, flags))
+            {
+                ++openTreeDepth;
+            }
+            else
+            {
+                ImGui::PopID();
+
+                collapsedDepth = static_cast<size_t>(item.depth);
+                skipCollapsedChildren = true;
+            }
         }
         else
         {
-            ImGui::TextUnformatted(name);
+            flags |= ImGuiTreeNodeFlags_Leaf |
+                ImGuiTreeNodeFlags_NoTreePushOnOpen;
+
+            ImGui::TreeNodeEx(name, flags);
+
+            ImGui::PopID();
         }
 
         ImGui::TableSetColumnIndex(1);
@@ -352,6 +422,14 @@ static void renderMemory(const PS_AGONY2D::MemoryUsageTracking& tracking)
 
         ImGui::TableSetColumnIndex(3);
         ImGui::Text("%.1f%%", std::fmin(static_cast<double>(total) * percentScale, 100.0));
+    }
+
+    // Close remaining tree nodes.
+    while (openTreeDepth > 0)
+    {
+        ImGui::TreePop();
+        ImGui::PopID();
+        --openTreeDepth;
     }
 
     ImGui::EndTable();
