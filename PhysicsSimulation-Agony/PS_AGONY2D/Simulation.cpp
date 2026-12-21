@@ -208,7 +208,7 @@ namespace PS_AGONY2D
 		{
 			const IndexRange dynamicRange = objectManager.bodies.range(BodyGroup::Dynamic);
 			wrapBodyRotations(objectManager.bodies, dynamicRange);
-			Integrator::computeRotationCosSin(objectManager.bodies, dynamicRange);
+			computeRotationCosSin(objectManager.bodies, dynamicRange);
 			objectManager.spatialDirty = true;
 		}
 	}
@@ -325,7 +325,7 @@ namespace PS_AGONY2D
 		// Computing important data.
 		const IndexRange dynamicRange = objectManager.bodies.range(BodyGroup::Dynamic);
 		wrapBodyRotations(objectManager.bodies, dynamicRange);
-		Integrator::computeRotationCosSin(objectManager.bodies, dynamicRange);
+		computeRotationCosSin(objectManager.bodies, dynamicRange);
 
 		// Full pass only after structural changes (create/destroy/sleep/commands); otherwise dynamic bodies only.
 		if (objectManager.spatialDirty) rebuildSpatialData();
@@ -681,7 +681,7 @@ namespace PS_AGONY2D
 			objectManager.colliders.bodyIndex.data()
 		);
 
-		Integrator::computeRotationCosSin(objectManager.bodies, objectManager.bodies.liveRange());
+		computeRotationCosSin(objectManager.bodies, objectManager.bodies.liveRange());
 		rebuildSpatialData();
 	}
 

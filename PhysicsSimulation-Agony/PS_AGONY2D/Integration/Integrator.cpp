@@ -4,8 +4,6 @@
 
 #include "Ecstasy/Core/Portability.h"
 
-#include "PS_AGONY2D/FastCosSin.h"
-
 #include <iostream>
 
 namespace PS_AGONY2D::Integrator
@@ -119,18 +117,5 @@ namespace PS_AGONY2D::Integrator
             const Real movableMask = invMass != Real(0.0);
             velocityPtr[i] += acceleration * movableMask * halfDeltaTime;
         }
-    }
-
-    // TODO: Move that out.
-    void computeRotationCosSin(BodySoA& bodies, IndexRange range)
-    {
-        TRACY_SCOPE_NC("Compute rotation cos/sin", PS_AGONY2D::Profiling::Color::Teal);
-
-        FastCosSin::array(
-            bodies.rotation.data() + range.begin,
-            bodies.rotationCos.data() + range.begin,
-            bodies.rotationSin.data() + range.begin,
-            range.size()
-        );
     }
 }

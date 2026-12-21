@@ -1,5 +1,8 @@
 #include "ColliderSoA.h"
+
 #include "PS_AGONY2D/Constants.h"
+#include "PS_AGONY2D/FastCosSin.h"
+
 #include <cmath>
 
 namespace PS_AGONY2D
@@ -22,13 +25,15 @@ namespace PS_AGONY2D
 
 		Real wrappedLocal = std::fmod(localRotationIn, Constants::TWO_PI);
 		if (wrappedLocal < Real(0)) wrappedLocal += Constants::TWO_PI;
+		const auto [cos, sin] = FastCosSin::scalar(wrappedLocal);
+
 		this->localRotation.push_back(wrappedLocal);
 
 		this->worldPosX.push_back(0);
 		this->worldPosY.push_back(0);
 		this->worldRotation.push_back(wrappedLocal);
-		this->worldRotationCos.push_back(std::cos(wrappedLocal)); // TODO: Use fast cos/sin.
-		this->worldRotationSin.push_back(std::sin(wrappedLocal));
+		this->worldRotationCos.push_back(cos);
+		this->worldRotationSin.push_back(sin);
 
 		this->materialIndex.push_back(materialIndexIn);
 		this->shapeType.push_back(shapeTypeIn);

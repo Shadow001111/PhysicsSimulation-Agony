@@ -17,9 +17,7 @@ namespace PS_AGONY2D::Integrator
 	void integratePhase1_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime);
 	void integratePhase2_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime);
 
-	void computeRotationCosSin(BodySoA& bodies, IndexRange range);
-
-	inline const char* integratorTypeToString(IntegratorType d)
+	inline constexpr const char* integratorTypeToString(IntegratorType d)
 	{
 		switch (d)
 		{

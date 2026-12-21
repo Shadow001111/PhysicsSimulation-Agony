@@ -2,6 +2,7 @@
 
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Constants.h"
+#include "PS_AGONY2D/FastCosSin.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portability.h"
@@ -97,5 +98,17 @@ namespace PS_AGONY2D
 
             rotationPtr[i] = rot;
         }
+    }
+
+    void computeRotationCosSin(BodySoA& bodies, IndexRange range)
+    {
+        TRACY_SCOPE_NC("Compute rotation cos/sin", PS_AGONY2D::Profiling::Color::Teal);
+
+        FastCosSin::array(
+            bodies.rotation.data() + range.begin,
+            bodies.rotationCos.data() + range.begin,
+            bodies.rotationSin.data() + range.begin,
+            range.size()
+        );
     }
 }
