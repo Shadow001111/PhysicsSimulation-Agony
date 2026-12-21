@@ -215,5 +215,8 @@
     <ClInclude Include="Scenes\ConstraintHell.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
+    <ClInclude Include="Scenes\ProfilingWorld.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

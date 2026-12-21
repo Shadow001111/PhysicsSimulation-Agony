@@ -9,6 +9,7 @@
 #include "Scenes/GranularPatterns.h"
 #include "Scenes/NonOverlappingCircles.h"
 #include "Scenes/ConstraintHell.h"
+#include "Scenes/ProfilingWorld.h"
 
 void loadScene(PS_AGONY2D::Simulation& simulation, int scene)
 {
@@ -60,5 +61,9 @@ void loadScene(PS_AGONY2D::Simulation& simulation, int scene)
     else if (scene == 8)
     {
         Scenes::load_ConstraintHell(simulation, randomGenerator);
+    }
+    else if (scene == 9)
+    {
+        Scenes::load_ProfilingWorld(simulation, randomGenerator, {});
     }
 }

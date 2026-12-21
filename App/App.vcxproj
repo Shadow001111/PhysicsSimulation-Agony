@@ -315,6 +315,7 @@
     <ClInclude Include="Scenes\NonOverlappingCircles.h" />
     <ClInclude Include="Scenes\Prefabs\Car.h" />
     <ClInclude Include="Scenes\Prefabs\Tank.h" />
+    <ClInclude Include="Scenes\ProfilingWorld.h" />
     <ClInclude Include="Scenes\Shared.h" />
     <ClInclude Include="Scenes\StackedPyramid.h" />
     <ClInclude Include="Scenes\Tank.h" />

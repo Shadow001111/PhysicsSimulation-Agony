@@ -489,6 +489,7 @@ namespace PS_AGONY2D
 	void Simulation::collisionStep()
 	{
 		// Broad phase.
+		// TODO: Reuse 'broad' with scratch pool.
 		const std::span<const ObjectPair> broad = broadPhaseCollisionDetector.findCollisions(ExecutionPolicy::ForceSingleThreaded);
 		if (broad.empty())
 		{
@@ -497,6 +498,7 @@ namespace PS_AGONY2D
 		}
 
 		// Narrow phase.
+		// TODO: Reuse 'currentCollisionArray' unless it will break everything.
 		std::span<CollisionData> narrow = narrowPhaseCollisionDetector.findCollisions(broad);
 		if (narrow.empty())
 		{
