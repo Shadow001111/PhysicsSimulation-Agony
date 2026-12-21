@@ -10,19 +10,8 @@
 
 namespace PS_AGONY2D
 {
-	void ContinuousCollisionDetector::setScratchPool(ScratchPool& scratchPool)
+	void ContinuousCollisionDetector::snapshotPoses(const BodySoA& bodies, const ColliderSoA& colliders, ScratchPool& scratchPool)
 	{
-		scratchPoolPtr = &scratchPool;
-	}
-
-	void ContinuousCollisionDetector::snapshotPoses(const BodySoA& bodies, const ColliderSoA& colliders)
-	{
-		if (!scratchPoolPtr) [[unlikely]]
-		{
-			std::cerr << "[CCD][snapshotPoses]: 'scratchPoolPtr' is null.\n";
-			return;
-		}
-
 		const size_t bodyCount = bodies.getCount();
 		const size_t colliderCount = colliders.getCount();
 
@@ -31,9 +20,9 @@ namespace PS_AGONY2D
 
 		// Resize scratch data (doesn't shrink).
 		// TODO: Reserve for dynamic bodies only. Dynamic bodies are stored together with no spaces.
-		prevComSB = scratchPoolPtr->acquire<Vec2>(bodyCount);
-		prevColliderXSB = scratchPoolPtr->acquire<Real>(colliderCount);
-		prevColliderYSB = scratchPoolPtr->acquire<Real>(colliderCount);
+		prevComSB = scratchPool.acquire<Vec2>(bodyCount);
+		prevColliderXSB = scratchPool.acquire<Real>(colliderCount);
+		prevColliderYSB = scratchPool.acquire<Real>(colliderCount);
 
 		// Copy data.
 		std::copy_n(bodies.com.data() + dynamicBodies.begin, dynamicBodies.size(), prevComSB.data() + dynamicBodies.begin);
@@ -42,6 +31,7 @@ namespace PS_AGONY2D
 	}
 
 	bool ContinuousCollisionDetector::resolve(
+		ScratchPool& scratchPool,
 		BodySoA& bodies,
 		ColliderSoA& colliders,
 		const CircleSoA& circles,
@@ -52,24 +42,18 @@ namespace PS_AGONY2D
 		const BvhTree* sleepingTree
 	)
 	{
-		if (!scratchPoolPtr) [[unlikely]]
-		{
-			std::cerr << "[CCD][resolve]: 'scratchPoolPtr' is null.\n";
-			return false;
-		}
-
 		TRACY_SCOPE_N("Continuous collision");
 
 		const bool hasStatic = staticTree && !staticTree->empty();
 		const bool hasSleeping = sleepingTree && !sleepingTree->empty();
 		if (!hasStatic && !hasSleeping)
 		{
-			giveScratchBack();
+			giveScratchBack(scratchPool);
 			return false;
 		}
 		if (colliders.range(BodyGroup::Dynamic).empty())
 		{
-			giveScratchBack();
+			giveScratchBack(scratchPool);
 			return false;
 		}
 
@@ -97,8 +81,8 @@ namespace PS_AGONY2D
 		{
 			const size_t bodyCount = bodyRange.size();
 
-			bodyHitShiftSB = scratchPoolPtr->acquire<Vec2>(bodyCount);
-			bodyHitTimeSB = scratchPoolPtr->acquire<Real>();
+			bodyHitShiftSB = scratchPool.acquire<Vec2>(bodyCount);
+			bodyHitTimeSB = scratchPool.acquire<Real>();
 
 			const size_t oldSize = bodyHitTimeSB.capacity();
 			if (oldSize < bodyCount)
@@ -160,7 +144,7 @@ namespace PS_AGONY2D
 
 		if (hitBodies.empty())
 		{
-			giveScratchBack();
+			giveScratchBack(scratchPool);
 			return false;
 		}
 
@@ -187,7 +171,7 @@ namespace PS_AGONY2D
 				}
 			}
 		}
-		giveScratchBack();
+		giveScratchBack(scratchPool);
 		return true;
 	}
 
@@ -196,12 +180,12 @@ namespace PS_AGONY2D
 		return getVectorMemoryUsage(hitBodies);
 	}
 
-	void ContinuousCollisionDetector::giveScratchBack()
+	void ContinuousCollisionDetector::giveScratchBack(ScratchPool& scratchPool)
 	{
-		scratchPoolPtr->giveBack(prevComSB);
-		scratchPoolPtr->giveBack(prevColliderXSB);
-		scratchPoolPtr->giveBack(prevColliderYSB);
-		scratchPoolPtr->giveBack(bodyHitTimeSB);
-		scratchPoolPtr->giveBack(bodyHitShiftSB);
+		scratchPool.giveBack(prevComSB);
+		scratchPool.giveBack(prevColliderXSB);
+		scratchPool.giveBack(prevColliderYSB);
+		scratchPool.giveBack(bodyHitTimeSB);
+		scratchPool.giveBack(bodyHitShiftSB);
 	}
 }

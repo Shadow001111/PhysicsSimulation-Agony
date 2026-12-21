@@ -7,26 +7,15 @@
 
 namespace PS_AGONY2D
 {
-    void IslandBuilder::setScratchPool(ScratchPool& scratchPool)
+    void IslandBuilder::reset(BodySoA& bodies, ScratchPool& scratchPool)
     {
-        scratchPoolPtr = &scratchPool;
-    }
-
-    void IslandBuilder::reset(BodySoA& bodies)
-    {
-        if (!scratchPoolPtr) [[unlikely]]
-        {
-            std::cerr << "[IslandBuilder][reset]: 'scratchPoolPtr' is null.\n";
-            return;
-        }
-
         dynamicRange = bodies.range(BodyGroup::Dynamic);
 
         uint32_t* ECSTASY_RESTRICT islandIdPtr = bodies.islandId.data();
         std::fill(islandIdPtr, islandIdPtr + dynamicRange.begin, NO_ISLAND);
 
         // parentArray[i] >= 0: parent index. parentArray[i] < 0: root, -parentArray[i] is the set size.
-        parentArray = scratchPoolPtr->acquire<int32_t>(dynamicRange.size());
+        parentArray = scratchPool.acquire<int32_t>(dynamicRange.size());
         std::fill_n(parentArray.data(), dynamicRange.size(), -1);
     }
 
@@ -44,20 +33,14 @@ namespace PS_AGONY2D
         }
     }
 
-    void IslandBuilder::finalize(BodySoA& bodies)
+    void IslandBuilder::finalize(BodySoA& bodies, ScratchPool& scratchPool)
     {
-        if (!scratchPoolPtr) [[unlikely]]
-        {
-            std::cerr << "[IslandBuilder][finalize]: 'scratchPoolPtr' is null.\n";
-            return;
-        }
-
         const uint32_t count = dynamicRange.size();
 
         // Pass 1: number roots in index order, store their sizes in startArray.
-        startArray = scratchPoolPtr->acquire<uint32_t>(count + 1);
-        rootToId = scratchPoolPtr->acquire<uint32_t>(count);
-        membersArray = scratchPoolPtr->acquire<uint32_t>(count);
+        startArray = scratchPool.acquire<uint32_t>(count + 1);
+        rootToId = scratchPool.acquire<uint32_t>(count);
+        membersArray = scratchPool.acquire<uint32_t>(count);
 
         uint32_t* ECSTASY_RESTRICT islandIdPtr = bodies.islandId.data() + dynamicRange.begin;
         const int32_t* ECSTASY_RESTRICT parentArrayPtr = parentArray.data();
@@ -100,10 +83,10 @@ namespace PS_AGONY2D
 
         islandCount = k;
 
-        scratchPoolPtr->giveBack(parentArray);
-        scratchPoolPtr->giveBack(rootToId);
-        scratchPoolPtr->giveBack(startArray);
-        scratchPoolPtr->giveBack(membersArray);
+        scratchPool.giveBack(parentArray);
+        scratchPool.giveBack(rootToId);
+        scratchPool.giveBack(startArray);
+        scratchPool.giveBack(membersArray);
     }
 
     uint32_t IslandBuilder::find(uint32_t x) noexcept

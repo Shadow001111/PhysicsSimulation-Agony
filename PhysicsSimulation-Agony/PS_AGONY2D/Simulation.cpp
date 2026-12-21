@@ -315,9 +315,8 @@ namespace PS_AGONY2D
 		const bool continuousCollision = simulationSettings.continuousCollisionEnabled;
 		if (continuousCollision)
 		{
-			continuousCollisionDetector.setScratchPool(scratchPool);
 			continuousCollisionDetector.settings = simulationSettings.ccdSettings;
-			continuousCollisionDetector.snapshotPoses(objectManager.bodies, objectManager.colliders);
+			continuousCollisionDetector.snapshotPoses(objectManager.bodies, objectManager.colliders, scratchPool);
 		}
 
 		integrateAndApplyConstraints(deltaTime);
@@ -338,6 +337,7 @@ namespace PS_AGONY2D
 			const auto* sleepingTreePtr = broadPhaseCollisionDetector.getTree(BvhTreeType::Sleeping);
 
 			bool const anyHit = continuousCollisionDetector.resolve(
+				scratchPool,
 				objectManager.bodies, objectManager.colliders,
 				objectManager.circles,
 				objectManager.boxes,
@@ -375,8 +375,7 @@ namespace PS_AGONY2D
 			TRACY_SCOPE_N("Build islands");
 
 			IslandBuilder builder;
-			builder.setScratchPool(scratchPool);
-			builder.reset(objectManager.bodies);
+			builder.reset(objectManager.bodies, scratchPool);
 
 			builder.step(islandBodyCollisionEdges);
 			for (auto* constraintSystem : constraintSystems)
@@ -384,7 +383,7 @@ namespace PS_AGONY2D
 				builder.step(constraintSystem->getActiveEdges());
 			}
 
-			builder.finalize(objectManager.bodies);
+			builder.finalize(objectManager.bodies, scratchPool);
 			islandCount = builder.getIslandCount();
 		}
 

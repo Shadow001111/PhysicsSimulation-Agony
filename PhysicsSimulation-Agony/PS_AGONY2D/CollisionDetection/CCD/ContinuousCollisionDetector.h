@@ -24,8 +24,6 @@ namespace PS_AGONY2D
 	// is outside are skipped).
 	class ContinuousCollisionDetector
 	{
-		ScratchPool* scratchPoolPtr = nullptr;
-
 		// Orientation before integration.
 		TypedScratch<Vec2> prevComSB;
 		TypedScratch<Real> prevColliderXSB;
@@ -48,11 +46,10 @@ namespace PS_AGONY2D
 
 		Settings settings;
 	public:
-		void setScratchPool(ScratchPool& scratchPool);
-
-		void snapshotPoses(const BodySoA& bodies, const ColliderSoA& colliders);
+		void snapshotPoses(const BodySoA& bodies, const ColliderSoA& colliders, ScratchPool& scratchPool);
 
 		bool resolve(
+			ScratchPool& scratchPool,
 			BodySoA& bodies,
 			ColliderSoA& colliders,
 			const CircleSoA& circles,
@@ -65,7 +62,7 @@ namespace PS_AGONY2D
 
 		size_t getMemoryUsage() const;
 	private:
-		void giveScratchBack();
+		void giveScratchBack(ScratchPool& scratchPool);
 
 		// Sweeps all fast dynamic colliders of one shape range with a core circle.
 		void processCheap(
