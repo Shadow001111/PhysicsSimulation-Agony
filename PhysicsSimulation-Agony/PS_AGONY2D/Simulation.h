@@ -1,7 +1,7 @@
 #pragma once
 #include "Constants.h"
 #include "MemoryUsageTracking.h"
-#include "ScratchPool.h"
+#include "ScratchStorage/ScratchPool.h"
 
 #include "Types/Material.h"
 #include "Types/Types.h"

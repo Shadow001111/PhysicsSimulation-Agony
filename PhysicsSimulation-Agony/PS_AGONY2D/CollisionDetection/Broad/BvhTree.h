@@ -4,7 +4,7 @@
 
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/ContainerUtilities.h"
-#include "PS_AGONY2D/ScratchPool.h"
+#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
 #include "PS_AGONY2D/Objects/SoA/ColliderSoA.h"
 
 #include "Ecstasy/Core/Portability.h"

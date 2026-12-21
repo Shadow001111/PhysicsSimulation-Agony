@@ -205,8 +205,6 @@ namespace PS_AGONY2D
         }
         memoryTracking.createNode("Island manifolds", islandManifoldBytes, root);
 
-        memoryTracking.createNode("Edited collider mask", getVectorMemoryUsage(editedColliderMask), root);
-
         memoryTracking.createNode("Contact cache", contactCache.memoryUsage(), root);
 
         memoryTracking.createNode("Wake cache", wakeCache.memoryUsage(), root);
@@ -390,8 +388,8 @@ namespace PS_AGONY2D
                 const uint64_t typeMax = max >> 32;
 
                 // Cast to 32-bit throws higher bits away.
-                const ObjectDenseIndex colliderIndexMin = min;
-                const ObjectDenseIndex colliderIndexMax = max;
+                const ObjectDenseIndex colliderIndexMin = ObjectDenseIndex(min);
+                const ObjectDenseIndex colliderIndexMax = ObjectDenseIndex(max);
 
                 pairsDA[chunkData.pairs.unsafeIndex(typeMax, typeMin)].emplace_back(colliderIndexMin, colliderIndexMax);
             }

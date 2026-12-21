@@ -1,6 +1,6 @@
 #pragma once
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
-#include "PS_AGONY2D/ScratchPool.h"
+#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
 
 #include <cstdint>
 #include <span>

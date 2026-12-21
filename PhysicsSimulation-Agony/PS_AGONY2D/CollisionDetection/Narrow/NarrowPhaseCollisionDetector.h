@@ -1,9 +1,12 @@
 #pragma once
 #include "ContactCache.h"
 
-#include "PS_AGONY2D/Objects/AllObjectSoA.h"
 #include "PS_AGONY2D/SymmetricMatrix.h"
 #include "PS_AGONY2D/MemoryUsageTracking.h"
+#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
+
+#include "PS_AGONY2D/Objects/AllObjectSoA.h"
+
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Types/ExecutionPolicy.h"
 
@@ -62,8 +65,6 @@ namespace PS_AGONY2D
 
 	class NarrowPhaseCollisionDetector
 	{
-		// Structures.
-
 		static constexpr size_t BODY_TYPE_COUNT = static_cast<size_t>(ColliderShapeType::COUNT);
 
 		struct alignas(64) ChunkData
@@ -110,8 +111,6 @@ namespace PS_AGONY2D
 			std::span<const ObjectPair>, CacheLineAlignedVector<CollisionData>&
 			);
 
-		// Static fields.
-
 		static const SymmetricMatrix<CollisionFunc, BODY_TYPE_COUNT> collisionFuncs;
 
 		// Fields.
@@ -131,9 +130,6 @@ namespace PS_AGONY2D
 		std::vector<CollisionData> wakeStaging;
 		std::vector<uint8_t> wakeConsumed;
 		ContactCache wakeCache;
-
-		// Scratch for takeContactsOfColliders, indexed by handle slot. All zeros between calls.
-		std::vector<uint8_t> editedColliderMask;
 
 		// 'previousCollisionArray' was compacted/appended since 'contactCache' was built. Rebuilt lazily in findCollisions.
 		bool contactCacheDirty = false;
@@ -198,6 +194,7 @@ namespace PS_AGONY2D
 		// to 'outSleepIslandIds' (ascending, unique). The caller wakes them.
 		// Awake manifolds are kept; the other collider of each touching manifold is appended to 'outAwakePartners'.
 		void takeContactsOfColliders(
+			ScratchPool& scratchPool,
 			std::span<const Handle> colliderHandles,
 			std::vector<uint32_t>& outSleepIslandIds,
 			std::vector<Handle>& outAwakePartners

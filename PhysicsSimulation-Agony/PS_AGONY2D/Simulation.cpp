@@ -489,6 +489,7 @@ namespace PS_AGONY2D
 	{
 		// Broad phase.
 		// TODO: Reuse 'broad' with scratch pool.
+		// TODO: Reuse 'broad' with scratch pool. Then we would need growing buffers.
 		const std::span<const ObjectPair> broad = broadPhaseCollisionDetector.findCollisions(ExecutionPolicy::ForceSingleThreaded);
 		if (broad.empty())
 		{
@@ -551,7 +552,7 @@ namespace PS_AGONY2D
 		// TODO: Static colliders created or moved onto sleeping bodies are not detected: no contact exists yet.
 		staticEditIslandIds.clear();
 		staticEditPartners.clear();
-		narrowPhaseCollisionDetector.takeContactsOfColliders(edited, staticEditIslandIds, staticEditPartners);
+		narrowPhaseCollisionDetector.takeContactsOfColliders(scratchPool, edited, staticEditIslandIds, staticEditPartners);
 		objectManager.clearEditedStaticColliders();
 
 		objectManager.wakeSleepIslands(staticEditIslandIds);

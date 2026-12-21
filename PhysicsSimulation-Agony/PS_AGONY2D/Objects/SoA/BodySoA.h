@@ -2,7 +2,7 @@
 #include "PS_AGONY2D/ContainerUtilities.h"
 #include "PS_AGONY2D/HandleTable.h"
 #include "PS_AGONY2D/GroupRanges.h"
-#include "PS_AGONY2D/ScratchPool.h"
+#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Types/Ptr.h"
 

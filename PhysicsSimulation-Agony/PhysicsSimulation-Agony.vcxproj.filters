@@ -503,13 +503,19 @@
     <ClInclude Include="PS_AGONY2D\Updaters\UpdaterBase.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ScratchBuffer.h">
+    <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchBuffer.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ScratchPool.h">
+    <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchPool.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Types\Ptr.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\ScratchStorage\TypedScratch.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\ScratchStorage\DynamicScratch.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

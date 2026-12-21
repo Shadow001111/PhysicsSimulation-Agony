@@ -2,7 +2,8 @@
 #include <cstddef>
 #include <deque>
 
-#include "ScratchBuffer.h"
+#include "TypedScratch.h"
+#include "DynamicScratch.h"
 
 namespace PS_AGONY2D
 {

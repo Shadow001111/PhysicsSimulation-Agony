@@ -4,7 +4,7 @@
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 #include "PS_AGONY2D/ContainerUtilities.h"
 #include "PS_AGONY2D/Threading.h"
-#include "PS_AGONY2D/ScratchPool.h"
+#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
 
 #include "Ecstasy/Core/Portability.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
