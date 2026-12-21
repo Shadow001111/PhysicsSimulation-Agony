@@ -4,6 +4,7 @@
 
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -11,7 +12,7 @@ namespace PS_AGONY2D
 {
     void NarrowPhaseCollisionDetector::collisionBoxBox(
         std::span<const ObjectPair> pairs,
-        CacheLineAlignedVector<CollisionData>& outCollisionData)
+        DynamicScratch<CollisionData>& outCollisionData)
     {
         TRACY_SCOPE_N("Box-box collision");
 

@@ -28,12 +28,19 @@ namespace PS_AGONY2D
 	// (indexA/indexB), and processPairs replaces them with handles before the data leaves the narrow phase.
 	struct CollisionData
 	{
-		static_assert(sizeof(ObjectDenseIndex) == sizeof(uint32_t));
-
 		union
 		{
-			struct { Handle colliderA, colliderB; };
-			struct { ObjectDenseIndex indexA; uint32_t paddingA; ObjectDenseIndex indexB; uint32_t paddingB; };
+			struct
+			{
+				Handle colliderA, colliderB;
+			};
+			struct
+			{
+				ObjectDenseIndex indexA;
+				uint32_t paddingA;
+				ObjectDenseIndex indexB;
+				uint32_t paddingB;
+			};
 		};
 		Vec2 normal;
 		Real penetration;
@@ -42,7 +49,10 @@ namespace PS_AGONY2D
 		uint32_t contactIds[2];
 		std::array<PersistentImpulses, 2> persistentContactData{};
 
-		CollisionData() noexcept : colliderA(), colliderB() {}
+		CollisionData() noexcept :
+			colliderA(), colliderB()
+		{
+		}
 
 		CollisionData(
 			ObjectDenseIndex colliderIndexA, ObjectDenseIndex colliderIndexB,
@@ -69,67 +79,47 @@ namespace PS_AGONY2D
 
 		struct alignas(64) ChunkData
 		{
-			size_t begin = 0, end = 0;
-			SymmetricMatrix<CacheLineAlignedVector<ObjectPair>, BODY_TYPE_COUNT> pairs; // Pairs of COLLIDER indices.
-			CacheLineAlignedVector<CollisionData> results;
+			DynamicScratch<CollisionData> results;
 			alignas(64) std::atomic<bool> finished{ false };
 
 			ChunkData() = default;
-			~ChunkData() = default;
 			ChunkData(const ChunkData&) = delete;
 			ChunkData& operator=(const ChunkData&) = delete;
 
-			ChunkData(ChunkData&& other) noexcept
+			ChunkData(ChunkData&& other) noexcept :
+				results(std::move(other.results))
 			{
-				begin = other.begin;
-				end = other.end;
-				pairs = std::move(other.pairs);
-				results = std::move(other.results);
-			}
-
-			ChunkData& operator=(ChunkData&& other) noexcept
-			{
-				if (this != &other)
-				{
-					begin = other.begin;
-					end = other.end;
-					pairs = std::move(other.pairs);
-					results = std::move(other.results);
-				}
-				return *this;
-			}
-
-			void clear()
-			{
-				for (auto& vec : pairs.getDirectAccess())
-					vec.clear();
-				results.clear();
 			}
 		};
 
+		// Per-participant buffers for grouping one chunk of pairs by shape types.
+		struct PartitionScratch
+		{
+			ObjectPair* canonicalPairs = nullptr;
+			ObjectPair* groupedPairs = nullptr;
+			uint8_t* groupIndices = nullptr;
+		};
+
 		using CollisionFunc = void(NarrowPhaseCollisionDetector::*)(
-			std::span<const ObjectPair>, CacheLineAlignedVector<CollisionData>&
+			std::span<const ObjectPair>, DynamicScratch<CollisionData>&
 			);
 
-		static const SymmetricMatrix<CollisionFunc, BODY_TYPE_COUNT> collisionFuncs;
+		using CollisionFuncMatrix = SymmetricMatrix<CollisionFunc, BODY_TYPE_COUNT>;
+
+		static const CollisionFuncMatrix collisionFuncs;
 
 		// Fields.
 
-		CacheLineAlignedVector<CollisionData> currentCollisionArray;
 		CacheLineAlignedVector<ChunkData> chunks;
 
-		CacheLineAlignedVector<CollisionData> previousCollisionArray;
+		// Owns its buffer: the contents are swapped with a pool scratch every frame.
+		OwningDynamicScratch<CollisionData> previousCollisionArray;
 		ContactCache contactCache;
 
 		// Full manifolds of sleeping islands, indexed by sleep island id - 2. Kept intact (geometry, ids, impulses), so a
 		// woken island can be solved immediately instead of waiting for the narrow phase to regenerate its contacts.
 		// A woken island's vector is cleared but keeps its capacity.
 		std::vector<std::vector<CollisionData>> islandManifolds;
-
-		// Wake scratch: manifolds of the woken islands, a table over their pair keys and a consumed mask.
-		std::vector<CollisionData> wakeStaging;
-		std::vector<uint8_t> wakeConsumed;
-		ContactCache wakeCache;
 
 		// 'previousCollisionArray' was compacted/appended since 'contactCache' was built. Rebuilt lazily in findCollisions.
 		bool contactCacheDirty = false;
@@ -165,6 +155,7 @@ namespace PS_AGONY2D
 		);
 
 		std::span<CollisionData> findCollisions(
+			ScratchPool& scratchPool,
 			std::span<const ObjectPair> colliderPairs,
 			ExecutionPolicy executionPolicy = ExecutionPolicy::Auto
 		);
@@ -172,7 +163,7 @@ namespace PS_AGONY2D
 		// 'collidersToCheck' and the first element of each 'outColliding' pair are COLLIDER indices.
 		void findCollisionsInCircle(
 			std::span<const ObjectDenseIndex> collidersToCheck,
-			Vec2 pos,
+			Vec2 position,
 			Real radius,
 			std::vector<std::pair<ObjectDenseIndex, Real>>& outColliding
 		) const;
@@ -187,7 +178,7 @@ namespace PS_AGONY2D
 		// Pair already generated this frame: impulses are copied into it. Otherwise the stored manifold is appended
 		// to 'previousCollisionArray' (may reallocate: re-fetch the span via getBodyCollisionData()).
 		// Cost is proportional to the woken manifolds plus one light pass over 'previousCollisionArray'.
-		void wakeContactData(std::span<const uint32_t> islandIds);
+		void wakeContactData(ScratchPool& scratchPool, std::span<const uint32_t> islandIds);
 
 		// For colliders whose shape, transform or existence changed (their saved contacts are invalid).
 		// Sleeping islands: manifolds touching the colliders are erased and the ids of the affected islands are appended
@@ -202,24 +193,56 @@ namespace PS_AGONY2D
 
 		void resetCollisionData();
 
-		std::span<CollisionData> getBodyCollisionData() noexcept { return previousCollisionArray; }
-		std::span<const CollisionData> getBodyCollisionData() const noexcept { return previousCollisionArray; }
+		std::span<CollisionData> getBodyCollisionData() noexcept
+		{
+			return *previousCollisionArray;
+		}
+
+		std::span<const CollisionData> getBodyCollisionData() const noexcept
+		{
+			return *previousCollisionArray;
+		}
 
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const;
 	private:
-		bool isAlive(const CollisionData& d) const noexcept { return colliders.handles->isValid(d.colliderA) && colliders.handles->isValid(d.colliderB); }
-
-		// Order-independent: the same collider pair gives the same key whatever the dense order is.
-		static uint64_t makePairKey(Handle a, Handle b) noexcept
+		// The returned scratch must be given back through its buffer().
+		template <DynamicScratchData T>
+		static DynamicScratch<T> acquireDynamicScratch(ScratchPool& scratchPool, size_t count)
 		{
-			return (uint64_t(std::min(a.slot, b.slot)) << 32) | uint64_t(std::max(a.slot, b.slot));
+			return DynamicScratch<T>(scratchPool.acquire(count * sizeof(T)));
 		}
 
-		void findCollisionsSingleThreaded(std::span<const ObjectPair> colliderPairs);
-		void findCollisionsMultiThreaded(std::span<const ObjectPair> colliderPairs, size_t maxWorkerCount);
+		bool isAlive(const CollisionData& collision) const noexcept
+		{
+			return colliders.handles->isValid(collision.colliderA) && colliders.handles->isValid(collision.colliderB);
+		}
 
-		// Appends results to 'out', converts their collider indices to handles and applies warm-starting to the appended range only.
-		void processPairs(std::span<const ObjectPair> pairs, ChunkData& chunkData, CacheLineAlignedVector<CollisionData>& out);
+		// Order-independent: the same collider pair gives the same key whatever the dense order is.
+		static uint64_t makePairKey(Handle first, Handle second) noexcept
+		{
+			return (uint64_t(std::min(first.slot, second.slot)) << 32) | uint64_t(std::max(first.slot, second.slot));
+		}
+
+		void findCollisionsSingleThreaded(
+			ScratchPool& scratchPool,
+			std::span<const ObjectPair> colliderPairs,
+			DynamicScratch<CollisionData>& outCollisionData
+		);
+
+		void findCollisionsMultiThreaded(
+			ScratchPool& scratchPool,
+			std::span<const ObjectPair> colliderPairs,
+			size_t maxWorkerCount,
+			DynamicScratch<CollisionData>& outCollisionData
+		);
+
+		// Appends results to 'outCollisionData', converts their collider indices to handles and applies warm-starting
+		// to the appended range only.
+		void processPairs(
+			std::span<const ObjectPair> pairs,
+			const PartitionScratch& partition,
+			DynamicScratch<CollisionData>& outCollisionData
+		);
 
 		// Converts dense collider indices to handles for results [firstResult, end) and, if the cache is not empty,
 		// copies persistent impulses from the previous frame (read-only lookups, thread-safe).
@@ -227,20 +250,20 @@ namespace PS_AGONY2D
 		void finalizeResults(size_t firstResult, std::span<CollisionData> results);
 
 		// Signed distance from the collider surface to the query circle center, or the max Real if the circle is rejected early.
-		Real sdfCircle(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const;
-		Real sdfBox(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const;
-		Real sdfPolygon(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const;
-		Real sdfCapsule(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const;
+		Real sdfCircle(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 position, Real radius) const;
+		Real sdfBox(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 position, Real radius) const;
+		Real sdfPolygon(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 position, Real radius) const;
+		Real sdfCapsule(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 position, Real radius) const;
 
-		void collisionCircleCircle(std::span<const ObjectPair> pairs, CacheLineAlignedVector<CollisionData>& outCollisionData);
-		void collisionCircleBox(std::span<const ObjectPair> pairs, CacheLineAlignedVector<CollisionData>& outCollisionData);
-		void collisionCirclePolygon(std::span<const ObjectPair> pairs, CacheLineAlignedVector<CollisionData>& outCollisionData);
-		void collisionCircleCapsule(std::span<const ObjectPair> pairs, CacheLineAlignedVector<CollisionData>& outCollisionData);
-		void collisionBoxBox(std::span<const ObjectPair> pairs, CacheLineAlignedVector<CollisionData>& outCollisionData);
-		void collisionBoxPolygon(std::span<const ObjectPair> pairs, CacheLineAlignedVector<CollisionData>& outCollisionData);
-		void collisionBoxCapsule(std::span<const ObjectPair> pairs, CacheLineAlignedVector<CollisionData>& outCollisionData);
-		void collisionPolygonPolygon(std::span<const ObjectPair> pairs, CacheLineAlignedVector<CollisionData>& outCollisionData);
-		void collisionPolygonCapsule(std::span<const ObjectPair> pairs, CacheLineAlignedVector<CollisionData>& outCollisionData);
-		void collisionCapsuleCapsule(std::span<const ObjectPair> pairs, CacheLineAlignedVector<CollisionData>& outCollisionData);
+		void collisionCircleCircle(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
+		void collisionCircleBox(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
+		void collisionCirclePolygon(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
+		void collisionCircleCapsule(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
+		void collisionBoxBox(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
+		void collisionBoxPolygon(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
+		void collisionBoxCapsule(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
+		void collisionPolygonPolygon(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
+		void collisionPolygonCapsule(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
+		void collisionCapsuleCapsule(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
 	};
 }

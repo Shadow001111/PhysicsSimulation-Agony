@@ -5,10 +5,11 @@
 #include <new>
 #include <stdexcept>
 #include <type_traits>
+#include <utility>
 
 namespace PS_AGONY2D
 {
-	inline constexpr size_t SCRATCH_ALIGNMENT = 64;
+    inline constexpr size_t SCRATCH_ALIGNMENT = 64;
 
     template <typename T>
     concept ScratchData =
@@ -72,6 +73,13 @@ namespace PS_AGONY2D
 
             mData = newData;
             mSize = requiredBytes;
+        }
+
+        // Exchanges the allocations. Pointers to the data follow the memory.
+        void swap(ScratchBuffer& other) noexcept
+        {
+            std::swap(mData, other.mData);
+            std::swap(mSize, other.mSize);
         }
 
         void release() noexcept

@@ -499,7 +499,7 @@ namespace PS_AGONY2D
 
 		// Narrow phase.
 		// TODO: Reuse 'currentCollisionArray' unless it will break everything.
-		std::span<CollisionData> narrow = narrowPhaseCollisionDetector.findCollisions(broad);
+		std::span<CollisionData> narrow = narrowPhaseCollisionDetector.findCollisions(scratchPool, broad);
 		if (narrow.empty())
 		{
 			narrowPhaseCollisionDetector.rebuildContactCache();
@@ -658,7 +658,7 @@ namespace PS_AGONY2D
 	void Simulation::wakeSleepingContactData()
 	{
 		if (!objectManager.hasWokenIslands()) return;
-		narrowPhaseCollisionDetector.wakeContactData(objectManager.takeWokenIslandIds());
+		narrowPhaseCollisionDetector.wakeContactData(scratchPool, objectManager.takeWokenIslandIds());
 	}
 
 	void Simulation::sleepContactData()

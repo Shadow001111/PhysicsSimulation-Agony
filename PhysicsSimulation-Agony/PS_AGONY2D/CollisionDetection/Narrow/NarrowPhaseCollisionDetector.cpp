@@ -7,78 +7,37 @@
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 #include "Ecstasy/Core/Portability.h"
 
-#include <tuple>
 #include <algorithm>
+#include <array>
+#include <tuple>
 #include <xmmintrin.h>
-
-/*
- * NARROW PHASE: DESIGN NOTES
- *
- * Pipeline
- *   processPairs partitions pairs by (typeA <= typeB) into per-type vectors (same type: smaller collider index
- *   first), then dispatches one collision method per non-empty group via 'collisionFuncs'. Every method
- *   therefore sees one shape-type combination: no per-pair type branching. Methods only append to
- *   'outCollisionData'; warm-start data is attached afterwards by contact id.
- *
- * Conventions (all methods)
- *   - Normal points from A to B. Depth > 0 means penetration. Contact points lie on the surface of the shape
- *     that is the "reference" for the contact (circle/capsule surface, or the clipped incident edge).
- *   - Max 2 contacts. Ids must be stable between frames (warm starting):
- *       polygon/box face = REFERENCE_BODY_TAG | (faceIndex << 1) | clippedEndpoint, vertex contact = vertex tag | index,
- *       circle-box = BOX_FACE_* region flags, capsule-capsule = overlap end (0/1) or 2 for the closest point.
- *   - Rotation is stored as (cos, sin): right = (cos, sin), up = (-sin, cos). No trig at runtime.
- *   - Epsilons: ZERO_DIVISION_BOUNDARY(_SQUARED) guards divisions and degenerate features, SAT_EPSILON biases
- *     towards faces so the feature (and its id) does not flicker between frames.
- *   - Compiled with /fp:fast: NaN is not handled. Use std::fmin/std::fmax for clamps (not std::min/max or
- *     ternaries). Never rely on NaN comparisons.
- *   - Polygons are validated at build time (>= 3 vertices, no degenerate edges, unit normals cached in
- *     PolygonGeometry). Narrow phase does not re-check; do not add per-pair guards.
- *
- * Method style
- *   - One flat loop per method. Raw ECSTASY_RESTRICT pointers into the SoA arrays, hoisted out of the loop.
- *     No virtual calls, no helper calls in hot paths: small helpers are __forceinline, one-off logic is a lambda
- *     or a single template function. Early-out as soon as one separating test fails (cheapest tests first).
- *   - Work in the local space of the cheaper side: rotate the small shape (box, circle, capsule core: O(1)) into
- *     the polygon's frame instead of transforming all polygon vertices. Output is rotated back to world space.
- *   - Use reciprocal multiply (v * (1 / len)) instead of vector / scalar. Use squared distances until a root is needed.
- *   - Do not add more per-shape cached data (memory is already heavy with cached normals).
- *
- * How to add or change a method
- *   1. Keep the conventions above (normal A->B, stable ids, max 2 contacts).
- *   2. Pick the frame that avoids O(N) transforms. Prefer analytic projections for boxes and capsules.
- *   3. Reject early with bounding circles or the first separating axis. Avoid sqrt and division before the reject.
- *   4. Pure-math methods with a rare branch: use the SIMD batch pattern of circle-circle. Branch-heavy ones
- *      (clipping, feature selection) stay scalar.
- *   5. Register in 'collisionFuncs'. Argument order is (lower BodyType, higher BodyType).
- */
 
 namespace PS_AGONY2D
 {
-    const SymmetricMatrix<NarrowPhaseCollisionDetector::CollisionFunc, NarrowPhaseCollisionDetector::BODY_TYPE_COUNT>
-        NarrowPhaseCollisionDetector::collisionFuncs = [] {
-        SymmetricMatrix<CollisionFunc, BODY_TYPE_COUNT> mat;
+    const NarrowPhaseCollisionDetector::CollisionFuncMatrix NarrowPhaseCollisionDetector::collisionFuncs = []
+        {
+            CollisionFuncMatrix matrix;
 
-        auto add = [&](ColliderShapeType typeA, ColliderShapeType typeB, CollisionFunc func)
-            {
-                mat((size_t)typeA, (size_t)typeB) = func;
-            };
+            auto add = [&](ColliderShapeType typeA, ColliderShapeType typeB, CollisionFunc func)
+                {
+                    matrix(size_t(typeA), size_t(typeB)) = func;
+                };
 
-        add(ColliderShapeType::Circle, ColliderShapeType::Circle, &NarrowPhaseCollisionDetector::collisionCircleCircle);
-        add(ColliderShapeType::Circle, ColliderShapeType::Box, &NarrowPhaseCollisionDetector::collisionCircleBox);
-        add(ColliderShapeType::Circle, ColliderShapeType::Polygon, &NarrowPhaseCollisionDetector::collisionCirclePolygon);
-        add(ColliderShapeType::Circle, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionCircleCapsule);
+            add(ColliderShapeType::Circle, ColliderShapeType::Circle, &NarrowPhaseCollisionDetector::collisionCircleCircle);
+            add(ColliderShapeType::Circle, ColliderShapeType::Box, &NarrowPhaseCollisionDetector::collisionCircleBox);
+            add(ColliderShapeType::Circle, ColliderShapeType::Polygon, &NarrowPhaseCollisionDetector::collisionCirclePolygon);
+            add(ColliderShapeType::Circle, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionCircleCapsule);
 
-        add(ColliderShapeType::Box, ColliderShapeType::Box, &NarrowPhaseCollisionDetector::collisionBoxBox);
-        add(ColliderShapeType::Box, ColliderShapeType::Polygon, &NarrowPhaseCollisionDetector::collisionBoxPolygon);
-        add(ColliderShapeType::Box, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionBoxCapsule);
+            add(ColliderShapeType::Box, ColliderShapeType::Box, &NarrowPhaseCollisionDetector::collisionBoxBox);
+            add(ColliderShapeType::Box, ColliderShapeType::Polygon, &NarrowPhaseCollisionDetector::collisionBoxPolygon);
+            add(ColliderShapeType::Box, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionBoxCapsule);
 
-        add(ColliderShapeType::Polygon, ColliderShapeType::Polygon, &NarrowPhaseCollisionDetector::collisionPolygonPolygon);
-        add(ColliderShapeType::Polygon, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionPolygonCapsule);
+            add(ColliderShapeType::Polygon, ColliderShapeType::Polygon, &NarrowPhaseCollisionDetector::collisionPolygonPolygon);
+            add(ColliderShapeType::Polygon, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionPolygonCapsule);
 
-        add(ColliderShapeType::Capsule, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionCapsuleCapsule);
-        return mat;
+            add(ColliderShapeType::Capsule, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionCapsuleCapsule);
+            return matrix;
         }();
-
 
     void NarrowPhaseCollisionDetector::setDataViewers(
         const BodySoAViewer& bodies,
@@ -98,25 +57,28 @@ namespace PS_AGONY2D
     }
 
     std::span<CollisionData> NarrowPhaseCollisionDetector::findCollisions(
+        ScratchPool& scratchPool,
         std::span<const ObjectPair> colliderPairs,
         ExecutionPolicy executionPolicy
     )
     {
         TRACY_SCOPE_N("Narrow phase");
 
-        currentCollisionArray.clear();
-
         if (colliderPairs.empty())
         {
-            previousCollisionArray.clear();
+            previousCollisionArray->clear();
             contactCacheDirty = true;
             return {};
         }
 
         // Sleep/wake changed 'previousCollisionArray' after the cache was built.
-        if (contactCacheDirty) rebuildContactCache();
+        if (contactCacheDirty)
+        {
+            rebuildContactCache();
+        }
 
-        currentCollisionArray.reserve(colliderPairs.size());
+        DynamicScratch<CollisionData> currentCollisionArray =
+            acquireDynamicScratch<CollisionData>(scratchPool, colliderPairs.size());
 
         // Determine to use threading or not.
         bool useThreading = false;
@@ -124,11 +86,7 @@ namespace PS_AGONY2D
         {
             useThreading = true;
         }
-        else if (executionPolicy == ExecutionPolicy::ForceSingleThreaded)
-        {
-            useThreading = false;
-        }
-        else
+        else if (executionPolicy != ExecutionPolicy::ForceSingleThreaded)
         {
             useThreading = colliderPairs.size() > MULTITHREAD_PAIR_THRESHOLD;
         }
@@ -136,17 +94,18 @@ namespace PS_AGONY2D
         // Find collisions.
         if (useThreading)
         {
-            findCollisionsMultiThreaded(colliderPairs, colliderPairs.size() / PAIRS_PER_WORKER);
+            findCollisionsMultiThreaded(
+                scratchPool, colliderPairs, colliderPairs.size() / PAIRS_PER_WORKER, currentCollisionArray);
         }
         else
         {
-            findCollisionsSingleThreaded(colliderPairs);
+            findCollisionsSingleThreaded(scratchPool, colliderPairs, currentCollisionArray);
         }
 
-        std::swap(currentCollisionArray, previousCollisionArray);
-        currentCollisionArray.clear();
+        currentCollisionArray.swapContents(*previousCollisionArray);
+        scratchPool.giveBack(currentCollisionArray.buffer());
 
-        return previousCollisionArray;
+        return *previousCollisionArray;
     }
 
     void NarrowPhaseCollisionDetector::rebuildContactCache()
@@ -155,28 +114,31 @@ namespace PS_AGONY2D
 
         contactCacheDirty = false;
 
-        const size_t prevCount = previousCollisionArray.size();
-        contactCache.reset(prevCount);
+        const size_t previousCount = previousCollisionArray->size();
+        contactCache.reset(previousCount);
 
-        const CollisionData* ECSTASY_RESTRICT prevPtr = previousCollisionArray.data();
-        for (size_t i = 0; i < prevCount; i++)
+        const CollisionData* ECSTASY_RESTRICT previousPtr = previousCollisionArray->data();
+        for (size_t i = 0; i < previousCount; i++)
         {
-            const CollisionData& prevData = prevPtr[i];
+            const CollisionData& previous = previousPtr[i];
 
             // Zero accumulators are identical to a lookup miss: don't store them.
-            const RealV4 impulsesV = Simd::loadu<RealV4::ValueType, RealV4::bits>(reinterpret_cast<const Real*>(prevData.persistentContactData.data()));
-            uint32_t impulseMask = Simd::movemask(impulsesV != Simd::fillLanesWithZero<RealV4::ValueType, RealV4::bits>());
-            impulseMask &= (1u << (2u * prevData.contactCount)) - 1;
-            const bool any = impulseMask != 0;
-            if (!any) continue;
+            const RealV4 impulses = Simd::loadu<RealV4::ValueType, RealV4::bits>(
+                reinterpret_cast<const Real*>(previous.persistentContactData.data()));
+            uint32_t impulseMask = Simd::movemask(impulses != Simd::fillLanesWithZero<RealV4::ValueType, RealV4::bits>());
+            impulseMask &= (1u << (2u * previous.contactCount)) - 1;
+            if (impulseMask == 0)
+            {
+                continue;
+            }
 
-            contactCache.insert(makePairKey(prevData.colliderA, prevData.colliderB), uint32_t(i));
+            contactCache.insert(makePairKey(previous.colliderA, previous.colliderB), uint32_t(i));
         }
     }
 
     void NarrowPhaseCollisionDetector::resetCollisionData()
     {
-        previousCollisionArray.clear();
+        previousCollisionArray->clear();
         contactCacheDirty = true; // The cache indexes the array that was just cleared.
     }
 
@@ -184,19 +146,10 @@ namespace PS_AGONY2D
     {
         const uint32_t root = memoryTracking.createNode("Narrow phase", 0, parentNodeIndex);
 
-        memoryTracking.createNode("Current collision array", getVectorMemoryUsage(currentCollisionArray), root);
-        memoryTracking.createNode("Previous collision array", getVectorMemoryUsage(previousCollisionArray), root);
+        memoryTracking.createNode("Collision array", previousCollisionArray->capacityBytes(), root);
 
-        size_t chunkBytes = getVectorMemoryUsage(chunks);
-        for (const auto& chunkData : chunks)
-        {
-            for (const auto& vec : chunkData.pairs.getDirectAccess())
-            {
-                chunkBytes += getVectorMemoryUsage(vec);
-            }
-            chunkBytes += getVectorMemoryUsage(chunkData.results);
-        }
-        memoryTracking.createNode("Chunks", chunkBytes, root);
+        // Pool scratch buffers are not counted here.
+        memoryTracking.createNode("Chunks", getVectorMemoryUsage(chunks), root);
 
         size_t islandManifoldBytes = getVectorMemoryUsage(islandManifolds);
         for (const auto& stored : islandManifolds)
@@ -206,33 +159,45 @@ namespace PS_AGONY2D
         memoryTracking.createNode("Island manifolds", islandManifoldBytes, root);
 
         memoryTracking.createNode("Contact cache", contactCache.memoryUsage(), root);
-
-        memoryTracking.createNode("Wake cache", wakeCache.memoryUsage(), root);
-
-        memoryTracking.createNode("Wake", getVectorMemoryUsage(wakeStaging) + getVectorMemoryUsage(wakeConsumed), root);
     }
 
-    void NarrowPhaseCollisionDetector::findCollisionsSingleThreaded(std::span<const ObjectPair> colliderPairs)
+    void NarrowPhaseCollisionDetector::findCollisionsSingleThreaded(
+        ScratchPool& scratchPool,
+        std::span<const ObjectPair> colliderPairs,
+        DynamicScratch<CollisionData>& outCollisionData
+    )
     {
-        if (chunks.empty()) chunks.resize(1);
-        ChunkData& cd = chunks[0];
-
         // Same chunk partitioning as the multi-threaded path (when DETERMINISTIC), but results
-        // are appended directly to 'allCollisionData': no intermediate buffer, no merge copy.
+        // are appended directly to 'outCollisionData': no intermediate buffer, no merge copy.
         const size_t total = colliderPairs.size();
         const size_t step = DETERMINISTIC ? DETERMINISTIC_CHUNK_SIZE : total;
+        const size_t chunkCapacity = std::min(step, total);
+
+        TypedScratch<ObjectPair> pairStorage = scratchPool.acquire<ObjectPair>(2 * chunkCapacity);
+        TypedScratch<uint8_t> groupStorage = scratchPool.acquire<uint8_t>(chunkCapacity);
+        const PartitionScratch partition{ pairStorage.data(), pairStorage.data() + chunkCapacity, groupStorage.data() };
+
         for (size_t begin = 0; begin < total; begin += step)
         {
-            cd.begin = begin;
-            cd.end = std::min(begin + step, total);
-            cd.clear();
-            processPairs(colliderPairs, cd, currentCollisionArray);
+            const size_t count = std::min(step, total - begin);
+            processPairs(colliderPairs.subspan(begin, count), partition, outCollisionData);
         }
+
+        scratchPool.giveBack(groupStorage);
+        scratchPool.giveBack(pairStorage);
     }
 
-    void NarrowPhaseCollisionDetector::findCollisionsMultiThreaded(std::span<const ObjectPair> colliderPairs, size_t maxWorkerCount)
+    void NarrowPhaseCollisionDetector::findCollisionsMultiThreaded(
+        ScratchPool& scratchPool,
+        std::span<const ObjectPair> colliderPairs,
+        size_t maxWorkerCount,
+        DynamicScratch<CollisionData>& outCollisionData
+    )
     {
-        if (colliderPairs.empty()) [[unlikely]] return;
+        if (colliderPairs.empty()) [[unlikely]]
+        {
+            return;
+        }
 
         auto& threadingBackend = Threading::getThreadingBackend();
         const size_t poolCount = threadingBackend.getThreadCount(); // Main thread not included.
@@ -240,7 +205,7 @@ namespace PS_AGONY2D
 
         if (participants <= 1)
         {
-            findCollisionsSingleThreaded(colliderPairs);
+            findCollisionsSingleThreaded(scratchPool, colliderPairs, outCollisionData);
             return;
         }
 
@@ -256,55 +221,81 @@ namespace PS_AGONY2D
                 participants, colliderPairs.size(), LOAD_BALANCING_FACTOR);
         }
 
-        if (chunks.size() < chunkCount) chunks.resize(chunkCount);
+        if (chunks.size() < chunkCount)
+        {
+            chunks.resize(chunkCount);
+        }
 
+        // The pool is not thread safe: everything is acquired before launching.
         for (size_t i = 0; i < chunkCount; i++)
         {
-            ChunkData& cd = chunks[i];
-            cd.begin = i * chunkSize;
-            cd.end = std::min(cd.begin + chunkSize, colliderPairs.size());
-            cd.finished = false;
+            ChunkData& chunk = chunks[i];
+            const size_t pairCount = std::min(chunkSize, colliderPairs.size() - i * chunkSize);
+            chunk.results = acquireDynamicScratch<CollisionData>(scratchPool, pairCount);
+            chunk.finished = false;
         }
 
         // Main takes chunks too, so never launch more workers than chunkCount - 1.
         const size_t launchCount = std::min<size_t>(participants - 1, chunkCount - 1);
+        const size_t partitionCount = launchCount + 1;
+
+        TypedScratch<ObjectPair> pairStorage = scratchPool.acquire<ObjectPair>(2 * chunkSize * partitionCount);
+        TypedScratch<uint8_t> groupStorage = scratchPool.acquire<uint8_t>(chunkSize * partitionCount);
+        ObjectPair* const pairPtr = pairStorage.data();
+        uint8_t* const groupPtr = groupStorage.data();
 
         alignas(std::hardware_destructive_interference_size) std::atomic<uint32_t> workerChunkIndex{ 0 };
         alignas(std::hardware_destructive_interference_size) std::atomic<uint32_t> destroyedWorkerCount{ 0 };
+        std::atomic<uint32_t> nextPartitionIndex{ 0 };
 
         size_t nextToMerge = 0;
         auto mergeReady = [&](bool blocking)
             {
                 while (nextToMerge < chunkCount)
                 {
-                    const ChunkData& cd = chunks[nextToMerge];
-                    if (blocking) cd.finished.wait(false, std::memory_order_acquire);
-                    else if (!cd.finished.load(std::memory_order_acquire)) return;
+                    const ChunkData& chunk = chunks[nextToMerge];
+                    if (blocking)
+                    {
+                        chunk.finished.wait(false, std::memory_order_acquire);
+                    }
+                    else if (!chunk.finished.load(std::memory_order_acquire))
+                    {
+                        return;
+                    }
 
-                    currentCollisionArray.insert(currentCollisionArray.end(), cd.results.begin(), cd.results.end());
+                    outCollisionData.insert(outCollisionData.end(), chunk.results.begin(), chunk.results.end());
                     nextToMerge++;
                 }
             };
 
         auto workerFunc = [&](bool isMainThread)
             {
+                const size_t partitionIndex = nextPartitionIndex.fetch_add(1, std::memory_order_relaxed);
+                ObjectPair* const canonicalPairs = pairPtr + 2 * chunkSize * partitionIndex;
+                const PartitionScratch partition{
+                    canonicalPairs, canonicalPairs + chunkSize, groupPtr + chunkSize * partitionIndex };
+
                 while (true)
                 {
                     const uint32_t chunkIndex = workerChunkIndex.fetch_add(1, std::memory_order_relaxed);
-                    if (chunkIndex >= chunkCount) break;
+                    if (chunkIndex >= chunkCount)
+                    {
+                        break;
+                    }
 
-                    ChunkData& cd = chunks[chunkIndex];
-                    cd.clear();
-                    processPairs(colliderPairs, cd, cd.results);
+                    ChunkData& chunk = chunks[chunkIndex];
+                    const size_t begin = chunkIndex * chunkSize;
+                    const size_t count = std::min(chunkSize, colliderPairs.size() - begin);
+                    processPairs(colliderPairs.subspan(begin, count), partition, chunk.results);
 
-                    cd.finished.store(true, std::memory_order_release);
+                    chunk.finished.store(true, std::memory_order_release);
                     if (isMainThread)
                     {
                         mergeReady(false);
                     }
                     else
                     {
-                        cd.finished.notify_one();
+                        chunk.finished.notify_one();
                     }
                 }
 
@@ -316,19 +307,24 @@ namespace PS_AGONY2D
                 }
             };
 
+        TypedScratch<uint32_t> threadIndices;
         if (launchCount > 0)
         {
-            std::vector<uint32_t> threadIndices(launchCount);
+            threadIndices = scratchPool.acquire<uint32_t>(launchCount);
+            uint32_t* const threadIndexPtr = threadIndices.data();
             for (uint32_t i = 0; i < launchCount; i++)
             {
-                threadIndices[i] = i;
+                threadIndexPtr[i] = i;
             }
 
             threadingBackend.launch(
                 launchCount,
-                [](void* ctx, size_t) { (*static_cast<decltype(workerFunc)*>(ctx))(false); },
+                [](void* context, size_t)
+                {
+                    (*static_cast<decltype(workerFunc)*>(context))(false);
+                },
                 &workerFunc,
-                threadIndices
+                std::span<uint32_t>(threadIndexPtr, launchCount)
             );
         }
 
@@ -343,27 +339,49 @@ namespace PS_AGONY2D
             while (true)
             {
                 const auto value = destroyedWorkerCount.load(std::memory_order_acquire);
-                if (value == launchCount) break;
+                if (value == launchCount)
+                {
+                    break;
+                }
                 destroyedWorkerCount.wait(value, std::memory_order_acquire);
             }
         }
+
+        scratchPool.giveBack(threadIndices);
+        scratchPool.giveBack(groupStorage);
+        scratchPool.giveBack(pairStorage);
+        for (size_t i = 0; i < chunkCount; i++)
+        {
+            scratchPool.giveBack(chunks[i].results.buffer());
+            chunks[i].results = {};
+        }
     }
 
-    void NarrowPhaseCollisionDetector::processPairs(std::span<const ObjectPair> pairs, ChunkData& chunkData, CacheLineAlignedVector<CollisionData>& out)
+    void NarrowPhaseCollisionDetector::processPairs(
+        std::span<const ObjectPair> pairs,
+        const PartitionScratch& partition,
+        DynamicScratch<CollisionData>& outCollisionData
+    )
     {
         TRACY_SCOPE_N("Process pair range");
 
-        const size_t firstResult = out.size();
+        constexpr size_t GROUP_COUNT = CollisionFuncMatrix::STORED_COUNT;
+
+        const size_t firstResult = outCollisionData.size();
+        const size_t pairCount = pairs.size();
 
         const ColliderShapeType* ECSTASY_RESTRICT shapeTypePtr = colliders.shapeType;
+        ObjectPair* ECSTASY_RESTRICT canonicalPairs = partition.canonicalPairs;
+        ObjectPair* ECSTASY_RESTRICT groupedPairs = partition.groupedPairs;
+        uint8_t* ECSTASY_RESTRICT groupIndices = partition.groupIndices;
 
-        // Partition the given range into type-specific vectors.
+        std::array<uint32_t, GROUP_COUNT> groupOffsets{};
+
+        // Group the pairs by shape types (stable counting sort).
         {
-            // TODO: Maybe do it with handle slots, not dense indices. If yes, then we need to rollback from optimization and return to branches.
-
             TRACY_SCOPE_N("Partition");
-            auto pairsDA = chunkData.pairs.getDirectAccess();
-            for (size_t i = chunkData.begin; i < chunkData.end; i++)
+
+            for (size_t i = 0; i < pairCount; i++)
             {
                 auto [colliderIndexA, colliderIndexB] = pairs[i];
 
@@ -372,48 +390,58 @@ namespace PS_AGONY2D
                 const uint64_t typeB = uint64_t(shapeTypePtr[colliderIndexB]);
 
                 // Combine type and collider index into single number.
-                // Type will occupy higher bits, so it will matter more for comparision.
+                // Type will occupy higher bits, so it will matter more for comparison.
                 // Collider index will only matter if types are the same.
-                const uint64_t compA = (typeA << 32) | colliderIndexA;
-                const uint64_t compB = (typeB << 32) | colliderIndexB;
+                const uint64_t combinedA = (typeA << 32) | colliderIndexA;
+                const uint64_t combinedB = (typeB << 32) | colliderIndexB;
 
                 // Canonizes.
-                // If types are different, 'min' gets smaller type and collider index with it.
-                // If types are same, 'min' gets smaller collider index.
-                const uint64_t min = std::min(compA, compB);
-                const uint64_t max = std::max(compA, compB);
+                // If types are different, 'lower' gets smaller type and collider index with it.
+                // If types are same, 'lower' gets smaller collider index.
+                const uint64_t lower = std::min(combinedA, combinedB);
+                const uint64_t upper = std::max(combinedA, combinedB);
 
-                // Unpack data.
-                const uint64_t typeMin = min >> 32;
-                const uint64_t typeMax = max >> 32;
+                const size_t groupIndex = collisionFuncs.unsafeIndex(upper >> 32, lower >> 32);
 
                 // Cast to 32-bit throws higher bits away.
-                const ObjectDenseIndex colliderIndexMin = ObjectDenseIndex(min);
-                const ObjectDenseIndex colliderIndexMax = ObjectDenseIndex(max);
+                canonicalPairs[i] = { ObjectDenseIndex(lower), ObjectDenseIndex(upper) };
+                groupIndices[i] = uint8_t(groupIndex);
+                groupOffsets[groupIndex]++;
+            }
 
-                pairsDA[chunkData.pairs.unsafeIndex(typeMax, typeMin)].emplace_back(colliderIndexMin, colliderIndexMax);
+            uint32_t offset = 0;
+            for (uint32_t& groupOffset : groupOffsets)
+            {
+                const uint32_t groupSize = groupOffset;
+                groupOffset = offset;
+                offset += groupSize;
+            }
+
+            for (size_t i = 0; i < pairCount; i++)
+            {
+                groupedPairs[groupOffsets[groupIndices[i]]++] = canonicalPairs[i];
             }
         }
 
-        // Dispatch each non-empty type group.
-        const auto pairsDA = chunkData.pairs.getDirectAccess();
-        const auto collisionFuncsDA = collisionFuncs.getDirectAccess();
+        // Dispatch each non-empty type group. Offsets now mark the group ends.
+        const auto collisionFuncsDirect = collisionFuncs.getDirectAccess();
 
-        constexpr size_t count = chunkData.pairs.STORED_COUNT;
-        for (size_t i = 0; i < count; i++)
+        uint32_t groupBegin = 0;
+        for (size_t i = 0; i < GROUP_COUNT; i++)
         {
-            auto& vec = pairsDA[i];
-            if (!vec.empty())
+            const uint32_t groupEnd = groupOffsets[i];
+            if (groupEnd != groupBegin)
             {
-                CollisionFunc func = collisionFuncsDA[i];
+                const CollisionFunc func = collisionFuncsDirect[i];
                 if (func) [[likely]]
                 {
-                    (this->*func)(vec, out);
+                    (this->*func)({ groupedPairs + groupBegin, groupEnd - groupBegin }, outCollisionData);
                 }
             }
+            groupBegin = groupEnd;
         }
 
-        finalizeResults(firstResult, out);
+        finalizeResults(firstResult, outCollisionData);
     }
 
     void NarrowPhaseCollisionDetector::finalizeResults(size_t firstResult, std::span<CollisionData> results)
@@ -425,21 +453,24 @@ namespace PS_AGONY2D
         const size_t end = results.size();
 
         // Overwrites the index view of the union with handles.
-        auto toHandles = [&handles](CollisionData& d)
+        auto toHandles = [&handles](CollisionData& collision)
             {
-                const ObjectDenseIndex indexA = d.indexA;
-                const ObjectDenseIndex indexB = d.indexB;
-                d.colliderA = handles.handleAtUnchecked(indexA);
-                d.colliderB = handles.handleAtUnchecked(indexB);
+                const ObjectDenseIndex indexA = collision.indexA;
+                const ObjectDenseIndex indexB = collision.indexB;
+                collision.colliderA = handles.handleAtUnchecked(indexA);
+                collision.colliderB = handles.handleAtUnchecked(indexB);
             };
 
         if (contactCache.empty())
         {
-            for (size_t r = firstResult; r < end; r++) toHandles(resultPtr[r]);
+            for (size_t i = firstResult; i < end; i++)
+            {
+                toHandles(resultPtr[i]);
+            }
             return;
         }
 
-        const CollisionData* ECSTASY_RESTRICT prevDataPtr = previousCollisionArray.data();
+        const CollisionData* ECSTASY_RESTRICT previousPtr = previousCollisionArray->data();
 
         // Pair keys computed LOOKAHEAD results ahead (right after their handle conversion) and kept in a ring,
         // so each key is computed once: it is used for the prefetch now and for the lookup later.
@@ -448,47 +479,57 @@ namespace PS_AGONY2D
         uint64_t keys[LOOKAHEAD];
 
         const size_t warmupEnd = std::min(firstResult + LOOKAHEAD, end);
-        for (size_t r = firstResult; r < warmupEnd; r++)
+        for (size_t i = firstResult; i < warmupEnd; i++)
         {
-            CollisionData& d = resultPtr[r];
-            toHandles(d);
-            const uint64_t key = makePairKey(d.colliderA, d.colliderB);
-            keys[(r - firstResult) & RING_MASK] = key;
+            CollisionData& collision = resultPtr[i];
+            toHandles(collision);
+            const uint64_t key = makePairKey(collision.colliderA, collision.colliderB);
+            keys[(i - firstResult) & RING_MASK] = key;
             contactCache.prefetch(key);
         }
 
-        for (size_t r = firstResult; r < end; r++)
+        for (size_t i = firstResult; i < end; i++)
         {
-            // Slot of 'r' equals the slot of 'r + LOOKAHEAD': read the key, then reuse the slot.
-            const size_t slot = (r - firstResult) & RING_MASK;
-            const uint64_t key = keys[slot];
+            // Slot of 'i' equals the slot of 'i + LOOKAHEAD': read the key, then reuse the slot.
+            const size_t ringSlot = (i - firstResult) & RING_MASK;
+            const uint64_t key = keys[ringSlot];
 
-            const size_t ahead = r + LOOKAHEAD;
+            const size_t ahead = i + LOOKAHEAD;
             if (ahead < end)
             {
-                CollisionData& n = resultPtr[ahead];
-                toHandles(n);
-                const uint64_t nextKey = makePairKey(n.colliderA, n.colliderB);
-                keys[slot] = nextKey;
+                CollisionData& next = resultPtr[ahead];
+                toHandles(next);
+                const uint64_t nextKey = makePairKey(next.colliderA, next.colliderB);
+                keys[ringSlot] = nextKey;
                 contactCache.prefetch(nextKey);
             }
 
-            CollisionData& currData = resultPtr[r];
-            const uint32_t idx = contactCache.find(key);
-            if (idx == ContactCache::NONE) continue;
+            CollisionData& current = resultPtr[i];
+            const uint32_t previousIndex = contactCache.find(key);
+            if (previousIndex == ContactCache::NONE)
+            {
+                continue;
+            }
 
-            const CollisionData& prevData = prevDataPtr[idx];
-            if (prevData.colliderA != currData.colliderA || prevData.colliderB != currData.colliderB) continue;
-            const uint32_t prevContactCount = prevData.contactCount;
+            const CollisionData& previous = previousPtr[previousIndex];
+            if (previous.colliderA != current.colliderA || previous.colliderB != current.colliderB)
+            {
+                continue;
+            }
+            const uint32_t previousContactCount = previous.contactCount;
 
             // Match current contacts with previous frame contacts using contactIds.
-            for (uint32_t i = 0; i < currData.contactCount; i++)
+            for (uint32_t contact = 0; contact < current.contactCount; contact++)
             {
-                const uint32_t id = currData.contactIds[i];
-                if (id == prevData.contactIds[0])
-                    currData.persistentContactData[i] = prevData.persistentContactData[0];
-                else if (prevContactCount > 1 && id == prevData.contactIds[1])
-                    currData.persistentContactData[i] = prevData.persistentContactData[1];
+                const uint32_t contactId = current.contactIds[contact];
+                if (contactId == previous.contactIds[0])
+                {
+                    current.persistentContactData[contact] = previous.persistentContactData[0];
+                }
+                else if (previousContactCount > 1 && contactId == previous.contactIds[1])
+                {
+                    current.persistentContactData[contact] = previous.persistentContactData[1];
+                }
             }
         }
     }

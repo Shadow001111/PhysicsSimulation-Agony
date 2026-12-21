@@ -12,7 +12,10 @@ namespace PS_AGONY2D
 	{
 		TRACY_SCOPE_N("Sleep contact data");
 
-		if (sleepingBodies.empty() || previousCollisionArray.empty()) return;
+		if (sleepingBodies.empty() || previousCollisionArray->empty())
+		{
+			return;
+		}
 
 		const HandleTable& handles = *colliders.handles;
 		const ObjectDenseIndex* ECSTASY_RESTRICT colliderBody = colliders.bodyIndex;
@@ -21,95 +24,153 @@ namespace PS_AGONY2D
 		const uint32_t sleepSize = static_cast<uint32_t>(sleepingBodies.size());
 
 		// Single stable compaction pass: preserves order. Manifolds of deleted colliders are dropped.
-		CollisionData* ECSTASY_RESTRICT data = previousCollisionArray.data();
-		const size_t count = previousCollisionArray.size();
-		size_t write = 0;
-		for (size_t r = 0; r < count; r++)
+		CollisionData* ECSTASY_RESTRICT data = previousCollisionArray->data();
+		const size_t count = previousCollisionArray->size();
+		size_t writeIndex = 0;
+		for (size_t readIndex = 0; readIndex < count; readIndex++)
 		{
-			const CollisionData& d = data[r];
+			const CollisionData& collision = data[readIndex];
 
-			const uint32_t indexA = handles.indexOf(d.colliderA);
-			const uint32_t indexB = handles.indexOf(d.colliderB);
-			if ((indexA == Handle::NULL_DENSE_INDEX) || (indexB == Handle::NULL_DENSE_INDEX)) continue;
+			const uint32_t indexA = handles.indexOf(collision.colliderA);
+			const uint32_t indexB = handles.indexOf(collision.colliderB);
+			if ((indexA == Handle::NULL_DENSE_INDEX) || (indexB == Handle::NULL_DENSE_INDEX))
+			{
+				continue;
+			}
 
 			// Unsigned wrap rejects bodies below the range as well.
 			const uint32_t bodyA = colliderBody[indexA];
 			const uint32_t bodyB = colliderBody[indexB];
-			uint32_t id = 0;
-			if (bodyA - sleepBegin < sleepSize) id = sleepIslandIdPtr[bodyA];
-			else if (bodyB - sleepBegin < sleepSize) id = sleepIslandIdPtr[bodyB];
-
-			if (id != 0)
+			uint32_t islandId = 0;
+			if (bodyA - sleepBegin < sleepSize)
 			{
-				const size_t slot = size_t(id) - FIRST_SLEEP_ISLAND_ID;
-				if (slot >= islandManifolds.size()) [[unlikely]] islandManifolds.resize(slot + 1);
-				islandManifolds[slot].push_back(d);
+				islandId = sleepIslandIdPtr[bodyA];
+			}
+			else if (bodyB - sleepBegin < sleepSize)
+			{
+				islandId = sleepIslandIdPtr[bodyB];
+			}
+
+			if (islandId != 0)
+			{
+				const size_t islandSlot = size_t(islandId) - FIRST_SLEEP_ISLAND_ID;
+				if (islandSlot >= islandManifolds.size()) [[unlikely]]
+				{
+					islandManifolds.resize(islandSlot + 1);
+				}
+				islandManifolds[islandSlot].push_back(collision);
 				continue;
 			}
-			if (write != r) data[write] = d;
-			write++;
+			if (writeIndex != readIndex)
+			{
+				data[writeIndex] = collision;
+			}
+			writeIndex++;
 		}
 
-		if (write != count)
+		if (writeIndex != count)
 		{
-			previousCollisionArray.resize(write);
+			previousCollisionArray->resize(writeIndex);
 			contactCacheDirty = true;
 		}
 	}
 
-	void NarrowPhaseCollisionDetector::wakeContactData(std::span<const uint32_t> islandIds)
+	void NarrowPhaseCollisionDetector::wakeContactData(ScratchPool& scratchPool, std::span<const uint32_t> islandIds)
 	{
 		TRACY_SCOPE_N("Wake contact data");
 
-		// Stage the woken islands' manifolds (in the given island order: deterministic). Deleted colliders are dropped.
-		wakeStaging.clear();
-		for (const uint32_t id : islandIds)
+		size_t storedCount = 0;
+		for (const uint32_t islandId : islandIds)
 		{
-			const size_t slot = size_t(id) - FIRST_SLEEP_ISLAND_ID; // id < FIRST wraps and fails the bound check.
-			if (slot >= islandManifolds.size()) [[unlikely]] continue;
-
-			std::vector<CollisionData>& stored = islandManifolds[slot];
-			for (const CollisionData& s : stored)
+			const size_t islandSlot = size_t(islandId) - FIRST_SLEEP_ISLAND_ID; // id < FIRST wraps and fails the bound check.
+			if (islandSlot < islandManifolds.size()) [[likely]]
 			{
-				if (isAlive(s)) wakeStaging.push_back(s);
+				storedCount += islandManifolds[islandSlot].size();
+			}
+		}
+		if (storedCount == 0)
+		{
+			return;
+		}
+
+		// Stage the woken islands' manifolds (in the given island order: deterministic). Deleted colliders are dropped.
+		TypedScratch<CollisionData> stagingScratch = scratchPool.acquire<CollisionData>(storedCount);
+		CollisionData* ECSTASY_RESTRICT staged = stagingScratch.data();
+		size_t stagedCount = 0;
+		for (const uint32_t islandId : islandIds)
+		{
+			const size_t islandSlot = size_t(islandId) - FIRST_SLEEP_ISLAND_ID;
+			if (islandSlot >= islandManifolds.size()) [[unlikely]]
+			{
+				continue;
+			}
+
+			std::vector<CollisionData>& stored = islandManifolds[islandSlot];
+			for (const CollisionData& collision : stored)
+			{
+				if (isAlive(collision))
+				{
+					staged[stagedCount++] = collision;
+				}
 			}
 			stored.clear();
 		}
 
-		const size_t stagedCount = wakeStaging.size();
-		if (stagedCount == 0) return;
+		if (stagedCount == 0)
+		{
+			scratchPool.giveBack(stagingScratch);
+			return;
+		}
 
 		// Small table over the staged pair keys. Duplicate pairs: the first one wins, the rest are dropped.
-		wakeConsumed.assign(stagedCount, uint8_t(0));
+		TypedScratch<uint8_t> consumedScratch = scratchPool.acquire<uint8_t>(stagedCount);
+		uint8_t* ECSTASY_RESTRICT consumed = consumedScratch.data();
+		std::fill_n(consumed, stagedCount, uint8_t(0));
+
+		ScratchContactCache wakeCache{ acquireDynamicScratch<ContactCacheSlot>(
+			scratchPool, ScratchContactCache::slotCountFor(stagedCount)) };
 		wakeCache.reset(stagedCount);
+
 		for (size_t i = 0; i < stagedCount; i++)
 		{
-			const uint64_t key = makePairKey(wakeStaging[i].colliderA, wakeStaging[i].colliderB);
-			if (wakeCache.find(key) == ContactCache::NONE) wakeCache.insert(key, uint32_t(i));
-			else wakeConsumed[i] = 1;
+			const uint64_t key = makePairKey(staged[i].colliderA, staged[i].colliderB);
+			if (wakeCache.find(key) == ScratchContactCache::NONE)
+			{
+				wakeCache.insert(key, uint32_t(i));
+			}
+			else
+			{
+				consumed[i] = 1;
+			}
 		}
 
 		// One read-only pass over this frame's manifolds: pairs generated this frame keep their fresh geometry and
 		// take the stored impulses. A flipped collider order means different normal and ids: nothing to take.
-		CollisionData* ECSTASY_RESTRICT cur = previousCollisionArray.data();
-		const size_t currentCount = previousCollisionArray.size();
+		CollisionData* ECSTASY_RESTRICT currentPtr = previousCollisionArray->data();
+		const size_t currentCount = previousCollisionArray->size();
 		for (size_t i = 0; i < currentCount; i++)
 		{
-			CollisionData& c = cur[i];
-			const uint32_t idx = wakeCache.find(makePairKey(c.colliderA, c.colliderB));
-			if (idx == ContactCache::NONE) continue;
-
-			wakeConsumed[idx] = 1;
-			const CollisionData& s = wakeStaging[idx];
-			if (c.colliderA != s.colliderA || c.colliderB != s.colliderB) continue;
-
-			for (uint32_t a = 0; a < c.contactCount; a++)
+			CollisionData& current = currentPtr[i];
+			const uint32_t stagedIndex = wakeCache.find(makePairKey(current.colliderA, current.colliderB));
+			if (stagedIndex == ScratchContactCache::NONE)
 			{
-				for (uint32_t b = 0; b < s.contactCount; b++)
+				continue;
+			}
+
+			consumed[stagedIndex] = 1;
+			const CollisionData& saved = staged[stagedIndex];
+			if (current.colliderA != saved.colliderA || current.colliderB != saved.colliderB)
+			{
+				continue;
+			}
+
+			for (uint32_t contact = 0; contact < current.contactCount; contact++)
+			{
+				for (uint32_t savedContact = 0; savedContact < saved.contactCount; savedContact++)
 				{
-					if (c.contactIds[a] == s.contactIds[b])
+					if (current.contactIds[contact] == saved.contactIds[savedContact])
 					{
-						c.persistentContactData[a] = s.persistentContactData[b];
+						current.persistentContactData[contact] = saved.persistentContactData[savedContact];
 						break;
 					}
 				}
@@ -119,10 +180,17 @@ namespace PS_AGONY2D
 		// Not generated this frame (partner static, or broad phase skipped the pair): restore the whole manifold.
 		for (size_t i = 0; i < stagedCount; i++)
 		{
-			if (wakeConsumed[i]) continue;
-			previousCollisionArray.push_back(wakeStaging[i]);
+			if (consumed[i])
+			{
+				continue;
+			}
+			previousCollisionArray->push_back(staged[i]);
 			contactCacheDirty = true;
 		}
+
+		scratchPool.giveBack(wakeCache.slots.buffer());
+		scratchPool.giveBack(consumedScratch);
+		scratchPool.giveBack(stagingScratch);
 	}
 
 	void NarrowPhaseCollisionDetector::takeContactsOfColliders(
@@ -131,68 +199,69 @@ namespace PS_AGONY2D
 		std::vector<uint32_t>& outSleepIslandIds,
 		std::vector<Handle>& outAwakePartners)
 	{
-		if (colliderHandles.empty()) return;
-
-		TypedScratch<uint8_t> editedColliderMask;
-		size_t maskSize;
-
-		// Grow mask array.
+		if (colliderHandles.empty())
 		{
-			uint32_t maxSlot = 0;
-			for (const Handle h : colliderHandles)
-			{
-				maxSlot = std::max(maxSlot, h.slot);
-			}
-
-			maskSize = size_t(maxSlot) + 1;
-			editedColliderMask = scratchPool.acquire(maskSize);
-
-			std::fill_n(
-				editedColliderMask.data(),
-				maskSize,
-				uint8_t(0)
-			);
+			return;
 		}
+
+		uint32_t maxSlot = 0;
+		for (const Handle handle : colliderHandles)
+		{
+			maxSlot = std::max(maxSlot, handle.slot);
+		}
+
+		const size_t maskSize = size_t(maxSlot) + 1;
+		TypedScratch<uint8_t> editedColliderMask = scratchPool.acquire<uint8_t>(maskSize);
 
 		uint8_t* ECSTASY_RESTRICT maskPtr = editedColliderMask.data();
-		for (const Handle h : colliderHandles)
+		std::fill_n(maskPtr, maskSize, uint8_t(0));
+		for (const Handle handle : colliderHandles)
 		{
-			maskPtr[h.slot] = 1;
+			maskPtr[handle.slot] = 1;
 		}
 
-		const auto edited = [maskPtr, maskSize](Handle h) noexcept
+		const auto isEdited = [maskPtr, maskSize](Handle handle) noexcept
 			{
-				return size_t(h.slot) < maskSize && maskPtr[h.slot] != 0;
+				return size_t(handle.slot) < maskSize && maskPtr[handle.slot] != 0;
 			};
 
-		for (size_t slot = 0; slot < islandManifolds.size(); slot++)
+		for (size_t islandSlot = 0; islandSlot < islandManifolds.size(); islandSlot++)
 		{
-			std::vector<CollisionData>& stored = islandManifolds[slot];
-			size_t write = 0;
+			std::vector<CollisionData>& stored = islandManifolds[islandSlot];
+			size_t writeIndex = 0;
 			const size_t count = stored.size();
-			for (size_t r = 0; r < count; r++)
+			for (size_t readIndex = 0; readIndex < count; readIndex++)
 			{
-				if (edited(stored[r].colliderA) || edited(stored[r].colliderB)) continue;
-				if (write != r) stored[write] = stored[r];
-				write++;
+				if (isEdited(stored[readIndex].colliderA) || isEdited(stored[readIndex].colliderB))
+				{
+					continue;
+				}
+				if (writeIndex != readIndex)
+				{
+					stored[writeIndex] = stored[readIndex];
+				}
+				writeIndex++;
 			}
-			if (write == count) continue;
+			if (writeIndex == count)
+			{
+				continue;
+			}
 
-			stored.erase(stored.begin() + write, stored.end());
-			outSleepIslandIds.push_back(static_cast<uint32_t>(slot + FIRST_SLEEP_ISLAND_ID));
+			stored.erase(stored.begin() + writeIndex, stored.end());
+			outSleepIslandIds.push_back(static_cast<uint32_t>(islandSlot + FIRST_SLEEP_ISLAND_ID));
 		}
 
-		for (const CollisionData& d : previousCollisionArray)
+		for (const CollisionData& collision : *previousCollisionArray)
 		{
-			const bool editedA = edited(d.colliderA);
-			const bool editedB = edited(d.colliderB);
-			if (editedA == editedB) continue;
-			outAwakePartners.push_back(editedA ? d.colliderB : d.colliderA);
+			const bool editedA = isEdited(collision.colliderA);
+			const bool editedB = isEdited(collision.colliderB);
+			if (editedA == editedB)
+			{
+				continue;
+			}
+			outAwakePartners.push_back(editedA ? collision.colliderB : collision.colliderA);
 		}
 
-		for (const Handle h : colliderHandles)
-		{
-			maskPtr[h.slot] = 0;
-		}
+		scratchPool.giveBack(editedColliderMask);
 	}
 }

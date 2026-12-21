@@ -413,6 +413,15 @@ namespace PS_AGONY2D
 			--elementCount;
 		}
 
+		// Exchanges elements and allocations. Each scratch keeps its own ScratchBuffer object.
+		void swapContents(DynamicScratch& other) noexcept
+		{
+			assert(bufferPtr != nullptr && other.bufferPtr != nullptr);
+
+			bufferPtr->swap(*other.bufferPtr);
+			std::swap(elementCount, other.elementCount);
+		}
+
 		// Insert
 
 		iterator insert(const_iterator pos, const T& value)
@@ -437,6 +446,75 @@ namespace PS_AGONY2D
 
 			return data() + index;
 		}
+
+		template <std::forward_iterator InputIt,
+			std::sentinel_for<InputIt> Sentinel>
+		iterator insert(const_iterator pos, InputIt first, Sentinel last)
+			requires std::is_constructible_v<T, std::iter_reference_t<InputIt>>&&
+		std::is_assignable_v<T&, std::iter_reference_t<InputIt>>&&
+			std::is_move_constructible_v<T>&&
+			std::is_move_assignable_v<T>
+		{
+			const size_type index = indexOf(pos);
+			const size_type oldSize = elementCount;
+
+			const size_type count = static_cast<size_type>(
+				std::ranges::distance(first, last));
+
+			if (count == 0)
+				return data() + index;
+
+			if (count > max_size() - oldSize)
+				throw std::length_error("DynamicScratch capacity exceeded");
+
+			reserve(oldSize + count);
+
+			T* ptr = data();
+
+			for (size_type src = oldSize; src > index; --src)
+			{
+				const size_type from = src - 1;
+				const size_type to = from + count;
+
+				if (to >= oldSize)
+					std::construct_at(ptr + to, std::move(ptr[from]));
+				else
+					ptr[to] = std::move(ptr[from]);
+			}
+
+			for (size_type i = 0; i < count; ++i, ++first)
+			{
+				const size_type dst = index + i;
+
+				if (dst < oldSize)
+					ptr[dst] = *first;
+				else
+					std::construct_at(ptr + dst, *first);
+			}
+
+			elementCount = oldSize + count;
+
+			return ptr + index;
+		}
+
+		template <std::input_iterator InputIt,
+			std::sentinel_for<InputIt> Sentinel>
+			requires (!std::forward_iterator<InputIt>) &&
+		std::is_constructible_v<T, std::iter_reference_t<InputIt>>&&
+			std::is_move_constructible_v<T>&&
+			std::is_move_assignable_v<T>
+			iterator insert(const_iterator pos, InputIt first, Sentinel last)
+		{
+			const size_type index = indexOf(pos);
+			size_type currentIndex = index;
+
+			for (; first != last; ++first, ++currentIndex)
+				insertValue(currentIndex, T(*first));
+
+			return data() + index;
+		}
+
+		// Emplace
 
 		template <typename... Args>
 		iterator emplace(const_iterator pos, Args&&... args)
@@ -512,6 +590,65 @@ namespace PS_AGONY2D
 		[[nodiscard]] const ScratchBuffer* bufferPointer() const noexcept
 		{
 			return bufferPtr;
+		}
+	};
+
+	template <DynamicScratchData T>
+	class OwningDynamicScratch
+	{
+		ScratchBuffer bufferStorage;
+		DynamicScratch<T> scratchStorage;
+
+	public:
+		OwningDynamicScratch() noexcept :
+			scratchStorage(bufferStorage)
+		{
+		}
+
+		OwningDynamicScratch(const OwningDynamicScratch&) = delete;
+		OwningDynamicScratch& operator=(const OwningDynamicScratch&) = delete;
+
+		OwningDynamicScratch(OwningDynamicScratch&&) = delete;
+		OwningDynamicScratch& operator=(OwningDynamicScratch&&) = delete;
+
+		[[nodiscard]] DynamicScratch<T>& get() noexcept
+		{
+			return scratchStorage;
+		}
+
+		[[nodiscard]] const DynamicScratch<T>& get() const noexcept
+		{
+			return scratchStorage;
+		}
+
+		[[nodiscard]] ScratchBuffer& buffer() noexcept
+		{
+			return bufferStorage;
+		}
+
+		[[nodiscard]] const ScratchBuffer& buffer() const noexcept
+		{
+			return bufferStorage;
+		}
+
+		[[nodiscard]] DynamicScratch<T>* operator->() noexcept
+		{
+			return &scratchStorage;
+		}
+
+		[[nodiscard]] const DynamicScratch<T>* operator->() const noexcept
+		{
+			return &scratchStorage;
+		}
+
+		[[nodiscard]] DynamicScratch<T>& operator*() noexcept
+		{
+			return scratchStorage;
+		}
+
+		[[nodiscard]] const DynamicScratch<T>& operator*() const noexcept
+		{
+			return scratchStorage;
 		}
 	};
 }
