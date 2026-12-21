@@ -11,7 +11,7 @@ namespace PS_AGONY2D
 	namespace
 	{
 		using MortonU32Simd = SimdReg<uint32_t, Simd::REG_MAX_BYTES / sizeof(Real) * sizeof(uint32_t) * 8>;
-		using MortonI32Simd = SimdReg< int32_t, Simd::REG_MAX_BYTES / sizeof(Real) * sizeof( int32_t) * 8>;
+		using MortonI32Simd = SimdReg< int32_t, Simd::REG_MAX_BYTES / sizeof(Real) * sizeof(int32_t) * 8>;
 
 		inline uint32_t part1By1(uint32_t x)
 		{
@@ -63,7 +63,7 @@ namespace PS_AGONY2D
 		};
 	}
 
-	void BvhTree::build(const AABBSoAViewer& aabbs, IndexRange colliderRange)
+	void BvhTree::build(const AABBSoAViewer& aabbs, IndexRange colliderRange, ScratchPool& scratchPool)
 	{
 		TRACY_SCOPE_N("Build tree");
 
@@ -73,18 +73,33 @@ namespace PS_AGONY2D
 			return;
 		}
 
-		const uint32_t count = static_cast<uint32_t>(colliderRange.size());
+		const uint32_t count = colliderRange.size();
 
 		nodes.clear();
 		nodes.reserve(count / 4 + 1);
 		colliderIndices.resize(count);
 
+		centroidX = scratchPool.acquire<Real>(count);
+		centroidY = scratchPool.acquire<Real>(count);
+		mortonCodes = scratchPool.acquire<uint32_t>(count);
+
 		const AABB bounds = gatherCentroids(aabbs, colliderRange);
 		transformCentroids(count, bounds);
 		computeMortonCodes(count);
+
+		packedA = std::move(centroidX);
+		packedB = std::move(centroidY);
+		packedA.grow(count);
+		packedB.grow(count);
+
 		sortByMortonCodes(colliderRange);
 
+		scratchPool.giveBack(packedA);
+		scratchPool.giveBack(packedB);
+
 		const uint32_t leafCount = buildNodes(count); // Handles count == 1 (single leaf).
+
+		scratchPool.giveBack(mortonCodes);
 
 		leafAABBs.minX.resize(leafCount);
 		leafAABBs.maxX.resize(leafCount);
@@ -124,12 +139,6 @@ namespace PS_AGONY2D
 		total += getVectorMemoryUsage(leafAABBs.minY);
 		total += getVectorMemoryUsage(leafAABBs.maxY);
 
-		total += getVectorMemoryUsage(centroidX);
-		total += getVectorMemoryUsage(centroidY);
-		total += getVectorMemoryUsage(mortonCodes);
-		total += getVectorMemoryUsage(packedA);
-		total += getVectorMemoryUsage(packedB);
-
 		return total;
 	}
 
@@ -138,10 +147,6 @@ namespace PS_AGONY2D
 	AABB BvhTree::gatherCentroids(const AABBSoAViewer& aabbs, IndexRange colliderRange)
 	{
 		TRACY_SCOPE_N("Gather centroids");
-
-		const size_t count = colliderRange.size();
-		centroidX.resize(count);
-		centroidY.resize(count);
 
 		const Real* ECSTASY_RESTRICT minXPtr = aabbs.minX + colliderRange.begin;
 		const Real* ECSTASY_RESTRICT minYPtr = aabbs.minY + colliderRange.begin;
@@ -159,7 +164,7 @@ namespace PS_AGONY2D
 		};
 
 		// No need for manual SIMD.
-		for (size_t i = 0; i < count; i++)
+		for (size_t i = 0; i < colliderRange.size(); i++)
 		{
 			const Real minX = minXPtr[i];
 			const Real minY = minYPtr[i];
@@ -241,8 +246,6 @@ namespace PS_AGONY2D
 
 	void BvhTree::computeMortonCodes(uint32_t count)
 	{
-		mortonCodes.resize(count);
-
 		uint32_t* ECSTASY_RESTRICT mortonCodePtr = mortonCodes.data();
 		const Real* ECSTASY_RESTRICT cxPtr = centroidX.data();
 		const Real* ECSTASY_RESTRICT cyPtr = centroidY.data();
@@ -255,6 +258,7 @@ namespace PS_AGONY2D
 		if constexpr (MortonU32Simd::lanes == RealV::lanes)
 		{
 			// Centroids are in range [0; 2^16]. So it's okay to convert like that.
+			// We convert using cast to signed int, because it's cheaper.
 			for (; i + RealV::lanes <= count; i += RealV::lanes)
 			{
 				const RealV centroidX = Simd::load(cxPtr + i);
@@ -273,7 +277,13 @@ namespace PS_AGONY2D
 
 		for (; i < count; i++)
 		{
-			mortonCodePtr[i] = morton2D(static_cast<uint32_t>(cxPtr[i]), static_cast<uint32_t>(cyPtr[i]));
+			const int32_t intX = static_cast<int32_t>(cxPtr[i]);
+			const int32_t intY = static_cast<int32_t>(cyPtr[i]);
+
+			mortonCodePtr[i] = morton2D(
+				static_cast<uint32_t>(intX),
+				static_cast<uint32_t>(intY)
+			);
 		}
 	}
 
@@ -288,9 +298,6 @@ namespace PS_AGONY2D
 		const uint32_t count = static_cast<uint32_t>(colliderRange.size());
 
 		uint32_t* ECSTASY_RESTRICT mortonCodePtr = mortonCodes.data();
-
-		packedA.resize(count);
-		packedB.resize(count);
 
 		PackedIndex* ECSTASY_RESTRICT a = packedA.data();
 		PackedIndex* ECSTASY_RESTRICT b = packedB.data();

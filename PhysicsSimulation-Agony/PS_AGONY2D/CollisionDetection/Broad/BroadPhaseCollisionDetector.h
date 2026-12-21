@@ -148,7 +148,7 @@ namespace PS_AGONY2D
 		// tree data isn't served to queries.
 		void resetCollisionData();
 
-		void updateTrees(const TreesUpdateParams& params);
+		void updateTrees(const TreesUpdateParams& params, ScratchPool& scratchPool);
 
 		void refitTrees(BvhTreeTypeFlag flags);
 
@@ -178,7 +178,7 @@ namespace PS_AGONY2D
 
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const;
 	private:
-		void updateTree(BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio);
+		void updateTree(BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio, ScratchPool& scratchPool);
 
 		void queryPairs();
 		void queryPairsThreaded();

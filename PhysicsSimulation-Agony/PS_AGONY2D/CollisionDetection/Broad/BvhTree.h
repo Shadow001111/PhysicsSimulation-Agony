@@ -4,6 +4,7 @@
 
 #include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/ContainerUtilities.h"
+#include "PS_AGONY2D/ScratchPool.h"
 #include "PS_AGONY2D/Objects/SoA/ColliderSoA.h"
 
 #include "Ecstasy/Core/Portability.h"
@@ -52,9 +53,41 @@ namespace PS_AGONY2D
 	// Morton-ordered BVH over a subset of collider AABBs.
 	class BvhTree
 	{
+		struct PackedIndex
+		{
+			uint32_t key;
+			uint32_t index; // Position in 'ids' passed to build().
+		};
+
+		struct LeafData
+		{
+			std::array<Real, BvhNode::KD_LEAF_SIZE> data;
+		};
+
+		struct LeafAABBSoA
+		{
+			CacheLineAlignedVector<LeafData> minX;
+			CacheLineAlignedVector<LeafData> minY;
+			CacheLineAlignedVector<LeafData> maxX;
+			CacheLineAlignedVector<LeafData> maxY;
+		};
+
+		std::vector<BvhNode> nodes;
+		CacheLineAlignedVector<ObjectDenseIndex> colliderIndices; // Collider indices, sorted by Morton code.
+		LeafAABBSoA leafAABBs;
+
+		Real baselinePerimeterSum = 0;
+		Real perimeterSum = 0;
+
+		// Build scratch.
+		TypedScratch<Real> centroidX;
+		TypedScratch<Real> centroidY;
+		TypedScratch<uint32_t> mortonCodes;
+		TypedScratch<PackedIndex> packedA;
+		TypedScratch<PackedIndex> packedB;
 	public:
 		// Rebuilds the tree over 'ids' (collider indices into 'aabbs').
-		void build(const AABBSoAViewer& aabbs, IndexRange colliderRange);
+		void build(const AABBSoAViewer& aabbs, IndexRange colliderRange, ScratchPool& scratchPool);
 
 		// Refits to the current AABBs. Membership must match the last build().
 		void refit(const AABBSoAViewer& aabbs);
@@ -82,45 +115,12 @@ namespace PS_AGONY2D
 
 		size_t getMemoryUsage() const;
 	private:
-		struct PackedIndex
-		{
-			uint32_t key;
-			uint32_t index; // Position in 'ids' passed to build().
-		};
-
-		struct LeafData
-		{
-			std::array<Real, BvhNode::KD_LEAF_SIZE> data;
-		};
-
-		struct LeafAABBSoA
-		{
-			CacheLineAlignedVector<LeafData> minX;
-			CacheLineAlignedVector<LeafData> minY;
-			CacheLineAlignedVector<LeafData> maxX;
-			CacheLineAlignedVector<LeafData> maxY;
-		};
-
 		AABB gatherCentroids(const AABBSoAViewer& aabbs, IndexRange colliderRange);
 		void transformCentroids(uint32_t count, const AABB& bounds);
 		void computeMortonCodes(uint32_t count);
 		void sortByMortonCodes(IndexRange colliderRange);
 		uint32_t buildNodes(uint32_t count); // Returns leaf count.
 		void fitNodes(const AABBSoAViewer& aabbs, bool isRebuild);
-
-		std::vector<BvhNode> nodes;
-		CacheLineAlignedVector<ObjectDenseIndex> colliderIndices; // Collider indices, sorted by Morton code.
-		LeafAABBSoA leafAABBs;
-
-		Real baselinePerimeterSum = 0;
-		Real perimeterSum = 0;
-
-		// Build scratch.
-		CacheLineAlignedVector<Real> centroidX;
-		CacheLineAlignedVector<Real> centroidY;
-		CacheLineAlignedVector<uint32_t> mortonCodes;
-		CacheLineAlignedVector<PackedIndex> packedA;
-		CacheLineAlignedVector<PackedIndex> packedB;
 	};
 
 	template <typename ShapeQuery>

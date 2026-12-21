@@ -59,13 +59,49 @@ namespace PS_AGONY2D
 	template <ScratchData T>
 	class TypedScratch
 	{
+		template <ScratchData>
+		friend class TypedScratch;
+
 		ScratchBuffer* bufferPtr = nullptr;
+
 	public:
 		TypedScratch() noexcept = default;
 
 		TypedScratch(ScratchBuffer& buffer) noexcept :
 			bufferPtr(&buffer)
 		{
+		}
+
+		// Move constructor
+		TypedScratch(TypedScratch&& other) noexcept :
+			bufferPtr(std::exchange(other.bufferPtr, nullptr))
+		{
+		}
+
+		// Move assignment
+		TypedScratch& operator=(TypedScratch&& other) noexcept
+		{
+			if (this != &other)
+			{
+				bufferPtr = std::exchange(other.bufferPtr, nullptr);
+			}
+
+			return *this;
+		}
+
+		// Converting move constructor
+		template <ScratchData U>
+		TypedScratch(TypedScratch<U>&& other) noexcept :
+			bufferPtr(std::exchange(other.bufferPtr, nullptr))
+		{
+		}
+
+		// Converting move assignment
+		template <ScratchData U>
+		TypedScratch& operator=(TypedScratch<U>&& other) noexcept
+		{
+			bufferPtr = std::exchange(other.bufferPtr, nullptr);
+			return *this;
 		}
 
 		void grow(size_t count)

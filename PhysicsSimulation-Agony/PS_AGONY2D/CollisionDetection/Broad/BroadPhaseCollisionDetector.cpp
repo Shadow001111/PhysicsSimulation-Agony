@@ -85,13 +85,13 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BroadPhaseCollisionDetector::updateTrees(const TreesUpdateParams& params)
+	void BroadPhaseCollisionDetector::updateTrees(const TreesUpdateParams& params, ScratchPool& scratchPool)
 	{
 		TRACY_SCOPE_N("Update broad-phase trees");
 
 		for (size_t i = 0; i < params.ranges.size(); i++)
 		{
-			updateTree(trees[i], params.types[i], params.ranges[i], params.adaptiveRebuildRatio);
+			updateTree(trees[i], params.types[i], params.ranges[i], params.adaptiveRebuildRatio, scratchPool);
 		}
 	}
 
@@ -199,7 +199,7 @@ namespace PS_AGONY2D
 		memoryTracking.createNode("Collision data", getVectorMemoryUsage(collisionData), root);
 	}
 
-	void BroadPhaseCollisionDetector::updateTree(BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio)
+	void BroadPhaseCollisionDetector::updateTree(BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio, ScratchPool& scratchPool)
 	{
 		if (updateType == TreeUpdate::None) return;
 
@@ -210,7 +210,7 @@ namespace PS_AGONY2D
 
 		if (rebuild)
 		{
-			tree.build(collidersAABB, colliderRange);
+			tree.build(collidersAABB, colliderRange, scratchPool);
 		}
 		else
 		{

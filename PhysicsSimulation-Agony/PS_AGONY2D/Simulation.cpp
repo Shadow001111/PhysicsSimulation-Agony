@@ -615,7 +615,7 @@ namespace PS_AGONY2D
 		params.ranges[size_t(BvhTreeType::Static)] = objectManager.colliders.range(BodyGroup::Static);
 		params.ranges[size_t(BvhTreeType::Sleeping)] = objectManager.colliders.range(BodyGroup::Sleeping);
 
-		broadPhaseCollisionDetector.updateTrees(params);
+		broadPhaseCollisionDetector.updateTrees(params, scratchPool);
 
 		objectManager.spatialDirty = false;
 	}
@@ -638,7 +638,7 @@ namespace PS_AGONY2D
 		params.ranges[size_t(BvhTreeType::Static)] = objectManager.colliders.range(BodyGroup::Static);
 		params.ranges[size_t(BvhTreeType::Sleeping)] = objectManager.colliders.range(BodyGroup::Sleeping);
 
-		broadPhaseCollisionDetector.updateTrees(params);
+		broadPhaseCollisionDetector.updateTrees(params, scratchPool);
 	}
 
 	void Simulation::wakeHeldBodies()
