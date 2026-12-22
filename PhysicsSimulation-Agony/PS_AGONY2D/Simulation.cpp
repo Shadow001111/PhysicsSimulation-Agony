@@ -488,9 +488,9 @@ namespace PS_AGONY2D
 	void Simulation::collisionStep()
 	{
 		// Broad phase.
-		// TODO: Reuse 'broad' with scratch pool.
-		// TODO: Reuse 'broad' with scratch pool. Then we would need growing buffers.
-		const std::span<const ObjectPair> broad = broadPhaseCollisionDetector.findCollisions(ExecutionPolicy::ForceSingleThreaded);
+		DynamicScratch<ObjectPair> broad{ scratchPool.acquire() };
+
+		broadPhaseCollisionDetector.findCollisions(scratchPool, broad, ExecutionPolicy::ForceSingleThreaded);
 		if (broad.empty())
 		{
 			narrowPhaseCollisionDetector.resetCollisionData();
@@ -500,6 +500,7 @@ namespace PS_AGONY2D
 		// Narrow phase.
 		// TODO: Reuse 'currentCollisionArray' unless it will break everything.
 		std::span<CollisionData> narrow = narrowPhaseCollisionDetector.findCollisions(scratchPool, broad);
+		scratchPool.giveBack(broad.buffer());
 		if (narrow.empty())
 		{
 			narrowPhaseCollisionDetector.rebuildContactCache();

@@ -9,13 +9,12 @@
 
 #include <atomic>
 #include <cstdint>
-#include <span>
 #include <vector>
 #include <array>
 
 namespace PS_AGONY2D
 {
-	// How the static tree is updated by buildTrees.
+	// How a tree is updated by updateTrees.
 	enum class TreeUpdate : uint8_t
 	{
 		None,
@@ -25,7 +24,10 @@ namespace PS_AGONY2D
 	};
 
 	// Cross-tree query pairs, ordered (first, second). Add a line here to enable another pair.
-	struct TreePair { BvhTreeType first, second; };
+	struct TreePair
+	{
+		BvhTreeType first, second;
+	};
 	inline constexpr std::array CROSS_TREE_PAIRS{
 		TreePair{ BvhTreeType::Dynamic, BvhTreeType::Static },
 		TreePair{ BvhTreeType::Dynamic, BvhTreeType::Sleeping }
@@ -43,52 +45,33 @@ namespace PS_AGONY2D
 	// Every ObjectIndex produced or consumed here is a ColliderIndex. Callers that
 	// need the owning body must resolve it via ColliderSoAViewer::bodyIndex.
 	//
-	// Dynamic and static colliders live in separate trees. Static-static pairs are
-	// never tested.
+	// Each tree type holds its own colliders. Only dynamic colliders start queries.
 	class BroadPhaseCollisionDetector
 	{
-		struct QueryResources
+		// Sizes from the previous query, used to pick scratch buffers.
+		struct CapacityHints
 		{
-			CacheLineAlignedVector<BvhNodePair> selfNodePairs;
-			CacheLineAlignedVector<BvhNodePair> selfLeafPairs;
-			CacheLineAlignedVector<uint32_t> selfLeaves;
-			std::array<CacheLineAlignedVector<BvhNodePair>, CROSS_PAIR_COUNT> crossNodePairs;
-			std::array<CacheLineAlignedVector<BvhNodePair>, CROSS_PAIR_COUNT> crossLeafPairs;
+			size_t selfLeafPairs = 0;
+			std::array<size_t, CROSS_PAIR_COUNT> crossLeafPairs{};
+			size_t workerLeafPairs = 0;
+			size_t workerPairs = 0;
 		};
 
 		struct QueryPairsThreadedResources
 		{
 			struct alignas(64) WorkerData
 			{
-				CacheLineAlignedVector<BvhNodePair> nodePairsToTraverse;
-				CacheLineAlignedVector<BvhNodePair> selfLeafPairs;
-				CacheLineAlignedVector<BvhNodePair> crossLeafPairs;
-				CacheLineAlignedVector<ObjectPair> collisionData;
+				DynamicScratch<BvhNodePair> leafPairs;
+				DynamicScratch<ObjectPair> pairs;
+				size_t peakLeafPairCount = 0;
 
 				std::atomic<bool> isDone{ false };
 
 				WorkerData() = default;
-				~WorkerData() = default;
-				WorkerData(const WorkerData&) = delete;
-				WorkerData& operator=(const WorkerData&) = delete;
 
-				WorkerData(WorkerData&& other) noexcept
+				// Only moved between queries, when it holds no data.
+				WorkerData(WorkerData&&) noexcept
 				{
-					nodePairsToTraverse = std::move(other.nodePairsToTraverse);
-					selfLeafPairs = std::move(other.selfLeafPairs);
-					crossLeafPairs = std::move(other.crossLeafPairs);
-					collisionData = std::move(other.collisionData);
-				}
-				WorkerData& operator=(WorkerData&& other) noexcept
-				{
-					if (this != &other)
-					{
-						nodePairsToTraverse = std::move(other.nodePairsToTraverse);
-						selfLeafPairs = std::move(other.selfLeafPairs);
-						crossLeafPairs = std::move(other.crossLeafPairs);
-						collisionData = std::move(other.collisionData);
-					}
-					return *this;
 				}
 			};
 
@@ -96,10 +79,10 @@ namespace PS_AGONY2D
 			// the single-threaded pair order exactly, for any worker count.
 			enum class TaskKind : uint8_t
 			{
-				SelfLeaves,    // Range of queryResources.selfLeaves, ascending.
-				SelfLeafPairs, // Range of queryResources.selfLeafPairs, ascending.
-				SelfNodes,     // Range of queryResources.selfNodePairs, processed DESCENDING (stack order).
-				CrossNodes     // Range of queryResources.crossNodePairs[pair], ascending (already DFS-ordered).
+				SelfLeaves,    // Range of self leaves, ascending.
+				SelfLeafPairs, // Range of self leaf pairs, ascending.
+				SelfNodes,     // Range of self node pairs, processed DESCENDING (stack order).
+				CrossNodes     // Range of cross node pairs, ascending (already DFS-ordered).
 			};
 
 			struct Task
@@ -108,7 +91,7 @@ namespace PS_AGONY2D
 				uint32_t pair, begin, end; // 'pair' indexes CROSS_TREE_PAIRS (CrossNodes only).
 			};
 
-			// Where a task's pairs live: workerData[worker].collisionData[begin, end).
+			// Where a task's pairs live: workerData[worker].pairs[begin, end).
 			struct TaskOutput
 			{
 				uint32_t worker, begin, end;
@@ -117,7 +100,6 @@ namespace PS_AGONY2D
 			std::vector<WorkerData> workerData;
 			std::vector<Task> tasks;
 			std::vector<TaskOutput> taskOutputs;
-			std::array<CacheLineAlignedVector<BvhNodePair>, CROSS_PAIR_COUNT> crossScratch;
 		};
 
 		AABBSoAViewer collidersAABB;
@@ -125,10 +107,8 @@ namespace PS_AGONY2D
 
 		std::array<BvhTree, 3> trees;
 
-		QueryResources queryResources;
+		CapacityHints capacityHints;
 		QueryPairsThreadedResources queryPairsThreadedResources;
-
-		CacheLineAlignedVector<ObjectPair> collisionData; // Pairs of COLLIDER indices.
 	public:
 		BroadPhaseCollisionDetector() = default;
 		~BroadPhaseCollisionDetector() = default;
@@ -144,25 +124,29 @@ namespace PS_AGONY2D
 			const ObjectDenseIndex* colliderBodyIndexIn
 		);
 
-		// Clears both trees and cached pairs. Call when there are zero colliders so stale
-		// tree data isn't served to queries.
+		// Clears all trees. Call when there are zero colliders so stale tree data
+		// isn't served to queries.
 		void resetCollisionData();
 
 		void updateTrees(const TreesUpdateParams& params, ScratchPool& scratchPool);
 
 		void refitTrees(BvhTreeTypeFlag flags);
 
-		// Finds overlapping collider pairs: dynamic-dynamic and dynamic-static. Dynamic-static
-		// pairs are ordered (dynamic, static). Returns empty if there are no dynamic colliders.
-		std::span<const ObjectPair> findCollisions(ExecutionPolicy executionPolicy = ExecutionPolicy::Auto);
+		// Writes overlapping COLLIDER pairs into 'outPairs', which must have a buffer.
+		// Cross-tree pairs are ordered as in CROSS_TREE_PAIRS. 'scratchPool' is used for temporaries.
+		void findCollisions(
+			ScratchPool& scratchPool,
+			DynamicScratch<ObjectPair>& outPairs,
+			ExecutionPolicy executionPolicy = ExecutionPolicy::Auto
+		);
 
 		void getLeafNodeAABBs(BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const;
 
-		// Returns COLLIDER indices (dynamic first, then static) whose AABB overlaps the query shape.
+		// Returns COLLIDER indices (in tree type order) whose AABB overlaps the query shape.
 		template <typename ShapeQuery>
 		void queryCollidersInShape(const ShapeQuery& shape, BvhTreeTypeFlag flags, std::vector<ObjectDenseIndex>& outColliders) const;
 
-		// Returns the AABBs of leaf nodes (of both trees) overlapping the query shape.
+		// Returns the AABBs of leaf nodes (of the selected trees) overlapping the query shape.
 		template <typename ShapeQuery>
 		void queryLeafNodeAABBsInShape(const ShapeQuery& shape, BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const;
 
@@ -180,8 +164,8 @@ namespace PS_AGONY2D
 	private:
 		void updateTree(BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio, ScratchPool& scratchPool);
 
-		void queryPairs();
-		void queryPairsThreaded();
+		void queryPairs(ScratchPool& scratchPool, DynamicScratch<ObjectPair>& outPairs);
+		void queryPairsThreaded(ScratchPool& scratchPool, DynamicScratch<ObjectPair>& outPairs);
 	};
 
 	template <typename ShapeQuery>
@@ -215,4 +199,4 @@ namespace PS_AGONY2D
 			trees[treeIndex].queryLeafNodeAABBsInShape(shape, outAABBs);
 		}
 	}
-}
+}

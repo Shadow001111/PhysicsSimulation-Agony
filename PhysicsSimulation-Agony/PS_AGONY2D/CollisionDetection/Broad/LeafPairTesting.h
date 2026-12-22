@@ -4,40 +4,46 @@
 #include "Math.h"
 
 #include "PS_AGONY2D/Simd.h"
+#include "PS_AGONY2D/ScratchStorage/DynamicScratch.h"
 
 #include "Ecstasy/Core/Portability.h"
 
 #include <array>
 #include <bit>
 #include <cstdint>
-#include <vector>
 
 namespace PS_AGONY2D::BroadPhaseInternal
 {
-	inline constexpr uint32_t upperTriMask(uint32_t i, uint32_t j_base, uint32_t LANES, uint32_t ALL_LANES_MASK)
+	inline constexpr uint32_t upperTriMask(uint32_t i, uint32_t laneBase, uint32_t laneCount, uint32_t allLanesMask)
 	{
-		if (i < j_base)          return ALL_LANES_MASK;
-		if (i >= j_base + LANES) return 0u;
-		const uint32_t offset = i - j_base; // 0 .. LANES-1.
-		return (ALL_LANES_MASK << (offset + 1)) & ALL_LANES_MASK;
+		if (i < laneBase)
+		{
+			return allLanesMask;
+		}
+		if (i >= laneBase + laneCount)
+		{
+			return 0u;
+		}
+		const uint32_t offset = i - laneBase;
+		return (allLanesMask << (offset + 1)) & allLanesMask;
 	}
 
-	template<uint32_t W, uint32_t H>
+	template<uint32_t Width, uint32_t Height>
 	constexpr auto makeMaskArray()
 	{
 		constexpr uint32_t LANES = RealV::lanes;
 		constexpr uint32_t ALL_LANES_MASK = (1u << LANES) - 1u;
 		constexpr uint32_t LANES_LOG2 = ceilLog2(LANES);
 
-		std::array<std::array<uint32_t, H>, W> arr{};
-		for (uint32_t i = 0; i < W; i++)
+		std::array<std::array<uint32_t, Height>, Width> masks{};
+		for (uint32_t i = 0; i < Width; i++)
 		{
-			for (uint32_t j_base = 0; j_base < H; j_base++)
+			for (uint32_t j = 0; j < Height; j++)
 			{
-				arr[i][j_base] = upperTriMask(i, j_base << LANES_LOG2, LANES, ALL_LANES_MASK);
+				masks[i][j] = upperTriMask(i, j << LANES_LOG2, LANES, ALL_LANES_MASK);
 			}
 		}
-		return arr;
+		return masks;
 	}
 
 	inline constexpr uint32_t LEAF_TEST_LANES = RealV::lanes;
@@ -50,15 +56,19 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	{
 		ObjectPair buffer[PAIR_PUSH_BUFFER_CAPACITY];
 		uint32_t size = 0;
-		CacheLineAlignedVector<ObjectPair>& dest;
+		DynamicScratch<ObjectPair>& dest;
 
-		explicit PairPushBuffer(CacheLineAlignedVector<ObjectPair>& destIn) noexcept : dest(destIn) {}
+		explicit PairPushBuffer(DynamicScratch<ObjectPair>& destIn) noexcept : dest(destIn) {}
 
 		inline void push(ObjectDenseIndex a, ObjectDenseIndex b) noexcept
 		{
 			buffer[size++] = { a, b };
-			if (size == PAIR_PUSH_BUFFER_CAPACITY) flush();
+			if (size == PAIR_PUSH_BUFFER_CAPACITY)
+			{
+				flush();
+			}
 		}
+
 		inline void flush() noexcept
 		{
 			dest.insert(dest.end(), buffer, buffer + size);
@@ -74,8 +84,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		uint32_t* ECSTASY_RESTRICT masks,
 		PairPushBuffer& pushBuffer)
 	{
-		// Note: "jStart = (i + 1) & LANES_UPPER_MASK" slows everything down.
-		// But a damn branch is better? WHY?!
+		// Skipping empty mask rows with a branch is faster than computing the start lane.
 
 		const size_t srcIndex = node.leafIndex * BvhNode::KD_LEAF_SIZE;
 		const Real* ECSTASY_RESTRICT leafMinX = tree.leafMinX + srcIndex;
@@ -97,7 +106,10 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			for (uint32_t j = 0; j < BvhNode::KD_LEAF_SIZE / LEAF_TEST_LANES; j++)
 			{
 				const uint32_t overlapMask = maskRow[j];
-				if (overlapMask == 0) [[unlikely]] continue;
+				if (overlapMask == 0) [[unlikely]]
+				{
+					continue;
+				}
 
 				const uint32_t bigJ = j << LEAF_TEST_LANES_LOG2;
 
@@ -121,10 +133,13 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			{
 				const uint32_t lane = std::countr_zero(mask);
 				mask &= mask - 1;
-				const ObjectDenseIndex idxA = nodeIndicesPtr[i];
-				const ObjectDenseIndex idxB = nodeIndicesPtr[lane];
-				if (colliderOwnerPtr[idxA] == colliderOwnerPtr[idxB]) continue; // Same body.
-				pushBuffer.push(idxA, idxB);
+				const ObjectDenseIndex colliderA = nodeIndicesPtr[i];
+				const ObjectDenseIndex colliderB = nodeIndicesPtr[lane];
+				if (colliderOwnerPtr[colliderA] == colliderOwnerPtr[colliderB]) // Same body.
+				{
+					continue;
+				}
+				pushBuffer.push(colliderA, colliderB);
 			}
 		}
 	}
@@ -190,13 +205,16 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			{
 				const uint32_t lane = std::countr_zero(mask);
 				mask &= mask - 1;
-				const ObjectDenseIndex idxA = nodeAIndicesPtr[i];
-				const ObjectDenseIndex idxB = nodeBIndicesPtr[lane];
+				const ObjectDenseIndex colliderA = nodeAIndicesPtr[i];
+				const ObjectDenseIndex colliderB = nodeBIndicesPtr[lane];
 				if constexpr (CheckSameBody)
 				{
-					if (colliderOwnerPtr[idxA] == colliderOwnerPtr[idxB]) continue;
+					if (colliderOwnerPtr[colliderA] == colliderOwnerPtr[colliderB])
+					{
+						continue;
+					}
 				}
-				pushBuffer.push(idxA, idxB);
+				pushBuffer.push(colliderA, colliderB);
 			}
 		}
 	}

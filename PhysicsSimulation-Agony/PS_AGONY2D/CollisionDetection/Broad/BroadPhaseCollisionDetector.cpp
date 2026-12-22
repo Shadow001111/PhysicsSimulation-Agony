@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <utility>
 
 namespace PS_AGONY2D
@@ -21,51 +22,63 @@ namespace PS_AGONY2D
 		constexpr size_t TASKS_PER_WORKER = 16; // Per task category; more tasks = better balance.
 
 		template <size_t N, size_t... I>
-		std::array<BvhTreeView, N> makeViewsImpl(const std::array<BvhTree, N>& t, std::index_sequence<I...>)
+		std::array<BvhTreeView, N> makeViewsImpl(const std::array<BvhTree, N>& trees, std::index_sequence<I...>)
 		{
-			return { t[I].view()... };
+			return { trees[I].view()... };
 		}
 
 		template <size_t N>
-		std::array<BvhTreeView, N> makeViews(const std::array<BvhTree, N>& t)
+		std::array<BvhTreeView, N> makeViews(const std::array<BvhTree, N>& trees)
 		{
-			return makeViewsImpl(t, std::make_index_sequence<N>{});
+			return makeViewsImpl(trees, std::make_index_sequence<N>{});
+		}
+
+		template <typename T>
+		DynamicScratch<T> acquireList(ScratchPool& scratchPool, size_t capacity)
+		{
+			return DynamicScratch<T>(scratchPool.acquire(capacity * sizeof(T)));
 		}
 
 		// Runs leaf tests for one thread and batches the resulting pairs.
 		struct LeafTester
 		{
-			const BvhTreeView& dyn;
+			const BvhTreeView& dynamicView;
 			const ObjectDenseIndex* owner;
 			std::array<uint32_t, BvhNode::KD_LEAF_SIZE> masks;
 			BPI::PairPushBuffer pushBuffer;
 
 			LeafTester(
-				const BvhTreeView& dynIn,
+				const BvhTreeView& dynamicViewIn,
 				const ObjectDenseIndex* ownerIn,
-				CacheLineAlignedVector<ObjectPair>& dest) noexcept :
-				dyn(dynIn), owner(ownerIn), pushBuffer(dest)
+				DynamicScratch<ObjectPair>& dest) noexcept :
+				dynamicView(dynamicViewIn), owner(ownerIn), pushBuffer(dest)
 			{
 			}
 
 			void self(uint32_t leaf)
 			{
-				BPI::testLeafSelfCross(dyn.nodes[leaf], dyn, owner, masks.data(), pushBuffer);
+				BPI::testLeafSelfCross(dynamicView.nodes[leaf], dynamicView, owner, masks.data(), pushBuffer);
 			}
 
-			void selfPair(const BvhNodePair& p)
+			void selfPair(const BvhNodePair& pair)
 			{
-				BPI::testLeafPairCross<true>(dyn.nodes[p.a], dyn, dyn.nodes[p.b], dyn, owner, masks.data(), pushBuffer);
+				BPI::testLeafPairCross<true>(
+					dynamicView.nodes[pair.a], dynamicView,
+					dynamicView.nodes[pair.b], dynamicView,
+					owner, masks.data(), pushBuffer);
 			}
 
-			void crossPair(const BvhTreeView& a, const BvhTreeView& b, const BvhNodePair& p)
+			void crossPair(const BvhTreeView& viewA, const BvhTreeView& viewB, const BvhNodePair& pair)
 			{
-				BPI::testLeafPairCross<false>(a.nodes[p.a], a, b.nodes[p.b], b, nullptr, masks.data(), pushBuffer);
+				BPI::testLeafPairCross<false>(viewA.nodes[pair.a], viewA, viewB.nodes[pair.b], viewB, nullptr, masks.data(), pushBuffer);
 			}
 
 			void flush()
 			{
-				if (pushBuffer.size > 0) pushBuffer.flush();
+				if (pushBuffer.size > 0)
+				{
+					pushBuffer.flush();
+				}
 			}
 		};
 	}
@@ -78,7 +91,6 @@ namespace PS_AGONY2D
 
 	void BroadPhaseCollisionDetector::resetCollisionData()
 	{
-		collisionData.clear();
 		for (auto& tree : trees)
 		{
 			tree.clear();
@@ -106,19 +118,28 @@ namespace PS_AGONY2D
 		}
 	}
 
-	std::span<const ObjectPair> BroadPhaseCollisionDetector::findCollisions(ExecutionPolicy executionPolicy)
+	void BroadPhaseCollisionDetector::findCollisions(
+		ScratchPool& scratchPool,
+		DynamicScratch<ObjectPair>& outPairs,
+		ExecutionPolicy executionPolicy)
 	{
 		TRACY_SCOPE_N("Find broad-phase collisions");
 
-		collisionData.clear();
+		outPairs.clear();
 
-		constexpr size_t dynIdx = size_t(BvhTreeType::Dynamic);
-		if (trees[dynIdx].empty()) return collisionData;
+		constexpr size_t dynamicIndex = size_t(BvhTreeType::Dynamic);
+		if (trees[dynamicIndex].empty())
+		{
+			return;
+		}
 
-		collisionData.reserve(trees[dynIdx].colliderCount());
+		outPairs.reserve(trees[dynamicIndex].colliderCount());
 
 		size_t nodeTotal = 0;
-		for (const auto& t : trees) nodeTotal += t.nodeCount();
+		for (const auto& tree : trees)
+		{
+			nodeTotal += tree.nodeCount();
+		}
 
 		const bool useThreading =
 			executionPolicy == ExecutionPolicy::ForceMultiThreaded ||
@@ -127,14 +148,12 @@ namespace PS_AGONY2D
 
 		if (useThreading)
 		{
-			queryPairsThreaded();
+			queryPairsThreaded(scratchPool, outPairs);
 		}
 		else
 		{
-			queryPairs();
+			queryPairs(scratchPool, outPairs);
 		}
-
-		return collisionData;
 	}
 
 	void BroadPhaseCollisionDetector::getLeafNodeAABBs(BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const
@@ -155,53 +174,23 @@ namespace PS_AGONY2D
 		const uint32_t treesNode = memoryTracking.createNode("Trees", 0, root);
 		for (size_t i = 0; i < trees.size(); i++)
 		{
-			const auto& tree = trees[i];
-			const size_t bytes = tree.getMemoryUsage();
-
-			memoryTracking.createNode(
-				treeTypeToString(
-					BvhTreeType(i)
-				), bytes, treesNode
-			);
-		}
-		{
-			size_t bytes = 0;
-			bytes += getVectorMemoryUsage(queryResources.selfNodePairs);
-			bytes += getVectorMemoryUsage(queryResources.selfLeafPairs);
-			bytes += getVectorMemoryUsage(queryResources.selfLeaves);
-			for (const auto& v : queryResources.crossNodePairs) bytes += getVectorMemoryUsage(v);
-			for (const auto& v : queryResources.crossLeafPairs) bytes += getVectorMemoryUsage(v);
-
-			memoryTracking.createNode("Queries", bytes, root);
-		}
-		{
-			size_t bytes = 0;
-			bytes += getVectorMemoryUsage(queryPairsThreadedResources.workerData);
-			bytes += getVectorMemoryUsage(queryPairsThreadedResources.tasks);
-			bytes += getVectorMemoryUsage(queryPairsThreadedResources.taskOutputs);
-			for (const auto& v : queryPairsThreadedResources.crossScratch) bytes += getVectorMemoryUsage(v);
-
-			memoryTracking.createNode("Threaded queries", bytes, root);
-		}
-		{
-			size_t bytes = 0;
-			for (const auto& wData : queryPairsThreadedResources.workerData)
-			{
-				bytes += getVectorMemoryUsage(wData.nodePairsToTraverse);
-				bytes += getVectorMemoryUsage(wData.selfLeafPairs);
-				bytes += getVectorMemoryUsage(wData.crossLeafPairs);
-				bytes += getVectorMemoryUsage(wData.collisionData);
-			}
-
-			memoryTracking.createNode("Worker data", bytes, root);
+			memoryTracking.createNode(treeTypeToString(BvhTreeType(i)), trees[i].getMemoryUsage(), treesNode);
 		}
 
-		memoryTracking.createNode("Collision data", getVectorMemoryUsage(collisionData), root);
+		size_t bytes = 0;
+		bytes += getVectorMemoryUsage(queryPairsThreadedResources.workerData);
+		bytes += getVectorMemoryUsage(queryPairsThreadedResources.tasks);
+		bytes += getVectorMemoryUsage(queryPairsThreadedResources.taskOutputs);
+
+		memoryTracking.createNode("Threaded queries", bytes, root);
 	}
 
 	void BroadPhaseCollisionDetector::updateTree(BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio, ScratchPool& scratchPool)
 	{
-		if (updateType == TreeUpdate::None) return;
+		if (updateType == TreeUpdate::None)
+		{
+			return;
+		}
 
 		const bool rebuild =
 			updateType == TreeUpdate::Rebuild ||
@@ -218,56 +207,87 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BroadPhaseCollisionDetector::queryPairs()
+	void BroadPhaseCollisionDetector::queryPairs(ScratchPool& scratchPool, DynamicScratch<ObjectPair>& outPairs)
 	{
 		TRACY_SCOPE_N("Query pairs");
 
 		const auto views = makeViews(trees);
-		const BvhTreeView& dyn = views[size_t(BvhTreeType::Dynamic)];
+		const BvhTreeView& dynamicView = views[size_t(BvhTreeType::Dynamic)];
 
-		auto& r = queryResources;
-		r.selfNodePairs.clear();
-		r.selfLeafPairs.clear();
-		r.selfLeaves.clear();
-		for (auto& v : r.crossNodePairs) v.clear();
-		for (auto& v : r.crossLeafPairs) v.clear();
+		const size_t nodeCount = trees[size_t(BvhTreeType::Dynamic)].nodeCount();
+		const size_t internalCount = nodeCount / 2;
+		const size_t leafCount = nodeCount - internalCount;
+
+		auto selfNodePairs = acquireList<BvhNodePair>(scratchPool, internalCount);
+		auto selfLeafPairs = acquireList<BvhNodePair>(scratchPool, std::max(internalCount, capacityHints.selfLeafPairs));
+		auto selfLeaves = acquireList<uint32_t>(scratchPool, leafCount);
+
+		std::array<DynamicScratch<BvhNodePair>, CROSS_PAIR_COUNT> crossLeafPairs;
+		for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+		{
+			crossLeafPairs[crossIndex] = acquireList<BvhNodePair>(scratchPool, capacityHints.crossLeafPairs[crossIndex]);
+		}
 
 		{
 			TRACY_SCOPE_N("Traverse");
 
-			BPI::traverseRootForInitialPairs(dyn.nodes, r.selfNodePairs, r.selfLeafPairs, r.selfLeaves);
-			BPI::traverseNodePairStack(dyn.nodes, dyn.nodes, r.selfNodePairs, r.selfLeafPairs);
-
-			for (size_t c = 0; c < CROSS_PAIR_COUNT; c++)
+			BPI::traverseRootForInitialPairs(dynamicView.nodes, selfNodePairs, selfLeafPairs, selfLeaves);
+			for (size_t i = selfNodePairs.size(); i-- > 0; )
 			{
-				const size_t ia = size_t(CROSS_TREE_PAIRS[c].first);
-				const size_t ib = size_t(CROSS_TREE_PAIRS[c].second);
-				if (trees[ia].empty() || trees[ib].empty() || !views[ia].nodes[0].overlaps(views[ib].nodes[0])) continue;
+				BPI::traverseNodePairStack(dynamicView.nodes, dynamicView.nodes, selfNodePairs[i], selfLeafPairs);
+			}
 
-				r.crossNodePairs[c].push_back({ 0, 0 });
-				BPI::traverseNodePairStack(views[ia].nodes, views[ib].nodes, r.crossNodePairs[c], r.crossLeafPairs[c]);
+			for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+			{
+				const size_t indexA = size_t(CROSS_TREE_PAIRS[crossIndex].first);
+				const size_t indexB = size_t(CROSS_TREE_PAIRS[crossIndex].second);
+				if (trees[indexA].empty() || trees[indexB].empty() || !views[indexA].nodes[0].overlaps(views[indexB].nodes[0]))
+				{
+					continue;
+				}
+
+				BPI::traverseNodePairStack(views[indexA].nodes, views[indexB].nodes, { 0, 0 }, crossLeafPairs[crossIndex]);
 			}
 		}
 
 		{
 			TRACY_SCOPE_N("Test collisions in leaves");
 
-			LeafTester tester(dyn, colliderBodyIndex, collisionData);
+			LeafTester tester(dynamicView, colliderBodyIndex, outPairs);
 
-			for (const uint32_t leaf : r.selfLeaves) tester.self(leaf);
-			for (const BvhNodePair& p : r.selfLeafPairs) tester.selfPair(p);
-			for (size_t c = 0; c < CROSS_PAIR_COUNT; c++)
+			for (const uint32_t leaf : selfLeaves)
 			{
-				const auto& va = views[size_t(CROSS_TREE_PAIRS[c].first)];
-				const auto& vb = views[size_t(CROSS_TREE_PAIRS[c].second)];
-				for (const BvhNodePair& p : r.crossLeafPairs[c]) tester.crossPair(va, vb, p);
+				tester.self(leaf);
+			}
+			for (const BvhNodePair& pair : selfLeafPairs)
+			{
+				tester.selfPair(pair);
+			}
+			for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+			{
+				const auto& viewA = views[size_t(CROSS_TREE_PAIRS[crossIndex].first)];
+				const auto& viewB = views[size_t(CROSS_TREE_PAIRS[crossIndex].second)];
+				for (const BvhNodePair& pair : crossLeafPairs[crossIndex])
+				{
+					tester.crossPair(viewA, viewB, pair);
+				}
 			}
 
 			tester.flush();
 		}
+
+		capacityHints.selfLeafPairs = selfLeafPairs.size();
+		for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+		{
+			capacityHints.crossLeafPairs[crossIndex] = crossLeafPairs[crossIndex].size();
+			scratchPool.giveBack(crossLeafPairs[crossIndex].buffer());
+		}
+		scratchPool.giveBack(selfNodePairs.buffer());
+		scratchPool.giveBack(selfLeafPairs.buffer());
+		scratchPool.giveBack(selfLeaves.buffer());
 	}
 
-	void BroadPhaseCollisionDetector::queryPairsThreaded()
+	void BroadPhaseCollisionDetector::queryPairsThreaded(ScratchPool& scratchPool, DynamicScratch<ObjectPair>& outPairs)
 	{
 		TRACY_SCOPE_N("Query pairs (Threaded)");
 
@@ -275,71 +295,91 @@ namespace PS_AGONY2D
 		const size_t poolWorkers = threadingBackend.getThreadCount();
 		if (poolWorkers == 0)
 		{
-			queryPairs();
+			queryPairs(scratchPool, outPairs);
 			return;
 		}
 		const size_t participants = poolWorkers + 1; // Pool workers + main thread.
 
-		using TK = QueryPairsThreadedResources::TaskKind;
-		auto& tr = queryPairsThreadedResources;
+		using TaskKind = QueryPairsThreadedResources::TaskKind;
+		auto& resources = queryPairsThreadedResources;
 
 		const auto views = makeViews(trees);
-		const BvhTreeView& dyn = views[size_t(BvhTreeType::Dynamic)];
+		const BvhTreeView& dynamicView = views[size_t(BvhTreeType::Dynamic)];
 
-		auto& r = queryResources;
-		r.selfNodePairs.clear();
-		r.selfLeafPairs.clear();
-		r.selfLeaves.clear();
-		for (auto& v : r.crossNodePairs) v.clear();
-		for (auto& v : r.crossLeafPairs) v.clear();
+		const size_t nodeCount = trees[size_t(BvhTreeType::Dynamic)].nodeCount();
+		const size_t internalCount = nodeCount / 2;
+		const size_t leafCount = nodeCount - internalCount;
+
+		auto selfNodePairs = acquireList<BvhNodePair>(scratchPool, internalCount);
+		auto selfLeafPairs = acquireList<BvhNodePair>(scratchPool, internalCount);
+		auto selfLeaves = acquireList<uint32_t>(scratchPool, leafCount);
+		std::array<DynamicScratch<BvhNodePair>, CROSS_PAIR_COUNT> crossNodePairs;
 
 		// Initial frontiers (same as single-threaded, so ordering is shared).
 		{
 			TRACY_SCOPE_N("Initial traverse");
 
-			BPI::traverseRootForInitialPairs(dyn.nodes, r.selfNodePairs, r.selfLeafPairs, r.selfLeaves);
+			BPI::traverseRootForInitialPairs(dynamicView.nodes, selfNodePairs, selfLeafPairs, selfLeaves);
 
-			for (size_t c = 0; c < CROSS_PAIR_COUNT; c++)
+			const size_t minCrossTasks = participants * CROSS_TASKS_PER_WORKER;
+			for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
 			{
-				const size_t ia = size_t(CROSS_TREE_PAIRS[c].first);
-				const size_t ib = size_t(CROSS_TREE_PAIRS[c].second);
-				if (trees[ia].empty() || trees[ib].empty()) continue;
+				crossNodePairs[crossIndex] = acquireList<BvhNodePair>(scratchPool, 2 * minCrossTasks);
 
+				const size_t indexA = size_t(CROSS_TREE_PAIRS[crossIndex].first);
+				const size_t indexB = size_t(CROSS_TREE_PAIRS[crossIndex].second);
+				if (trees[indexA].empty() || trees[indexB].empty())
+				{
+					continue;
+				}
+
+				auto expandScratch = acquireList<BvhNodePair>(scratchPool, 2 * minCrossTasks);
 				BPI::expandCrossRootPairsOrdered(
-					views[ia].nodes, views[ib].nodes, participants * CROSS_TASKS_PER_WORKER,
-					r.crossNodePairs[c], tr.crossScratch[c]);
+					views[indexA].nodes, views[indexB].nodes, minCrossTasks,
+					crossNodePairs[crossIndex], expandScratch);
+				scratchPool.giveBack(expandScratch.buffer());
 			}
 		}
 
 		// Ordered task list: selfLeaves, selfLeafPairs, selfNodePairs (reverse), cross.
-		tr.tasks.clear();
-		auto addRanges = [&](TK kind, uint32_t pair, size_t n, bool reverse)
+		resources.tasks.clear();
+		auto addRanges = [&](TaskKind kind, uint32_t pair, size_t count, bool reverse)
 			{
-				if (n == 0) return;
-				const size_t divisor = participants * TASKS_PER_WORKER;
-				const size_t chunk = std::max<size_t>(1, (n + divisor - 1) / divisor);
-				const size_t first = tr.tasks.size();
-				for (size_t b = 0; b < n; b += chunk)
+				if (count == 0)
 				{
-					tr.tasks.push_back({ kind, pair, static_cast<uint32_t>(b), static_cast<uint32_t>(std::min(b + chunk, n)) });
+					return;
 				}
-				if (reverse) std::reverse(tr.tasks.begin() + first, tr.tasks.end());
+				const size_t divisor = participants * TASKS_PER_WORKER;
+				const size_t chunk = std::max<size_t>(1, (count + divisor - 1) / divisor);
+				const size_t first = resources.tasks.size();
+				for (size_t begin = 0; begin < count; begin += chunk)
+				{
+					resources.tasks.push_back({ kind, pair, static_cast<uint32_t>(begin), static_cast<uint32_t>(std::min(begin + chunk, count)) });
+				}
+				if (reverse)
+				{
+					std::reverse(resources.tasks.begin() + first, resources.tasks.end());
+				}
 			};
 
-		addRanges(TK::SelfLeaves, 0, r.selfLeaves.size(), false);
-		addRanges(TK::SelfLeafPairs, 0, r.selfLeafPairs.size(), false);
-		addRanges(TK::SelfNodes, 0, r.selfNodePairs.size(), true);
-		for (uint32_t c = 0; c < CROSS_PAIR_COUNT; c++)
-			addRanges(TK::CrossNodes, c, r.crossNodePairs[c].size(), false);
+		addRanges(TaskKind::SelfLeaves, 0, selfLeaves.size(), false);
+		addRanges(TaskKind::SelfLeafPairs, 0, selfLeafPairs.size(), false);
+		addRanges(TaskKind::SelfNodes, 0, selfNodePairs.size(), true);
+		for (uint32_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+		{
+			addRanges(TaskKind::CrossNodes, crossIndex, crossNodePairs[crossIndex].size(), false);
+		}
 
-		const uint32_t taskCount = static_cast<uint32_t>(tr.tasks.size());
-		if (taskCount == 0) return;
+		const uint32_t taskCount = static_cast<uint32_t>(resources.tasks.size()); // Never zero: the dynamic tree has leaves.
 
-		tr.taskOutputs.resize(taskCount);
+		resources.taskOutputs.resize(taskCount);
 
 		// Main thread always works too (slot 0), so the pool needs at most taskCount - 1 workers.
 		const size_t launchCount = std::min<size_t>(poolWorkers, taskCount - 1);
-		if (tr.workerData.size() < launchCount + 1) tr.workerData.resize(launchCount + 1); // Never shrink: keeps buffers.
+		if (resources.workerData.size() < launchCount + 1)
+		{
+			resources.workerData.resize(launchCount + 1);
+		}
 
 		alignas(64) std::atomic<uint32_t> globalWorkerIndex{ 1 }; // Slot 0 is reserved for main.
 		alignas(64) std::atomic<uint32_t> nextTask{ 0 };
@@ -348,61 +388,72 @@ namespace PS_AGONY2D
 			{
 				TRACY_SCOPE_N("Query pairs worker thread");
 
-				auto& wData = tr.workerData[workerIndex];
+				auto& worker = resources.workerData[workerIndex];
 
-				LeafTester tester(dyn, colliderBodyIndex, wData.collisionData);
+				LeafTester tester(dynamicView, colliderBodyIndex, worker.pairs);
 
 				for (;;)
 				{
-					const uint32_t t = nextTask.fetch_add(1, std::memory_order_relaxed);
-					if (t >= taskCount) break;
+					const uint32_t taskIndex = nextTask.fetch_add(1, std::memory_order_relaxed);
+					if (taskIndex >= taskCount)
+					{
+						break;
+					}
 
-					const auto& task = tr.tasks[t];
-					const uint32_t outBegin = static_cast<uint32_t>(wData.collisionData.size());
+					const auto& task = resources.tasks[taskIndex];
+					const uint32_t outBegin = static_cast<uint32_t>(worker.pairs.size());
 
 					switch (task.kind)
 					{
-					case TK::SelfLeaves:
+					case TaskKind::SelfLeaves:
 						for (uint32_t i = task.begin; i < task.end; i++)
-							tester.self(r.selfLeaves[i]);
+						{
+							tester.self(selfLeaves[i]);
+						}
 						break;
 
-					case TK::SelfLeafPairs:
+					case TaskKind::SelfLeafPairs:
 						for (uint32_t i = task.begin; i < task.end; i++)
-							tester.selfPair(r.selfLeafPairs[i]);
+						{
+							tester.selfPair(selfLeafPairs[i]);
+						}
 						break;
 
-					case TK::SelfNodes:
-						// Descending: matches the single-threaded stack pop order.
+					case TaskKind::SelfNodes:
+						// Descending: matches the single-threaded order.
 						for (uint32_t i = task.end; i-- > task.begin; )
 						{
-							wData.nodePairsToTraverse.clear();
-							wData.selfLeafPairs.clear();
-							wData.nodePairsToTraverse.push_back(r.selfNodePairs[i]);
-							BPI::traverseNodePairStack(dyn.nodes, dyn.nodes, wData.nodePairsToTraverse, wData.selfLeafPairs);
-							for (const BvhNodePair& p : wData.selfLeafPairs) tester.selfPair(p);
+							worker.leafPairs.clear();
+							BPI::traverseNodePairStack(dynamicView.nodes, dynamicView.nodes, selfNodePairs[i], worker.leafPairs);
+							worker.peakLeafPairCount = std::max(worker.peakLeafPairCount, worker.leafPairs.size());
+							for (const BvhNodePair& pair : worker.leafPairs)
+							{
+								tester.selfPair(pair);
+							}
 						}
 						break;
 
-					case TK::CrossNodes:
+					case TaskKind::CrossNodes:
 					{
-						const auto& va = views[size_t(CROSS_TREE_PAIRS[task.pair].first)];
-						const auto& vb = views[size_t(CROSS_TREE_PAIRS[task.pair].second)];
-						const auto& nodePairs = r.crossNodePairs[task.pair];
+						const auto& viewA = views[size_t(CROSS_TREE_PAIRS[task.pair].first)];
+						const auto& viewB = views[size_t(CROSS_TREE_PAIRS[task.pair].second)];
+						const auto& nodePairs = crossNodePairs[task.pair];
 						for (uint32_t i = task.begin; i < task.end; i++)
 						{
-							wData.nodePairsToTraverse.clear();
-							wData.crossLeafPairs.clear();
-							wData.nodePairsToTraverse.push_back(nodePairs[i]);
-							BPI::traverseNodePairStack(va.nodes, vb.nodes, wData.nodePairsToTraverse, wData.crossLeafPairs);
-							for (const BvhNodePair& p : wData.crossLeafPairs) tester.crossPair(va, vb, p);
+							worker.leafPairs.clear();
+							BPI::traverseNodePairStack(viewA.nodes, viewB.nodes, nodePairs[i], worker.leafPairs);
+							worker.peakLeafPairCount = std::max(worker.peakLeafPairCount, worker.leafPairs.size());
+							for (const BvhNodePair& pair : worker.leafPairs)
+							{
+								tester.crossPair(viewA, viewB, pair);
+							}
 						}
 						break;
 					}
 					}
 
-					tester.flush(); // Task output must be contiguous and complete in collisionData.
-					tr.taskOutputs[t] = { workerIndex, outBegin, static_cast<uint32_t>(wData.collisionData.size()) };
+					tester.flush(); // Task output must be contiguous and complete.
+					resources.taskOutputs[taskIndex] = { workerIndex, outBegin, static_cast<uint32_t>(worker.pairs.size()) };
 				}
 			};
 
@@ -411,9 +462,9 @@ namespace PS_AGONY2D
 				const uint32_t workerIndex = globalWorkerIndex.fetch_add(1, std::memory_order_relaxed);
 				runWorker(workerIndex);
 
-				auto& wData = tr.workerData[workerIndex];
-				wData.isDone.store(true, std::memory_order_release);
-				wData.isDone.notify_one();
+				auto& worker = resources.workerData[workerIndex];
+				worker.isDone.store(true, std::memory_order_release);
+				worker.isDone.notify_one();
 			};
 
 		{
@@ -421,17 +472,16 @@ namespace PS_AGONY2D
 
 			for (size_t i = 0; i <= launchCount; i++) // Includes main slot 0.
 			{
-				auto& wData = tr.workerData[i];
-				wData.nodePairsToTraverse.clear();
-				wData.selfLeafPairs.clear();
-				wData.crossLeafPairs.clear();
-				wData.collisionData.clear();
-				wData.isDone = false;
+				auto& worker = resources.workerData[i];
+				worker.leafPairs = acquireList<BvhNodePair>(scratchPool, capacityHints.workerLeafPairs);
+				worker.pairs = acquireList<ObjectPair>(scratchPool, capacityHints.workerPairs);
+				worker.peakLeafPairCount = 0;
+				worker.isDone = false;
 			}
 
 			if (launchCount > 0)
 			{
-				std::vector<uint32_t> threadIndices(launchCount);
+				std::vector<uint32_t> threadIndices(launchCount); // TODO: Small allocation on every query.
 				for (uint32_t i = 0; i < launchCount; i++)
 				{
 					threadIndices[i] = i;
@@ -439,7 +489,7 @@ namespace PS_AGONY2D
 
 				threadingBackend.launch(
 					launchCount,
-					[](void* ctx, size_t) { (*static_cast<decltype(poolFunc)*>(ctx))(); },
+					[](void* context, size_t) { (*static_cast<decltype(poolFunc)*>(context))(); },
 					&poolFunc,
 					threadIndices
 				);
@@ -454,22 +504,50 @@ namespace PS_AGONY2D
 
 			for (size_t i = 1; i <= launchCount; i++)
 			{
-				tr.workerData[i].isDone.wait(false, std::memory_order_acquire);
+				resources.workerData[i].isDone.wait(false, std::memory_order_acquire);
 			}
 		}
 		{
 			TRACY_SCOPE_N("Combine");
 
 			size_t total = 0;
-			for (const auto& o : tr.taskOutputs) total += o.end - o.begin;
-			collisionData.reserve(total);
-
-			for (const auto& o : tr.taskOutputs)
+			for (const auto& output : resources.taskOutputs)
 			{
-				if (o.end == o.begin) continue;
-				const auto& src = tr.workerData[o.worker].collisionData;
-				collisionData.insert(collisionData.end(), src.begin() + o.begin, src.begin() + o.end);
+				total += output.end - output.begin;
+			}
+			outPairs.reserve(total);
+
+			for (const auto& output : resources.taskOutputs)
+			{
+				if (output.end == output.begin)
+				{
+					continue;
+				}
+				const auto& source = resources.workerData[output.worker].pairs;
+				outPairs.insert(outPairs.end(), source.begin() + output.begin, source.begin() + output.end);
 			}
 		}
+
+		capacityHints.workerLeafPairs = 0;
+		capacityHints.workerPairs = 0;
+		for (size_t i = 0; i <= launchCount; i++)
+		{
+			auto& worker = resources.workerData[i];
+			capacityHints.workerLeafPairs = std::max(capacityHints.workerLeafPairs, worker.peakLeafPairCount);
+			capacityHints.workerPairs = std::max(capacityHints.workerPairs, worker.pairs.size());
+
+			scratchPool.giveBack(worker.leafPairs.buffer());
+			scratchPool.giveBack(worker.pairs.buffer());
+			worker.leafPairs = {};
+			worker.pairs = {};
+		}
+
+		for (auto& nodePairs : crossNodePairs)
+		{
+			scratchPool.giveBack(nodePairs.buffer());
+		}
+		scratchPool.giveBack(selfNodePairs.buffer());
+		scratchPool.giveBack(selfLeafPairs.buffer());
+		scratchPool.giveBack(selfLeaves.buffer());
 	}
 }

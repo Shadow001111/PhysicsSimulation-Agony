@@ -43,6 +43,7 @@ namespace PS_AGONY2D
 			return (part1By1Simd(y) << 1) | part1By1Simd(x);
 		}
 	}
+
 	void BvhTree::clear()
 	{
 		nodes.clear();
@@ -79,25 +80,28 @@ namespace PS_AGONY2D
 		nodes.reserve(count / 4 + 1);
 		colliderIndices.resize(count);
 
-		centroidX = scratchPool.acquire<Real>(count);
-		centroidY = scratchPool.acquire<Real>(count);
-		mortonCodes = scratchPool.acquire<uint32_t>(count);
+		TypedScratch<Real> centroidX = scratchPool.acquire<Real>(count);
+		TypedScratch<Real> centroidY = scratchPool.acquire<Real>(count);
+		TypedScratch<uint32_t> mortonCodes = scratchPool.acquire<uint32_t>(count);
 
-		const AABB bounds = gatherCentroids(aabbs, colliderRange);
-		transformCentroids(count, bounds);
-		computeMortonCodes(count);
+		const AABB bounds = gatherCentroids(aabbs, colliderRange, centroidX.data(), centroidY.data());
+		transformCentroids(count, bounds, centroidX.data(), centroidY.data());
+		computeMortonCodes(count, centroidX.data(), centroidY.data(), mortonCodes.data());
 
-		packedA = std::move(centroidX);
-		packedB = std::move(centroidY);
-		packedA.grow(count);
-		packedB.grow(count);
+		// Centroid buffers are reused for sorting.
+		TypedScratch<PackedIndex> packedSource;
+		TypedScratch<PackedIndex> packedTarget;
+		packedSource = std::move(centroidX);
+		packedTarget = std::move(centroidY);
+		packedSource.grow(count);
+		packedTarget.grow(count);
 
-		sortByMortonCodes(colliderRange);
+		sortByMortonCodes(colliderRange, mortonCodes.data(), packedSource.data(), packedTarget.data());
 
-		scratchPool.giveBack(packedA);
-		scratchPool.giveBack(packedB);
+		scratchPool.giveBack(packedSource);
+		scratchPool.giveBack(packedTarget);
 
-		const uint32_t leafCount = buildNodes(count); // Handles count == 1 (single leaf).
+		const uint32_t leafCount = buildNodes(count, mortonCodes.data());
 
 		scratchPool.giveBack(mortonCodes);
 
@@ -110,7 +114,10 @@ namespace PS_AGONY2D
 
 	void BvhTree::refit(const AABBSoAViewer& aabbs)
 	{
-		if (nodes.empty()) return;
+		if (nodes.empty())
+		{
+			return;
+		}
 
 		fitNodes(aabbs, false);
 	}
@@ -144,7 +151,7 @@ namespace PS_AGONY2D
 
 	// Gathers 2*centroid (min + max) and returns the
 	// bounds of the gathered AABBs.
-	AABB BvhTree::gatherCentroids(const AABBSoAViewer& aabbs, IndexRange colliderRange)
+	AABB BvhTree::gatherCentroids(const AABBSoAViewer& aabbs, IndexRange colliderRange, Real* centroidXPtr, Real* centroidYPtr)
 	{
 		TRACY_SCOPE_N("Gather centroids");
 
@@ -153,10 +160,10 @@ namespace PS_AGONY2D
 		const Real* ECSTASY_RESTRICT maxXPtr = aabbs.maxX + colliderRange.begin;
 		const Real* ECSTASY_RESTRICT maxYPtr = aabbs.maxY + colliderRange.begin;
 
-		Real* ECSTASY_RESTRICT sumXPtr = centroidX.data();
-		Real* ECSTASY_RESTRICT sumYPtr = centroidY.data();
+		Real* ECSTASY_RESTRICT sumXPtr = centroidXPtr;
+		Real* ECSTASY_RESTRICT sumYPtr = centroidYPtr;
 
-		AABB b{
+		AABB bounds{
 			.minX = std::numeric_limits<Real>::max(),
 			.minY = std::numeric_limits<Real>::max(),
 			.maxX = -std::numeric_limits<Real>::max(),
@@ -174,27 +181,27 @@ namespace PS_AGONY2D
 			sumXPtr[i] = minX + maxX;
 			sumYPtr[i] = minY + maxY;
 
-			b.minX = std::fmin(b.minX, minX);
-			b.minY = std::fmin(b.minY, minY);
-			b.maxX = std::fmax(b.maxX, maxX);
-			b.maxY = std::fmax(b.maxY, maxY);
+			bounds.minX = std::fmin(bounds.minX, minX);
+			bounds.minY = std::fmin(bounds.minY, minY);
+			bounds.maxX = std::fmax(bounds.maxX, maxX);
+			bounds.maxY = std::fmax(bounds.maxY, maxY);
 		}
-		return b;
+		return bounds;
 	}
 
 	// In place: 2*centroid -> centroid scaled to [0, 0xFFFF].
-	void BvhTree::transformCentroids(uint32_t count, const AABB& bounds)
+	void BvhTree::transformCentroids(uint32_t count, const AABB& bounds, Real* centroidXPtr, Real* centroidYPtr)
 	{
 		TRACY_SCOPE_N("Transform centroids");
 
 		// Prevent division by zero for degenerate scenes.
-		constexpr Real kEps = Real(1e-5);
-		const Real maxX = std::fmax(bounds.maxX, bounds.minX + kEps);
-		const Real maxY = std::fmax(bounds.maxY, bounds.minY + kEps);
+		constexpr Real MIN_EXTENT = Real(1e-5);
+		const Real maxX = std::fmax(bounds.maxX, bounds.minX + MIN_EXTENT);
+		const Real maxY = std::fmax(bounds.maxY, bounds.minY + MIN_EXTENT);
 
-		constexpr Real clampMax = Real(0xFFFFu);
-		const Real scaleX = clampMax / (maxX - bounds.minX);
-		const Real scaleY = clampMax / (maxY - bounds.minY);
+		constexpr Real MAX_COORDINATE = Real(0xFFFFu);
+		const Real scaleX = MAX_COORDINATE / (maxX - bounds.minX);
+		const Real scaleY = MAX_COORDINATE / (maxY - bounds.minY);
 
 		const Real negScaledMinX = -bounds.minX * scaleX;
 		const Real negScaledMinY = -bounds.minY * scaleY;
@@ -205,19 +212,19 @@ namespace PS_AGONY2D
 		const RealV negScaledMinXV(negScaledMinX);
 		const RealV negScaledMinYV(negScaledMinY);
 
-		const RealV halfScaleXV(scaleX * Real(0.5));
-		const RealV halfScaleYV(scaleY * Real(0.5));
+		const RealV halfScaleXV(halfScaleX);
+		const RealV halfScaleYV(halfScaleY);
 
-		const RealV clampMaxV(clampMax);
+		const RealV clampMaxV(MAX_COORDINATE);
 
-		Real* ECSTASY_RESTRICT cxPtr = centroidX.data();
-		Real* ECSTASY_RESTRICT cyPtr = centroidY.data();
+		Real* ECSTASY_RESTRICT xPtr = centroidXPtr;
+		Real* ECSTASY_RESTRICT yPtr = centroidYPtr;
 
 		size_t i = 0;
 		for (; i + RealV::lanes <= count; i += RealV::lanes)
 		{
-			const RealV x = Simd::load(cxPtr + i);
-			const RealV y = Simd::load(cyPtr + i);
+			const RealV x = Simd::load(xPtr + i);
+			const RealV y = Simd::load(yPtr + i);
 
 			RealV tx = x * halfScaleXV + negScaledMinXV;
 			RealV ty = y * halfScaleYV + negScaledMinYV;
@@ -225,69 +232,68 @@ namespace PS_AGONY2D
 			tx = Simd::clamp(tx, RealV(0), clampMaxV);
 			ty = Simd::clamp(ty, RealV(0), clampMaxV);
 
-			Simd::store(cxPtr + i, tx);
-			Simd::store(cyPtr + i, ty);
+			Simd::store(xPtr + i, tx);
+			Simd::store(yPtr + i, ty);
 		}
 		for (; i < count; i++)
 		{
-			const Real x = cxPtr[i];
-			const Real y = cyPtr[i];
+			const Real x = xPtr[i];
+			const Real y = yPtr[i];
 
 			Real tx = x * halfScaleX + negScaledMinX;
 			Real ty = y * halfScaleY + negScaledMinY;
 
-			tx = std::clamp(tx, Real(0), clampMax);
-			ty = std::clamp(ty, Real(0), clampMax);
+			tx = std::clamp(tx, Real(0), MAX_COORDINATE);
+			ty = std::clamp(ty, Real(0), MAX_COORDINATE);
 
-			cxPtr[i] = tx;
-			cyPtr[i] = ty;
+			xPtr[i] = tx;
+			yPtr[i] = ty;
 		}
 	}
 
-	void BvhTree::computeMortonCodes(uint32_t count)
+	void BvhTree::computeMortonCodes(uint32_t count, const Real* centroidXPtr, const Real* centroidYPtr, uint32_t* mortonCodePtr)
 	{
-		uint32_t* ECSTASY_RESTRICT mortonCodePtr = mortonCodes.data();
-		const Real* ECSTASY_RESTRICT cxPtr = centroidX.data();
-		const Real* ECSTASY_RESTRICT cyPtr = centroidY.data();
-
 		TRACY_SCOPE_N("Compute morton codes");
+
+		const Real* ECSTASY_RESTRICT xPtr = centroidXPtr;
+		const Real* ECSTASY_RESTRICT yPtr = centroidYPtr;
+		uint32_t* ECSTASY_RESTRICT codePtr = mortonCodePtr;
 
 		size_t i = 0;
 
-		// SIMD loop. Runs only when lane counts match.
+		// Requires matching lane counts.
 		if constexpr (MortonU32Simd::lanes == RealV::lanes)
 		{
-			// Centroids are in range [0; 2^16]. So it's okay to convert like that.
-			// We convert using cast to signed int, because it's cheaper.
+			// Centroids are in [0, 2^16), so the cheaper signed conversion is safe.
 			for (; i + RealV::lanes <= count; i += RealV::lanes)
 			{
-				const RealV centroidX = Simd::load(cxPtr + i);
+				const RealV xV = Simd::load(xPtr + i);
 				const MortonU32Simd intX = Simd::as<MortonU32Simd>(
-					Simd::to<MortonI32Simd>(centroidX)
+					Simd::to<MortonI32Simd>(xV)
 				);
 
-				const RealV centroidY = Simd::load(cyPtr + i);
+				const RealV yV = Simd::load(yPtr + i);
 				const MortonU32Simd intY = Simd::as<MortonU32Simd>(
-					Simd::to<MortonI32Simd>(centroidY)
+					Simd::to<MortonI32Simd>(yV)
 				);
 
-				Simd::store(mortonCodePtr + i, morton2DSimd(intX, intY));
+				Simd::store(codePtr + i, morton2DSimd(intX, intY));
 			}
 		}
 
 		for (; i < count; i++)
 		{
-			const int32_t intX = static_cast<int32_t>(cxPtr[i]);
-			const int32_t intY = static_cast<int32_t>(cyPtr[i]);
+			const int32_t intX = static_cast<int32_t>(xPtr[i]);
+			const int32_t intY = static_cast<int32_t>(yPtr[i]);
 
-			mortonCodePtr[i] = morton2D(
+			codePtr[i] = morton2D(
 				static_cast<uint32_t>(intX),
 				static_cast<uint32_t>(intY)
 			);
 		}
 	}
 
-	void BvhTree::sortByMortonCodes(IndexRange colliderRange)
+	void BvhTree::sortByMortonCodes(IndexRange colliderRange, uint32_t* mortonCodePtr, PackedIndex* packedSource, PackedIndex* packedTarget)
 	{
 		TRACY_SCOPE_N("Sort indices by morton codes");
 
@@ -297,27 +303,27 @@ namespace PS_AGONY2D
 
 		const uint32_t count = static_cast<uint32_t>(colliderRange.size());
 
-		uint32_t* ECSTASY_RESTRICT mortonCodePtr = mortonCodes.data();
+		uint32_t* ECSTASY_RESTRICT codePtr = mortonCodePtr;
 
-		PackedIndex* ECSTASY_RESTRICT a = packedA.data();
-		PackedIndex* ECSTASY_RESTRICT b = packedB.data();
+		PackedIndex* ECSTASY_RESTRICT source = packedSource;
+		PackedIndex* ECSTASY_RESTRICT target = packedTarget;
 
 		for (uint32_t i = 0; i < count; i++)
 		{
-			a[i].key = mortonCodePtr[i];
-			a[i].index = colliderRange.begin + i;
+			source[i].key = codePtr[i];
+			source[i].colliderIndex = colliderRange.begin + i;
 		}
 
 		alignas(64) uint32_t counts[4][RADIX_SIZE] = {};
 
-		// Note: Combining packing pass with counting pass worsens performance.
+		// Separate from the packing pass for performance.
 		for (uint32_t i = 0; i < count; i++)
 		{
-			const uint32_t k = a[i].key;
-			counts[0][k & 0xFF]++;
-			counts[1][(k >> 8) & 0xFF]++;
-			counts[2][(k >> 16) & 0xFF]++;
-			counts[3][(k >> 24) & 0xFF]++;
+			const uint32_t key = source[i].key;
+			counts[0][key & 0xFF]++;
+			counts[1][(key >> 8) & 0xFF]++;
+			counts[2][(key >> 16) & 0xFF]++;
+			counts[3][(key >> 24) & 0xFF]++;
 		}
 
 		auto radixPass = [&](
@@ -330,9 +336,9 @@ namespace PS_AGONY2D
 				uint32_t sum = 0;
 				for (uint32_t i = 0; i < RADIX_SIZE; i++)
 				{
-					const uint32_t c = countSegment[i];
+					const uint32_t bucketCount = countSegment[i];
 					countSegment[i] = sum;
-					sum += c;
+					sum += bucketCount;
 				}
 
 				// Stable scatter.
@@ -343,30 +349,28 @@ namespace PS_AGONY2D
 				}
 			};
 
-		radixPass(0, a, b, counts[0]);
-		radixPass(8, b, a, counts[1]);
-		radixPass(16, a, b, counts[2]);
-		radixPass(24, b, a, counts[3]);
+		radixPass(0, source, target, counts[0]);
+		radixPass(8, target, source, counts[1]);
+		radixPass(16, source, target, counts[2]);
+		radixPass(24, target, source, counts[3]);
 
-		// Write sorted collider indices and keys back.
-		// Note: Tried to write directly to final arrays instead of scattering in last pass,
-		//       But for some reason, it was slower.
+		// Separate from the last radix pass for performance.
 		ObjectDenseIndex* ECSTASY_RESTRICT outIndexPtr = colliderIndices.data();
 		for (uint32_t i = 0; i < count; i++)
 		{
-			const PackedIndex item = a[i];
-			outIndexPtr[i] = item.index;
-			mortonCodePtr[i] = item.key;
+			const PackedIndex item = source[i];
+			outIndexPtr[i] = item.colliderIndex;
+			codePtr[i] = item.key;
 		}
 	}
 
 	// Top-down split on the highest differing Morton bit of the node's first and last code.
 	// Equal codes fall back to a median split.
-	uint32_t BvhTree::buildNodes(uint32_t count)
+	uint32_t BvhTree::buildNodes(uint32_t count, const uint32_t* mortonCodePtr)
 	{
 		TRACY_SCOPE_N("Build nodes");
 
-		const uint32_t* ECSTASY_RESTRICT mortonCodePtr = mortonCodes.data();
+		const uint32_t* ECSTASY_RESTRICT codePtr = mortonCodePtr;
 
 		uint32_t leafCount = 0;
 
@@ -391,8 +395,8 @@ namespace PS_AGONY2D
 				continue;
 			}
 
-			const uint32_t mcFirst = mortonCodePtr[nodeStart];
-			const uint32_t mcLast = mortonCodePtr[nodeEnd - 1];
+			const uint32_t mcFirst = codePtr[nodeStart];
+			const uint32_t mcLast = codePtr[nodeEnd - 1];
 
 			uint32_t mid;
 			if (mcFirst == mcLast) [[unlikely]]
@@ -407,11 +411,15 @@ namespace PS_AGONY2D
 				uint32_t lo = nodeStart, hi = nodeEnd - 1;
 				while (lo < hi)
 				{
-					const uint32_t m = (lo + hi) >> 1;
-					if ((mortonCodePtr[m] & splitBit) == 0u)
-						lo = m + 1;
+					const uint32_t middle = (lo + hi) >> 1;
+					if ((codePtr[middle] & splitBit) == 0u)
+					{
+						lo = middle + 1;
+					}
 					else
-						hi = m;
+					{
+						hi = middle;
+					}
 				}
 
 				mid = std::clamp(lo, nodeStart + 1u, nodeEnd - 1u); // Non-empty children.
@@ -450,7 +458,7 @@ namespace PS_AGONY2D
 		constexpr Real DEAD_MAX = -DEAD_MIN;
 		if (isRebuild)
 		{
-			// Faster (1%) to write the whole range at once than the leftovers in the loop.
+			// Writing the whole range at once is faster than padding each leaf.
 			TRACY_SCOPE_N("Dead writes");
 
 			const size_t totalReals = leafAABBs.minX.size() * BvhNode::KD_LEAF_SIZE;
@@ -500,8 +508,8 @@ namespace PS_AGONY2D
 			const uint32_t nodeStart = node.begin;
 			const uint32_t nodeRange = node.end - nodeStart;
 
-			// TODO: Check if it will cause compiler error without AVX2.
-			// Note: Indices break when most significant bit is 1.
+			// TODO: Verify that this compiles without AVX2.
+			// Gather treats indices as signed.
 			if constexpr (Simd::IS_GATHER_AVAILABLE)
 			{
 				RealV4 nodeMinX(DEAD_MIN);
@@ -584,6 +592,9 @@ namespace PS_AGONY2D
 		}
 
 		perimeterSum = sum;
-		if (isRebuild) baselinePerimeterSum = sum;
+		if (isRebuild)
+		{
+			baselinePerimeterSum = sum;
+		}
 	}
-}
+}

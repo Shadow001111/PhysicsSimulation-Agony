@@ -1,11 +1,12 @@
 #pragma once
 #include "BvhNode.h"
 
+#include "PS_AGONY2D/ScratchStorage/DynamicScratch.h"
+
 #include "Ecstasy/Core/Portability.h"
 
 #include <algorithm>
 #include <cstdint>
-#include <vector>
 
 namespace PS_AGONY2D::BroadPhaseInternal
 {
@@ -14,9 +15,9 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	// node/node pairs that still need splitting (independent sub-traversals).
 	inline void traverseRootForInitialPairs(
 		const BvhNode* ECSTASY_RESTRICT nodesPtr,
-		CacheLineAlignedVector<BvhNodePair>& outNodePairsToTraverse,
-		CacheLineAlignedVector<BvhNodePair>& outLeafPairsToTestCollisions,
-		CacheLineAlignedVector<uint32_t>& outLeavesToTestCollisions)
+		DynamicScratch<BvhNodePair>& outNodePairsToTraverse,
+		DynamicScratch<BvhNodePair>& outLeafPairsToTestCollisions,
+		DynamicScratch<uint32_t>& outLeavesToTestCollisions)
 	{
 		if (nodesPtr[0].leftChildIndex == BvhNode::INVALID_INDEX) [[unlikely]] // Root is leaf.
 		{
@@ -33,42 +34,42 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			const uint32_t nodeIndex = stack[--stackSize];
 			const BvhNode& node = nodesPtr[nodeIndex];
 
-			const uint32_t L = node.leftChildIndex;
-			const uint32_t R = L + 1;
+			const uint32_t leftIndex = node.leftChildIndex;
+			const uint32_t rightIndex = leftIndex + 1;
 
-			const BvhNode& nodeL = nodesPtr[L];
-			const BvhNode& nodeR = nodesPtr[R];
+			const BvhNode& leftNode = nodesPtr[leftIndex];
+			const BvhNode& rightNode = nodesPtr[rightIndex];
 
-			const bool lLeaf = nodeL.leftChildIndex == BvhNode::INVALID_INDEX;
-			const bool rLeaf = nodeR.leftChildIndex == BvhNode::INVALID_INDEX;
+			const bool isLeftLeaf = leftNode.leftChildIndex == BvhNode::INVALID_INDEX;
+			const bool isRightLeaf = rightNode.leftChildIndex == BvhNode::INVALID_INDEX;
 
-			if (rLeaf)
+			if (isRightLeaf)
 			{
-				outLeavesToTestCollisions.push_back(R);
+				outLeavesToTestCollisions.push_back(rightIndex);
 			}
 			else
 			{
-				stack[stackSize++] = R;
+				stack[stackSize++] = rightIndex;
 			}
-			if (lLeaf)
+			if (isLeftLeaf)
 			{
-				outLeavesToTestCollisions.push_back(L);
+				outLeavesToTestCollisions.push_back(leftIndex);
 			}
 			else
 			{
-				stack[stackSize++] = L;
+				stack[stackSize++] = leftIndex;
 			}
 
-			// Prune L and R nodes.
-			if (nodeL.overlaps(nodeR))
+			// Prune non-overlapping siblings.
+			if (leftNode.overlaps(rightNode))
 			{
-				if (lLeaf && rLeaf)
+				if (isLeftLeaf && isRightLeaf)
 				{
-					outLeafPairsToTestCollisions.emplace_back(L, R);
+					outLeafPairsToTestCollisions.emplace_back(leftIndex, rightIndex);
 				}
 				else
 				{
-					outNodePairsToTraverse.emplace_back(L, R);
+					outNodePairsToTraverse.emplace_back(leftIndex, rightIndex);
 				}
 			}
 		}
@@ -80,18 +81,18 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		const BvhNode* nodesA,
 		const BvhNode* nodesB,
 		const BvhNodePair pair,
-		CacheLineAlignedVector<BvhNodePair>& out)
+		DynamicScratch<BvhNodePair>& out)
 	{
 		const BvhNode& nodeA = nodesA[pair.a];
 		const BvhNode& nodeB = nodesB[pair.b];
 
-		const bool aLeaf = nodeA.leftChildIndex == BvhNode::INVALID_INDEX;
-		const bool bLeaf = nodeB.leftChildIndex == BvhNode::INVALID_INDEX;
+		const bool isLeafA = nodeA.leftChildIndex == BvhNode::INVALID_INDEX;
+		const bool isLeafB = nodeB.leftChildIndex == BvhNode::INVALID_INDEX;
 
 		const Real areaA = (nodeA.maxX - nodeA.minX) * (nodeA.maxY - nodeA.minY);
 		const Real areaB = (nodeB.maxX - nodeB.minX) * (nodeB.maxY - nodeB.minY);
 
-		const bool splitB = aLeaf || (!bLeaf && (areaB > areaA));
+		const bool splitB = isLeafA || (!isLeafB && (areaB > areaA));
 		if (splitB)
 		{
 			const uint32_t leftChildB = nodeB.leftChildIndex;
@@ -122,56 +123,63 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		}
 	}
 
-	// Drains 'stack' down to leaf/leaf pairs (appended to 'outLeafPairsToTestCollisions').
+	// Drains 'rootPair' down to leaf/leaf pairs (appended to 'outLeafPairs').
 	// Pairs are (node in nodesA, node in nodesB); pass the same array twice for self-tree traversal.
 	inline void traverseNodePairStack(
 		const BvhNode* nodesA,
 		const BvhNode* nodesB,
-		CacheLineAlignedVector<BvhNodePair>& stack,
-		CacheLineAlignedVector<BvhNodePair>& outLeafPairs)
+		const BvhNodePair rootPair,
+		DynamicScratch<BvhNodePair>& outLeafPairs)
 	{
-		// Pushes the (left, right) child pairs the same way the old pop/leaf-check did, but
-		// leaf/leaf pairs that would be popped immediately are written straight to the output.
+		BvhNodePair stack[MAX_STACK_CAPACITY];
+		uint32_t stackSize = 0;
+		stack[stackSize++] = rootPair;
+
+		// Leaf/leaf child pairs that would be popped next are written straight to the output.
 		auto emitChildren = [&](
 			const BvhNodePair left, const BvhNodePair right,
-			const bool overlapL, const bool overlapR,
-			const bool leafLeafL, const bool leafLeafR)
+			const bool overlapLeft, const bool overlapRight,
+			const bool isLeafLeafLeft, const bool isLeafLeafRight)
 			{
-				if (overlapR)
+				if (overlapRight)
 				{
-					if (leafLeafR)
+					if (isLeafLeafRight)
 					{
 						outLeafPairs.push_back(right);
-						if (overlapL)
-						{
-							if (leafLeafL) outLeafPairs.push_back(left);
-							else stack.push_back(left);
-						}
 					}
 					else
 					{
-						if (overlapL) stack.push_back(left); // Must wait for right's subtree.
-						stack.push_back(right);
+						if (overlapLeft) // Must wait for right's subtree.
+						{
+							stack[stackSize++] = left;
+						}
+						stack[stackSize++] = right;
+						return;
 					}
 				}
-				else if (overlapL)
+				if (overlapLeft)
 				{
-					if (leafLeafL) outLeafPairs.push_back(left);
-					else stack.push_back(left);
+					if (isLeafLeafLeft)
+					{
+						outLeafPairs.push_back(left);
+					}
+					else
+					{
+						stack[stackSize++] = left;
+					}
 				}
 			};
 
-		while (!stack.empty())
+		while (stackSize > 0)
 		{
-			const BvhNodePair nodePair = stack.back();
-			stack.pop_back();
+			const BvhNodePair nodePair = stack[--stackSize];
 
 			const BvhNode& nodeA = nodesA[nodePair.a];
 			const BvhNode& nodeB = nodesB[nodePair.b];
 
-			const bool aLeaf = nodeA.leftChildIndex == BvhNode::INVALID_INDEX;
-			const bool bLeaf = nodeB.leftChildIndex == BvhNode::INVALID_INDEX;
-			if (aLeaf && bLeaf)
+			const bool isLeafA = nodeA.leftChildIndex == BvhNode::INVALID_INDEX;
+			const bool isLeafB = nodeB.leftChildIndex == BvhNode::INVALID_INDEX;
+			if (isLeafA && isLeafB)
 			{
 				outLeafPairs.push_back(nodePair);
 				continue;
@@ -180,32 +188,32 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			const Real areaA = (nodeA.maxX - nodeA.minX) * (nodeA.maxY - nodeA.minY);
 			const Real areaB = (nodeB.maxX - nodeB.minX) * (nodeB.maxY - nodeB.minY);
 
-			const bool splitB = aLeaf || (!bLeaf && (areaB > areaA));
+			const bool splitB = isLeafA || (!isLeafB && (areaB > areaA));
 			if (splitB)
 			{
-				const uint32_t l = nodeB.leftChildIndex;
-				const uint32_t r = l + 1;
-				const BvhNode& cl = nodesB[l];
-				const BvhNode& cr = nodesB[r];
+				const uint32_t leftIndex = nodeB.leftChildIndex;
+				const uint32_t rightIndex = leftIndex + 1;
+				const BvhNode& leftNode = nodesB[leftIndex];
+				const BvhNode& rightNode = nodesB[rightIndex];
 
 				emitChildren(
-					{ nodePair.a, l }, { nodePair.a, r },
-					nodeA.overlaps(cl), nodeA.overlaps(cr),
-					aLeaf && cl.leftChildIndex == BvhNode::INVALID_INDEX,
-					aLeaf && cr.leftChildIndex == BvhNode::INVALID_INDEX);
+					{ nodePair.a, leftIndex }, { nodePair.a, rightIndex },
+					nodeA.overlaps(leftNode), nodeA.overlaps(rightNode),
+					isLeafA && leftNode.leftChildIndex == BvhNode::INVALID_INDEX,
+					isLeafA && rightNode.leftChildIndex == BvhNode::INVALID_INDEX);
 			}
 			else
 			{
-				const uint32_t l = nodeA.leftChildIndex;
-				const uint32_t r = l + 1;
-				const BvhNode& cl = nodesA[l];
-				const BvhNode& cr = nodesA[r];
+				const uint32_t leftIndex = nodeA.leftChildIndex;
+				const uint32_t rightIndex = leftIndex + 1;
+				const BvhNode& leftNode = nodesA[leftIndex];
+				const BvhNode& rightNode = nodesA[rightIndex];
 
 				emitChildren(
-					{ l, nodePair.b }, { r, nodePair.b },
-					nodeB.overlaps(cl), nodeB.overlaps(cr),
-					bLeaf && cl.leftChildIndex == BvhNode::INVALID_INDEX,
-					bLeaf && cr.leftChildIndex == BvhNode::INVALID_INDEX);
+					{ leftIndex, nodePair.b }, { rightIndex, nodePair.b },
+					nodeB.overlaps(leftNode), nodeB.overlaps(rightNode),
+					isLeafB && leftNode.leftChildIndex == BvhNode::INVALID_INDEX,
+					isLeafB && rightNode.leftChildIndex == BvhNode::INVALID_INDEX);
 			}
 		}
 	}
@@ -215,15 +223,19 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	// DFS output order: 'outPairs' is ordered exactly as traverseNodePairStack would
 	// visit them (right child before left). Leaf/leaf pairs stay in the list as ordered
 	// entries; draining each entry in sequence reproduces the single-threaded leaf-pair order.
-	// 'outPairs' must be empty on entry; 'scratch' is a reusable buffer.
+	// 'outPairs' must be empty on entry; 'scratch' is temporary storage.
+	// Both end up holding fewer than 2 * minTasks pairs.
 	inline void expandCrossRootPairsOrdered(
 		const BvhNode* nodesA,
 		const BvhNode* nodesB,
 		size_t minTasks,
-		CacheLineAlignedVector<BvhNodePair>& outPairs,
-		CacheLineAlignedVector<BvhNodePair>& scratch)
+		DynamicScratch<BvhNodePair>& outPairs,
+		DynamicScratch<BvhNodePair>& scratch)
 	{
-		if (!nodesA[0].overlaps(nodesB[0])) return;
+		if (!nodesA[0].overlaps(nodesB[0]))
+		{
+			return;
+		}
 
 		outPairs.push_back({ 0, 0 });
 
@@ -233,9 +245,9 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			bool split = false;
 			for (const BvhNodePair pair : outPairs)
 			{
-				const bool aLeaf = nodesA[pair.a].leftChildIndex == BvhNode::INVALID_INDEX;
-				const bool bLeaf = nodesB[pair.b].leftChildIndex == BvhNode::INVALID_INDEX;
-				if (aLeaf && bLeaf)
+				const bool isLeafA = nodesA[pair.a].leftChildIndex == BvhNode::INVALID_INDEX;
+				const bool isLeafB = nodesB[pair.b].leftChildIndex == BvhNode::INVALID_INDEX;
+				if (isLeafA && isLeafB)
 				{
 					scratch.push_back(pair);
 					continue;
@@ -246,8 +258,11 @@ namespace PS_AGONY2D::BroadPhaseInternal
 				std::reverse(scratch.begin() + before, scratch.end()); // Output order: [right, left].
 				split = true;
 			}
-			outPairs.swap(scratch);
-			if (!split) break;
+			outPairs.swapContents(scratch);
+			if (!split)
+			{
+				break;
+			}
 		}
 	}
 }

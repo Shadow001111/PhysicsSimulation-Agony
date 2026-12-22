@@ -27,8 +27,8 @@ namespace PS_AGONY2D
 	enum class BvhTreeTypeFlag : uint8_t
 	{
 		None = 0,
-		Dynamic  = 1 << size_t(BvhTreeType::Dynamic),
-		Static   = 1 << size_t(BvhTreeType::Static),
+		Dynamic = 1 << size_t(BvhTreeType::Dynamic),
+		Static = 1 << size_t(BvhTreeType::Static),
 		Sleeping = 1 << size_t(BvhTreeType::Sleeping),
 		All = (1 << size_t(BvhTreeType::COUNT)) - 1
 	};
@@ -56,7 +56,7 @@ namespace PS_AGONY2D
 		struct PackedIndex
 		{
 			uint32_t key;
-			uint32_t index; // Position in 'ids' passed to build().
+			uint32_t colliderIndex;
 		};
 
 		struct LeafData
@@ -78,15 +78,8 @@ namespace PS_AGONY2D
 
 		Real baselinePerimeterSum = 0;
 		Real perimeterSum = 0;
-
-		// Build scratch.
-		TypedScratch<Real> centroidX;
-		TypedScratch<Real> centroidY;
-		TypedScratch<uint32_t> mortonCodes;
-		TypedScratch<PackedIndex> packedA;
-		TypedScratch<PackedIndex> packedB;
 	public:
-		// Rebuilds the tree over 'ids' (collider indices into 'aabbs').
+		// Rebuilds the tree over the colliders in 'colliderRange'.
 		void build(const AABBSoAViewer& aabbs, IndexRange colliderRange, ScratchPool& scratchPool);
 
 		// Refits to the current AABBs. Membership must match the last build().
@@ -115,11 +108,11 @@ namespace PS_AGONY2D
 
 		size_t getMemoryUsage() const;
 	private:
-		AABB gatherCentroids(const AABBSoAViewer& aabbs, IndexRange colliderRange);
-		void transformCentroids(uint32_t count, const AABB& bounds);
-		void computeMortonCodes(uint32_t count);
-		void sortByMortonCodes(IndexRange colliderRange);
-		uint32_t buildNodes(uint32_t count); // Returns leaf count.
+		static AABB gatherCentroids(const AABBSoAViewer& aabbs, IndexRange colliderRange, Real* centroidXPtr, Real* centroidYPtr);
+		static void transformCentroids(uint32_t count, const AABB& bounds, Real* centroidXPtr, Real* centroidYPtr);
+		static void computeMortonCodes(uint32_t count, const Real* centroidXPtr, const Real* centroidYPtr, uint32_t* mortonCodePtr);
+		void sortByMortonCodes(IndexRange colliderRange, uint32_t* mortonCodePtr, PackedIndex* packedSource, PackedIndex* packedTarget);
+		uint32_t buildNodes(uint32_t count, const uint32_t* mortonCodePtr); // Returns leaf count.
 		void fitNodes(const AABBSoAViewer& aabbs, bool isRebuild);
 	};
 
@@ -231,7 +224,7 @@ namespace PS_AGONY2D
 					.maxX = node.maxX,
 					.minY = node.minY,
 					.maxY = node.maxY
-				});
+					});
 			}
 			else // Internal node.
 			{
@@ -249,4 +242,4 @@ namespace PS_AGONY2D
 			}
 		}
 	}
-}
+}
