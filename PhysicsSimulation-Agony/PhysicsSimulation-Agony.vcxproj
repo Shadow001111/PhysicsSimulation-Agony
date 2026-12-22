@@ -436,6 +436,7 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.h" />
     <ClInclude Include="PS_AGONY2D\GroupRanges.h" />
     <ClInclude Include="PS_AGONY2D\IslandBuilder.h" />
+    <ClInclude Include="PS_AGONY2D\ScratchStorage\AppendBuffer.h" />
     <ClInclude Include="PS_AGONY2D\ScratchStorage\DynamicScratch.h" />
     <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchBlocks.h" />
     <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchBuffer.h" />

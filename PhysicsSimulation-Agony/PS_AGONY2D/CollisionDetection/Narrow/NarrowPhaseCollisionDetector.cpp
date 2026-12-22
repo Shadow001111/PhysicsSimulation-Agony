@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <tuple>
 #include <xmmintrin.h>
 
@@ -176,11 +177,15 @@ namespace PS_AGONY2D
 		const ScratchSpan<uint8_t> groupStorage = scratchPool.acquireSpan<uint8_t>(chunkCapacity);
 		const PartitionScratch partition{ pairStorage.data(), pairStorage.data() + chunkCapacity, groupStorage.data() };
 
+		AppendBuffer<CollisionData> resultBuffer(outCollisionData.end());
+
 		for (size_t begin = 0; begin < total; begin += step)
 		{
 			const size_t count = std::min(step, total - begin);
-			processPairs(colliderPairs.subspan(begin, count), partition, outCollisionData);
+			processPairs(colliderPairs.subspan(begin, count), partition, resultBuffer);
 		}
+
+		outCollisionData.commitSize(outCollisionData.size() + resultBuffer.size());
 	}
 
 	void NarrowPhaseCollisionDetector::findCollisionsMultiThreaded(
@@ -222,15 +227,16 @@ namespace PS_AGONY2D
 			chunks.resize(chunkCount);
 		}
 
-		// The pool is not thread safe: everything is acquired before launching.
+		// Each chunk writes to its own slice of the output, which is compacted during the merge.
+		CollisionData* const mergedResults = outCollisionData.end();
 		for (size_t i = 0; i < chunkCount; i++)
 		{
 			ChunkData& chunk = chunks[i];
-			const size_t pairCount = std::min(chunkSize, colliderPairs.size() - i * chunkSize);
-			chunk.results = scratchPool.acquireDynamic<CollisionData>(pairCount);
+			chunk.results = AppendBuffer<CollisionData>(mergedResults + i * chunkSize);
 			chunk.finished = false;
 		}
 
+		// The pool is not thread safe: everything is acquired before launching.
 		// Main takes chunks too, so never launch more workers than chunkCount - 1.
 		const size_t launchCount = std::min<size_t>(participants - 1, chunkCount - 1);
 		const size_t partitionCount = launchCount + 1;
@@ -245,6 +251,7 @@ namespace PS_AGONY2D
 		std::atomic<uint32_t> nextPartitionIndex{ 0 };
 
 		size_t nextToMerge = 0;
+		size_t mergedCount = 0;
 		auto mergeReady = [&](bool blocking)
 			{
 				while (nextToMerge < chunkCount)
@@ -259,7 +266,12 @@ namespace PS_AGONY2D
 						return;
 					}
 
-					outCollisionData.insert(outCollisionData.end(), chunk.results.begin(), chunk.results.end());
+					CollisionData* const destination = mergedResults + mergedCount;
+					if (destination != chunk.results.data())
+					{
+						std::memmove(destination, chunk.results.data(), chunk.results.size() * sizeof(CollisionData));
+					}
+					mergedCount += chunk.results.size();
 					nextToMerge++;
 				}
 			};
@@ -342,16 +354,13 @@ namespace PS_AGONY2D
 			}
 		}
 
-		for (size_t i = 0; i < chunkCount; i++)
-		{
-			chunks[i].results.release();
-		}
+		outCollisionData.commitSize(outCollisionData.size() + mergedCount);
 	}
 
 	void NarrowPhaseCollisionDetector::processPairs(
 		std::span<const ObjectPair> pairs,
 		const PartitionScratch& partition,
-		DynamicScratch<CollisionData>& outCollisionData
+		AppendBuffer<CollisionData>& outCollisionData
 	)
 	{
 		TRACY_SCOPE_N("Process pair range");

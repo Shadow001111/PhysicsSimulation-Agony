@@ -282,6 +282,13 @@ namespace PS_AGONY2D
 
 		// Modifiers
 
+		// Adopts elements constructed directly in the reserved storage.
+		void commitSize(size_type newSize) noexcept
+		{
+			assert(newSize <= capacity());
+			elementCount = newSize;
+		}
+
 		void clear() noexcept
 		{
 			elementCount = 0;
@@ -397,9 +404,9 @@ namespace PS_AGONY2D
 
 		// The source range must not belong to this array.
 		template <std::input_iterator Iterator, std::sentinel_for<Iterator> Sentinel>
-			requires std::is_constructible_v<T, std::iter_reference_t<Iterator>> &&
-			std::swappable<T>
-		iterator insert(const_iterator position, Iterator first, Sentinel last)
+			requires std::is_constructible_v<T, std::iter_reference_t<Iterator>>&&
+		std::swappable<T>
+			iterator insert(const_iterator position, Iterator first, Sentinel last)
 		{
 			const size_type index = indexOf(position);
 			const size_type oldCount = elementCount;

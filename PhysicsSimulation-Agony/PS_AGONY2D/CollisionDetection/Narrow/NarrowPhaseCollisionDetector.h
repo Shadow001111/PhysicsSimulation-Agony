@@ -79,7 +79,7 @@ namespace PS_AGONY2D
 
 		struct alignas(64) ChunkData
 		{
-			DynamicScratch<CollisionData> results;
+			AppendBuffer<CollisionData> results;
 			alignas(64) std::atomic<bool> finished{ false };
 
 			ChunkData() = default;
@@ -101,7 +101,7 @@ namespace PS_AGONY2D
 		};
 
 		using CollisionFunc = void(NarrowPhaseCollisionDetector::*)(
-			std::span<const ObjectPair>, DynamicScratch<CollisionData>&
+			std::span<const ObjectPair>, AppendBuffer<CollisionData>&
 			);
 
 		using CollisionFuncMatrix = SymmetricMatrix<CollisionFunc, BODY_TYPE_COUNT>;
@@ -234,7 +234,7 @@ namespace PS_AGONY2D
 		void processPairs(
 			std::span<const ObjectPair> pairs,
 			const PartitionScratch& partition,
-			DynamicScratch<CollisionData>& outCollisionData
+			AppendBuffer<CollisionData>& outCollisionData
 		);
 
 		// Converts dense collider indices to handles for results [firstResult, end) and, if the cache is not empty,
@@ -248,15 +248,15 @@ namespace PS_AGONY2D
 		Real sdfPolygon(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 position, Real radius) const;
 		Real sdfCapsule(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 position, Real radius) const;
 
-		void collisionCircleCircle(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
-		void collisionCircleBox(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
-		void collisionCirclePolygon(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
-		void collisionCircleCapsule(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
-		void collisionBoxBox(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
-		void collisionBoxPolygon(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
-		void collisionBoxCapsule(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
-		void collisionPolygonPolygon(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
-		void collisionPolygonCapsule(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
-		void collisionCapsuleCapsule(std::span<const ObjectPair> pairs, DynamicScratch<CollisionData>& outCollisionData);
+		void collisionCircleCircle(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionCircleBox(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionCirclePolygon(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionCircleCapsule(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionBoxBox(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionBoxPolygon(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionBoxCapsule(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionPolygonPolygon(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionPolygonCapsule(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionCapsuleCapsule(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 	};
 }

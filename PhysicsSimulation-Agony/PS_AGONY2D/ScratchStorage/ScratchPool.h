@@ -1,6 +1,7 @@
 #pragma once
 #include "DynamicScratch.h"
 #include "ScratchSpan.h"
+#include "AppendBuffer.h"
 
 #include <bit>
 

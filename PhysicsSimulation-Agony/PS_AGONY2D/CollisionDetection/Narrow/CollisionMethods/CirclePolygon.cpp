@@ -9,7 +9,7 @@ namespace PS_AGONY2D
 {
     void NarrowPhaseCollisionDetector::collisionCirclePolygon(
         std::span<const ObjectPair> pairs,
-        DynamicScratch<CollisionData>& outCollisionData)
+        AppendBuffer<CollisionData>& outCollisionData)
     {
         TRACY_SCOPE_N("Circle-polygon collision");
 

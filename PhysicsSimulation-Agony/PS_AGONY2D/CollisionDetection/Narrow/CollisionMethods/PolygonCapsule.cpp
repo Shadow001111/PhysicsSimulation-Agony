@@ -10,7 +10,7 @@ namespace PS_AGONY2D
 {
     void NarrowPhaseCollisionDetector::collisionPolygonCapsule(
         std::span<const ObjectPair> pairs,
-        DynamicScratch<CollisionData>& outCollisionData)
+        AppendBuffer<CollisionData>& outCollisionData)
     {
         TRACY_SCOPE_N("Polygon-capsule collision");
 
