@@ -55,6 +55,7 @@ namespace PS_AGONY2D
 			std::array<size_t, CROSS_PAIR_COUNT> crossLeafPairs{};
 			size_t workerLeafPairs = 0;
 			size_t workerPairs = 0;
+			size_t outputPairs = 0;
 		};
 
 		struct QueryPairsThreadedResources
@@ -132,6 +133,12 @@ namespace PS_AGONY2D
 
 		void refitTrees(BvhTreeTypeFlag flags);
 
+		// Initial capacity for the output of findCollisions.
+		[[nodiscard]] size_t getPairCapacityHint() const noexcept
+		{
+			return capacityHints.outputPairs;
+		}
+
 		// Writes overlapping COLLIDER pairs into 'outPairs', which must have a buffer.
 		// Cross-tree pairs are ordered as in CROSS_TREE_PAIRS. 'scratchPool' is used for temporaries.
 		void findCollisions(
@@ -199,4 +206,4 @@ namespace PS_AGONY2D
 			trees[treeIndex].queryLeafNodeAABBsInShape(shape, outAABBs);
 		}
 	}
-}
+}

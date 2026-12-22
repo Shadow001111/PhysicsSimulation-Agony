@@ -25,12 +25,12 @@ namespace PS_AGONY2D
 	class ContinuousCollisionDetector
 	{
 		// Orientation before integration.
-		TypedScratch<Vec2> prevComSB;
-		TypedScratch<Real> prevColliderXSB;
-		TypedScratch<Real> prevColliderYSB;
+		ScratchSpan<Vec2> prevComSB;
+		ScratchSpan<Real> prevColliderXSB;
+		ScratchSpan<Real> prevColliderYSB;
 
-		TypedScratch<Real> bodyHitTimeSB; // Indexed by body. Invariant: all 1 between calls.
-		TypedScratch<Vec2> bodyHitShiftSB; // Indexed by body. Valid while the body hit time is below 1.
+		ScratchSpan<Real> bodyHitTimeSB; // Indexed by body. Invariant: all 1 between calls.
+		ScratchSpan<Vec2> bodyHitShiftSB; // Indexed by body. Valid while the body hit time is below 1.
 
 		CacheLineAlignedVector<ObjectDenseIndex> hitBodies; // TODO: Reuse as scratch.
 	public:

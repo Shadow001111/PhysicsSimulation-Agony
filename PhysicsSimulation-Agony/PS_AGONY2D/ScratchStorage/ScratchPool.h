@@ -1,148 +1,96 @@
 #pragma once
-#include <cstddef>
-#include <deque>
-
-#include "TypedScratch.h"
 #include "DynamicScratch.h"
+#include "ScratchSpan.h"
+
+#include <bit>
 
 namespace PS_AGONY2D
 {
-	template <typename T>
-	concept ScratchDataOrVoid = std::is_void_v<T> || ScratchData<T>;
-
-	// TODO: Add shrink to release memory of free buffers.
+	// The pool must outlive everything acquired from it, and is used by one thread only.
+	// A dynamic array may be modified on another thread, but released on the pool's thread.
 	class ScratchPool
 	{
-		struct Entry
-		{
-			ScratchBuffer buffer;
-			bool isInUse = false;
-		};
+		ScratchBlocks blocks;
 
-		std::deque<Entry> entries;
 	public:
-		// Returns best-fit array. Grows buffer.
-		template <ScratchDataOrVoid T = void>
-		[[nodiscard]] decltype(auto) acquire(size_t count)
+		ScratchPool() = default;
+
+		ScratchPool(const ScratchPool&) = delete;
+		ScratchPool& operator=(const ScratchPool&) = delete;
+
+		// Fixed-size span, which may share a block with other spans.
+		template <ScratchData T = std::byte>
+		[[nodiscard]] ScratchSpan<T> acquireSpan(
+			std::size_t count,
+			std::size_t alignment = SCRATCH_ALIGNMENT)
 		{
-			using ElementType = std::conditional_t<std::is_void_v<T>, std::byte, T>;
+			assert(std::has_single_bit(alignment));
 
-			const size_t requiredBytes = sizeof(ElementType) * count;
-
-			Entry* bestFitEntry = nullptr;
-			Entry* largestFreeEntry = nullptr;
-
-			for (Entry& entry : entries)
+			if (count == 0)
 			{
-				if (entry.isInUse)
-				{
-					continue;
-				}
-
-				const size_t entryBytes = entry.buffer.capacityBytes();
-
-				if (entryBytes >= requiredBytes &&
-					(!bestFitEntry || entryBytes < bestFitEntry->buffer.capacityBytes()))
-				{
-					bestFitEntry = &entry;
-				}
-
-				if (!largestFreeEntry || entryBytes > largestFreeEntry->buffer.capacityBytes())
-				{
-					largestFreeEntry = &entry;
-				}
+				return {};
 			}
 
-			Entry* chosenEntry = bestFitEntry ? bestFitEntry : largestFreeEntry;
-			if (!chosenEntry)
-			{
-				chosenEntry = &entries.emplace_back();
-			}
+			alignment = std::max(alignment, SCRATCH_ALIGNMENT);
 
-			ScratchBuffer& buffer = chosenEntry->buffer;
-			buffer.grow<ElementType>(count);
-			chosenEntry->isInUse = true;
+			const std::size_t byteCount = scratchByteCount(count, sizeof(T), alignment);
 
-			if constexpr (std::is_void_v<T>)
-			{
-				return buffer;
-			}
-			else
-			{
-				return TypedScratch<T>(buffer);
-			}
+			return ScratchSpan<T>(blocks.acquireRange(byteCount, alignment), count);
 		}
 
-		// Returns first free buffer.
-		template <ScratchDataOrVoid T = void>
-		[[nodiscard]] decltype(auto) acquire()
+		// Equally sized spans in one range, each starting on its own alignment boundary.
+		template <ScratchData T = std::byte>
+		[[nodiscard]] ScratchSpans<T> acquireSpans(
+			std::size_t spanCount,
+			std::size_t countPerSpan,
+			std::size_t alignment = SCRATCH_ALIGNMENT)
 		{
-			Entry* chosenEntry = nullptr;
+			assert(std::has_single_bit(alignment));
 
-			for (Entry& entry : entries)
+			if (spanCount == 0 || countPerSpan == 0)
 			{
-				if (!entry.isInUse)
-				{
-					chosenEntry = &entry;
-					break;
-				}
+				return {};
 			}
 
-			if (!chosenEntry)
-			{
-				chosenEntry = &entries.emplace_back();
-			}
+			alignment = std::max(alignment, SCRATCH_ALIGNMENT);
 
-			chosenEntry->isInUse = true;
+			const std::size_t strideBytes = scratchByteCount(countPerSpan, sizeof(T), alignment);
+			const std::size_t byteCount = scratchByteCount(spanCount, strideBytes, alignment);
 
-			ScratchBuffer& buffer = chosenEntry->buffer;
-
-			if constexpr (std::is_void_v<T>)
-			{
-				return buffer;
-			}
-			else
-			{
-				return TypedScratch<T>(buffer);
-			}
+			return ScratchSpans<T>(
+				blocks.acquireRange(byteCount, alignment),
+				spanCount,
+				countPerSpan,
+				strideBytes);
 		}
 
+		// Growable array, which owns a whole block.
 		template <ScratchData T>
-		void giveBack(TypedScratch<T>& scratch) noexcept
+		[[nodiscard]] DynamicScratch<T> acquireDynamic(std::size_t initialCapacity = 0)
 		{
-			if (!scratch.bufferPointer()) return;
-			giveBack(scratch.buffer());
-			scratch = {}; // Set buffer pointer to nullptr;
+			return DynamicScratch<T>(blocks, initialCapacity);
 		}
 
-		void giveBack(ScratchBuffer& buffer) noexcept
-		{
-			for (Entry& entry : entries)
-			{
-				if (&entry.buffer == &buffer)
-				{
-					entry.isInUse = false;
-					return;
-				}
-			}
-		}
-
+		// Everything acquired earlier becomes invalid and must not be accessed.
 		void giveBackAll() noexcept
 		{
-			for (Entry& entry : entries)
-			{
-				entry.isInUse = false;
-			}
+			blocks.giveBackAll();
 		}
 
-		[[nodiscard]] size_t bufferCount() const noexcept
+		// Frees the memory of unused buffers.
+		void trim() noexcept
 		{
-			return entries.size();
+			blocks.trim();
 		}
 
-		[[nodiscard]] size_t bufferCapacityBytes(size_t index) const noexcept
+		[[nodiscard]] std::size_t bufferCount() const noexcept
 		{
-			return entries[index].buffer.capacityBytes();
+			return blocks.blockCount();
+		}
+
+		[[nodiscard]] std::size_t bufferCapacityBytes(std::size_t index) const noexcept
+		{
+			return blocks.blockCapacityBytes(index);
 		}
 	};
 }

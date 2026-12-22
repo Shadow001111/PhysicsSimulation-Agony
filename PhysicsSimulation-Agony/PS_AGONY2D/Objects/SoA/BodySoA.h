@@ -61,7 +61,7 @@ namespace PS_AGONY2D
 
 	class BodySoA
 	{
-		#define DECLARE_VECTOR_FIELD(name, type) TypedScratch<type> name;
+		#define DECLARE_VECTOR_FIELD(name, type) DynamicScratch<type> name;
 		PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(DECLARE_VECTOR_FIELD)
 		#undef DECLARE_VECTOR_FIELD
 	public:

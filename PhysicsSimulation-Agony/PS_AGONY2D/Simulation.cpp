@@ -438,7 +438,7 @@ namespace PS_AGONY2D
 		const IndexRange dynamicRange = objectManager.bodies.range(BodyGroup::Dynamic);
 
 		objectManager.bodies.acquireAccelerationScratchField(scratchPool);
-		
+
 		// Reset acceleration.
 		{
 			auto ptr = objectManager.bodies.getAccelerationPtr().get();
@@ -488,7 +488,8 @@ namespace PS_AGONY2D
 	void Simulation::collisionStep()
 	{
 		// Broad phase.
-		DynamicScratch<ObjectPair> broad{ scratchPool.acquire() };
+		DynamicScratch<ObjectPair> broad = scratchPool.acquireDynamic<ObjectPair>(
+			broadPhaseCollisionDetector.getPairCapacityHint());
 
 		broadPhaseCollisionDetector.findCollisions(scratchPool, broad, ExecutionPolicy::ForceSingleThreaded);
 		if (broad.empty())
@@ -498,9 +499,8 @@ namespace PS_AGONY2D
 		}
 
 		// Narrow phase.
-		// TODO: Reuse 'currentCollisionArray' unless it will break everything.
 		std::span<CollisionData> narrow = narrowPhaseCollisionDetector.findCollisions(scratchPool, broad);
-		scratchPool.giveBack(broad.buffer());
+		broad.release();
 		if (narrow.empty())
 		{
 			narrowPhaseCollisionDetector.rebuildContactCache();

@@ -6,7 +6,7 @@
 #include "Ecstasy/Core/Portability.h"
 
 #include <algorithm>
-#include <iostream>
+#include <ranges>
 
 namespace PS_AGONY2D
 {
@@ -20,9 +20,9 @@ namespace PS_AGONY2D
 
 		// Resize scratch data (doesn't shrink).
 		// TODO: Reserve for dynamic bodies only. Dynamic bodies are stored together with no spaces.
-		prevComSB = scratchPool.acquire<Vec2>(bodyCount);
-		prevColliderXSB = scratchPool.acquire<Real>(colliderCount);
-		prevColliderYSB = scratchPool.acquire<Real>(colliderCount);
+		prevComSB = scratchPool.acquireSpan<Vec2>(bodyCount);
+		prevColliderXSB = scratchPool.acquireSpan<Real>(colliderCount);
+		prevColliderYSB = scratchPool.acquireSpan<Real>(colliderCount);
 
 		// Copy data.
 		std::copy_n(bodies.com.data() + dynamicBodies.begin, dynamicBodies.size(), prevComSB.data() + dynamicBodies.begin);
@@ -81,18 +81,10 @@ namespace PS_AGONY2D
 		{
 			const size_t bodyCount = bodyRange.size();
 
-			bodyHitShiftSB = scratchPool.acquire<Vec2>(bodyCount);
-			bodyHitTimeSB = scratchPool.acquire<Real>();
+			bodyHitShiftSB = scratchPool.acquireSpan<Vec2>(bodyCount);
+			bodyHitTimeSB = scratchPool.acquireSpan<Real>(bodyCount);
 
-			const size_t oldSize = bodyHitTimeSB.capacity();
-			if (oldSize < bodyCount)
-			{
-				bodyHitTimeSB.grow(bodyCount);
-				for (size_t i = oldSize; i < bodyCount; i++)
-				{
-					bodyHitTimeSB.data()[i] = Real(1);
-				}
-			}
+			std::ranges::fill(bodyHitTimeSB.view(), Real(1));
 		}
 
 		// TODO: Try rewriting in stages to use SIMD.
@@ -182,10 +174,10 @@ namespace PS_AGONY2D
 
 	void ContinuousCollisionDetector::giveScratchBack(ScratchPool& scratchPool)
 	{
-		scratchPool.giveBack(prevComSB);
-		scratchPool.giveBack(prevColliderXSB);
-		scratchPool.giveBack(prevColliderYSB);
-		scratchPool.giveBack(bodyHitTimeSB);
-		scratchPool.giveBack(bodyHitShiftSB);
+		prevComSB.release();
+		prevColliderXSB.release();
+		prevColliderYSB.release();
+		bodyHitTimeSB.release();
+		bodyHitShiftSB.release();
 	}
 }

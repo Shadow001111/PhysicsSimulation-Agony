@@ -64,7 +64,7 @@ namespace PS_AGONY2D
 
 	protected:
 		Viewer viewer;
-		TypedScratch<ConstraintData> constraintScratch; // Indexed by position in `order`.
+		ScratchSpan<ConstraintData> constraintScratch; // Indexed by position in `order`.
 
 		explicit ConstraintSolverBase(const ConstraintSolverTuning& tuningIn) noexcept : tuning(tuningIn) {}
 
@@ -110,14 +110,13 @@ namespace PS_AGONY2D
 				workerCount = 1;
 				waveCount = 1;
 				planValid = false; // Plan (if any) is stale once we skip changes in single-threaded mode.
-				constraintScratch = scratchPool.acquire<ConstraintData>(count);
+				constraintScratch = scratchPool.acquireSpan<ConstraintData>(count);
 				return;
 			}
 
 			if (!planValid || wasSoAChanged || plannedCount != count || plannedWorkerCount != plannedWorkers)
 			{
-				TypedScratch<BodyRef> bodyRefScratch;
-				bodyRefScratch = scratchPool.acquire<BodyRef>(count);
+				ScratchSpan<BodyRef> bodyRefScratch = scratchPool.acquireSpan<BodyRef>(count);
 				BodyRef* ECSTASY_RESTRICT bodyRefPtr = bodyRefScratch.data();
 
 				for (size_t i = 0; i < count; i++)
@@ -125,8 +124,6 @@ namespace PS_AGONY2D
 					bodyRefPtr[i] = self.makeBodyRef(i);
 				}
 				self.planExecution(plannedWorkers, std::span<const BodyRef>(bodyRefPtr, count));
-
-				scratchPool.giveBack(bodyRefScratch);
 
 				plannedCount = count;
 				plannedWorkerCount = plannedWorkers;
@@ -137,7 +134,7 @@ namespace PS_AGONY2D
 			workerCount = solvingPlan.getWorkerCount();
 			order = solvingPlan.getFlatIndices(); // May be shorter than count: all-static constraints are not planned.
 			waveCount = workerCount > 0 ? solvingPlan.getPassOffsets().size() / workerCount : 0;
-			constraintScratch = scratchPool.acquire<ConstraintData>(order.size());
+			constraintScratch = scratchPool.acquireSpan<ConstraintData>(order.size());
 		}
 
 		size_t getWorkerCount() const noexcept override { return workerCount; }
@@ -179,7 +176,7 @@ namespace PS_AGONY2D
 
 		void releaseScratch(ScratchPool& scratchPool) override
 		{
-			scratchPool.giveBack(constraintScratch);
+			constraintScratch.release();
 		}
 	private:
 		bool getPass(size_t waveIndex, size_t workerIndex, SolvingPlan::Pass& out) const

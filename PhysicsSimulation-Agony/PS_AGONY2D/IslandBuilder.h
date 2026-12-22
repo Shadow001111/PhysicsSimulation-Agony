@@ -11,10 +11,10 @@ namespace PS_AGONY2D
     // Usage per physics step: reset() once, step(edges) any number of times, finalize() when islands are needed.
     class IslandBuilder
     {
-        TypedScratch<int32_t> parentArray;  // Local DSU (index - dynBegin).
-        TypedScratch<uint32_t> rootToId;    // Local root -> island id (finalize scratch).
-        TypedScratch<uint32_t> startArray;
-        TypedScratch<uint32_t> membersArray; // Global body indices.
+        ScratchSpan<int32_t> parentArray;  // Local DSU (index - dynBegin).
+        ScratchSpan<uint32_t> rootToId;    // Local root -> island id (finalize scratch).
+        ScratchSpan<uint32_t> startArray;
+        ScratchSpan<uint32_t> membersArray; // Global body indices.
 
         IndexRange dynamicRange;
         uint32_t islandCount = 0;

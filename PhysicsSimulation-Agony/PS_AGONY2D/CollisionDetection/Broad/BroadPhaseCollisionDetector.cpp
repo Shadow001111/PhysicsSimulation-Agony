@@ -33,12 +33,6 @@ namespace PS_AGONY2D
 			return makeViewsImpl(trees, std::make_index_sequence<N>{});
 		}
 
-		template <typename T>
-		DynamicScratch<T> acquireList(ScratchPool& scratchPool, size_t capacity)
-		{
-			return DynamicScratch<T>(scratchPool.acquire(capacity * sizeof(T)));
-		}
-
 		// Runs leaf tests for one thread and batches the resulting pairs.
 		struct LeafTester
 		{
@@ -154,6 +148,8 @@ namespace PS_AGONY2D
 		{
 			queryPairs(scratchPool, outPairs);
 		}
+
+		capacityHints.outputPairs = std::max(outPairs.size(), trees[dynamicIndex].colliderCount());
 	}
 
 	void BroadPhaseCollisionDetector::getLeafNodeAABBs(BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const
@@ -218,14 +214,14 @@ namespace PS_AGONY2D
 		const size_t internalCount = nodeCount / 2;
 		const size_t leafCount = nodeCount - internalCount;
 
-		auto selfNodePairs = acquireList<BvhNodePair>(scratchPool, internalCount);
-		auto selfLeafPairs = acquireList<BvhNodePair>(scratchPool, std::max(internalCount, capacityHints.selfLeafPairs));
-		auto selfLeaves = acquireList<uint32_t>(scratchPool, leafCount);
+		auto selfNodePairs = scratchPool.acquireDynamic<BvhNodePair>(internalCount);
+		auto selfLeafPairs = scratchPool.acquireDynamic<BvhNodePair>(std::max(internalCount, capacityHints.selfLeafPairs));
+		auto selfLeaves = scratchPool.acquireDynamic<uint32_t>(leafCount);
 
 		std::array<DynamicScratch<BvhNodePair>, CROSS_PAIR_COUNT> crossLeafPairs;
 		for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
 		{
-			crossLeafPairs[crossIndex] = acquireList<BvhNodePair>(scratchPool, capacityHints.crossLeafPairs[crossIndex]);
+			crossLeafPairs[crossIndex] = scratchPool.acquireDynamic<BvhNodePair>(capacityHints.crossLeafPairs[crossIndex]);
 		}
 
 		{
@@ -280,11 +276,8 @@ namespace PS_AGONY2D
 		for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
 		{
 			capacityHints.crossLeafPairs[crossIndex] = crossLeafPairs[crossIndex].size();
-			scratchPool.giveBack(crossLeafPairs[crossIndex].buffer());
+			crossLeafPairs[crossIndex].release();
 		}
-		scratchPool.giveBack(selfNodePairs.buffer());
-		scratchPool.giveBack(selfLeafPairs.buffer());
-		scratchPool.giveBack(selfLeaves.buffer());
 	}
 
 	void BroadPhaseCollisionDetector::queryPairsThreaded(ScratchPool& scratchPool, DynamicScratch<ObjectPair>& outPairs)
@@ -310,9 +303,9 @@ namespace PS_AGONY2D
 		const size_t internalCount = nodeCount / 2;
 		const size_t leafCount = nodeCount - internalCount;
 
-		auto selfNodePairs = acquireList<BvhNodePair>(scratchPool, internalCount);
-		auto selfLeafPairs = acquireList<BvhNodePair>(scratchPool, internalCount);
-		auto selfLeaves = acquireList<uint32_t>(scratchPool, leafCount);
+		auto selfNodePairs = scratchPool.acquireDynamic<BvhNodePair>(internalCount);
+		auto selfLeafPairs = scratchPool.acquireDynamic<BvhNodePair>(internalCount);
+		auto selfLeaves = scratchPool.acquireDynamic<uint32_t>(leafCount);
 		std::array<DynamicScratch<BvhNodePair>, CROSS_PAIR_COUNT> crossNodePairs;
 
 		// Initial frontiers (same as single-threaded, so ordering is shared).
@@ -324,7 +317,7 @@ namespace PS_AGONY2D
 			const size_t minCrossTasks = participants * CROSS_TASKS_PER_WORKER;
 			for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
 			{
-				crossNodePairs[crossIndex] = acquireList<BvhNodePair>(scratchPool, 2 * minCrossTasks);
+				crossNodePairs[crossIndex] = scratchPool.acquireDynamic<BvhNodePair>(2 * minCrossTasks);
 
 				const size_t indexA = size_t(CROSS_TREE_PAIRS[crossIndex].first);
 				const size_t indexB = size_t(CROSS_TREE_PAIRS[crossIndex].second);
@@ -333,11 +326,11 @@ namespace PS_AGONY2D
 					continue;
 				}
 
-				auto expandScratch = acquireList<BvhNodePair>(scratchPool, 2 * minCrossTasks);
+				auto expandScratch = scratchPool.acquireDynamic<BvhNodePair>(2 * minCrossTasks);
 				BPI::expandCrossRootPairsOrdered(
 					views[indexA].nodes, views[indexB].nodes, minCrossTasks,
 					crossNodePairs[crossIndex], expandScratch);
-				scratchPool.giveBack(expandScratch.buffer());
+				expandScratch.release();
 			}
 		}
 
@@ -473,8 +466,8 @@ namespace PS_AGONY2D
 			for (size_t i = 0; i <= launchCount; i++) // Includes main slot 0.
 			{
 				auto& worker = resources.workerData[i];
-				worker.leafPairs = acquireList<BvhNodePair>(scratchPool, capacityHints.workerLeafPairs);
-				worker.pairs = acquireList<ObjectPair>(scratchPool, capacityHints.workerPairs);
+				worker.leafPairs = scratchPool.acquireDynamic<BvhNodePair>(capacityHints.workerLeafPairs);
+				worker.pairs = scratchPool.acquireDynamic<ObjectPair>(capacityHints.workerPairs);
 				worker.peakLeafPairCount = 0;
 				worker.isDone = false;
 			}
@@ -536,18 +529,10 @@ namespace PS_AGONY2D
 			capacityHints.workerLeafPairs = std::max(capacityHints.workerLeafPairs, worker.peakLeafPairCount);
 			capacityHints.workerPairs = std::max(capacityHints.workerPairs, worker.pairs.size());
 
-			scratchPool.giveBack(worker.leafPairs.buffer());
-			scratchPool.giveBack(worker.pairs.buffer());
+			worker.leafPairs.release();
+			worker.pairs.release();
 			worker.leafPairs = {};
 			worker.pairs = {};
 		}
-
-		for (auto& nodePairs : crossNodePairs)
-		{
-			scratchPool.giveBack(nodePairs.buffer());
-		}
-		scratchPool.giveBack(selfNodePairs.buffer());
-		scratchPool.giveBack(selfLeafPairs.buffer());
-		scratchPool.giveBack(selfLeaves.buffer());
 	}
 }

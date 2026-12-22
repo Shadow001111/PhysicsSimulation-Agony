@@ -437,9 +437,10 @@
     <ClInclude Include="PS_AGONY2D\GroupRanges.h" />
     <ClInclude Include="PS_AGONY2D\IslandBuilder.h" />
     <ClInclude Include="PS_AGONY2D\ScratchStorage\DynamicScratch.h" />
+    <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchBlocks.h" />
     <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchBuffer.h" />
     <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchPool.h" />
-    <ClInclude Include="PS_AGONY2D\ScratchStorage\TypedScratch.h" />
+    <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchSpan.h" />
     <ClInclude Include="PS_AGONY2D\Simd.h" />
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\ConstraintAPI.h" />
     <ClInclude Include="PS_AGONY2D\HandleTable.h" />

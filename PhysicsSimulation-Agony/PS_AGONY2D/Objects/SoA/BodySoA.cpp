@@ -39,10 +39,9 @@ namespace PS_AGONY2D
 		this->handles.push();
 
 		// Grow scratch buffers by capacity, to follow vector's exponential growth.
-		if (acceleration.bufferPointer())
+		if (acceleration.data())
 		{
-			acceleration.grow(com.capacity());
-			acceleration.data()[newIndex] = Vec2();
+			acceleration.push_back(Vec2());
 		}
 		return newIndex;
 	}
@@ -65,26 +64,24 @@ namespace PS_AGONY2D
 
 		const size_t backIndex = getCount() - 1;
 
-		#define SWAP_VECTOR_FIELD(name, type) if ((name).bufferPointer()) std::swap((name).data()[index], (name).data()[(backIndex)]);
+		#define SWAP_VECTOR_FIELD(name, type) if ((name).data()) { std::swap((name)[index], (name).back()); }
 		PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(SWAP_VECTOR_FIELD)
 		#undef SWAP_VECTOR_FIELD
 	}
 
 	void BodySoA::acquireAccelerationScratchField(ScratchPool& scratchPool)
 	{
-		if (!acceleration.bufferPointer()) [[likely]]
+		if (!acceleration.data()) [[likely]]
 		{
-			acceleration = scratchPool.acquire<Vec2>();
-			acceleration.grow(com.capacity());
+			// At least 1, so data() is non-null while acquired.
+			acceleration = scratchPool.acquireDynamic<Vec2>(std::max<size_t>(com.capacity(), 1));
+			acceleration.resize(com.size(), Vec2());
 		}
 	}
 
 	void BodySoA::giveBackAccelerationScratchField(ScratchPool& scratchPool)
 	{
-		if (acceleration.bufferPointer()) [[likely]]
-		{
-			scratchPool.giveBack(acceleration);
-		}
+		acceleration.release();
 	}
 
 	void BodySoA::swap(ObjectDenseIndex a, ObjectDenseIndex b)
@@ -104,7 +101,7 @@ namespace PS_AGONY2D
 		PS_AGONY_BODY_SOA_VECTOR_FIELDS(SWAP_VECTOR_FIELD)
 		#undef SWAP_VECTOR_FIELD
 
-		#define SWAP_VECTOR_FIELD(name, type) if ((name).bufferPointer()) std::swap((name).data()[a], (name).data()[b]);
+		#define SWAP_VECTOR_FIELD(name, type) if ((name).data()) { std::swap((name)[a], (name)[b]); }
 		PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(SWAP_VECTOR_FIELD)
 		#undef SWAP_VECTOR_FIELD
 	}
@@ -125,7 +122,10 @@ namespace PS_AGONY2D
 		PS_AGONY_BODY_SOA_VECTOR_FIELDS(POP_VECTOR_FIELD)
 		#undef POP_VECTOR_FIELD
 
-		// Scratch doesn't pop.
+		if (acceleration.data())
+		{
+			acceleration.pop_back();
+		}
 	}
 
 	void BodySoA::addAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex)

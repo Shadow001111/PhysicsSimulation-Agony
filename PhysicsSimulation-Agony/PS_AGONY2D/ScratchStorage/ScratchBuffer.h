@@ -1,6 +1,5 @@
 #pragma once
 #include <cstddef>
-#include <cstring>
 #include <limits>
 #include <new>
 #include <stdexcept>
@@ -9,119 +8,116 @@
 
 namespace PS_AGONY2D
 {
-    inline constexpr size_t SCRATCH_ALIGNMENT = 64;
+	inline constexpr std::size_t SCRATCH_ALIGNMENT = 64;
 
-    template <typename T>
-    concept ScratchData =
-        std::is_trivially_copyable_v<T> &&
-        !std::is_const_v<T> &&
-        !std::is_volatile_v<T> &&
-        alignof(T) <= SCRATCH_ALIGNMENT;
+	template <typename T>
+	concept ScratchData =
+		std::is_trivially_copyable_v<T> &&
+		!std::is_const_v<T> &&
+		!std::is_volatile_v<T> &&
+		alignof(T) <= SCRATCH_ALIGNMENT;
 
-    class ScratchBuffer
-    {
-        std::byte* mData = nullptr;
-        std::size_t mSize = 0;
+	// Alignment must be a power of two.
+	[[nodiscard]] constexpr std::size_t alignUp(std::size_t value, std::size_t alignment) noexcept
+	{
+		return (value + alignment - 1) & ~(alignment - 1);
+	}
 
-    public:
-        ScratchBuffer() noexcept = default;
+	[[nodiscard]] inline std::size_t scratchByteCount(
+		std::size_t count,
+		std::size_t elementBytes,
+		std::size_t alignment)
+	{
+		if (count > (std::numeric_limits<std::size_t>::max() - (alignment - 1)) / elementBytes)
+		{
+			throw std::length_error("Scratch capacity exceeded");
+		}
 
-        ~ScratchBuffer()
-        {
-            release();
-        }
+		return alignUp(count * elementBytes, alignment);
+	}
 
-        ScratchBuffer(const ScratchBuffer&) = delete;
-        ScratchBuffer& operator=(const ScratchBuffer&) = delete;
+	class ScratchBuffer
+	{
+		std::byte* memory = nullptr;
+		std::size_t byteCount = 0;
+		std::size_t byteAlignment = SCRATCH_ALIGNMENT;
 
-        ScratchBuffer(ScratchBuffer&&) = delete;
-        ScratchBuffer& operator=(ScratchBuffer&&) = delete;
+	public:
+		ScratchBuffer() noexcept = default;
 
-        template <ScratchData T>
-        void grow(std::size_t count)
-        {
-            if (count > std::numeric_limits<std::size_t>::max() / sizeof(T))
-            {
-                throw std::length_error("ScratchBuffer capacity exceeded");
-            }
+		~ScratchBuffer()
+		{
+			release();
+		}
 
-            const std::size_t requiredBytes = sizeof(T) * count;
+		ScratchBuffer(const ScratchBuffer&) = delete;
+		ScratchBuffer& operator=(const ScratchBuffer&) = delete;
 
-            if (requiredBytes <= mSize)
-            {
-                return;
-            }
+		ScratchBuffer(ScratchBuffer&&) = delete;
+		ScratchBuffer& operator=(ScratchBuffer&&) = delete;
 
-            // Allocate first, leaving the old allocation intact if allocation fails.
-            auto* newData = static_cast<std::byte*>(
-                ::operator new(
-                    requiredBytes,
-                    std::align_val_t{ SCRATCH_ALIGNMENT }
-                    )
-                );
+		// Discards the contents. The old allocation survives if the new one fails.
+		void reallocate(std::size_t newByteCount, std::size_t newAlignment = SCRATCH_ALIGNMENT)
+		{
+			auto* newMemory = static_cast<std::byte*>(
+				::operator new(newByteCount, std::align_val_t{ newAlignment }));
 
-            // Preserve the existing contents.
-            if (mData)
-            {
-                std::memcpy(newData, mData, mSize);
+			release();
 
-                ::operator delete(
-                    mData,
-                    std::align_val_t{ SCRATCH_ALIGNMENT }
-                    );
-            }
+			memory = newMemory;
+			byteCount = newByteCount;
+			byteAlignment = newAlignment;
+		}
 
-            mData = newData;
-            mSize = requiredBytes;
-        }
+		void swap(ScratchBuffer& other) noexcept
+		{
+			std::swap(memory, other.memory);
+			std::swap(byteCount, other.byteCount);
+			std::swap(byteAlignment, other.byteAlignment);
+		}
 
-        // Exchanges the allocations. Pointers to the data follow the memory.
-        void swap(ScratchBuffer& other) noexcept
-        {
-            std::swap(mData, other.mData);
-            std::swap(mSize, other.mSize);
-        }
+		void release() noexcept
+		{
+			if (memory)
+			{
+				::operator delete(memory, std::align_val_t{ byteAlignment });
 
-        void release() noexcept
-        {
-            if (mData)
-            {
-                ::operator delete(
-                    mData,
-                    std::align_val_t{ SCRATCH_ALIGNMENT }
-                    );
+				memory = nullptr;
+				byteCount = 0;
+			}
+		}
 
-                mData = nullptr;
-                mSize = 0;
-            }
-        }
+		template <ScratchData T>
+		[[nodiscard]] T* data() noexcept
+		{
+			return reinterpret_cast<T*>(memory);
+		}
 
-        template <ScratchData T>
-        [[nodiscard]] T* data() noexcept
-        {
-            return reinterpret_cast<T*>(mData);
-        }
+		template <ScratchData T>
+		[[nodiscard]] const T* data() const noexcept
+		{
+			return reinterpret_cast<const T*>(memory);
+		}
 
-        template <ScratchData T>
-        [[nodiscard]] const T* data() const noexcept
-        {
-            return reinterpret_cast<const T*>(mData);
-        }
+		template <ScratchData T>
+		[[nodiscard]] std::size_t capacity() const noexcept
+		{
+			return byteCount / sizeof(T);
+		}
 
-        template <ScratchData T>
-        [[nodiscard]] std::size_t capacity() const noexcept
-        {
-            return mSize / sizeof(T);
-        }
+		[[nodiscard]] std::size_t capacityBytes() const noexcept
+		{
+			return byteCount;
+		}
 
-        [[nodiscard]] std::size_t capacityBytes() const noexcept
-        {
-            return mSize;
-        }
+		[[nodiscard]] std::size_t alignment() const noexcept
+		{
+			return byteAlignment;
+		}
 
-        [[nodiscard]] bool empty() const noexcept
-        {
-            return mData == nullptr;
-        }
-    };
+		[[nodiscard]] bool empty() const noexcept
+		{
+			return memory == nullptr;
+		}
+	};
 }

@@ -512,10 +512,13 @@
     <ClInclude Include="PS_AGONY2D\Types\Ptr.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ScratchStorage\TypedScratch.h">
+    <ClInclude Include="PS_AGONY2D\ScratchStorage\DynamicScratch.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ScratchStorage\DynamicScratch.h">
+    <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchBlocks.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchSpan.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

@@ -78,7 +78,7 @@ namespace PS_AGONY2D
         }
 
         DynamicScratch<CollisionData> currentCollisionArray =
-            acquireDynamicScratch<CollisionData>(scratchPool, colliderPairs.size());
+            scratchPool.acquireDynamic<CollisionData>(colliderPairs.size());
 
         // Determine to use threading or not.
         bool useThreading = false;
@@ -103,8 +103,7 @@ namespace PS_AGONY2D
         }
 
         currentCollisionArray.swapContents(*previousCollisionArray);
-        scratchPool.giveBack(currentCollisionArray.buffer());
-
+        // "currentCollisionArray.release()" is redundant.
         return *previousCollisionArray;
     }
 
@@ -173,8 +172,8 @@ namespace PS_AGONY2D
         const size_t step = DETERMINISTIC ? DETERMINISTIC_CHUNK_SIZE : total;
         const size_t chunkCapacity = std::min(step, total);
 
-        TypedScratch<ObjectPair> pairStorage = scratchPool.acquire<ObjectPair>(2 * chunkCapacity);
-        TypedScratch<uint8_t> groupStorage = scratchPool.acquire<uint8_t>(chunkCapacity);
+        const ScratchSpan<ObjectPair> pairStorage = scratchPool.acquireSpan<ObjectPair>(2 * chunkCapacity);
+        const ScratchSpan<uint8_t> groupStorage = scratchPool.acquireSpan<uint8_t>(chunkCapacity);
         const PartitionScratch partition{ pairStorage.data(), pairStorage.data() + chunkCapacity, groupStorage.data() };
 
         for (size_t begin = 0; begin < total; begin += step)
@@ -182,9 +181,6 @@ namespace PS_AGONY2D
             const size_t count = std::min(step, total - begin);
             processPairs(colliderPairs.subspan(begin, count), partition, outCollisionData);
         }
-
-        scratchPool.giveBack(groupStorage);
-        scratchPool.giveBack(pairStorage);
     }
 
     void NarrowPhaseCollisionDetector::findCollisionsMultiThreaded(
@@ -231,7 +227,7 @@ namespace PS_AGONY2D
         {
             ChunkData& chunk = chunks[i];
             const size_t pairCount = std::min(chunkSize, colliderPairs.size() - i * chunkSize);
-            chunk.results = acquireDynamicScratch<CollisionData>(scratchPool, pairCount);
+            chunk.results = scratchPool.acquireDynamic<CollisionData>(pairCount);
             chunk.finished = false;
         }
 
@@ -239,8 +235,8 @@ namespace PS_AGONY2D
         const size_t launchCount = std::min<size_t>(participants - 1, chunkCount - 1);
         const size_t partitionCount = launchCount + 1;
 
-        TypedScratch<ObjectPair> pairStorage = scratchPool.acquire<ObjectPair>(2 * chunkSize * partitionCount);
-        TypedScratch<uint8_t> groupStorage = scratchPool.acquire<uint8_t>(chunkSize * partitionCount);
+        const ScratchSpan<ObjectPair> pairStorage = scratchPool.acquireSpan<ObjectPair>(2 * chunkSize * partitionCount);
+        const ScratchSpan<uint8_t> groupStorage = scratchPool.acquireSpan<uint8_t>(chunkSize * partitionCount);
         ObjectPair* const pairPtr = pairStorage.data();
         uint8_t* const groupPtr = groupStorage.data();
 
@@ -307,14 +303,12 @@ namespace PS_AGONY2D
                 }
             };
 
-        TypedScratch<uint32_t> threadIndices;
+        const ScratchSpan<uint32_t> threadIndices = scratchPool.acquireSpan<uint32_t>(launchCount);
         if (launchCount > 0)
         {
-            threadIndices = scratchPool.acquire<uint32_t>(launchCount);
-            uint32_t* const threadIndexPtr = threadIndices.data();
             for (uint32_t i = 0; i < launchCount; i++)
             {
-                threadIndexPtr[i] = i;
+                threadIndices[i] = i;
             }
 
             threadingBackend.launch(
@@ -324,7 +318,7 @@ namespace PS_AGONY2D
                     (*static_cast<decltype(workerFunc)*>(context))(false);
                 },
                 &workerFunc,
-                std::span<uint32_t>(threadIndexPtr, launchCount)
+                threadIndices.view()
             );
         }
 
@@ -347,13 +341,9 @@ namespace PS_AGONY2D
             }
         }
 
-        scratchPool.giveBack(threadIndices);
-        scratchPool.giveBack(groupStorage);
-        scratchPool.giveBack(pairStorage);
         for (size_t i = 0; i < chunkCount; i++)
         {
-            scratchPool.giveBack(chunks[i].results.buffer());
-            chunks[i].results = {};
+            chunks[i].results.release();
         }
     }
 

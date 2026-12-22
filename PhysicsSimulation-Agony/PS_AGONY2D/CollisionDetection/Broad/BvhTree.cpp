@@ -80,30 +80,25 @@ namespace PS_AGONY2D
 		nodes.reserve(count / 4 + 1);
 		colliderIndices.resize(count);
 
-		TypedScratch<Real> centroidX = scratchPool.acquire<Real>(count);
-		TypedScratch<Real> centroidY = scratchPool.acquire<Real>(count);
-		TypedScratch<uint32_t> mortonCodes = scratchPool.acquire<uint32_t>(count);
+		ScratchSpan<uint32_t> mortonCodes = scratchPool.acquireSpan<uint32_t>(count);
+		{
+			ScratchSpan<Real> centroidX = scratchPool.acquireSpan<Real>(count);
+			ScratchSpan<Real> centroidY = scratchPool.acquireSpan<Real>(count);
 
-		const AABB bounds = gatherCentroids(aabbs, colliderRange, centroidX.data(), centroidY.data());
-		transformCentroids(count, bounds, centroidX.data(), centroidY.data());
-		computeMortonCodes(count, centroidX.data(), centroidY.data(), mortonCodes.data());
+			const AABB bounds = gatherCentroids(aabbs, colliderRange, centroidX.data(), centroidY.data());
+			transformCentroids(count, bounds, centroidX.data(), centroidY.data());
+			computeMortonCodes(count, centroidX.data(), centroidY.data(), mortonCodes.data());
+		}
 
 		// Centroid buffers are reused for sorting.
-		TypedScratch<PackedIndex> packedSource;
-		TypedScratch<PackedIndex> packedTarget;
-		packedSource = std::move(centroidX);
-		packedTarget = std::move(centroidY);
-		packedSource.grow(count);
-		packedTarget.grow(count);
+		{
+			ScratchSpan<PackedIndex> packedSource = scratchPool.acquireSpan<PackedIndex>(count);
+			ScratchSpan<PackedIndex> packedTarget = scratchPool.acquireSpan<PackedIndex>(count);
 
-		sortByMortonCodes(colliderRange, mortonCodes.data(), packedSource.data(), packedTarget.data());
-
-		scratchPool.giveBack(packedSource);
-		scratchPool.giveBack(packedTarget);
+			sortByMortonCodes(colliderRange, mortonCodes.data(), packedSource.data(), packedTarget.data());
+		}
 
 		const uint32_t leafCount = buildNodes(count, mortonCodes.data());
-
-		scratchPool.giveBack(mortonCodes);
 
 		leafAABBs.minX.resize(leafCount);
 		leafAABBs.maxX.resize(leafCount);
@@ -597,4 +592,4 @@ namespace PS_AGONY2D
 			baselinePerimeterSum = sum;
 		}
 	}
-}
+}

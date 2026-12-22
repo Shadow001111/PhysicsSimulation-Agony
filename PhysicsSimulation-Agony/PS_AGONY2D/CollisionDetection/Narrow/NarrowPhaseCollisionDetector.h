@@ -205,13 +205,6 @@ namespace PS_AGONY2D
 
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const;
 	private:
-		// The returned scratch must be given back through its buffer().
-		template <DynamicScratchData T>
-		static DynamicScratch<T> acquireDynamicScratch(ScratchPool& scratchPool, size_t count)
-		{
-			return DynamicScratch<T>(scratchPool.acquire(count * sizeof(T)));
-		}
-
 		bool isAlive(const CollisionData& collision) const noexcept
 		{
 			return colliders.handles->isValid(collision.colliderA) && colliders.handles->isValid(collision.colliderB);

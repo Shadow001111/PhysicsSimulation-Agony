@@ -94,7 +94,7 @@ namespace PS_AGONY2D
 		}
 
 		// Stage the woken islands' manifolds (in the given island order: deterministic). Deleted colliders are dropped.
-		TypedScratch<CollisionData> stagingScratch = scratchPool.acquire<CollisionData>(storedCount);
+		const ScratchSpan<CollisionData> stagingScratch = scratchPool.acquireSpan<CollisionData>(storedCount);
 		CollisionData* ECSTASY_RESTRICT staged = stagingScratch.data();
 		size_t stagedCount = 0;
 		for (const uint32_t islandId : islandIds)
@@ -118,17 +118,16 @@ namespace PS_AGONY2D
 
 		if (stagedCount == 0)
 		{
-			scratchPool.giveBack(stagingScratch);
 			return;
 		}
 
 		// Small table over the staged pair keys. Duplicate pairs: the first one wins, the rest are dropped.
-		TypedScratch<uint8_t> consumedScratch = scratchPool.acquire<uint8_t>(stagedCount);
+		const ScratchSpan<uint8_t> consumedScratch = scratchPool.acquireSpan<uint8_t>(stagedCount);
 		uint8_t* ECSTASY_RESTRICT consumed = consumedScratch.data();
 		std::fill_n(consumed, stagedCount, uint8_t(0));
 
-		ScratchContactCache wakeCache{ acquireDynamicScratch<ContactCacheSlot>(
-			scratchPool, ScratchContactCache::slotCountFor(stagedCount)) };
+		ScratchContactCache wakeCache{ scratchPool.acquireDynamic<ContactCacheSlot>(
+			ScratchContactCache::slotCountFor(stagedCount)) };
 		wakeCache.reset(stagedCount);
 
 		for (size_t i = 0; i < stagedCount; i++)
@@ -187,10 +186,6 @@ namespace PS_AGONY2D
 			previousCollisionArray->push_back(staged[i]);
 			contactCacheDirty = true;
 		}
-
-		scratchPool.giveBack(wakeCache.slots.buffer());
-		scratchPool.giveBack(consumedScratch);
-		scratchPool.giveBack(stagingScratch);
 	}
 
 	void NarrowPhaseCollisionDetector::takeContactsOfColliders(
@@ -211,7 +206,7 @@ namespace PS_AGONY2D
 		}
 
 		const size_t maskSize = size_t(maxSlot) + 1;
-		TypedScratch<uint8_t> editedColliderMask = scratchPool.acquire<uint8_t>(maskSize);
+		const ScratchSpan<uint8_t> editedColliderMask = scratchPool.acquireSpan<uint8_t>(maskSize);
 
 		uint8_t* ECSTASY_RESTRICT maskPtr = editedColliderMask.data();
 		std::fill_n(maskPtr, maskSize, uint8_t(0));
@@ -261,7 +256,5 @@ namespace PS_AGONY2D
 			}
 			outAwakePartners.push_back(editedA ? collision.colliderB : collision.colliderA);
 		}
-
-		scratchPool.giveBack(editedColliderMask);
 	}
 }
