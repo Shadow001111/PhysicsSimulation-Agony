@@ -67,12 +67,6 @@ namespace PS_AGONY2D
 		velocityConstraintContainer = velocityConstraintScratch;
 		frictionDataContainer = frictionDatarScratch;
 
-		// TODO: Remove temporaries.
-		std::ranges::fill(velocityHotContainer, VelocityHotData{});
-		std::ranges::fill(positionHotContainer, PositionHotData{});
-		std::ranges::fill(velocityConstraintContainer, VelocityConstraintData{});
-		std::ranges::fill(frictionDataContainer, FrictionData{});
-
 		// Single-threaded path.
 		if (workerCount <= 1)
 		{
@@ -236,16 +230,19 @@ namespace PS_AGONY2D
 				positionHot.normal = data.normal;
 				positionHot.penetrationBase = data.penetration + glm::dot(comB - comA, data.normal) - simulationSettings.positionCorrectionSlop;
 			}
+			Real elasticity;
 			{
-				auto& velocityConstraint = velocityConstraintContainer[c];
-				auto& frictionData = frictionDataContainer[c];
+				FrictionData& frictionData = frictionDataContainer[c];
 
 				const Material* materialA = materials + colliderMaterialIndexPtr[colliderA];
 				const Material* materialB = materials + colliderMaterialIndexPtr[colliderB];
 
-				const Real elasticity = (materialA->elasticity + materialB->elasticity) * Real(0.5);
+				elasticity = (materialA->elasticity + materialB->elasticity) * Real(0.5);
 				frictionData.staticFriction = std::sqrt(std::fmax(Real(0), materialA->staticFriction * materialB->staticFriction));
 				frictionData.dynamicFriction = std::sqrt(std::fmax(Real(0), materialA->dynamicFriction * materialB->dynamicFriction));
+			}
+			{
+				VelocityConstraintData& velocityConstraint = velocityConstraintContainer[c];
 
 				const Real effectiveMass = invMassA + invMassB;
 				Real impactImpulse = Real(0);
@@ -258,6 +255,8 @@ namespace PS_AGONY2D
 				const Real angularVelocityA = angularVelocityPtr[bodyA];
 				const Real angularVelocityB = angularVelocityPtr[bodyB];
 
+				// Initialize in case 'data.contactCount' is 1.
+				velocityConstraint.points[1] = {};
 				for (uint32_t i = 0; i < data.contactCount; i++)
 				{
 					const Vec2 contactPoint = data.contactPoints[i];
