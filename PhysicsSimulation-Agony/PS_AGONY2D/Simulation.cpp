@@ -276,14 +276,11 @@ namespace PS_AGONY2D
 			}
 		}
 
-		const size_t otherBytes =
-			getVectorMemoryUsage(broadPhaseColliders) +
-			getVectorMemoryUsage(narrowPhaseColliders) +
-			objectManager.getSleepMemoryUsage() +
-			getVectorMemoryUsage(staticEditIslandIds) +
-			getVectorMemoryUsage(staticEditPartners)
-			;
-		memoryTracking.createNode("Other", otherBytes, root);
+		const uint32_t other = memoryTracking.createNode("Other", 0, root);
+
+		objectManager.collectSleepMemoryUsage(memoryTracking, other);
+		memoryTracking.createNode("Static edit island ids", getVectorMemoryUsage(staticEditIslandIds), other);
+		memoryTracking.createNode("Static edit partners", getVectorMemoryUsage(staticEditPartners), other);
 	}
 
 	void Simulation::physicsStep(Real deltaTime)
@@ -450,7 +447,6 @@ namespace PS_AGONY2D
 		}
 
 		// Accelerate.
-		//Integrator::accelerateBodiesGravity(objectManager.bodies, dynamicRange, simulationSettings.integratorSettings);
 		updaterManager.run(UpdaterPhase::Acceleration, *this, objectManager.bodies, deltaTime);
 
 		// Integrate and apply constraints.

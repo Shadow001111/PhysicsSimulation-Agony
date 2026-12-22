@@ -142,10 +142,6 @@ namespace PS_AGONY2D
 		// Render.
 		Real renderAlpha = 0;
 
-		// Query colliders.
-		CacheLineAlignedVector<ObjectDenseIndex> broadPhaseColliders;
-		CacheLineAlignedVector<std::pair<ObjectDenseIndex, Real>> narrowPhaseColliders;
-
 		// Islands.
 		std::span<const ObjectPair> islandBodyCollisionEdges{};
 

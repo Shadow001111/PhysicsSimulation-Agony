@@ -5,10 +5,10 @@
 #include "SleepIslands.h"
 #include "StaticEditTracker.h"
 
+#include "PS_AGONY2D/MemoryUsageTracking.h"
+
 #include "PS_AGONY2D/Types/Types.h"
-
 #include "PS_AGONY2D/SimulationImpl/MaterialManager.h"
-
 #include "PS_AGONY2D/Constraints/AllConstraintSystem.h"
 #include "PS_AGONY2D/Interactivity/BodyHolder.h"
 
@@ -167,10 +167,7 @@ namespace PS_AGONY2D
 		// True if any body was put to sleep since the last call (its contact data has to be stashed). Clears the flag.
 		bool consumeSleptFlag() noexcept;
 
-		size_t getSleepMemoryUsage() const noexcept;
-
-		// Unique among live sleeping islands (id = pool slot + 2, recycled after the wake is drained). Never 0 or 1.
-		uint32_t newSleepIslandId();
+		void collectSleepMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const noexcept;
 
 		void destroyBody(Handle handle);
 		void destroyCollider(Handle handle);

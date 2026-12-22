@@ -175,12 +175,13 @@ namespace PS_AGONY2D
         return slept;
     }
 
-    size_t ObjectManager::getSleepMemoryUsage() const noexcept
+    void ObjectManager::collectSleepMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const noexcept
     {
-        return
-            getVectorMemoryUsage(wakeScratch) +
-            getVectorMemoryUsage(wakeIdScratch) +
-            sleepDetector.getMemoryUsage() +
-            sleepIslands.getMemoryUsage();
+        const uint32_t root = memoryTracking.createNode("ObjectSleepManager", 0, parentNodeIndex);
+
+        memoryTracking.createNode("Wake scratch", getVectorMemoryUsage(wakeScratch), root);
+        memoryTracking.createNode("Wake id scratch", getVectorMemoryUsage(wakeIdScratch), root);
+        memoryTracking.createNode("Sleep detector", sleepDetector.getMemoryUsage(), root);
+        memoryTracking.createNode("Sleep islands", sleepIslands.getMemoryUsage(), root);
     }
 }
