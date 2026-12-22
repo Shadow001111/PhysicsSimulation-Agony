@@ -75,9 +75,10 @@ namespace PS_AGONY2D
 			viewer = viewerIn;
 		}
 
-		size_t getMemoryUsage() const override
+		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const override
 		{
-			return getVectorMemoryUsage(identityOrder) + solvingPlan.getMemoryUsage();
+			SolverBase::collectMemoryUsage(memoryTracking, parentNodeIndex);
+			memoryTracking.createNode("Identity order", getVectorMemoryUsage(identityOrder), parentNodeIndex);
 		}
 
 		// Chooses the execution mode and replans only when this type changed.

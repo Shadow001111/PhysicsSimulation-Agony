@@ -35,7 +35,6 @@ namespace PS_AGONY2D
 	{
 		using Base = PairConstraintSolverBase<SliderJointSolver, SliderJointSoAViewer, SliderJointConstraintData>;
 	public:
-		// Tuned for collisions; re-profile once slider joints are a bottleneck on their own.
 		SliderJointSolver() : Base(ConstraintSolverTuning{ 7'000, 3 }) {}
 
 		void computeConstraintData(Real deltaTime, std::span<const size_t> constraintIndices, size_t outOffset);

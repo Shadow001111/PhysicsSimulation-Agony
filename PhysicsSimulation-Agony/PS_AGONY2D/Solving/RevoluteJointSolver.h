@@ -23,7 +23,6 @@ namespace PS_AGONY2D
 	{
 		using Base = PairConstraintSolverBase<RevoluteJointSolver, RevoluteJointSoAViewer, RevoluteJointConstraintData>;
 	public:
-		// Mirrors SpringSolver's threshold as-is; re-profile once joints are a bottleneck on their own (a joint's constraint data is heavier than a spring's).
 		RevoluteJointSolver() : Base(ConstraintSolverTuning{ 7'000, 3 }) {}
 
 		void computeConstraintData(Real deltaTime, std::span<const size_t> constraintIndices, size_t outOffset);

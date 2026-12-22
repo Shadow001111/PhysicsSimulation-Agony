@@ -66,7 +66,7 @@ namespace PS_AGONY2D
 
 		virtual size_t getCount() const noexcept = 0;
 		virtual size_t getSoAMemoryUsage() const noexcept = 0;
-		virtual size_t getSolverMemoryUsage() const noexcept = 0;
+		virtual void collectSolverMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const = 0;
 
 		virtual ConstraintType getType() const noexcept = 0;
 		virtual const char* getName() const noexcept = 0;
@@ -222,7 +222,7 @@ namespace PS_AGONY2D
 
 		size_t getCount() const noexcept final { return soa.getCount(); }
 		size_t getSoAMemoryUsage() const noexcept final { return soa.getMemoryUsage(); }
-		size_t getSolverMemoryUsage() const noexcept final { return solver.getMemoryUsage(); }
+		void collectSolverMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const final { solver.collectMemoryUsage(memoryTracking, parentNodeIndex); }
 
 		ConstraintType getType() const noexcept final { return Type; }
 	};

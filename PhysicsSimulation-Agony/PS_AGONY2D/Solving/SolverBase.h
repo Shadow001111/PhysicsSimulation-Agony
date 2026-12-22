@@ -1,6 +1,8 @@
 #pragma once
 #include "SolvingPlanner.h"
 
+#include "PS_AGONY2D/MemoryUsageTracking.h"
+
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -88,6 +90,7 @@ namespace PS_AGONY2D
 		SolverBase(SolverBase&&) = delete;
 		SolverBase& operator=(SolverBase&&) = delete;
 
-		virtual size_t getMemoryUsage() const = 0;
+		// Adds child nodes under parentNodeIndex.
+		virtual void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const = 0;
 	};
 }

@@ -92,7 +92,6 @@ namespace PS_AGONY2D
 				std::abort();
 			}
 
-			// Rating: Results in faster execution, but I think it may have huge worst-case scenario dependent on body ordering.
 			SolvingPlanner::threadLocal().planCacheLineAwareExecution(
 				solvingPlan,
 				collidingBodyPairs,
@@ -101,15 +100,6 @@ namespace PS_AGONY2D
 				workerCount,
 				sizeof(Real)
 			);
-
-			//SolvingPlanner::threadLocal().planSimdAwareExecution(
-			//	solvingPlan,
-			//	collidingBodyPairs,
-			//	claimRange,
-			//	staticRange, false,
-			//	workerCount,
-			//	4
-			//);
 		}
 
 		// Constraint data is gathered straight through the plan's indices, so no separate reorder copy of the full data is needed.
@@ -117,7 +107,7 @@ namespace PS_AGONY2D
 		const size_t* flatIndicesPtr = flatIndices.data();
 
 		activeCollisionCount = collisionCount;
-		computeConstraintData(collisionData, flatIndicesPtr); // TODO: Make it multithreaded.
+		computeConstraintData(collisionData, flatIndicesPtr);
 
 		{
 			TRACY_SCOPE_N("Solve collision constraints (Multi-threaded)");
@@ -191,33 +181,21 @@ namespace PS_AGONY2D
 		return { totalApproachSpeed, totalPenetration };
 	}
 
-	size_t CollisionSolver::getMemoryUsage() const
+	void CollisionSolver::collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const
 	{
-		size_t total = sizeof(CollisionSolver);
+		SolverBase::collectMemoryUsage(memoryTracking, parentNodeIndex);
 
-		total += getVectorMemoryUsage(velocityHotContainer);
-		total += getVectorMemoryUsage(positionHotContainer);
-		total += getVectorMemoryUsage(velocityConstraintContainer);
-		total += getVectorMemoryUsage(frictionDataContainer);
-
-		total += getVectorMemoryUsage(collidingBodyPairs);
-		total += getVectorMemoryUsage(collisionEvents);
-
-		total += solvingPlan.getMemoryUsage();
-
-		return total;
+		memoryTracking.createNode("Velocity hot data", getVectorMemoryUsage(velocityHotContainer), parentNodeIndex);
+		memoryTracking.createNode("Position hot data", getVectorMemoryUsage(positionHotContainer), parentNodeIndex);
+		memoryTracking.createNode("Velocity constraints", getVectorMemoryUsage(velocityConstraintContainer), parentNodeIndex);
+		memoryTracking.createNode("Friction data", getVectorMemoryUsage(frictionDataContainer), parentNodeIndex);
+		memoryTracking.createNode("Colliding body pairs", getVectorMemoryUsage(collidingBodyPairs), parentNodeIndex);
+		memoryTracking.createNode("Collision events", getVectorMemoryUsage(collisionEvents), parentNodeIndex);
 	}
 
 	size_t CollisionSolver::planWorkerCount(size_t collisionCount) const
 	{
-		// Having two additional threads drops execution time to 83% only.
-		// I think cache-sharing is happening between threads.
-		// I have SolvingPlanner function to arrange them by cache lines, but it's heavily reliant on body indices ordering.
-		// It struggles much if collision graph is dense and random. It also makes wave count explode.
-		// Efficiency metric matters (I guess), but wave count matters more (I guess).
-		//return 0;
-
-		static constexpr size_t COLLISION_COUNT_PER_WORKER = 1660;// 3320;
+		static constexpr size_t COLLISION_COUNT_PER_WORKER = 1660;
 		static constexpr size_t MIN_COLLISION_COUNT_FOR_THREADING = COLLISION_COUNT_PER_WORKER * 2;
 
 		// Single-threaded path.
@@ -327,15 +305,15 @@ namespace PS_AGONY2D
 					const Vec2 contactPoint = data.contactPoints[i];
 					auto& point = velocityConstraint.points[i];
 
-					const Vec2 rA = contactPoint - comA;
-					const Vec2 rB = contactPoint - comB;
-					const Vec2 rAPerp = { -rA.y, rA.x };
-					const Vec2 rBPerp = { -rB.y, rB.x };
+					const Vec2 anchorA = contactPoint - comA;
+					const Vec2 anchorB = contactPoint - comB;
+					const Vec2 anchorPerpA = { -anchorA.y, anchorA.x };
+					const Vec2 anchorPerpB = { -anchorB.y, anchorB.x };
 
-					point.rAn = glm::dot(rAPerp, normal);
-					point.rBn = glm::dot(rBPerp, normal);
-					point.rAt = glm::dot(rAPerp, tangent);
-					point.rBt = glm::dot(rBPerp, tangent);
+					point.rAn = glm::dot(anchorPerpA, normal);
+					point.rBn = glm::dot(anchorPerpB, normal);
+					point.rAt = glm::dot(anchorPerpA, tangent);
+					point.rBt = glm::dot(anchorPerpB, tangent);
 
 					const Real normalDenom = effectiveMass
 						+ point.rAn * point.rAn * invInertiaA
@@ -357,7 +335,7 @@ namespace PS_AGONY2D
 				}
 
 				// Collision event.
-				if (impactImpulse <= Real(0)) continue; // || !recordEvents.
+				if (impactImpulse <= Real(0)) continue;
 
 				const CollisionCallbackIndex callbackA = colliderCallbackIdPtr[colliderA];
 				const CollisionCallbackIndex callbackB = colliderCallbackIdPtr[colliderB];
@@ -457,26 +435,25 @@ namespace PS_AGONY2D
 			const Real invInertiaA = collisionData.invInertiaA;
 			const Real invInertiaB = collisionData.invInertiaB;
 
-			std::array<Real, 2> n{};
-			std::array<Real, 2> t{};
+			std::array<Real, 2> normalImpulses{};
+			std::array<Real, 2> tangentImpulses{};
 			for (uint32_t i = 0; i < contactCount; i++)
 			{
-				n[i] = collisionData.impulses[i].normalImpulseAccumulator;
-				t[i] = collisionData.impulses[i].tangentImpulseAccumulator;
+				normalImpulses[i] = collisionData.impulses[i].normalImpulseAccumulator;
+				tangentImpulses[i] = collisionData.impulses[i].tangentImpulseAccumulator;
 			}
 			{ // Can apply sum of impulses, because they don't change outcome.
-				// TODO: Make branchless and without loading values into local array.
-				const auto& p0 = velocityConstraintData.points[0];
-				const auto& p1 = velocityConstraintData.points[1];
+				const auto& point0 = velocityConstraintData.points[0];
+				const auto& point1 = velocityConstraintData.points[1];
 
-				const Real jn0 = n[0], jt0 = t[0];
-				const Real jn1 = n[1], jt1 = t[1];
+				const Real normalImpulse0 = normalImpulses[0], tangentImpulse0 = tangentImpulses[0];
+				const Real normalImpulse1 = normalImpulses[1], tangentImpulse1 = tangentImpulses[1];
 
-				const Vec2 impulseSum = (jn0 + jn1) * normal + (jt0 + jt1) * tangent;
+				const Vec2 impulseSum = (normalImpulse0 + normalImpulse1) * normal + (tangentImpulse0 + tangentImpulse1) * tangent;
 				linearVelocityA -= impulseSum * invMassA;
 				linearVelocityB += impulseSum * invMassB;
-				angularVelocityA -= (jn0 * p0.rAn + jt0 * p0.rAt + jn1 * p1.rAn + jt1 * p1.rAt) * invInertiaA;
-				angularVelocityB += (jn0 * p0.rBn + jt0 * p0.rBt + jn1 * p1.rBn + jt1 * p1.rBt) * invInertiaB;
+				angularVelocityA -= (normalImpulse0 * point0.rAn + tangentImpulse0 * point0.rAt + normalImpulse1 * point1.rAn + tangentImpulse1 * point1.rAt) * invInertiaA;
+				angularVelocityB += (normalImpulse0 * point0.rBn + tangentImpulse0 * point0.rBt + normalImpulse1 * point1.rBn + tangentImpulse1 * point1.rBt) * invInertiaB;
 			}
 
 			// Store velocities.

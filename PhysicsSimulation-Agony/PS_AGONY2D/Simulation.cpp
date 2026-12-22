@@ -245,15 +245,14 @@ namespace PS_AGONY2D
 		memoryTracking.createNode("Collision callbacks", collisionCallbackManager.getMemoryUsage(), root);
 
 		const uint32_t solvers = memoryTracking.createNode("Solvers", 0, root);
-		memoryTracking.createNode("Collisions", collisionSolver.getMemoryUsage(), solvers);
+		const uint32_t collisionNode = memoryTracking.createNode("Collisions", 0, solvers);
+		collisionSolver.collectMemoryUsage(memoryTracking, collisionNode);
+
 		for (int i = 0; i < int(PS_AGONY2D::ConstraintType::COUNT); i++)
 		{
 			const auto& system = getConstraintSystem(PS_AGONY2D::ConstraintType(i));
-			memoryTracking.createNode(
-				system.getName(),
-				system.getSolverMemoryUsage(),
-				solvers
-			);
+			const uint32_t systemNode = memoryTracking.createNode(system.getName(), 0, solvers);
+			system.collectSolverMemoryUsage(memoryTracking, systemNode);
 		}
 
 		memoryTracking.createNode("Solving planner", SolvingPlanner::threadLocal().getMemoryUsage(), root);

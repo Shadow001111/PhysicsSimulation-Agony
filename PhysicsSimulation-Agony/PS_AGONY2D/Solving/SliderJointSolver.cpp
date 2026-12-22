@@ -3,7 +3,7 @@
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 #include "Ecstasy/Core/Portability.h"
 
-#include <algorithm>
+#include <cmath>
 
 namespace PS_AGONY2D
 {
@@ -80,7 +80,7 @@ namespace PS_AGONY2D
 			const Vec2 worldAnchorA = worldCenterA + rotatedAnchorA;
 			const Vec2 worldAnchorB = worldCenterB + rotatedAnchorB;
 
-			const Vec2 d = worldAnchorB - worldAnchorA;
+			const Vec2 anchorDelta = worldAnchorB - worldAnchorA;
 
 			// Axis lives on body A and rotates with it.
 			const Vec2 axis = rotate(localAxisAPtr[i], cosA, sinA);
@@ -89,7 +89,7 @@ namespace PS_AGONY2D
 			constraintData.axis = axis;
 			constraintData.perp = perp;
 
-			const Real s1 = cross(d + rotatedAnchorA, perp);
+			const Real s1 = cross(anchorDelta + rotatedAnchorA, perp);
 			const Real s2 = cross(rotatedAnchorB, perp);
 
 			constraintData.s1 = s1;
@@ -97,7 +97,7 @@ namespace PS_AGONY2D
 
 			// Perpendicular translation (soft scalar row).
 			{
-				const Real k = invMassA + invMassB + invInertiaA * s1 * s1 + invInertiaB * s2 * s2;
+				const Real effectiveMass = invMassA + invMassB + invInertiaA * s1 * s1 + invInertiaB * s2 * s2;
 
 				const Real stiffness = stiffnessPtr[i];
 				const Real damping = dampingPtr[i];
@@ -113,39 +113,39 @@ namespace PS_AGONY2D
 					}
 				}
 
-				const Real kSoft = k + gamma;
+				const Real kSoft = effectiveMass + gamma;
 				if (kSoft > Real(1e-12)) [[likely]]
 				{
 					constraintData.invK = Real(1) / kSoft;
 
 					// Perpendicular position error: how far the anchors have drifted off the axis line.
-					constraintData.bias = beta * glm::dot(perp, d);
+					constraintData.bias = beta * glm::dot(perp, anchorDelta);
 				}
 			}
 
 			// Axis limit (hard, one-sided stop).
 			if (enableLimitPtr[i])
 			{
-				const Real translation = glm::dot(axis, d);
+				const Real translation = glm::dot(axis, anchorDelta);
 				const Real lower = lowerLimitPtr[i];
 				const Real upper = upperLimitPtr[i];
 
 				Real direction = 0;
-				Real C = 0;
+				Real limitError = 0;
 				if (translation <= lower + LIMIT_SLOP)
 				{
 					direction = Real(1);
-					C = translation - lower;
+					limitError = translation - lower;
 				}
 				else if (translation >= upper - LIMIT_SLOP)
 				{
 					direction = Real(-1);
-					C = translation - upper;
+					limitError = translation - upper;
 				}
 
 				if (direction != Real(0))
 				{
-					const Real a1 = cross(d + rotatedAnchorA, axis);
+					const Real a1 = cross(anchorDelta + rotatedAnchorA, axis);
 					const Real a2 = cross(rotatedAnchorB, axis);
 
 					const Real kAxis = invMassA + invMassB + invInertiaA * a1 * a1 + invInertiaB * a2 * a2;
@@ -155,7 +155,7 @@ namespace PS_AGONY2D
 						constraintData.a2 = a2;
 						constraintData.axisInvEffectiveMass = Real(1) / kAxis;
 						constraintData.limitDirection = direction;
-						constraintData.axisBias = LIMIT_BAUMGARTE * invDeltaTime * C;
+						constraintData.axisBias = LIMIT_BAUMGARTE * invDeltaTime * limitError;
 					}
 				}
 			}
@@ -168,7 +168,6 @@ namespace PS_AGONY2D
 
 		// Get pointers.
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
-		
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
 		const Real* ECSTASY_RESTRICT invInertiaPtr = bodies->invInertia.data();
@@ -201,19 +200,19 @@ namespace PS_AGONY2D
 				const Real s1 = constraintData.s1;
 				const Real s2 = constraintData.s2;
 
-				const Real Cdot = glm::dot(perp, linearVelocityB - linearVelocityA) + s2 * angularVelocityB - s1 * angularVelocityA;
+				const Real velocityError = glm::dot(perp, linearVelocityB - linearVelocityA) + s2 * angularVelocityB - s1 * angularVelocityA;
 
-				const Real lambda = -constraintData.invK * (Cdot + constraintData.bias);
+				const Real lambda = -constraintData.invK * (velocityError + constraintData.bias);
 
-				const Vec2 P = perp * lambda;
-				const Real LA = lambda * s1;
-				const Real LB = lambda * s2;
+				const Vec2 impulse = perp * lambda;
+				const Real angularImpulseA = lambda * s1;
+				const Real angularImpulseB = lambda * s2;
 
-				linearVelocityA -= P * invMassA;
-				angularVelocityA -= LA * invInertiaA;
+				linearVelocityA -= impulse * invMassA;
+				angularVelocityA -= angularImpulseA * invInertiaA;
 
-				linearVelocityB += P * invMassB;
-				angularVelocityB += LB * invInertiaB;
+				linearVelocityB += impulse * invMassB;
+				angularVelocityB += angularImpulseB * invInertiaB;
 			}
 
 			// Axis limit (hard, one-sided stop). Impulse is accumulated and clamped
@@ -224,27 +223,27 @@ namespace PS_AGONY2D
 				const Real a1 = constraintData.a1;
 				const Real a2 = constraintData.a2;
 
-				const Real Cdot = glm::dot(axis, linearVelocityB - linearVelocityA) + a2 * angularVelocityB - a1 * angularVelocityA;
+				const Real velocityError = glm::dot(axis, linearVelocityB - linearVelocityA) + a2 * angularVelocityB - a1 * angularVelocityA;
 
-				const Real rawImpulse = -(Cdot + constraintData.axisBias) * constraintData.axisInvEffectiveMass;
+				const Real rawImpulse = -(velocityError + constraintData.axisBias) * constraintData.axisInvEffectiveMass;
 
 				const Real oldImpulse = constraintData.accumulatedAxisImpulse;
 				const Real newImpulse = constraintData.limitDirection > Real(0)
-					? std::max(oldImpulse + rawImpulse, Real(0))
-					: std::min(oldImpulse + rawImpulse, Real(0));
+					? std::fmax(oldImpulse + rawImpulse, Real(0))
+					: std::fmin(oldImpulse + rawImpulse, Real(0));
 
 				const Real appliedImpulse = newImpulse - oldImpulse;
 				constraintData.accumulatedAxisImpulse = newImpulse;
 
-				const Vec2 P = axis * appliedImpulse;
-				const Real LA = appliedImpulse * a1;
-				const Real LB = appliedImpulse * a2;
+				const Vec2 impulse = axis * appliedImpulse;
+				const Real angularImpulseA = appliedImpulse * a1;
+				const Real angularImpulseB = appliedImpulse * a2;
 
-				linearVelocityA -= P * invMassA;
-				angularVelocityA -= LA * invInertiaA;
+				linearVelocityA -= impulse * invMassA;
+				angularVelocityA -= angularImpulseA * invInertiaA;
 
-				linearVelocityB += P * invMassB;
-				angularVelocityB += LB * invInertiaB;
+				linearVelocityB += impulse * invMassB;
+				angularVelocityB += angularImpulseB * invInertiaB;
 			}
 
 			// Apply impulse.

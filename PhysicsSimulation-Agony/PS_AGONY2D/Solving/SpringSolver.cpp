@@ -69,7 +69,7 @@ namespace PS_AGONY2D
 			const Vec2 dir = delta / currentLength;
 
 			// Constraint error.
-			const Real C = currentLength - springRestLengthPtr[i];
+			const Real lengthError = currentLength - springRestLengthPtr[i];
 
 			const Real invInertiaA = invInertiaPtr[bodyIndexA];
 			const Real invInertiaB = invInertiaPtr[bodyIndexB];
@@ -86,17 +86,17 @@ namespace PS_AGONY2D
 			}
 
 			// Soft constraint parameters from physical stiffness/damping.
-			const Real k = springStiffnessPtr[i];
-			const Real c = springDampingPtr[i];
+			const Real stiffness = springStiffnessPtr[i];
+			const Real damping = springDampingPtr[i];
 
 			Real gamma = 0;
 			Real beta = 0;
 			{
-				const Real denom = deltaTime * (c + deltaTime * k);
+				const Real denom = deltaTime * (damping + deltaTime * stiffness);
 				if (denom > Real(1e-12)) [[likely]]
 				{
 					gamma = Real(1) / denom;
-					beta = deltaTime * k * gamma;
+					beta = deltaTime * stiffness * gamma;
 				}
 			}
 
@@ -104,7 +104,7 @@ namespace PS_AGONY2D
 			constraintData.rotatedAnchorA = rotatedAnchorA;
 			constraintData.rotatedAnchorB = rotatedAnchorB;
 			constraintData.invEffectiveMass = Real(1) / (effectiveMass + gamma);
-			constraintData.bias = beta * C;
+			constraintData.bias = beta * lengthError;
 		}
 	}
 
@@ -153,18 +153,18 @@ namespace PS_AGONY2D
 				(linearVelocityB + angularLinearVelB) -
 				(linearVelocityA + angularLinearVelA);
 
-			const Real Cdot = glm::dot(relativeVelocity, dir);
+			const Real velocityError = glm::dot(relativeVelocity, dir);
 
 			// Compute impulse.
-			const Real impulseMag = (Cdot + constraintData.bias) * constraintData.invEffectiveMass;
-			const Vec2 accumulatedImpulse = dir * impulseMag;
+			const Real impulseMag = (velocityError + constraintData.bias) * constraintData.invEffectiveMass;
+			const Vec2 impulse = dir * impulseMag;
 
 			// Apply impulse.
 			if (invMassA > 0) [[likely]]
 			{
-				linearVelocityA += accumulatedImpulse * invMassA;
+				linearVelocityA += impulse * invMassA;
 
-				const Real torqueA = rotatedAnchorA.x * accumulatedImpulse.y - rotatedAnchorA.y * accumulatedImpulse.x;
+				const Real torqueA = rotatedAnchorA.x * impulse.y - rotatedAnchorA.y * impulse.x;
 				angularVelocityA += torqueA * invInertiaA;
 
 				velocityPtr[bodyIndexA] = linearVelocityA;
@@ -172,9 +172,9 @@ namespace PS_AGONY2D
 			}
 			if (invMassB > 0) [[likely]]
 			{
-				linearVelocityB -= accumulatedImpulse * invMassB;
+				linearVelocityB -= impulse * invMassB;
 
-				const Real torqueB = rotatedAnchorB.x * accumulatedImpulse.y - rotatedAnchorB.y * accumulatedImpulse.x;
+				const Real torqueB = rotatedAnchorB.x * impulse.y - rotatedAnchorB.y * impulse.x;
 				angularVelocityB -= torqueB * invInertiaB;
 
 				velocityPtr[bodyIndexB] = linearVelocityB;

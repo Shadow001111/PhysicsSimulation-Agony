@@ -13,14 +13,13 @@ namespace PS_AGONY2D
 		Real inertia;          // Effective mass = 1 / invInertia, cached to avoid a divide.
 		Real targetSpeed;
 		Real maxImpulse;       // maxTorque * dt.
-		Real accumulatedImpulse;          // Accumulated impulse (local copy).
+		Real accumulatedImpulse; // Local copy.
 	};
 
 	class MotorSolver final : public SingleConstraintSolverBase<MotorSolver, MotorSoAViewer, MotorConstraintData>
 	{
 		using Base = SingleConstraintSolverBase<MotorSolver, MotorSoAViewer, MotorConstraintData>;
 	public:
-		// Very cheap constraint; re-profile.
 		MotorSolver() : Base(ConstraintSolverTuning{ 20'000, 3 }) {}
 
 		void computeConstraintData(Real deltaTime, std::span<const size_t> constraintIndices, size_t outOffset);

@@ -4,6 +4,8 @@
 
 #include "Ecstasy/Core/Portability.h"
 
+#include <algorithm>
+
 namespace PS_AGONY2D
 {
 	void MotorSolver::computeConstraintData(Real deltaTime, std::span<const size_t> constraintIndices, size_t outOffset)
@@ -44,7 +46,7 @@ namespace PS_AGONY2D
 			const Real maxImpulse = maxTorquePtr[i] * deltaTime;
 
 			// Clamp to the (possibly changed) limit.
-			const Real accumulatedImpulse = glm::clamp(accumulatedImpulsePtr[i], -maxImpulse, maxImpulse);
+			const Real accumulatedImpulse = std::clamp(accumulatedImpulsePtr[i], -maxImpulse, maxImpulse);
 
 			data.inertia = Real(1) / invInertia;
 			data.targetSpeed = targetSpeedPtr[i];
@@ -83,18 +85,18 @@ namespace PS_AGONY2D
 			const Real invInertia = data.invInertia;
 			if (invInertia == Real(0)) continue;
 
-			const Real w = angularVelocityPtr[data.bodyIndex];
+			const Real angularVelocity = angularVelocityPtr[data.bodyIndex];
 
 			// Effective mass is the cached inertia.
-			const Real lambda = (data.targetSpeed - w) * data.inertia;
+			const Real lambda = (data.targetSpeed - angularVelocity) * data.inertia;
 
 			// Clamp the accumulated impulse, apply only the delta.
 			const Real oldImpulse = data.accumulatedImpulse;
-			const Real newImpulse = glm::clamp(oldImpulse + lambda, -data.maxImpulse, data.maxImpulse);
+			const Real newImpulse = std::clamp(oldImpulse + lambda, -data.maxImpulse, data.maxImpulse);
 			data.accumulatedImpulse = newImpulse;
 			accumulatedImpulsePtr[data.soaIndex] = newImpulse;
 
-			angularVelocityPtr[data.bodyIndex] = w + (newImpulse - oldImpulse) * invInertia;
+			angularVelocityPtr[data.bodyIndex] = angularVelocity + (newImpulse - oldImpulse) * invInertia;
 		}
 	}
 }

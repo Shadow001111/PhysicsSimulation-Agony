@@ -1,6 +1,7 @@
 #include "SolverBase.h"
 
 #include "PS_AGONY2D/Threading.h"
+#include "PS_AGONY2D/ContainerUtilities.h"
 
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
 #include "Ecstasy/Core/Portability.h"
@@ -10,6 +11,12 @@ namespace PS_AGONY2D
 	void SolverBase::setResources(BodySoA& bodiesIn)
 	{
 		bodies = &bodiesIn;
+	}
+
+	void SolverBase::collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const
+	{
+		memoryTracking.createNode("Solving plan", solvingPlan.getMemoryUsage(), parentNodeIndex);
+		memoryTracking.createNode("Worker data", getVectorMemoryUsage(workerResources.workerData), parentNodeIndex);
 	}
 
 	void SolverBase::runThreadedWaves(
@@ -77,9 +84,9 @@ namespace PS_AGONY2D
 				// Main (slot 0) never signals itself.
 				if (workerIndex != 0)
 				{
-					auto& wData = workerResources.workerData[workerIndex];
-					wData.isDestroyed.store(true, std::memory_order_release);
-					wData.isDestroyed.notify_one();
+					auto& data = workerResources.workerData[workerIndex];
+					data.isDestroyed.store(true, std::memory_order_release);
+					data.isDestroyed.notify_one();
 				}
 			};
 
@@ -93,7 +100,7 @@ namespace PS_AGONY2D
 
 			threadingBackend.launch(
 				launchCount,
-				[](void* ctx, size_t i) { (*static_cast<decltype(workerFunc)*>(ctx))(i + 1); },
+				[](void* context, size_t i) { (*static_cast<decltype(workerFunc)*>(context))(i + 1); },
 				&workerFunc,
 				threadIndices
 			);

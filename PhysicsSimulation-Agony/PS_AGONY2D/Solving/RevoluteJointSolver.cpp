@@ -66,17 +66,17 @@ namespace PS_AGONY2D
 			const Real k12 = -invInertiaA * rotatedAnchorA.x * rotatedAnchorA.y - invInertiaB * rotatedAnchorB.x * rotatedAnchorB.y;
 
 			// Soft constraint parameters from physical stiffness/damping (same derivation as SpringSolver).
-			const Real k = jointStiffnessPtr[i];
-			const Real c = jointDampingPtr[i];
+			const Real stiffness = jointStiffnessPtr[i];
+			const Real damping = jointDampingPtr[i];
 
 			Real gamma = 0;
 			Real beta = 0;
 			{
-				const Real denom = deltaTime * (c + deltaTime * k);
+				const Real denom = deltaTime * (damping + deltaTime * stiffness);
 				if (denom > Real(1e-12)) [[likely]]
 				{
 					gamma = Real(1) / denom;
-					beta = deltaTime * k * gamma;
+					beta = deltaTime * stiffness * gamma;
 				}
 			}
 
@@ -147,7 +147,7 @@ namespace PS_AGONY2D
 			const Vec2 rhs = relativeVelocity + constraintData.bias;
 
 			// Apply the inverse effective mass matrix (symmetric: [invK11 invK12; invK12 invK22]).
-			const Vec2 accumulatedImpulse
+			const Vec2 impulse
 			{
 				constraintData.invK11 * rhs.x + constraintData.invK12 * rhs.y,
 				constraintData.invK12 * rhs.x + constraintData.invK22 * rhs.y
@@ -156,9 +156,9 @@ namespace PS_AGONY2D
 			// Apply impulse.
 			if (invMassA > 0) [[likely]]
 			{
-				linearVelocityA += accumulatedImpulse * invMassA;
+				linearVelocityA += impulse * invMassA;
 
-				const Real torqueA = rotatedAnchorA.x * accumulatedImpulse.y - rotatedAnchorA.y * accumulatedImpulse.x;
+				const Real torqueA = rotatedAnchorA.x * impulse.y - rotatedAnchorA.y * impulse.x;
 				angularVelocityA += torqueA * invInertiaA;
 
 				velocityPtr[bodyIndexA] = linearVelocityA;
@@ -167,9 +167,9 @@ namespace PS_AGONY2D
 			}
 			if (invMassB > 0) [[likely]]
 			{
-				linearVelocityB -= accumulatedImpulse * invMassB;
+				linearVelocityB -= impulse * invMassB;
 
-				const Real torqueB = rotatedAnchorB.x * accumulatedImpulse.y - rotatedAnchorB.y * accumulatedImpulse.x;
+				const Real torqueB = rotatedAnchorB.x * impulse.y - rotatedAnchorB.y * impulse.x;
 				angularVelocityB -= torqueB * invInertiaB;
 
 				velocityPtr[bodyIndexB] = linearVelocityB;

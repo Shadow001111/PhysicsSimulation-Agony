@@ -38,7 +38,6 @@ namespace PS_AGONY2D
 	{
 		using Base = PairConstraintSolverBase<PrismaticJointSolver, PrismaticJointSoAViewer, PrismaticJointConstraintData>;
 	public:
-		// Tuned for collisions; re-profile once prismatic joints are a bottleneck on their own.
 		PrismaticJointSolver() : Base(ConstraintSolverTuning{ 7'000, 3 }) {}
 
 		void computeConstraintData(Real deltaTime, std::span<const size_t> constraintIndices, size_t outOffset);

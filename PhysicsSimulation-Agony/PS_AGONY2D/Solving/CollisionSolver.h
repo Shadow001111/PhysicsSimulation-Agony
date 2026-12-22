@@ -134,7 +134,7 @@ namespace PS_AGONY2D
 		// (Velocity, Position).
 		Vec2 computeConstraintErrors() const;
 
-		size_t getMemoryUsage() const override;
+		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const override;
 	private:
 		// Collision constraint solving.
 
