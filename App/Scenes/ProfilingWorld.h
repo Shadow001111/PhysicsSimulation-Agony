@@ -16,7 +16,6 @@ namespace Scenes
         // The level runs left to right: silo, hillside, conveyor, chasm bridges, basin, haul road.
         constexpr float worldRightX = 900.0f;
         constexpr float terrainBottomY = -60.0f;
-        constexpr float terrainSegmentWidth = 4.0f;
         constexpr float roadSurfaceY = 25.0f;
         constexpr float boundaryWallThickness = 4.0f;
         constexpr float boundaryWallHeight = 250.0f;
@@ -118,7 +117,7 @@ namespace Scenes
         constexpr float chainStiffness = 1.0e6f;
         constexpr float chainDamping = 5.0e2f;
 
-        constexpr float cargoBallXs[] = { 163.0f, 178.0f, 194.0f, 210.0f, 226.0f };
+        constexpr float cargoBallPositionsX[] = { 163.0f, 178.0f, 194.0f, 210.0f, 226.0f };
         constexpr float cargoBallRadius = 1.4f;
         constexpr float cargoBallMass = 30.0f;
 
@@ -127,7 +126,7 @@ namespace Scenes
         constexpr float basinFloorY = -20.0f;
         constexpr int basinBodyCount = 1700;
 
-        constexpr float stirrerXs[] = { 344.0f, 364.0f, 384.0f };
+        constexpr float stirrerPositionsX[] = { 344.0f, 364.0f, 384.0f };
         constexpr float stirrerY = 3.0f;
         constexpr float stirrerLength = 10.0f;
         constexpr float stirrerThickness = 0.8f;
@@ -235,14 +234,6 @@ namespace Scenes
                 }
             }
             return terrainProfile[pointCount - 1].y;
-        }
-
-        constexpr auto constantHeight(float height)
-        {
-            return [height](float)
-            {
-                return height;
-            };
         }
 
         std::optional<PS_AGONY2D::Handle> addBox(WorldContext& world, float x, float y, float width, float height,
@@ -405,53 +396,54 @@ namespace Scenes
             pinWithMotor(world, *bar, pivotX, pivotY, targetSpeed, maxTorque);
         }
 
-        template <typename BottomFunction, typename TopFunction>
-        void addTerrainBand(WorldContext& world, float startX, float endX, BottomFunction bottomAt, TopFunction topAt)
-        {
-            constexpr float halfWidth = terrainSegmentWidth * 0.5f;
-            const int segmentCount = static_cast<int>((endX - startX) / terrainSegmentWidth);
-
-            for (int segmentIndex = 0; segmentIndex < segmentCount; segmentIndex++)
-            {
-                const float leftX = startX + terrainSegmentWidth * static_cast<float>(segmentIndex);
-                const float rightX = leftX + terrainSegmentWidth;
-                const float bottomLeft = bottomAt(leftX);
-                const float bottomRight = bottomAt(rightX);
-                const float topLeft = topAt(leftX);
-                const float topRight = topAt(rightX);
-                const float centerY = 0.25f * (bottomLeft + bottomRight + topLeft + topRight);
-
-                PS_AGONY2D::Vec2 localVertices[4] =
-                {
-                    { -halfWidth, bottomLeft - centerY },
-                    {  halfWidth, bottomRight - centerY },
-                    {  halfWidth, topRight - centerY },
-                    { -halfWidth, topLeft - centerY }
-                };
-                addPolygon(world, leftX + halfWidth, centerY, 0.0f, localVertices, 4, 0.0f, world.terrainMaterial);
-            }
-        }
-
-        // Solid ground everywhere except sealed bunker chambers under the haul road.
+        // Ground and boundary walls form one concave polygon. A box lid seals the bunker chambers under the haul road.
         void buildTerrain(WorldContext& world)
         {
-            const auto bottomAt = constantHeight(terrainBottomY);
-            addTerrainBand(world, 0.0f, bunkerRegionStartX, bottomAt, terrainHeightAt);
-            addTerrainBand(world, bunkerRegionEndX, worldRightX, bottomAt, terrainHeightAt);
+            constexpr float leftWallX = -boundaryWallThickness;
+            constexpr float rightWallX = worldRightX + boundaryWallThickness;
+            constexpr float wallTopY = terrainBottomY + boundaryWallHeight;
 
-            addTerrainBand(world, bunkerRegionStartX, bunkerRegionEndX, bottomAt, constantHeight(bunkerFloorY));
-            addTerrainBand(world, bunkerRegionStartX, bunkerRegionEndX, constantHeight(bunkerCeilingY), terrainHeightAt);
-
-            for (int wallIndex = 0; wallIndex <= bunkerCount; wallIndex++)
+            std::vector<PS_AGONY2D::Vec2> localVertices =
             {
-                const float wallStartX = bunkerRegionStartX + bunkerPitch * static_cast<float>(wallIndex);
-                addTerrainBand(world, wallStartX, wallStartX + bunkerWallWidth,
-                    constantHeight(bunkerFloorY), constantHeight(bunkerCeilingY));
+                { rightWallX, terrainBottomY },
+                { leftWallX, terrainBottomY },
+                { leftWallX, wallTopY },
+                { 0.0f, wallTopY }
+            };
+
+            size_t pointIndex = 0;
+            for (; pointIndex < std::size(terrainProfile) && terrainProfile[pointIndex].x < bunkerRegionStartX; pointIndex++)
+            {
+                localVertices.push_back({ terrainProfile[pointIndex].x, terrainProfile[pointIndex].y });
             }
 
-            const float boundaryCenterY = terrainBottomY + boundaryWallHeight * 0.5f;
-            addBox(world, -boundaryWallThickness * 0.5f, boundaryCenterY, boundaryWallThickness, boundaryWallHeight, 0.0f, 0.0f, world.terrainMaterial);
-            addBox(world, worldRightX + boundaryWallThickness * 0.5f, boundaryCenterY, boundaryWallThickness, boundaryWallHeight, 0.0f, 0.0f, world.terrainMaterial);
+            localVertices.push_back({ bunkerRegionStartX, roadSurfaceY });
+            localVertices.push_back({ bunkerRegionStartX, bunkerCeilingY });
+            for (int bunkerIndex = 0; bunkerIndex < bunkerCount; bunkerIndex++)
+            {
+                const float chamberLeftX = bunkerRegionStartX + bunkerWallWidth + bunkerPitch * static_cast<float>(bunkerIndex);
+                const float chamberRightX = chamberLeftX + bunkerChamberWidth;
+
+                localVertices.push_back({ chamberLeftX, bunkerCeilingY });
+                localVertices.push_back({ chamberLeftX, bunkerFloorY });
+                localVertices.push_back({ chamberRightX, bunkerFloorY });
+                localVertices.push_back({ chamberRightX, bunkerCeilingY });
+            }
+            localVertices.push_back({ bunkerRegionEndX, bunkerCeilingY });
+            localVertices.push_back({ bunkerRegionEndX, roadSurfaceY });
+
+            for (; pointIndex < std::size(terrainProfile); pointIndex++)
+            {
+                localVertices.push_back({ terrainProfile[pointIndex].x, terrainProfile[pointIndex].y });
+            }
+
+            localVertices.push_back({ worldRightX, wallTopY });
+            localVertices.push_back({ rightWallX, wallTopY });
+
+            addPolygon(world, 0.0f, 0.0f, 0.0f, localVertices.data(), localVertices.size(), 0.0f, world.terrainMaterial);
+
+            addBox(world, 0.5f * (bunkerRegionStartX + bunkerRegionEndX), 0.5f * (bunkerCeilingY + roadSurfaceY),
+                bunkerRegionEndX - bunkerRegionStartX, roadSurfaceY - bunkerCeilingY, 0.0f, 0.0f, world.terrainMaterial);
         }
 
         // A hopper on a gantry. Two counter-rotating bars meter the bodies out of the outlet onto the hillside.
@@ -532,34 +524,34 @@ namespace Scenes
 
             auto joinBodies = [&](PS_AGONY2D::Handle bodyA, PS_AGONY2D::Handle bodyB,
                 PS_AGONY2D::Vec2 localA, PS_AGONY2D::Vec2 localB, float restLength)
-            {
-                if (bridgeType == BridgeType::Joint)
                 {
-                    constraints.createRevoluteJoint({
-                        .bodyHandleA = bodyA,
-                        .bodyHandleB = bodyB,
-                        .localAnchorA = localA,
-                        .localAnchorB = localB,
-                        .stiffness = bridgeStiffness,
-                        .damping = bridgeDamping
-                        });
-                    return;
-                }
+                    if (bridgeType == BridgeType::Joint)
+                    {
+                        constraints.createRevoluteJoint({
+                            .bodyHandleA = bodyA,
+                            .bodyHandleB = bodyB,
+                            .localAnchorA = localA,
+                            .localAnchorB = localB,
+                            .stiffness = bridgeStiffness,
+                            .damping = bridgeDamping
+                            });
+                        return;
+                    }
 
-                // Two vertically offset springs resist torsional flipping.
-                for (const float anchorOffset : { bridgeAnchorSpread, -bridgeAnchorSpread })
-                {
-                    constraints.createSpring({
-                        .bodyHandleA = bodyA,
-                        .bodyHandleB = bodyB,
-                        .localAnchorA = { localA.x, localA.y + anchorOffset },
-                        .localAnchorB = { localB.x, localB.y + anchorOffset },
-                        .restLength = restLength,
-                        .stiffness = bridgeStiffness,
-                        .damping = bridgeDamping
-                        });
-                }
-            };
+                    // Two vertically offset springs resist torsional flipping.
+                    for (const float anchorOffset : { bridgeAnchorSpread, -bridgeAnchorSpread })
+                    {
+                        constraints.createSpring({
+                            .bodyHandleA = bodyA,
+                            .bodyHandleB = bodyB,
+                            .localAnchorA = { localA.x, localA.y + anchorOffset },
+                            .localAnchorB = { localB.x, localB.y + anchorOffset },
+                            .restLength = restLength,
+                            .stiffness = bridgeStiffness,
+                            .damping = bridgeDamping
+                            });
+                    }
+                };
 
             std::vector<PS_AGONY2D::Handle> planks;
             planks.reserve(bridgePlankCount);
@@ -671,7 +663,7 @@ namespace Scenes
                 buildHangingChain(world, upperPlanks[plankIndex], plankX, chainAnchorY);
             }
 
-            for (const float cargoX : cargoBallXs)
+            for (const float cargoX : cargoBallPositionsX)
             {
                 addCircle(world, cargoX, lowerBridgeTopY + cargoBallRadius + 0.2f, cargoBallRadius, cargoBallMass, world.metalMaterial);
             }
@@ -683,7 +675,7 @@ namespace Scenes
             fillDebrisGrid(world, basinFillLeftX, basinFillRightX, basinFloorY, basinBodyCount);
 
             float direction = 1.0f;
-            for (const float stirrerX : stirrerXs)
+            for (const float stirrerX : stirrerPositionsX)
             {
                 addRotor(world, stirrerX, stirrerY, stirrerLength, stirrerThickness, stirrerMass,
                     stirrerSpeed * direction, stirrerMaxTorque);
@@ -832,7 +824,6 @@ namespace Scenes
         auto& updaters = simulation.updaters();
         updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
 
-        //
         const PS_AGONY2D::MaterialIndex terrainMaterial = simulation.createMaterial({
             .elasticity = 0.2f, .staticFriction = 0.8f, .dynamicFriction = 0.6f });
         const PS_AGONY2D::MaterialIndex debrisMaterial = simulation.createMaterial({
