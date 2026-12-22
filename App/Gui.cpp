@@ -238,23 +238,6 @@ static void renderSimulationSettings(PS_AGONY2D::Simulation& simulation)
     ImGui::EndTabBar();
 }
 
-static void renderPhysicsDiagnostics(PS_AGONY2D::Simulation& simulation, const DebugData& debugData)
-{
-    auto& settings = simulation.getSimulationSettings();
-    const auto& simulationData = debugData.simulationDebugData;
-
-    ImGui::Checkbox("Track body collision solver errors", &settings.trackBodyCollisionSolverConstraintErrors);
-    if (settings.trackBodyCollisionSolverConstraintErrors)
-    {
-        ImGui::Text("Velocity E: %.4f", simulationData.bodyCollisionSolverVelocityError);
-        ImGui::Text("Position E: %.4f", simulationData.bodyCollisionSolverPositionError);
-    }
-    else
-    {
-        ImGui::TextDisabled("Disabled.");
-    }
-}
-
 static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
 {
     ImGui::SeparatorText("Bodies");
@@ -457,11 +440,6 @@ void renderGUI(
         if (ImGui::BeginTabItem("Simulation"))
         {
             renderSimulationSettings(simulation);
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Diagnostics"))
-        {
-            renderPhysicsDiagnostics(simulation, debugData);
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Rendering"))

@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <ranges>
 
 namespace PS_AGONY2D
 {
@@ -38,22 +39,43 @@ namespace PS_AGONY2D
 	}
 
 	void CollisionSolver::solveCollisions(
+		ScratchPool& scratchPool,
 		std::span<CollisionData> collisionData,
 		uint32_t velocityIterations,
 		uint32_t positionIterations
 	)
 	{
+		collisionEvents.clear();
+		if (collisionData.empty()) [[unlikely]]
+		{
+			return;
+		}
+
 		TRACY_SCOPE_NC("Solve collisions", PS_AGONY2D::Profiling::Color::OliveDrab);
 
 		const size_t collisionCount = collisionData.size();
 		const size_t workerCount = planWorkerCount(collisionCount);
 
-		collisionEvents.clear();
+		// Get memory.
+		auto velocityHotScratch = scratchPool.acquireSpan<VelocityHotData>(collisionCount);
+		auto positionHotScratch = scratchPool.acquireSpan<PositionHotData>(collisionCount);
+		auto velocityConstraintScratch = scratchPool.acquireSpan<VelocityConstraintData>(collisionCount);
+		auto frictionDatarScratch = scratchPool.acquireSpan<FrictionData>(collisionCount);
+
+		velocityHotContainer = velocityHotScratch;
+		positionHotContainer = positionHotScratch;
+		velocityConstraintContainer = velocityConstraintScratch;
+		frictionDataContainer = frictionDatarScratch;
+
+		// TODO: Remove temporaries.
+		std::ranges::fill(velocityHotContainer, VelocityHotData{});
+		std::ranges::fill(positionHotContainer, PositionHotData{});
+		std::ranges::fill(velocityConstraintContainer, VelocityConstraintData{});
+		std::ranges::fill(frictionDataContainer, FrictionData{});
 
 		// Single-threaded path.
 		if (workerCount <= 1)
 		{
-			activeCollisionCount = collisionCount;
 			computeConstraintData(collisionData, nullptr);
 
 			{
@@ -88,8 +110,8 @@ namespace PS_AGONY2D
 
 			if (sleepingRange.end != dynamicRange.begin) [[unlikely]]
 			{
-				std::cerr << "[PS_AGONY2D][CollisionSolver::solveCollisions]: Dynamic range doesn't start after sleeping range\n";
-				std::abort();
+				std::cerr << "[PS_AGONY2D][CollisionSolver::solveCollisions]: Dynamic range doesn't start after sleeping range! Won't execute.\n";
+				return;
 			}
 
 			SolvingPlanner::threadLocal().planCacheLineAwareExecution(
@@ -106,7 +128,6 @@ namespace PS_AGONY2D
 		const auto& flatIndices = solvingPlan.getFlatIndices();
 		const size_t* flatIndicesPtr = flatIndices.data();
 
-		activeCollisionCount = collisionCount;
 		computeConstraintData(collisionData, flatIndicesPtr);
 
 		{
@@ -119,7 +140,6 @@ namespace PS_AGONY2D
 
 	void CollisionSolver::resetCollisionData()
 	{
-		activeCollisionCount = 0;
 		collisionEvents.clear();
 	}
 
@@ -130,65 +150,10 @@ namespace PS_AGONY2D
 			collisionEvents.reserve(128);
 	}
 
-	Vec2 CollisionSolver::computeConstraintErrors() const
-	{
-		TRACY_SCOPE_NC("Compute (body collision) constraint errors", PS_AGONY2D::Profiling::Color::Gray);
-
-		const size_t collisionCount = activeCollisionCount;
-		if (collisionCount == 0) return { Real(0), Real(0) };
-
-		const Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
-		const Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
-		const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
-
-		Real totalApproachSpeed = Real(0);
-		Real totalPenetration = Real(0);
-
-		for (size_t c = 0; c < collisionCount; c++)
-		{
-			const VelocityHotData& data = velocityHotContainer[c];
-			const ObjectDenseIndex bodyIndexA = data.bodyA;
-			const ObjectDenseIndex bodyIndexB = data.bodyB;
-
-			const Vec2 comA = comPtr[bodyIndexA];
-			const Vec2 comB = comPtr[bodyIndexB];
-
-			const Real currentPenetration = positionHotContainer[c].penetrationBase - glm::dot(comB - comA, data.normal);
-
-			totalPenetration += std::fmax(currentPenetration, Real(0));
-
-			// Velocity error: sum of remaining closing speed along the normal at each active contact point.
-			const VelocityConstraintData& velocityConstraintData = velocityConstraintContainer[c];
-
-			const Vec2 linearVelocityA = velocityPtr[bodyIndexA];
-			const Vec2 linearVelocityB = velocityPtr[bodyIndexB];
-			const Real angularVelocityA = angularVelocityPtr[bodyIndexA];
-			const Real angularVelocityB = angularVelocityPtr[bodyIndexB];
-
-			for (uint32_t i = 0; i < data.contactCount; i++)
-			{
-				const auto& contactData = velocityConstraintData.points[i];
-
-				const Real negVelocityAlongNormal = -(glm::dot(linearVelocityB - linearVelocityA, data.normal) +
-					contactData.rBn * angularVelocityB - contactData.rAn * angularVelocityA);
-
-				const Real approachSpeed = negVelocityAlongNormal; // Positive when bodies are still closing.
-
-				totalApproachSpeed += approachSpeed * (approachSpeed > Real(0));
-			}
-		}
-
-		return { totalApproachSpeed, totalPenetration };
-	}
-
 	void CollisionSolver::collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const
 	{
 		SolverBase::collectMemoryUsage(memoryTracking, parentNodeIndex);
 
-		memoryTracking.createNode("Velocity hot data", getVectorMemoryUsage(velocityHotContainer), parentNodeIndex);
-		memoryTracking.createNode("Position hot data", getVectorMemoryUsage(positionHotContainer), parentNodeIndex);
-		memoryTracking.createNode("Velocity constraints", getVectorMemoryUsage(velocityConstraintContainer), parentNodeIndex);
-		memoryTracking.createNode("Friction data", getVectorMemoryUsage(frictionDataContainer), parentNodeIndex);
 		memoryTracking.createNode("Colliding body pairs", getVectorMemoryUsage(collidingBodyPairs), parentNodeIndex);
 		memoryTracking.createNode("Collision events", getVectorMemoryUsage(collisionEvents), parentNodeIndex);
 	}
@@ -227,16 +192,9 @@ namespace PS_AGONY2D
 		const Real* ECSTASY_RESTRICT colliderEventThresholdPtr = colliders.eventThreshold;
 		const ObjectDenseIndex* ECSTASY_RESTRICT bodyIndexPtr = colliders.bodyIndex;
 		const bool recordEvents = recordCollisionEvents;
+		const CollisionData* ECSTASY_RESTRICT sourcePtr = source.data();
 
 		const size_t collisionCount = source.size();
-
-		// Resize containers.
-		velocityHotContainer.resize(collisionCount);
-		positionHotContainer.resize(collisionCount);
-		velocityConstraintContainer.resize(collisionCount);
-		frictionDataContainer.resize(collisionCount);
-
-		const CollisionData* ECSTASY_RESTRICT sourcePtr = source.data();
 
 		// Compute constant data.
 		// No need to zero-initialize point data. Active points will have their data overwritten.

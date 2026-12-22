@@ -46,10 +46,6 @@ namespace PS_AGONY2D
 			// UPS.
 			uint32_t updatesHappened = 0;
 			uint32_t updatesSupposedToHappen = 0;
-
-			// Solving errors.
-			Real bodyCollisionSolverVelocityError = 0;
-			Real bodyCollisionSolverPositionError = 0;
 		};
 
 		struct SimulationSettings
@@ -80,9 +76,6 @@ namespace PS_AGONY2D
 			// BVH.
 			bool adaptiveTreeRefit = false;
 			Real adpativeTreeRebuildRatio = Real(1.5);
-
-			// Debug.
-			bool trackBodyCollisionSolverConstraintErrors = false;
 		};
 	private:
 		// Materials. Declared before objectManager, which references it.

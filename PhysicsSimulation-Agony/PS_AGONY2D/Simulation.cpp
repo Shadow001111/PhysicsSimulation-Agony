@@ -515,6 +515,7 @@ namespace PS_AGONY2D
 
 		// Collision resolution.
 		collisionSolver.solveCollisions(
+			scratchPool,
 			narrow,
 			simulationSettings.collisionVelocitySolvingIterations,
 			simulationSettings.collisionPositionSolvingIterations
@@ -580,17 +581,6 @@ namespace PS_AGONY2D
 
 		runtimeDebugData.updatesHappened += stepCount / DEBUG_DATA_SWITCH_INTERVAL;
 		runtimeDebugData.updatesSupposedToHappen = std::floor(Real(1.0) / simulationSettings.clockSettings.updateInterval);
-
-		// Track body penetration.
-		{
-			Vec2 errors{ 0 };
-			if (simulationSettings.trackBodyCollisionSolverConstraintErrors)
-			{
-				errors = collisionSolver.computeConstraintErrors();
-			}
-			runtimeDebugData.bodyCollisionSolverVelocityError = errors.x;
-			runtimeDebugData.bodyCollisionSolverPositionError = errors.y;
-		}
 	}
 
 	void Simulation::rebuildSpatialData()

@@ -1,7 +1,6 @@
 #include "CollisionSolver.h"
 
 #include "PS_AGONY2D/Profiling/TracyProfiler.h"
-#include "PS_AGONY2D/Simd.h"
 
 #include "Ecstasy/Core/Portability.h"
 

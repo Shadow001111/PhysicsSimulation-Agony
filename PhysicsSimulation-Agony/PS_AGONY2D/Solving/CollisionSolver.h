@@ -1,6 +1,8 @@
 #pragma once
 #include "SolverBase.h"
 
+#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
+
 #include "PS_AGONY2D/Objects/SoA/ColliderSoA.h"
 
 #include "PS_AGONY2D/CollisionDetection/Narrow/NarrowPhaseCollisionDetector.h"
@@ -86,13 +88,10 @@ namespace PS_AGONY2D
 
 		CacheLineAlignedVector<ObjectPair> collidingBodyPairs;
 
-		// All containers below are indexed in solving order.
-		CacheLineAlignedVector<VelocityHotData> velocityHotContainer;
-		CacheLineAlignedVector<PositionHotData> positionHotContainer;
-		CacheLineAlignedVector<VelocityConstraintData> velocityConstraintContainer;
-		CacheLineAlignedVector<FrictionData> frictionDataContainer;
-
-		size_t activeCollisionCount = 0;
+		std::span<VelocityHotData> velocityHotContainer;
+		std::span<PositionHotData> positionHotContainer;
+		std::span<VelocityConstraintData> velocityConstraintContainer;
+		std::span<FrictionData> frictionDataContainer;
 
 		// Collision events, recorded in computeConstraintData in solving order (deterministic). Cleared every solve.
 		CacheLineAlignedVector<CollisionEvent> collisionEvents;
@@ -118,6 +117,7 @@ namespace PS_AGONY2D
 		std::span<const ObjectPair> fillCollidingBodyPairs(std::span<const CollisionData> collisionData);
 
 		void solveCollisions(
+			ScratchPool& scratchPool,
 			std::span<CollisionData> collisionData,
 			uint32_t velocityIterations,
 			uint32_t positionIterations
@@ -130,9 +130,6 @@ namespace PS_AGONY2D
 
 		// Valid until the next solveCollisions/reportNoCollisions.
 		std::span<const CollisionEvent> getCollisionEvents() const noexcept { return collisionEvents; }
-
-		// (Velocity, Position).
-		Vec2 computeConstraintErrors() const;
 
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const override;
 	private:
