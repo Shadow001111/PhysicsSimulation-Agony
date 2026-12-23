@@ -159,7 +159,7 @@ namespace PS_AGONY2D
 		// Case 1: both points active. x = K^-1 * b'.
 		const Real det = K00 * K11 - K01 * K01;
 		const Real maxK = std::fmax(K00, K11);
-		if (maxK * maxK < SimulationSettings::MAX_CONDITION_NUMBER * det) // Implies det > 0.
+		if (maxK * maxK < Settings::MAX_CONDITION_NUMBER * det) // Implies det > 0.
 		{
 			const Real invDet = Real(1) / det;
 			const Real s0 = (K11 * bPrime0 - K01 * bPrime1) * invDet;
@@ -379,7 +379,7 @@ namespace PS_AGONY2D
 				const Real effectiveMass = invMassA + invMassB;
 				std::array<Real, 2> jnArray{};
 
-				if (SimulationSettings::NORMAL_SOLVER_TYPE == SimulationSettings::SolverType::Block)
+				if (Settings::NORMAL_SOLVER_TYPE == Settings::SolverType::Block)
 				{
 					solveNormalBlock2P(
 						velocityConstraintData,

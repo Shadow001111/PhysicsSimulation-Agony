@@ -122,7 +122,7 @@ namespace PS_AGONY2D
 		const auto& flatIndices = solvingPlan.getFlatIndices();
 		const size_t* flatIndicesPtr = flatIndices.data();
 
-		computeConstraintData(collisionData, flatIndicesPtr);
+		computeConstraintData(collisionData, flatIndicesPtr, workerCount);
 
 		{
 			TRACY_SCOPE_N("Solve collision constraints (Multi-threaded)");
@@ -172,9 +172,13 @@ namespace PS_AGONY2D
 		return std::min(availableWorkerCount, neededWorkerCount);
 	}
 
-	void CollisionSolver::computeConstraintData(std::span<CollisionData> source, const size_t* ECSTASY_RESTRICT order)
+	void CollisionSolver::computeConstraintData(
+		std::span<CollisionData> source,
+		const size_t* ECSTASY_RESTRICT order,
+		size_t workerCount
+	)
 	{
-		TRACY_SCOPE_NC("Compute constraint data", PS_AGONY2D::Profiling::Color::Chocolate);
+		TRACY_SCOPE_NC("Compute constraint data", Profiling::Color::Chocolate);
 
 		Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
 		const Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
@@ -190,143 +194,186 @@ namespace PS_AGONY2D
 
 		const size_t collisionCount = source.size();
 
-		// Compute constant data.
-		// No need to zero-initialize point data. Active points will have their data overwritten.
-		for (size_t c = 0; c < collisionCount; c++)
+		size_t participants = 1;
+		if (order && workerCount > 1)
 		{
-			const auto& data = sourcePtr[order ? order[c] : c];
+			const size_t poolWorkers = Threading::getThreadingBackend().getThreadCount();
+			const size_t launchCount = std::min(poolWorkers, workerCount - 1);
+			participants = launchCount + 1;
+		}
 
-			const ObjectDenseIndex colliderA = colliders.handles->indexOfUnchecked(data.colliderA);
-			const ObjectDenseIndex colliderB = colliders.handles->indexOfUnchecked(data.colliderB);
-
-			const ObjectDenseIndex bodyA = bodyIndexPtr[colliderA];
-			const ObjectDenseIndex bodyB = bodyIndexPtr[colliderB];
-
-			const Vec2 comA = comPtr[bodyA];
-			const Vec2 comB = comPtr[bodyB];
-
-			const Real invMassA = invMassPtr[bodyA];
-			const Real invMassB = invMassPtr[bodyB];
-			const Real invInertiaA = invInertiaPtr[bodyA];
-			const Real invInertiaB = invInertiaPtr[bodyB];
-
-			// Anchors cancel out, so only the initial relative position along the normal matters.
+		const auto computeRange = [&](size_t begin, size_t end, CacheLineAlignedVector<CollisionEvent>& outEvents)
 			{
-				VelocityHotData& velocityHot = velocityHotContainer[c];
-				velocityHot.bodyA = bodyA;
-				velocityHot.bodyB = bodyB;
-				velocityHot.normal = data.normal;
-				velocityHot.contactCount = data.contactCount;
-				velocityHot.impulses = data.persistentContactData;
-				velocityHot.invMassA = invMassA;
-				velocityHot.invMassB = invMassB;
-				velocityHot.invInertiaA = invInertiaA;
-				velocityHot.invInertiaB = invInertiaB;
-			}
-			{
-				PositionHotData& positionHot = positionHotContainer[c];
-				positionHot.bodyA = bodyA;
-				positionHot.bodyB = bodyB;
-				positionHot.normal = data.normal;
-				positionHot.penetrationBase = data.penetration + glm::dot(comB - comA, data.normal) - simulationSettings.positionCorrectionSlop;
-			}
-			Real elasticity;
-			{
-				FrictionData& frictionData = frictionDataContainer[c];
-
-				const Material* materialA = materials + colliderMaterialIndexPtr[colliderA];
-				const Material* materialB = materials + colliderMaterialIndexPtr[colliderB];
-
-				elasticity = (materialA->elasticity + materialB->elasticity) * Real(0.5);
-				frictionData.staticFriction = std::sqrt(std::fmax(Real(0), materialA->staticFriction * materialB->staticFriction));
-				frictionData.dynamicFriction = std::sqrt(std::fmax(Real(0), materialA->dynamicFriction * materialB->dynamicFriction));
-			}
-			{
-				VelocityConstraintData& velocityConstraint = velocityConstraintContainer[c];
-
-				const Real effectiveMass = invMassA + invMassB;
-				Real impactImpulse = Real(0);
-
-				const Vec2 normal = data.normal;
-				const Vec2 tangent{ -normal.y, normal.x };
-
-				const Vec2 linearVelocityA = velocityPtr[bodyA];
-				const Vec2 linearVelocityB = velocityPtr[bodyB];
-				const Real angularVelocityA = angularVelocityPtr[bodyA];
-				const Real angularVelocityB = angularVelocityPtr[bodyB];
-
-				// Initialize in case 'data.contactCount' is 1.
-				velocityConstraint.points[1] = {};
-				for (uint32_t i = 0; i < data.contactCount; i++)
+				TRACY_SCOPE_NC("AAA", Profiling::Color::Chocolate);
+				// Compute constant data.
+				// No need to zero-initialize point data. Active points will have their data overwritten.
+				for (size_t c = begin; c < end; c++)
 				{
-					const Vec2 contactPoint = data.contactPoints[i];
-					auto& point = velocityConstraint.points[i];
+					const auto& data = sourcePtr[order ? order[c] : c];
 
-					const Vec2 anchorA = contactPoint - comA;
-					const Vec2 anchorB = contactPoint - comB;
-					const Vec2 anchorPerpA = { -anchorA.y, anchorA.x };
-					const Vec2 anchorPerpB = { -anchorB.y, anchorB.x };
+					const ObjectDenseIndex colliderA = colliders.handles->indexOfUnchecked(data.colliderA);
+					const ObjectDenseIndex colliderB = colliders.handles->indexOfUnchecked(data.colliderB);
 
-					point.rAn = glm::dot(anchorPerpA, normal);
-					point.rBn = glm::dot(anchorPerpB, normal);
-					point.rAt = glm::dot(anchorPerpA, tangent);
-					point.rBt = glm::dot(anchorPerpB, tangent);
+					const ObjectDenseIndex bodyA = bodyIndexPtr[colliderA];
+					const ObjectDenseIndex bodyB = bodyIndexPtr[colliderB];
 
-					const Real normalDenom = effectiveMass
-						+ point.rAn * point.rAn * invInertiaA
-						+ point.rBn * point.rBn * invInertiaB;
-					point.normalMass = normalDenom > Real(0) ? Real(1) / normalDenom : Real(0);
+					const Vec2 comA = comPtr[bodyA];
+					const Vec2 comB = comPtr[bodyB];
 
-					const Real tangentDenom = effectiveMass
-						+ point.rAt * point.rAt * invInertiaA
-						+ point.rBt * point.rBt * invInertiaB;
-					point.tangentMass = tangentDenom > Real(0) ? Real(1) / tangentDenom : Real(0);
+					const Real invMassA = invMassPtr[bodyA];
+					const Real invMassB = invMassPtr[bodyB];
+					const Real invInertiaA = invInertiaPtr[bodyA];
+					const Real invInertiaB = invInertiaPtr[bodyB];
 
-					const Real negVelocityAlongNormal = -(glm::dot(linearVelocityB - linearVelocityA, normal) +
-						point.rBn * angularVelocityB - point.rAn * angularVelocityA);
+					// Anchors cancel out, so only the initial relative position along the normal matters.
+					{
+						VelocityHotData& velocityHot = velocityHotContainer[c];
+						velocityHot.bodyA = bodyA;
+						velocityHot.bodyB = bodyB;
+						velocityHot.normal = data.normal;
+						velocityHot.contactCount = data.contactCount;
+						velocityHot.impulses = data.persistentContactData;
+						velocityHot.invMassA = invMassA;
+						velocityHot.invMassB = invMassB;
+						velocityHot.invInertiaA = invInertiaA;
+						velocityHot.invInertiaB = invInertiaB;
+					}
+					{
+						PositionHotData& positionHot = positionHotContainer[c];
+						positionHot.bodyA = bodyA;
+						positionHot.bodyB = bodyB;
+						positionHot.normal = data.normal;
+						positionHot.penetrationBase = data.penetration + glm::dot(comB - comA, data.normal) - simulationSettings.positionCorrectionSlop;
+					}
+					Real elasticity;
+					{
+						FrictionData& frictionData = frictionDataContainer[c];
 
-					point.velocityBias = (negVelocityAlongNormal > SimulationSettings::RESTITUTION_VELOCITY_THRESHOLD) ? elasticity * negVelocityAlongNormal : Real(0);
+						const Material* materialA = materials + colliderMaterialIndexPtr[colliderA];
+						const Material* materialB = materials + colliderMaterialIndexPtr[colliderB];
 
-					if (recordEvents)
-						impactImpulse = std::fmax(impactImpulse, negVelocityAlongNormal * point.normalMass);
+						elasticity = (materialA->elasticity + materialB->elasticity) * Real(0.5);
+						frictionData.staticFriction = std::sqrt(std::fmax(Real(0), materialA->staticFriction * materialB->staticFriction));
+						frictionData.dynamicFriction = std::sqrt(std::fmax(Real(0), materialA->dynamicFriction * materialB->dynamicFriction));
+					}
+					{
+						VelocityConstraintData& velocityConstraint = velocityConstraintContainer[c];
+
+						const Real effectiveMass = invMassA + invMassB;
+						Real impactImpulse = Real(0);
+
+						const Vec2 normal = data.normal;
+						const Vec2 tangent{ -normal.y, normal.x };
+
+						const Vec2 linearVelocityA = velocityPtr[bodyA];
+						const Vec2 linearVelocityB = velocityPtr[bodyB];
+						const Real angularVelocityA = angularVelocityPtr[bodyA];
+						const Real angularVelocityB = angularVelocityPtr[bodyB];
+
+						// Initialize in case 'data.contactCount' is 1.
+						velocityConstraint.points[1] = {};
+						for (uint32_t i = 0; i < data.contactCount; i++)
+						{
+							const Vec2 contactPoint = data.contactPoints[i];
+							auto& point = velocityConstraint.points[i];
+
+							const Vec2 anchorA = contactPoint - comA;
+							const Vec2 anchorB = contactPoint - comB;
+							const Vec2 anchorPerpA = { -anchorA.y, anchorA.x };
+							const Vec2 anchorPerpB = { -anchorB.y, anchorB.x };
+
+							point.rAn = glm::dot(anchorPerpA, normal);
+							point.rBn = glm::dot(anchorPerpB, normal);
+							point.rAt = glm::dot(anchorPerpA, tangent);
+							point.rBt = glm::dot(anchorPerpB, tangent);
+
+							const Real normalDenom = effectiveMass
+								+ point.rAn * point.rAn * invInertiaA
+								+ point.rBn * point.rBn * invInertiaB;
+							point.normalMass = normalDenom > Real(0) ? Real(1) / normalDenom : Real(0);
+
+							const Real tangentDenom = effectiveMass
+								+ point.rAt * point.rAt * invInertiaA
+								+ point.rBt * point.rBt * invInertiaB;
+							point.tangentMass = tangentDenom > Real(0) ? Real(1) / tangentDenom : Real(0);
+
+							const Real negVelocityAlongNormal = -(glm::dot(linearVelocityB - linearVelocityA, normal) +
+								point.rBn * angularVelocityB - point.rAn * angularVelocityA);
+
+							point.velocityBias = (negVelocityAlongNormal > Settings::RESTITUTION_VELOCITY_THRESHOLD) ? elasticity * negVelocityAlongNormal : Real(0);
+
+							if (recordEvents)
+								impactImpulse = std::fmax(impactImpulse, negVelocityAlongNormal * point.normalMass);
+						}
+
+						// Collision event.
+						if (impactImpulse <= Real(0)) continue;
+
+						const CollisionCallbackIndex callbackA = colliderCallbackIdPtr[colliderA];
+						const CollisionCallbackIndex callbackB = colliderCallbackIdPtr[colliderB];
+
+						const bool fireA = callbackA != 0 && impactImpulse >= colliderEventThresholdPtr[colliderA];
+						const bool fireB = callbackB != 0 && impactImpulse >= colliderEventThresholdPtr[colliderB];
+
+						if (!fireA && !fireB) continue;
+
+						const Vec2 eventPoint = data.contactCount > 1 ?
+							(data.contactPoints[0] + data.contactPoints[1]) * Real(0.5) :
+							data.contactPoints[0];
+
+						const Handle handleA = bodies->handles.handleAtUnchecked(bodyA);
+						const Handle handleB = bodies->handles.handleAtUnchecked(bodyB);
+
+						if (fireA)
+							outEvents.emplace_back(
+								data.colliderA, data.colliderB,
+								handleA, handleB,
+								eventPoint,
+								data.normal,
+								impactImpulse,
+								callbackA
+							);
+						if (fireB)
+							outEvents.emplace_back(
+								data.colliderB, data.colliderA,
+								handleB, handleA,
+								eventPoint,
+								-data.normal,
+								impactImpulse,
+								callbackB
+							);
+					}
 				}
+			};
 
-				// Collision event.
-				if (impactImpulse <= Real(0)) continue;
+		if (participants <= 1)
+		{
+			computeRange(0, collisionCount, collisionEvents);
+			return;
+		}
 
-				const CollisionCallbackIndex callbackA = colliderCallbackIdPtr[colliderA];
-				const CollisionCallbackIndex callbackB = colliderCallbackIdPtr[colliderB];
+		CacheLineAlignedVector<WorkerEventBuffer> workerEvents;
+		workerEvents.resize(participants);
 
-				const bool fireA = callbackA != 0 && impactImpulse >= colliderEventThresholdPtr[colliderA];
-				const bool fireB = callbackB != 0 && impactImpulse >= colliderEventThresholdPtr[colliderB];
+		runThreadedWaves(workerCount, 1, 1,
+			[&](size_t, size_t workerIndex, uint32_t)
+			{
+				const size_t begin = (collisionCount * workerIndex) / participants;
+				const size_t end = (collisionCount * (workerIndex + 1)) / participants;
+				CacheLineAlignedVector<CollisionEvent> dummy;
+				computeRange(begin, end, recordEvents ? workerEvents[workerIndex].events : dummy);
+			}
+		);
 
-				if (!fireA && !fireB) continue;
+		if (recordEvents)
+		{
+			size_t totalEvents = 0;
+			for (const auto& buf : workerEvents) totalEvents += buf.events.size();
+			collisionEvents.reserve(totalEvents);
 
-				const Vec2 eventPoint = data.contactCount > 1 ?
-					(data.contactPoints[0] + data.contactPoints[1]) * Real(0.5) :
-					data.contactPoints[0];
-
-				const Handle handleA = bodies->handles.handleAtUnchecked(bodyA);
-				const Handle handleB = bodies->handles.handleAtUnchecked(bodyB);
-
-				if (fireA)
-					collisionEvents.emplace_back(
-						data.colliderA, data.colliderB,
-						handleA, handleB,
-						eventPoint,
-						data.normal,
-						impactImpulse,
-						callbackA
-					);
-				if (fireB)
-					collisionEvents.emplace_back(
-						data.colliderB, data.colliderA,
-						handleB, handleA,
-						eventPoint,
-						-data.normal,
-						impactImpulse,
-						callbackB
-					);
+			for (auto& buf : workerEvents)
+			{
+				collisionEvents.insert(collisionEvents.end(), buf.events.begin(), buf.events.end());
 			}
 		}
 	}

@@ -64,7 +64,7 @@ namespace PS_AGONY2D
 			Real angularA, angularB;
 		};
 
-		struct SimulationSettings
+		struct Settings
 		{
 			enum class SolverType
 			{
@@ -79,6 +79,11 @@ namespace PS_AGONY2D
 			// Baumgarte stabilization.
 			const Real positionCorrectionPercent = 0.5;
 			const Real positionCorrectionSlop = 0.001;
+		};
+
+		struct alignas(64) WorkerEventBuffer
+		{
+			CacheLineAlignedVector<CollisionEvent> events;
 		};
 
 		// Member fields.
@@ -97,7 +102,7 @@ namespace PS_AGONY2D
 		CacheLineAlignedVector<CollisionEvent> collisionEvents;
 		bool recordCollisionEvents = false;
 
-		SimulationSettings simulationSettings;
+		Settings simulationSettings;
 	public:
 		CollisionSolver() = default;
 		~CollisionSolver() override = default;
@@ -138,7 +143,11 @@ namespace PS_AGONY2D
 		size_t planWorkerCount(size_t collisionCount) const;
 
 		// Builds all constraint streams. If 'order' is not null, constraint c is built from source[order[c]].
-		void computeConstraintData(std::span<CollisionData> source, const size_t* order);
+		void computeConstraintData(
+			std::span<CollisionData> source,
+			const size_t* order,
+			size_t workerCount = 1
+		);
 
 		// Writes the solved impulses back to the detector's persistent contact data.
 		void scatterImpulses(std::span<CollisionData> target, const size_t* order) const;
