@@ -6,19 +6,20 @@
 namespace Scenes
 {
     void load_LargeWorld(
-        PS_AGONY2D::Simulation& simulation,
+        PS_AGONY2D::SimulationAPIs simulation,
         Ecstasy::Random::Generator& randomGenerator,
         SceneOrientation sceneOrientation,
         const int bodyCountPerType
     )
     {
+        auto& updaters = simulation.updaters;
+        auto& objects = simulation.objects;
+        auto& materials = simulation.materials;
+
         // Gravity.
-        auto& updaters = simulation.updaters();
         updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
 
         //
-        auto& objects = simulation.objects();
-
         constexpr float worldWidth = 125.0f;
         constexpr float terrainSegmentWidth = 16.0f;
         constexpr float wallThickness = 5.0f;
@@ -30,7 +31,7 @@ namespace Scenes
             .staticFriction = 0.8f,
             .dynamicFriction = 0.6f
         };
-        PS_AGONY2D::MaterialIndex materialIndex = simulation.createMaterial(worldMaterial);
+        PS_AGONY2D::MaterialIndex materialIndex = materials.create(worldMaterial);
 
         // Left wall.
         objects.createBox({

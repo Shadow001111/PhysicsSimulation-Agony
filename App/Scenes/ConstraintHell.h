@@ -17,7 +17,7 @@ namespace Scenes
     };
 
     void load_ConstraintHell(
-        PS_AGONY2D::Simulation& simulation,
+        PS_AGONY2D::SimulationAPIs simulation,
         Ecstasy::Random::Generator& randomGenerator,
         const ConstraintHellConfig& config = {})
     {
@@ -25,10 +25,11 @@ namespace Scenes
 
         if (config.columns <= 0 || config.rows <= 0) return;
 
-        auto& objects = simulation.objects();
-        auto& constraints = simulation.constraints();
+        auto& objects = simulation.objects;
+        auto& constraints = simulation.constraints;
+        auto& materials = simulation.materials;
 
-        const PS_AGONY2D::MaterialIndex material = simulation.createMaterial({
+        const PS_AGONY2D::MaterialIndex material = materials.create({
             .elasticity = 0.1f, .staticFriction = 0.2f, .dynamicFriction = 0.2f });
 
         const int columns = config.columns;

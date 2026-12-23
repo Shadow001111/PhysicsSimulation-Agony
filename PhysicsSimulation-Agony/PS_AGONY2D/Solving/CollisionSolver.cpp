@@ -204,7 +204,6 @@ namespace PS_AGONY2D
 
 		const auto computeRange = [&](size_t begin, size_t end, CacheLineAlignedVector<CollisionEvent>& outEvents)
 			{
-				TRACY_SCOPE_NC("AAA", Profiling::Color::Chocolate);
 				// Compute constant data.
 				// No need to zero-initialize point data. Active points will have their data overwritten.
 				for (size_t c = begin; c < end; c++)

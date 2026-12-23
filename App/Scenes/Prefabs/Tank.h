@@ -7,18 +7,36 @@ namespace Scenes::Prefabs
     // Sum of the road wheel axle height, half the hull height and the suspension drop.
     static constexpr float TANK_REST_HEIGHT = 0.725f + 0.6f + 1.6f;
 
+    constexpr PS_AGONY2D::Material TANK_LINK_MATERIAL =
+    {
+        .elasticity = 0.0f, .staticFriction = 1.2f, .dynamicFriction = 1.0f
+    };
+
+    constexpr PS_AGONY2D::Material TANK_WHEEL_MATERIAL =
+    {
+        .elasticity = 0.0f, .staticFriction = 0.8f, .dynamicFriction = 0.7f
+    };
+
+    constexpr PS_AGONY2D::Material TANK_HULL_MATERIAL =
+    {
+        .elasticity = 0.0f, .staticFriction = 0.05f, .dynamicFriction = 0.03f
+    };
+
     // Side view tracked vehicle. Forward is +x, the powered sprocket is at the rear and the idler (tensioner) at the front.
     // The bottom row holds sprung road wheels, the top row holds the end wheels and small return rollers.
     // All top row wheels share one top edge, so the upper track run is flat and rests on the rollers.
     // The end wheels sit outside the road wheels and higher, so the track nose slopes up to climb obstacles.
-    void load_Tank(PS_AGONY2D::Simulation& simulation,
+    void load_Tank(PS_AGONY2D::SimulationAPIs simulation,
         float positionX,
         float positionY,
         float rotation,
+        PS_AGONY2D::MaterialIndex linkMaterial,
+        PS_AGONY2D::MaterialIndex wheelMaterial,
+        PS_AGONY2D::MaterialIndex hullMaterial,
         float scale = 1.0f)
     {
-        auto& objects = simulation.objects();
-        auto& constraints = simulation.constraints();
+        auto& objects = simulation.objects;
+        auto& constraints = simulation.constraints;
 
         // Lengths scale linearly, mass by scale squared, stiffness linearly and damping by scale^1.5.
         const float massScale = scale * scale;
@@ -96,14 +114,6 @@ namespace Scenes::Prefabs
         const float axleLocalY = -(hullHeight * 0.5f + suspensionDrop);   // Road wheel centers.
         const float endLocalY = axleLocalY + endWheelRise;                // Sprocket and idler centers.
         const float rollerLocalY = axleLocalY + rollerRise;               // Return roller centers.
-
-        // Elasticity is zero everywhere, nothing should bounce on a tank.
-        const PS_AGONY2D::MaterialIndex linkMaterial = simulation.createMaterial({       // Rubber cleats, grip ground and wheels.
-            .elasticity = 0.0f, .staticFriction = 1.2f, .dynamicFriction = 1.0f });
-        const PS_AGONY2D::MaterialIndex wheelMaterial = simulation.createMaterial({      // Grips the track so it can drive it.
-            .elasticity = 0.0f, .staticFriction = 0.8f, .dynamicFriction = 0.7f });
-        const PS_AGONY2D::MaterialIndex hullMaterial = simulation.createMaterial({       // Slippery, the track slides under it on contact.
-            .elasticity = 0.0f, .staticFriction = 0.05f, .dynamicFriction = 0.03f });
 
         const float cosRotation = std::cos(rotation);
         const float sinRotation = std::sin(rotation);

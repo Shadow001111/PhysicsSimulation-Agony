@@ -10,21 +10,23 @@ namespace Scenes
     // Chassis center height above flat ground at rest for scale 1. Multiply by scale.
     static constexpr float CAR_REST_HEIGHT = 0.9f + 2.2f + 0.02f;
 
-    void load_CarRamp(PS_AGONY2D::Simulation& simulation, Ecstasy::Random::Generator& randomGenerator)
+    void load_CarRamp(PS_AGONY2D::SimulationAPIs simulation, Ecstasy::Random::Generator& randomGenerator)
     {
+        auto& updaters = simulation.updaters;
+        auto& objects = simulation.objects;
+        auto& materials = simulation.materials;
+
         // Gravity.
-        auto& updaters = simulation.updaters();
         updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
 
         //
-        auto& objects = simulation.objects();
 
         PS_AGONY2D::Material environmentMaterial = {
             .elasticity = 0.05f,
             .staticFriction = 0.9f,
             .dynamicFriction = 0.7f
         };
-        PS_AGONY2D::MaterialIndex environmentMaterialIndex = simulation.createMaterial(environmentMaterial);
+        PS_AGONY2D::MaterialIndex environmentMaterialIndex = materials.create(environmentMaterial);
 
         constexpr int rampPoints = 120;
         constexpr float rampRadius = 65.0f;
@@ -117,7 +119,10 @@ namespace Scenes
         carX += -std::sin(carRotation) * suspensionLift;
         carY += std::cos(carRotation) * suspensionLift;
 
-        Prefabs::load_Car(simulation, carX, carY, carRotation);
+        auto carMaterial = materials.create(Prefabs::CAR_MATERIAL);
+        auto carWheelMaterial = materials.create(Prefabs::CAR_WHEEL_MATERIAL);
+
+        Prefabs::load_Car(simulation, carX, carY, carRotation, carMaterial, carWheelMaterial);
 
         // Destructible target wall on the flat ground.
         constexpr int wallRows = 12;

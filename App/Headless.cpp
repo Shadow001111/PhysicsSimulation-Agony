@@ -11,7 +11,7 @@ void runHeadless(const LaunchConfig& launchCfg)
     createThreadingBackend(launchCfg);
 
     PS_AGONY2D::Simulation simulation{};
-    loadScene(simulation, 5);
+    loadScene(simulation.apis(), 5);
     simulation.setPause(true);
 
     const auto updateInterval = simulation.getSimulationSettings().clockSettings.updateInterval;
@@ -34,5 +34,4 @@ void runHeadless(const LaunchConfig& launchCfg)
             simulation.update(updateInterval, false);
         }
     }
-    return;
 }

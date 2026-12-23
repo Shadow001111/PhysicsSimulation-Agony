@@ -5,15 +5,17 @@
 
 namespace Scenes
 {
-    void load_ConstraintBridges(PS_AGONY2D::Simulation& simulation, Ecstasy::Random::Generator& randomGenerator)
+    void load_ConstraintBridges(PS_AGONY2D::SimulationAPIs simulation, Ecstasy::Random::Generator& randomGenerator)
     {
+        auto& objects = simulation.objects;
+        auto& constraints = simulation.constraints;
+        auto& updaters = simulation.updaters;
+        auto& materials = simulation.materials;
+
         // Gravity.
-        auto& updaters = simulation.updaters();
         updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
 
         //
-        auto& objects = simulation.objects();
-        auto& constraints = simulation.constraints();
 
         constexpr float cliffWidth = 25.0f;
         constexpr float cliffHeight = 60.0f;
@@ -46,7 +48,7 @@ namespace Scenes
             .staticFriction = 0.7f,
             .dynamicFriction = 0.5f
         };
-        PS_AGONY2D::MaterialIndex materialIndex = simulation.createMaterial(physicsMaterial);
+        PS_AGONY2D::MaterialIndex materialIndex = materials.create(physicsMaterial);
 
         const float leftCliffX = -(gapWidth * 0.5f + cliffWidth * 0.5f);
         const auto leftCliffIndex = objects.createBox({

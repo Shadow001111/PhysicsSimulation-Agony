@@ -4,7 +4,7 @@
 namespace Scenes
 {
     void load_NonOverlappingCircles(
-        PS_AGONY2D::Simulation& simulation,
+        PS_AGONY2D::SimulationAPIs simulation,
         Ecstasy::Random::Generator& randomGenerator,
         int bodyCount = 128'000,
         float minRadius = 0.15f,
@@ -13,11 +13,12 @@ namespace Scenes
     )
     {
         // No gravity.
-
         if (bodyCount <= 0) return;
 
-        auto& objects = simulation.objects();
-        const PS_AGONY2D::MaterialIndex circleMaterial = simulation.createMaterial({
+        auto& objects = simulation.objects;
+        auto& materials = simulation.materials;
+
+        const PS_AGONY2D::MaterialIndex circleMaterial = materials.create({
             .elasticity = 0.5f,
             .staticFriction = 0.2f,
             .dynamicFriction = 0.2f

@@ -192,7 +192,7 @@ namespace Scenes
 
         struct WorldContext
         {
-            PS_AGONY2D::Simulation& simulation;
+            PS_AGONY2D::SimulationAPIs simulation;
             Ecstasy::Random::Generator& randomGenerator;
             PS_AGONY2D::Handle anchor;
             float offsetX;
@@ -239,7 +239,7 @@ namespace Scenes
         std::optional<PS_AGONY2D::Handle> addBox(WorldContext& world, float x, float y, float width, float height,
             float rotation, float mass, PS_AGONY2D::MaterialIndex materialIndex)
         {
-            auto& objects = world.simulation.objects();
+            auto& objects = world.simulation.objects;
             const auto index = objects.createBox({
                 .base.position = toWorld(world, x, y),
                 .base.rotation = rotation,
@@ -257,7 +257,7 @@ namespace Scenes
         std::optional<PS_AGONY2D::Handle> addCircle(WorldContext& world, float x, float y, float radius,
             float mass, PS_AGONY2D::MaterialIndex materialIndex)
         {
-            auto& objects = world.simulation.objects();
+            auto& objects = world.simulation.objects;
             const auto index = objects.createCircle({
                 .base.position = toWorld(world, x, y),
                 .base.mass = mass,
@@ -274,7 +274,7 @@ namespace Scenes
         std::optional<PS_AGONY2D::Handle> addCapsule(WorldContext& world, float x, float y, float rotation,
             float length, float radius, float mass, PS_AGONY2D::MaterialIndex materialIndex)
         {
-            auto& objects = world.simulation.objects();
+            auto& objects = world.simulation.objects;
             const auto index = objects.createCapsule({
                 .base.position = toWorld(world, x, y),
                 .base.rotation = rotation,
@@ -293,7 +293,7 @@ namespace Scenes
         std::optional<PS_AGONY2D::Handle> addPolygon(WorldContext& world, float x, float y, float rotation,
             PS_AGONY2D::Vec2* localVertices, size_t verticesCount, float mass, PS_AGONY2D::MaterialIndex materialIndex)
         {
-            auto& objects = world.simulation.objects();
+            auto& objects = world.simulation.objects;
             const auto index = objects.createPolygon({
                 .base.position = toWorld(world, x, y),
                 .base.rotation = rotation,
@@ -369,7 +369,7 @@ namespace Scenes
         void pinWithMotor(WorldContext& world, PS_AGONY2D::Handle body, float pivotX, float pivotY,
             float targetSpeed, float maxTorque)
         {
-            auto& constraints = world.simulation.constraints();
+            auto& constraints = world.simulation.constraints;
             constraints.createRevoluteJoint({
                 .bodyHandleA = world.anchor,
                 .bodyHandleB = body,
@@ -515,7 +515,7 @@ namespace Scenes
         std::vector<PS_AGONY2D::Handle> buildBridge(WorldContext& world, PS_AGONY2D::Handle leftAbutment,
             PS_AGONY2D::Handle rightAbutment, float deckTopY, BridgeType bridgeType)
         {
-            auto& constraints = world.simulation.constraints();
+            auto& constraints = world.simulation.constraints;
 
             const float deckCenterY = deckTopY - bridgePlankHeight * 0.5f;
             const float abutmentAnchorY = deckCenterY - chasmAbutmentCenterY;
@@ -590,7 +590,7 @@ namespace Scenes
         // A vertical chain of links ending in a ball, hanging from the bottom of a plank.
         void buildHangingChain(WorldContext& world, PS_AGONY2D::Handle plank, float anchorWorldX, float anchorWorldY)
         {
-            auto& constraints = world.simulation.constraints();
+            auto& constraints = world.simulation.constraints;
             constexpr float halfPitch = chainLinkPitch * 0.5f;
 
             PS_AGONY2D::Handle previousBody = plank;
@@ -731,7 +731,7 @@ namespace Scenes
         // A chain of links released from the side, ending in a heavy ball that swings into the brick wall.
         void buildPendulum(WorldContext& world)
         {
-            auto& constraints = world.simulation.constraints();
+            auto& constraints = world.simulation.constraints;
             constexpr float halfPitch = pendulumLinkPitch * 0.5f;
 
             const float directionX = std::sin(pendulumStartAngle);
@@ -785,17 +785,26 @@ namespace Scenes
         // Tanks start on the flat road, cars start on the gentle downhill before the jump.
         void buildVehicles(WorldContext& world)
         {
+            auto& materials = world.simulation.materials;
+
+            auto carMaterial = materials.create(Prefabs::CAR_MATERIAL);
+            auto carWheelMaterial = materials.create(Prefabs::CAR_WHEEL_MATERIAL);
+
+            auto tankLinkMaterial = materials.create(Prefabs::TANK_LINK_MATERIAL);
+            auto tankHullMaterial = materials.create(Prefabs::TANK_LINK_MATERIAL);
+            auto tankWheelMaterial = materials.create(Prefabs::TANK_WHEEL_MATERIAL);
+
             for (const VehicleSpawn& spawn : tankSpawns)
             {
                 const float y = roadSurfaceY + Prefabs::TANK_REST_HEIGHT * spawn.scale + tankSpawnClearance;
-                Prefabs::load_Tank(world.simulation, spawn.x + world.offsetX, y + world.offsetY, 0.0f, spawn.scale);
+                Prefabs::load_Tank(world.simulation, spawn.x + world.offsetX, y + world.offsetY, 0.0f, tankLinkMaterial, tankWheelMaterial, tankHullMaterial, spawn.scale);
             }
 
             for (const VehicleSpawn& spawn : carSpawns)
             {
                 const float slopeAngle = std::atan2(terrainHeightAt(spawn.x + 1.0f) - terrainHeightAt(spawn.x - 1.0f), 2.0f);
                 const float y = terrainHeightAt(spawn.x) + Prefabs::CAR_REST_HEIGHT * spawn.scale + carSpawnClearance;
-                Prefabs::load_Car(world.simulation, spawn.x + world.offsetX, y + world.offsetY, slopeAngle, spawn.scale);
+                Prefabs::load_Car(world.simulation, spawn.x + world.offsetX, y + world.offsetY, slopeAngle, carMaterial, carWheelMaterial, spawn.scale);
             }
         }
 
@@ -815,27 +824,29 @@ namespace Scenes
     }
 
     void load_ProfilingWorld(
-        PS_AGONY2D::Simulation& simulation,
+        PS_AGONY2D::SimulationAPIs simulation,
         Ecstasy::Random::Generator& randomGenerator,
         SceneOrientation sceneOrientation
     )
     {
+        auto& materials = simulation.materials;
+        auto& updaters = simulation.updaters;
+        auto& objects = simulation.objects;
+
         // Gravity.
-        auto& updaters = simulation.updaters();
         updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
 
-        const PS_AGONY2D::MaterialIndex terrainMaterial = simulation.createMaterial({
+        const PS_AGONY2D::MaterialIndex terrainMaterial = materials.create({
             .elasticity = 0.2f, .staticFriction = 0.8f, .dynamicFriction = 0.6f });
-        const PS_AGONY2D::MaterialIndex debrisMaterial = simulation.createMaterial({
+        const PS_AGONY2D::MaterialIndex debrisMaterial = materials.create({
             .elasticity = 0.2f, .staticFriction = 0.6f, .dynamicFriction = 0.45f });
-        const PS_AGONY2D::MaterialIndex metalMaterial = simulation.createMaterial({
+        const PS_AGONY2D::MaterialIndex metalMaterial = materials.create({
             .elasticity = 0.1f, .staticFriction = 0.7f, .dynamicFriction = 0.5f });
-        const PS_AGONY2D::MaterialIndex gripMaterial = simulation.createMaterial({
+        const PS_AGONY2D::MaterialIndex gripMaterial = materials.create({
             .elasticity = 0.0f, .staticFriction = 1.2f, .dynamicFriction = 1.0f });
-        const PS_AGONY2D::MaterialIndex stackMaterial = simulation.createMaterial({
+        const PS_AGONY2D::MaterialIndex stackMaterial = materials.create({
             .elasticity = 0.1f, .staticFriction = 0.8f, .dynamicFriction = 0.6f });
 
-        auto& objects = simulation.objects();
         const auto anchorIndex = objects.createCircle({
             .base.position = { detail::anchorX + sceneOrientation.offsetX, detail::anchorY + sceneOrientation.offsetY },
             .base.mass = 0,

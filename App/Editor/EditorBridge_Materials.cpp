@@ -14,31 +14,31 @@ namespace PS_AGONY_EDITOR::Bridge
 
 	int getMaterialCount(Simulation& sim)
 	{
-		return static_cast<int>(sim.getMaterialCount());
+		return static_cast<int>(sim.materials().count());
 	}
 
 	bool isMaterialAlive(Simulation& sim, int materialIndex)
 	{
-		return sim.isMaterialAlive(toMaterialIndex(materialIndex));
+		return sim.materials().isAlive(toMaterialIndex(materialIndex));
 	}
 
 	Material getMaterial(Simulation& sim, int materialIndex)
 	{
-		return sim.getMaterial(toMaterialIndex(materialIndex));
+		return sim.materials().get(toMaterialIndex(materialIndex));
 	}
 
 	void setMaterial(Simulation& sim, int materialIndex, const Material& material)
 	{
-		sim.setMaterial(toMaterialIndex(materialIndex), material);
+		sim.materials().set(toMaterialIndex(materialIndex), material);
 	}
 
 	void createMaterial(Simulation& sim)
 	{
-		sim.createMaterial(Material{});
+		sim.materials().create(Material{});
 	}
 
 	void destroyMaterial(Simulation& sim, int materialIndex)
 	{
-		sim.destroyMaterial(toMaterialIndex(materialIndex));
+		sim.materials().destroy(toMaterialIndex(materialIndex));
 	}
 }

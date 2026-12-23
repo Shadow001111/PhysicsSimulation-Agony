@@ -524,5 +524,11 @@
     <ClInclude Include="PS_AGONY2D\ScratchStorage\AppendBuffer.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\AllAPIs.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\MaterialAPI.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

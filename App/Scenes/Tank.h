@@ -9,14 +9,16 @@
 namespace Scenes
 {
     // Flat ground with configurable obstacles, a tank (scale 2) and a car (scale 1) in front of it.
-    void load_Tank(PS_AGONY2D::Simulation& simulation)
+    void load_Tank(PS_AGONY2D::SimulationAPIs simulation)
     {
+        auto& updaters = simulation.updaters;
+        auto& objects = simulation.objects;
+        auto& materials = simulation.materials;
+
         // Gravity.
-        auto& updaters = simulation.updaters();
         updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
 
         //
-        auto& objects = simulation.objects();
 
         constexpr float groundWidth = 400.0f;
         constexpr float groundThickness = 4.0f;
@@ -42,7 +44,7 @@ namespace Scenes
             { 45.0f, 1.4f, 0.5f },
         };
 
-        const PS_AGONY2D::MaterialIndex groundMaterial = simulation.createMaterial({
+        const PS_AGONY2D::MaterialIndex groundMaterial = materials.create({
             .elasticity = 0.0f, .staticFriction = 1.0f, .dynamicFriction = 0.9f });
 
         auto addBlock = [&](float startX, float endX, float topY)
@@ -69,7 +71,17 @@ namespace Scenes
         for (const Bump& bump : bumps)
             addBlock(bump.x - bump.width * 0.5f, bump.x + bump.width * 0.5f, bump.height);
 
-        Prefabs::load_Tank(simulation, tankX, Prefabs::TANK_REST_HEIGHT * tankScale, 0.0f, tankScale);
-        Prefabs::load_Car(simulation, carX, Prefabs::CAR_REST_HEIGHT * carScale, 0.0f, carScale);
+        auto carMaterial = materials.create(Prefabs::CAR_MATERIAL);
+        auto carWheelMaterial = materials.create(Prefabs::CAR_WHEEL_MATERIAL);
+
+        auto tankLinkMaterial = materials.create(Prefabs::TANK_LINK_MATERIAL);
+        auto tankHullMaterial = materials.create(Prefabs::TANK_LINK_MATERIAL);
+        auto tankWheelMaterial = materials.create(Prefabs::TANK_WHEEL_MATERIAL);
+
+        Prefabs::load_Tank(simulation, tankX, Prefabs::TANK_REST_HEIGHT * tankScale, 0.0f,
+            tankLinkMaterial, tankWheelMaterial, tankHullMaterial,
+            tankScale
+        );
+        Prefabs::load_Car(simulation, carX, Prefabs::CAR_REST_HEIGHT * carScale, 0.0f, carMaterial, carWheelMaterial, carScale);
     }
 }

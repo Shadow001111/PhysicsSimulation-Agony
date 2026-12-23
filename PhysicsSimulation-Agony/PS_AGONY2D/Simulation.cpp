@@ -70,45 +70,13 @@ namespace PS_AGONY2D
 		stepRequested = false;
 	}
 
-	MaterialIndex Simulation::createMaterial(const Material& material)
-	{
-		return materialManager.create(material);
-	}
-
-	bool Simulation::destroyMaterial(MaterialIndex materialIndex)
-	{
-		if (!materialManager.destroy(materialIndex))
-			return false;
-
-		wakeCollidersUsingMaterial(materialIndex);
-
-		MaterialIndex* const colliderMaterials = objectManager.colliders.materialIndex.data();
-		const size_t colliderCount = objectManager.colliders.getCount();
-		for (size_t i = 0; i < colliderCount; i++)
-		{
-			if (colliderMaterials[i] == materialIndex)
-				colliderMaterials[i] = 0;
-		}
-		return true;
-	}
-
-	bool Simulation::setMaterial(MaterialIndex materialIndex, const Material& material)
-	{
-		if (!materialManager.set(materialIndex, material))
-			return false;
-
-		wakeCollidersUsingMaterial(materialIndex);
-		return true;
-	}
-
 	void Simulation::wakeCollidersUsingMaterial(MaterialIndex materialIndex)
 	{
-		ObjectManager& om = objectManager;
-		const size_t colliderCount = om.colliders.getCount();
-		const MaterialIndex* const colliderMaterials = om.colliders.materialIndex.data();
-		const ObjectDenseIndex* const ownerPtr = om.colliders.bodyIndex.data();
-		const uint32_t* const sleepIdPtr = om.bodies.sleepIslandId.data();
-		const IndexRange sleeping = om.bodies.range(BodyGroup::Sleeping);
+		const size_t colliderCount = objectManager.colliders.getCount();
+		const MaterialIndex* const colliderMaterials = objectManager.colliders.materialIndex.data();
+		const ObjectDenseIndex* const ownerPtr = objectManager.colliders.bodyIndex.data();
+		const uint32_t* const sleepIdPtr = objectManager.bodies.sleepIslandId.data();
+		const IndexRange sleeping = objectManager.bodies.range(BodyGroup::Sleeping);
 
 		staticEditIslandIds.clear();
 		for (size_t i = 0; i < colliderCount; i++)
@@ -117,11 +85,11 @@ namespace PS_AGONY2D
 
 			const ObjectDenseIndex body = ownerPtr[i];
 			if (body - sleeping.begin < sleeping.size()) staticEditIslandIds.push_back(sleepIdPtr[body]);
-			else om.markColliderEdited(static_cast<ObjectDenseIndex>(i)); // No-op unless static.
+			else objectManager.markColliderEdited(static_cast<ObjectDenseIndex>(i)); // No-op unless static.
 		}
 
 		// Duplicates and dead ids are skipped.
-		om.wakeSleepIslands(staticEditIslandIds);
+		objectManager.wakeSleepIslands(staticEditIslandIds);
 	}
 
 	std::optional<CollisionCallbackIndex> Simulation::createCollisionCallback(CollisionCallback function, void* userData)
@@ -534,9 +502,41 @@ namespace PS_AGONY2D
 		objectManager.flushCommands();
 		wakeIslandsOfEditedStatics();
 		setDataViewers();
+		handleDestroyedMaterials();
+		setDataViewers();
 
 		wakeSleepingContactData();
 		sleepContactData();
+	}
+
+	// TODO: Bug. Search in SimpleTask.
+	// TODO: Must dedupe.
+	void Simulation::handleDestroyedMaterials()
+	{
+		{
+			auto& changedMaterials = materialManager.changedMaterials;
+			for (MaterialIndex materialIndex : changedMaterials)
+			{
+				wakeCollidersUsingMaterial(materialIndex);
+			}
+			changedMaterials.clear();
+		}
+		{
+			auto& destroyedMaterials = materialManager.destroyedMaterials;
+			for (MaterialIndex materialIndex : destroyedMaterials)
+			{
+				wakeCollidersUsingMaterial(materialIndex);
+
+				MaterialIndex* const colliderMaterials = objectManager.colliders.materialIndex.data();
+				const size_t colliderCount = objectManager.colliders.getCount();
+				for (size_t i = 0; i < colliderCount; i++)
+				{
+					if (colliderMaterials[i] == materialIndex)
+						colliderMaterials[i] = 0;
+				}
+			}
+			destroyedMaterials.clear();
+		}
 	}
 
 	void Simulation::wakeIslandsOfEditedStatics()

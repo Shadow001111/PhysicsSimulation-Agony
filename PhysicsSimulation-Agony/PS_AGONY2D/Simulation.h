@@ -26,10 +26,7 @@
 
 #include "PS_AGONY2D/Objects/ObjectManager.h"
 
-#include "SimulationAPIs/ObjectAPI.h"
-#include "SimulationAPIs/ConstraintAPI.h"
-#include "SimulationAPIs/QueryAPI.h"
-#include "SimulationAPIs/UpdaterAPI.h"
+#include "SimulationAPIs/AllAPIs.h"
 
 #include <vector>
 #include <optional>
@@ -106,6 +103,7 @@ namespace PS_AGONY2D
 		ConstraintAPI constraintAPI{ objectManager, constraintSystems.data() };
 		QueryAPI queryAPI{ raycaster };
 		UpdaterAPI updaterAPI{ updaterManager };
+		MaterialAPI materialAPI{ materialManager };
 
 		// Settings.
 		SimulationSettings simulationSettings;
@@ -160,20 +158,6 @@ namespace PS_AGONY2D
 
 		void requestStep() noexcept { stepRequested = true; }
 
-		MaterialIndex createMaterial(const Material& material);
-
-		// Colliders using this material fall back to the default material (0). Returns false if not destroyable.
-		// Wakes the islands of all colliders using it.
-		bool destroyMaterial(MaterialIndex materialIndex);
-
-		// Values are clamped (elasticity [0, 1], frictions >= 0). Wakes the islands of all colliders using it.
-		// Returns false for dead or out-of-range slots.
-		bool setMaterial(MaterialIndex materialIndex, const Material& material);
-
-		size_t getMaterialCount() const noexcept { return materialManager.getMaterials().size(); }
-		bool isMaterialAlive(MaterialIndex materialIndex) const noexcept { return materialManager.isAlive(materialIndex); }
-		const Material& getMaterial(MaterialIndex materialIndex) const noexcept { return materialManager.get(materialIndex); }
-
 		// Collision callbacks. Fired at the end of a physics step, per collider side, when the impact impulse
 		// (approach speed * effective mass) reaches the collider's threshold.
 		// nullopt if 'function' is null or the table is full.
@@ -221,6 +205,18 @@ namespace PS_AGONY2D
 		const QueryAPI& queries() const noexcept { return queryAPI; }
 		UpdaterAPI& updaters() noexcept { return updaterAPI; }
 		const UpdaterAPI& updaters() const noexcept { return updaterAPI; }
+		MaterialAPI& materials() noexcept { return materialAPI; }
+		const MaterialAPI& materials() const noexcept { return materialAPI; }
+
+		SimulationAPIs apis() noexcept
+		{
+			return SimulationAPIs{ objectAPI, constraintAPI, queryAPI, updaterAPI, materialAPI };
+		}
+
+		ConstSimulationAPIs apis() const noexcept
+		{
+			return ConstSimulationAPIs{ objectAPI, constraintAPI, queryAPI, updaterAPI, materialAPI };
+		}
 	private:
 		void physicsStep(Real deltaTime);
 
@@ -231,6 +227,8 @@ namespace PS_AGONY2D
 		void collisionStep();
 
 		void flushCommands();
+
+		void handleDestroyedMaterials();
 
 		// Static bodies are not part of islands: islands resting on an edited static collider are woken through
 		// its saved contacts, and awake bodies touching it are kept from falling asleep this step.

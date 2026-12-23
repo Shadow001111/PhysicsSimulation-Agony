@@ -6,14 +6,31 @@ namespace Scenes::Prefabs
     // Chassis center height above flat ground at rest for scale 1. Multiply by scale.
     static constexpr float CAR_REST_HEIGHT = 0.9f + 2.2f + 0.02f;
 
-    void load_Car(PS_AGONY2D::Simulation& simulation,
+    constexpr PS_AGONY2D::Material CAR_MATERIAL =
+    {
+        .elasticity = 0.1f,
+        .staticFriction = 0.8f,
+        .dynamicFriction = 0.6f
+    };
+
+    constexpr PS_AGONY2D::Material CAR_WHEEL_MATERIAL =
+    {
+        .elasticity = 0.1f,
+        .staticFriction = 1.2f,
+        .dynamicFriction = 0.9f
+    };
+
+    void load_Car(PS_AGONY2D::SimulationAPIs simulation,
         float positionX,
         float positionY,
         float rotation,
-        float scale = 1.0f)
+        PS_AGONY2D::MaterialIndex carMaterial,
+        PS_AGONY2D::MaterialIndex wheelMaterial,
+        float scale = 1.0f
+    )
     {
-        auto& objects = simulation.objects();
-        auto& constraints = simulation.constraints();
+        auto& objects = simulation.objects;
+        auto& constraints = simulation.constraints;
 
         // Lengths scale linearly, mass by scale squared, stiffness linearly and damping by scale^1.5.
         const float massScale = scale * scale;
@@ -36,12 +53,6 @@ namespace Scenes::Prefabs
         // The slider keeps the wheel on its axis, so it is stiff.
         const float sliderStiffness = 1.0e6f * stiffnessScale;
         const float sliderDamping = 1.0e3f * dampingScale;
-
-        const PS_AGONY2D::MaterialIndex carMaterial = simulation.createMaterial({
-            .elasticity = 0.1f, .staticFriction = 0.8f, .dynamicFriction = 0.6f });
-
-        const PS_AGONY2D::MaterialIndex wheelMaterial = simulation.createMaterial({
-            .elasticity = 0.1f, .staticFriction = 1.2f, .dynamicFriction = 0.9f });
 
         const float cosRotation = std::cos(rotation);
         const float sinRotation = std::sin(rotation);

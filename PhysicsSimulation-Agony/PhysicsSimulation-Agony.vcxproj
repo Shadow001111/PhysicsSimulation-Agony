@@ -443,8 +443,10 @@
     <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchPool.h" />
     <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchSpan.h" />
     <ClInclude Include="PS_AGONY2D\Simd.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\AllAPIs.h" />
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\ConstraintAPI.h" />
     <ClInclude Include="PS_AGONY2D\HandleTable.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\MaterialAPI.h" />
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\ObjectAPI.h" />
     <ClInclude Include="PS_AGONY2D\Profiling\TracyProfiler.h" />
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\QueryAPI.h" />

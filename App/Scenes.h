@@ -1,8 +1,4 @@
 #pragma once
+#include "PS_AGONY2D/SimulationAPIs/AllAPIs.h"
 
-namespace PS_AGONY2D
-{
-	class Simulation;
-}
-
-void loadScene(PS_AGONY2D::Simulation& simulation, int scene);
+void loadScene(PS_AGONY2D::SimulationAPIs simulation, int scene);

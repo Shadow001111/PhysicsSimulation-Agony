@@ -6,24 +6,26 @@
 namespace Scenes
 {
     void load_CCDPerfTest(
-        PS_AGONY2D::Simulation& simulation,
+        PS_AGONY2D::SimulationAPIs simulation,
         Ecstasy::Random::Generator& randomGenerator,
         const int totalBodies
     )
     {
+        auto& updaters = simulation.updaters;
+        auto& objects = simulation.objects;
+        auto& materials = simulation.materials;
+
         // Gravity.
-        auto& updaters = simulation.updaters();
         updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
 
         //
-        auto& objects = simulation.objects();
 
         PS_AGONY2D::Material ccdMaterial = {
             .elasticity = 0.98f,
             .staticFriction = 0.0f,
             .dynamicFriction = 0.0f
         };
-        const PS_AGONY2D::MaterialIndex materialIndex = simulation.createMaterial(ccdMaterial);
+        const PS_AGONY2D::MaterialIndex materialIndex = materials.create(ccdMaterial);
 
         constexpr float pi = 3.14159265f;
         constexpr float degToRad = pi / 180.0f;

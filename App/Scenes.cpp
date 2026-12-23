@@ -11,7 +11,7 @@
 #include "Scenes/ConstraintHell.h"
 #include "Scenes/ProfilingWorld.h"
 
-void loadScene(PS_AGONY2D::Simulation& simulation, int scene)
+void loadScene(PS_AGONY2D::SimulationAPIs simulation, int scene)
 {
     Ecstasy::Random::Generator randomGenerator{};
     randomGenerator.setSeed(0);

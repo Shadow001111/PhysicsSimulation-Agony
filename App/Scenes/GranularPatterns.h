@@ -55,18 +55,20 @@ namespace Scenes
     }
 
     void load_GranularPatterns(
-        PS_AGONY2D::Simulation& simulation,
+        PS_AGONY2D::SimulationAPIs simulation,
         Ecstasy::Random::Generator& randomGenerator,
         const GranularSceneConfig& cfg
     )
     {
+        auto& objects = simulation.objects;
+        auto& constraints = simulation.constraints;
+        auto& updaters = simulation.updaters;
+        auto& materials = simulation.materials;
+
         // Gravity.
-        auto& updaters = simulation.updaters();
         updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
 
         //
-        auto& objects = simulation.objects();
-        auto& constraints = simulation.constraints();
 
         constexpr float pi = 3.14159265359f;
         constexpr float twoPi = 2.0f * pi;
@@ -84,13 +86,13 @@ namespace Scenes
 
         const GranularParams params = computeGranularParams(cfg);
 
-        const PS_AGONY2D::MaterialIndex beadMaterial = simulation.createMaterial({
+        const PS_AGONY2D::MaterialIndex beadMaterial = materials.create({
             .elasticity = 0.15f,
             .staticFriction = params.beadStaticFriction,
             .dynamicFriction = params.beadDynamicFriction
             });
 
-        const PS_AGONY2D::MaterialIndex wallMaterial = simulation.createMaterial({
+        const PS_AGONY2D::MaterialIndex wallMaterial = materials.create({
             .elasticity = 0.15f,
             .staticFriction = params.wallStaticFriction,
             .dynamicFriction = params.wallDynamicFriction
@@ -359,7 +361,7 @@ namespace Scenes
 
         // 3: Updater for wall friction.
         {
-            auto& updaters = simulation.updaters();
+            auto& updaters = simulation.updaters;
 
             const auto friction = updaters.create<PS_AGONY2D::WallFrictionUpdater>(
                 PS_AGONY2D::UpdaterPhase::BeforeConstraints,

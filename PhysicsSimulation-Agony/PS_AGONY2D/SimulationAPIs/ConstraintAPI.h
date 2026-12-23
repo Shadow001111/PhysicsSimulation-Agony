@@ -1,6 +1,5 @@
 #pragma once
 #include "PS_AGONY2D/Constraints/AllConstraintSystem.h"
-#include "PS_AGONY2D/Constraints/AllConstraintSoA.h"
 #include "PS_AGONY2D/Objects/ObjectManager.h"
 
 #include <cstdint>

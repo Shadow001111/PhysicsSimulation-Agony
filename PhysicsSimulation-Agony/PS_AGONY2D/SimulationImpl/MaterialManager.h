@@ -19,6 +19,9 @@ namespace PS_AGONY2D
 		CacheLineAlignedVector<MaterialIndex> freeList; // LIFO.
 		CacheLineAlignedVector<uint8_t> alive;
 	public:
+		CacheLineAlignedVector<MaterialIndex> changedMaterials;
+		CacheLineAlignedVector<MaterialIndex> destroyedMaterials;
+
 		MaterialManager()
 		{
 			materials.reserve(16);
@@ -52,6 +55,7 @@ namespace PS_AGONY2D
 		{
 			if (!isAlive(index)) return false;
 			materials[index] = sanitize(material);
+			changedMaterials.push_back(index);
 			return true;
 		}
 
@@ -63,6 +67,7 @@ namespace PS_AGONY2D
 			materials[index] = Material{};
 			alive[index] = 0;
 			freeList.push_back(index);
+			destroyedMaterials.push_back(index);
 			return true;
 		}
 

@@ -5,14 +5,16 @@
 
 namespace Scenes
 {
-    void load_StackedPyramid(PS_AGONY2D::Simulation& simulation, Ecstasy::Random::Generator& randomGenerator)
+    void load_StackedPyramid(PS_AGONY2D::SimulationAPIs simulation, Ecstasy::Random::Generator& randomGenerator)
     {
         // Gravity.
-        auto& updaters = simulation.updaters();
+        auto& updaters = simulation.updaters;
+        auto& materials = simulation.materials;
+
         updaters.create<PS_AGONY2D::AccelerationUpdater>(PS_AGONY2D::UpdaterPhase::Acceleration, 0, PS_AGONY2D::Vec2(0.0, -9.81));
 
         //
-        auto& objects = simulation.objects();
+        auto& objects = simulation.objects;
 
         constexpr int pyramidRows = 60;
         constexpr float boxWidth = 0.5f;
@@ -28,7 +30,7 @@ namespace Scenes
             .staticFriction = 0.8f,
             .dynamicFriction = 0.6f
         };
-        PS_AGONY2D::MaterialIndex materialIndex = simulation.createMaterial(pyramidMaterial);
+        PS_AGONY2D::MaterialIndex materialIndex = materials.create(pyramidMaterial);
 
         objects.createBox({
             .base.position = { 0.0f, -floorThickness * 0.5f },
