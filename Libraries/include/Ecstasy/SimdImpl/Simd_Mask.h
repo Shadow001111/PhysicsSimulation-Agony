@@ -12,7 +12,7 @@ namespace Ecstasy::Simd
     {
         Simd<T, Bits> s;
         #if defined(ECSTASY_SIMD_AVX512)
-        if constexpr (kIs32BitInteger<T>)
+        if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_movm_epi32(mask.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_movm_epi32(mask.reg);
@@ -48,7 +48,7 @@ namespace Ecstasy::Simd
     {
         SimdMask<T, Bits> s;
         #if defined(ECSTASY_SIMD_AVX512)
-        if constexpr (kIs32BitInteger<T>)
+        if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_movepi32_mask(a.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_movepi32_mask(a.reg);
@@ -177,7 +177,7 @@ namespace Ecstasy::Simd
     {
         Simd<T, Bits> s;
         #if defined(ECSTASY_SIMD_AVX512)
-        if constexpr (kIs32BitInteger<T>)
+        if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_mask_blend_epi32(mask.reg, a.reg, b.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_mask_blend_epi32(mask.reg, a.reg, b.reg);

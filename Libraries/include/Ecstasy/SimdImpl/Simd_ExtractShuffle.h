@@ -75,6 +75,33 @@ namespace Ecstasy::Simd
             const int b1 = (imm >> 1) & 1;
             return (2 * b0) | ((2 * b0 + 1) << 2) | ((2 * b1) << 4) | ((2 * b1 + 1) << 6);
         }
+
+        // Two-register in-lane shuffle of 32-bit elements.
+        // Low two results come from a, high two from b.
+        template<int Imm, SimdElement T, size_t Bits>
+        [[nodiscard]] Simd<T, Bits> shuffle2(const Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
+        {
+            Simd<T, Bits> s;
+            if constexpr (IS_F32<T>)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_shuffle_ps(a.reg, b.reg, Imm);
+                else if constexpr (Bits == 256) s.reg = _mm256_shuffle_ps(a.reg, b.reg, Imm);
+                else                            s.reg = _mm_shuffle_ps(a.reg, b.reg, Imm);
+            }
+            else if constexpr (Bits == 512)
+            {
+                s.reg = _mm512_castps_si512(_mm512_shuffle_ps(_mm512_castsi512_ps(a.reg), _mm512_castsi512_ps(b.reg), Imm));
+            }
+            else if constexpr (Bits == 256)
+            {
+                s.reg = _mm256_castps_si256(_mm256_shuffle_ps(_mm256_castsi256_ps(a.reg), _mm256_castsi256_ps(b.reg), Imm));
+            }
+            else
+            {
+                s.reg = _mm_castps_si128(_mm_shuffle_ps(_mm_castsi128_ps(a.reg), _mm_castsi128_ps(b.reg), Imm));
+            }
+            return s;
+        }
     }
 
     // 32-bit: 8-bit immediate. 64-bit: 2-bit immediate. Always in-lane.
