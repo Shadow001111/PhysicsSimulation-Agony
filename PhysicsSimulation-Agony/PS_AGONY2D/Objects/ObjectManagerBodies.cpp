@@ -4,6 +4,8 @@
 #include "PS_AGONY2D/Geometry/PhysicsGeometry.h"
 #include "PS_AGONY2D/Geometry/PolygonBuild.h"
 
+#include "PS_AGONY2D/FastCosSin.h"
+
 #include <cmath>
 #include <iostream>
 
@@ -259,7 +261,6 @@ namespace PS_AGONY2D
         Vec2 localCenterOfMass
     )
     {
-        // TODO: Use FastCosSin;
         const Real cosR = std::cos(rotation);
         const Real sinR = std::sin(rotation);
         const Vec2 centerOfMass = position + Vec2(

@@ -40,7 +40,7 @@ namespace PS_AGONY2D
         const float timerGate = std::fmax(sleepTimeThreshold, 0.0f);
 
         // Timers, and AND-reduce readiness per island.
-        // TODO: Use SIMD.
+        // Note: Slower with SIMD.
         for (ObjectDenseIndex bodyIndex = dynamic.begin; bodyIndex < dynamic.end; bodyIndex++)
         {
             const Vec2 velocity = velocityPtr[bodyIndex];

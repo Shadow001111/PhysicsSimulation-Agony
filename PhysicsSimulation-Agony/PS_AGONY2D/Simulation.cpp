@@ -509,8 +509,6 @@ namespace PS_AGONY2D
 		sleepContactData();
 	}
 
-	// TODO: Bug. Search in SimpleTask.
-	// TODO: Must dedupe.
 	void Simulation::handleDestroyedMaterials()
 	{
 		{
@@ -781,7 +779,6 @@ namespace PS_AGONY2D
 		}
 
 		// Wrap rotations to [0, 2pi) range.
-		// TODO: wrapColliderRotations must take (colliders, IndexRange) and wrap that range only.
 		wrapColliderRotations(objectManager.colliders, colliderRange);
 
 		// Compute cos/sin.

@@ -203,7 +203,6 @@ namespace PS_AGONY2D
 
                 normal = vertexNormal;
                 depth = radius - vertexSeparation;
-                // TODO: Maybe precompute radius * radius? But radius is used in loop too, adds to register pressure.
                 if (vertexSeparation > Real(0))
                 {
                     const Vec2 d = q - w;
@@ -226,7 +225,6 @@ namespace PS_AGONY2D
             normal = rightA * normal.x + upA * normal.y;
             point0 = positionA + rightA * point0.x + upA * point0.y;
             if (contactCount > 1) point1 = positionA + rightA * point1.x + upA * point1.y;
-            // TODO: Maybe remove branch? Showed +1% of execution time though.
 
             outCollisionData.emplace_back(
                 indexA, indexB,

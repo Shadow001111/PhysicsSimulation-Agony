@@ -71,7 +71,6 @@ namespace PS_AGONY2D
             const Vec2* localVertsB = localVertsBContainer.vertices();
             const Vec2* normalsB = localVertsBContainer.normals();
 
-            // TODO: Hand written simd.
             for (size_t i = 0; i < countB; i++)
             {
                 const Vec2 v = localVertsB[i];
