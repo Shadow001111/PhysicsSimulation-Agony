@@ -12,12 +12,32 @@ namespace PS_AGONY_RENDER
     template<class Fn>
     void SimulationRenderer::forEachColliderByGroup(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, Fn&& fn) const
     {
-        for (size_t g = 0; g < FoundColliders::groupCount; g++)
+        for (size_t group = 0; group < FoundColliders::groupCount; group++)
         {
-            const uint32_t groupColor = groupColors[g];
-            for (size_t i = range.groupBegin[g]; i < range.groupBegin[g + 1]; i++)
+            const uint32_t groupColor = groupColors[group];
+            const size_t begin = range.groupBegin[group];
+            const size_t end = range.groupBegin[group + 1];
+
+            if (group == size_t(BodyGroup::Dynamic) && !quietMask.empty())
             {
-                fn(i, range.colliders[i], groupColor);
+                const ObjectDenseIndex* ECSTASY_RESTRICT bodyIndexPtr = colliders.bodyIndex;
+                const uint8_t* ECSTASY_RESTRICT quietPtr = quietMask.data();
+
+                for (size_t i = begin; i < end; i++)
+                {
+                    const ObjectDenseIndex collider = range.colliders[i];
+                    const ObjectDenseIndex body = bodyIndexPtr[collider];
+                    const ObjectDenseIndex dynamicBody = body - dynamicBodyBegin;
+                    const bool isQuiet = quietPtr[dynamicBody];
+                    fn(i, collider, isQuiet ? quietColor : groupColor);
+                }
+            }
+            else
+            {
+                for (size_t i = begin; i < end; i++)
+                {
+                    fn(i, range.colliders[i], groupColor);
+                }
             }
         }
     }

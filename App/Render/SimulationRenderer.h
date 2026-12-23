@@ -24,9 +24,9 @@ namespace PS_AGONY_RENDER
 	// Must match the framebuffer attachment order.
 	namespace RenderAttachments
 	{
-		inline constexpr GLuint colorIndex = 0;
-		inline constexpr GLuint idIndex = 1;
-		inline constexpr GLenum colorDrawBuffer = GL_COLOR_ATTACHMENT0 + colorIndex;
+		inline constexpr GLuint COLOR_INDEX = 0;
+		inline constexpr GLuint ID_INDEX = 1;
+		inline constexpr GLenum COLOR_DRAW_BUFFER = GL_COLOR_ATTACHMENT0 + COLOR_INDEX;
 	}
 
 	struct RenderOptions
@@ -39,14 +39,21 @@ namespace PS_AGONY_RENDER
 			bool interpolation = true;
 
 			// Tint per body group, indexed by BodyGroup.
-			std::array<glm::vec3, size_t(BodyGroup::Unused)> groupColors = {
-				glm::vec3{ 1.0f, 1.0f, 1.0f },
-				glm::vec3{ 0.2f, 0.4f, 1.0f },
-				glm::vec3{ 0.2f, 0.2f, 0.2f }
-			};
+			// Tint per body group, indexed by BodyGroup.
+			std::array<glm::vec3, size_t(BodyGroup::Unused)> groupColors = []
+				{
+					std::array<glm::vec3, size_t(BodyGroup::Unused)> colors;
+					colors[size_t(BodyGroup::Dynamic)] = { 1.0f, 1.0f, 1.0f };
+					colors[size_t(BodyGroup::Static)] = { 0.2f, 0.4f, 1.0f };
+					colors[size_t(BodyGroup::Sleeping)] = { 0.2f, 0.2f, 0.2f };
+					return colors;
+				}();
 
 			bool boundRadius = false;
 			glm::vec3 boundRadiusColor = { 1.0f, 0.8f, 0.0f };
+
+			bool quietMask = false;
+			glm::vec3 quietColor = { 0.3f, 1.0f, 0.3f };
 		};
 
 		struct Colliders
@@ -150,6 +157,11 @@ namespace PS_AGONY_RENDER
 		FoundColliders foundColliders;
 		std::vector<ObjectDenseIndex> foundBodies;
 
+		// Indexed by body index - dynamicBodyBegin. Empty when the quiet tint is off.
+		std::vector<uint8_t> quietMask;
+		ObjectDenseIndex dynamicBodyBegin = 0;
+		uint32_t quietColor = 0;
+
 		std::vector<AABB> queriedAABBs;
 
 		// CPU-side per-frame draw data, owned here; ShapeRenderer only owns GPU resources.
@@ -223,7 +235,7 @@ namespace PS_AGONY_RENDER
 
 		void renderColliders(const BodyTransformContext& transformContext, const GroupColors& groupColors);
 
-		// Calls fn(index in range, collider, packed group color), ordered by body group.
+		// Calls fn(index in range, collider, packed color), ordered by body group.
 		template<class Fn>
 		void forEachColliderByGroup(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, Fn&& fn) const;
 

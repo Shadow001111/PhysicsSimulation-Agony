@@ -27,6 +27,13 @@ namespace PS_AGONY2D
 			SleepIslands& sleepIslands
 		);
 
+		// Fills 'outMask' array. True if body is slow enough to sleep.
+		void getQuietMask(
+			std::vector<uint8_t>& outMask,
+			const BodySoA& bodies,
+			Real speedThreshold
+		) const;
+
 		// Valid for islands of the bodies returned by the last findSleepyBodies.
 		uint32_t getSleepIslandId(ObjectDenseIndex islandIndex) const noexcept;
 

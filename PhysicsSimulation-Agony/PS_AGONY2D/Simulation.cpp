@@ -695,15 +695,15 @@ namespace PS_AGONY2D
 
 	void Simulation::postUpdate(bool enableRenderInterpolation)
 	{
-		// TODO: Maybe update anyway for raycasting? Yes, later.
-		if (!enableRenderInterpolation) return;
-
 		// Commands flushed after the last step may have changed collider lists/shapes: full rebuild, not a dynamic refit.
 		if (objectManager.spatialDirty)
 		{
 			rebuildSpatialData();
 			return;
 		}
+
+		// TODO: Maybe update anyway for raycasting? Yes, later.
+		if (!enableRenderInterpolation) return;
 
 		// That's for renderer to have actual information.
 		computeColliderWorldPositions(objectManager.colliders.range(BodyGroup::Dynamic));

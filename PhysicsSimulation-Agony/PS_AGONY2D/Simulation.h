@@ -204,6 +204,15 @@ namespace PS_AGONY2D
 
 		Real getRenderAlpha() const noexcept { return renderAlpha; }
 
+		// Fills 'outMask' array. True if body is slow enough to sleep.
+		// Indexed by 'bodyIndex - dynamicRange.begin'.
+		void getQuietMask(
+			std::vector<uint8_t>& outMask
+		) const
+		{
+			objectManager.sleepDetector.getQuietMask(outMask, objectManager.bodies, simulationSettings.sleepSpeedThreshold);
+		}
+
 		ObjectAPI& objects() noexcept { return objectAPI; }
 		const ObjectAPI& objects() const noexcept { return objectAPI; }
 		ConstraintAPI& constraints() noexcept { return constraintAPI; }

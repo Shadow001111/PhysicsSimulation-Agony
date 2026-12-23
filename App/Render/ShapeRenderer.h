@@ -6,7 +6,6 @@
 
 #include <glm/glm.hpp>
 
-#include <vector>
 #include <span>
 #include <cstdint>
 

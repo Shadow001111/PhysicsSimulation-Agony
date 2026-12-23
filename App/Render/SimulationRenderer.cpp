@@ -53,10 +53,22 @@ namespace PS_AGONY_RENDER
 		{
 			groupColors[g] = packColor(renderOptions.bodies.groupColors[g]);
 		}
+
+		if (renderOptions.bodies.quietMask)
+		{
+			simulation.getQuietMask(quietMask);
+			dynamicBodyBegin = simulation.objects().getBodyRange(BodyGroup::Dynamic).begin;
+			quietColor = packColor(renderOptions.bodies.quietColor);
+		}
+		else
+		{
+			quietMask.clear();
+		}
+
 		renderColliders(transformContext, groupColors);
 
 		// Color-only from here: avoids a feedback loop when sampling the id texture.
-		glDrawBuffers(1, &RenderAttachments::colorDrawBuffer);
+		glDrawBuffers(1, &RenderAttachments::COLOR_DRAW_BUFFER);
 
 		if (renderOptions.colliders.outline)
 		{
@@ -293,11 +305,10 @@ namespace PS_AGONY_RENDER
 			const auto& collisionDetector = simulation.getBroadPhaseCollisionDetector();
 			const BroadPhaseInternal::AABBQuery query(cameraAABB);
 
-			constexpr BvhTreeTypeFlag groupTree[FoundColliders::groupCount] = {
-				BvhTreeTypeFlag::Dynamic,
-				BvhTreeTypeFlag::Static,
-				BvhTreeTypeFlag::Sleeping // Indexed by BodyGroup.
-			};
+			BvhTreeTypeFlag groupTree[FoundColliders::groupCount];
+			groupTree[size_t(BodyGroup::Dynamic)] = BvhTreeTypeFlag::Dynamic;
+			groupTree[size_t(BodyGroup::Static)] = BvhTreeTypeFlag::Static;
+			groupTree[size_t(BodyGroup::Sleeping)] = BvhTreeTypeFlag::Sleeping;
 
 			foundColliders.raw.clear();
 			for (size_t g = 0; g < FoundColliders::groupCount; g++)
@@ -320,6 +331,7 @@ namespace PS_AGONY_RENDER
 		total += getVectorMemoryUsage(foundColliders.shapes);
 
 		total += getVectorMemoryUsage(queriedAABBs);
+		total += getVectorMemoryUsage(quietMask);
 
 		total += getVectorMemoryUsage(circleInstanceData);
 		total += getVectorMemoryUsage(simplePointInstanceData);

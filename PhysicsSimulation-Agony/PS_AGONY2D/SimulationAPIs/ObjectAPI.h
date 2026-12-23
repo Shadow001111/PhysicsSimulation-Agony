@@ -110,6 +110,11 @@ namespace PS_AGONY2D
 			std::span<const ObjectDenseIndex> indicesSpan = objectManager.bodies.colliderIndices[bodyIndex];
 			return indicesSpan;
 		}
+
+		IndexRange getBodyRange(BodyGroup group) const noexcept
+		{
+			return objectManager.bodies.range(group);
+		}
 	private:
 		std::optional<Handle> toBodyHandle(std::optional<ObjectDenseIndex> index) const noexcept
 		{

@@ -245,6 +245,7 @@ static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
         auto& bodies = renderOptions.bodies;
 
         colorToggle("Bound radius", bodies.boundRadius, "##BoundRadiusColor", bodies.boundRadiusColor);
+        ImGui::Checkbox("Quiet mask", &bodies.quietMask);
     }
 
     ImGui::SeparatorText("Colliders");

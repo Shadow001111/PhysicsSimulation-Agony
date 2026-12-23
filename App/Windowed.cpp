@@ -113,7 +113,7 @@ static void renderFrame(
     framebuffer.setDrawBuffers({ "color", "id" });
 
     glDisable(GL_BLEND);
-    glColorMaski(PS_AGONY_RENDER::RenderAttachments::idIndex, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glColorMaski(PS_AGONY_RENDER::RenderAttachments::ID_INDEX, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
     // Clean screen and other buffers.
     const float bgColor[4] = { 0.0f, 0.0f, 0.1f, 0.0f };

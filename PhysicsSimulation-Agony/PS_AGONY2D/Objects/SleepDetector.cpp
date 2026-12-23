@@ -76,6 +76,32 @@ namespace PS_AGONY2D
         return sleepyBodies;
     }
 
+    void SleepDetector::getQuietMask(
+        std::vector<uint8_t>& outMask,
+        const BodySoA& bodies,
+        Real speedThreshold
+    )  const
+    {
+        const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);
+        outMask.resize(dynamic.size());
+        if (dynamic.empty()) return;
+
+        TRACY_SCOPE_N("Get quiet mask");
+
+        const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data() + dynamic.begin;
+        const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data() + dynamic.begin;
+        const Real* ECSTASY_RESTRICT boundRadiusPtr = bodies.boundRadius.data() + dynamic.begin;
+
+        for (ObjectDenseIndex i = 0; i < dynamic.size(); i++)
+        {
+            const Vec2 velocity = velocityPtr[i];
+            const Real speedSquared = velocity.x * velocity.x + velocity.y * velocity.y;
+            const Real quietLimit = speedThreshold - std::fabs(angularVelocityPtr[i]) * boundRadiusPtr[i];
+
+            outMask[i] = (quietLimit >= Real(0)) && (speedSquared <= quietLimit * quietLimit);
+        }
+    }
+
     uint32_t SleepDetector::getSleepIslandId(ObjectDenseIndex islandIndex) const noexcept
     {
         return islandSleepFlags[islandIndex + 1];

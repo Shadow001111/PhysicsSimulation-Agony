@@ -47,6 +47,8 @@ namespace PS_AGONY2D
 		PolygonSoA polygons;
 		CapsuleSoA capsules;
 
+		SleepDetector sleepDetector;
+
 		const MaterialManager& materialManager;
 
 		// Set by sleepBody, cleared by consumeSleptFlag.
@@ -225,7 +227,6 @@ namespace PS_AGONY2D
 
 		ObjectCommandQueue commandQueue;
 		SleepIslands sleepIslands;
-		SleepDetector sleepDetector;
 		StaticEditTracker staticEdits;
 
 		std::vector<ObjectDenseIndex> wakeScratch;
