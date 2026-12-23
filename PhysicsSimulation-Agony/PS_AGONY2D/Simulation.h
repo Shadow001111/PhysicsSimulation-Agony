@@ -71,7 +71,7 @@ namespace PS_AGONY2D
 			Real sleepTimeThreshold = 0.5f;
 
 			// BVH.
-			bool adaptiveTreeRefit = false;
+			bool adaptiveTreeRefit = true;
 			Real adpativeTreeRebuildRatio = Real(1.5);
 		};
 	private:
