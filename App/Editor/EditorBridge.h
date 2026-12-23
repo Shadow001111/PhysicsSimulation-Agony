@@ -206,7 +206,7 @@ namespace PS_AGONY_EDITOR::Bridge
 	// Materials.
 	int getMaterialCount(Simulation& sim);
 	bool isMaterialAlive(Simulation& sim, int materialIndex);
-	Material getMaterial(Simulation& sim, int materialIndex);
+	std::optional<Material> getMaterial(Simulation& sim, int materialIndex);
 	void setMaterial(Simulation& sim, int materialIndex, const Material& material);
 	void createMaterial(Simulation& sim);
 	void destroyMaterial(Simulation& sim, int materialIndex);

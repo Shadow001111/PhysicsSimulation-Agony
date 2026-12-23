@@ -36,6 +36,6 @@ namespace PS_AGONY2D
 
 		size_t count() const noexcept { return materialManager.getMaterials().size(); }
 		bool isAlive(MaterialIndex materialIndex) const noexcept { return materialManager.isAlive(materialIndex); }
-		const Material& get(MaterialIndex materialIndex) const noexcept { return materialManager.get(materialIndex); }
+		std::optional<Material> get(MaterialIndex materialIndex) const noexcept { return materialManager.get(materialIndex); }
 	};
 }

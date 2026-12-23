@@ -5,12 +5,13 @@
 
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <algorithm>
 
 namespace PS_AGONY2D
 {
-	// Owns materials. Indices are stable: destroyed slots are recycled, never erased.
+	// Owns materials. Indices are stable: destroyed slots are recycled after release, never erased.
 	// Slot 0 is the default material and cannot be destroyed.
 	// A destroyed slot is reset to Material{}, so stale indices behave like the default material.
 	class MaterialManager
@@ -66,9 +67,15 @@ namespace PS_AGONY2D
 
 			materials[index] = Material{};
 			alive[index] = 0;
-			freeList.push_back(index);
 			destroyedMaterials.push_back(index);
 			return true;
+		}
+
+		// Makes destroyed slots reusable. Call once no references to them remain.
+		void releaseDestroyedMaterials()
+		{
+			freeList.insert(freeList.end(), destroyedMaterials.begin(), destroyedMaterials.end());
+			destroyedMaterials.clear();
 		}
 
 		bool isAlive(MaterialIndex index) const noexcept
@@ -76,33 +83,36 @@ namespace PS_AGONY2D
 			return static_cast<size_t>(index) < alive.size() && alive[index] != 0;
 		}
 
-		// Returns input index if is in range, othwerwise returns 0 (default material).
+		// Returns the input index if alive, otherwise 0 (default material).
 		MaterialIndex validMaterialIndex(MaterialIndex materialIndex) const noexcept
 		{
-			return materialIndex < materials.size() ? materialIndex : MaterialIndex(0);
+			return isAlive(materialIndex) ? materialIndex : MaterialIndex(0);
 		}
 
-		std::span<Material> getMaterials() noexcept { return materials; }
 		std::span<const Material> getMaterials() const noexcept { return materials; }
 
-		Material& get(MaterialIndex index) noexcept { return materials[index]; }
-		const Material& get(MaterialIndex index) const noexcept { return materials[index]; }
+		// Returns std::nullopt for out-of-range and dead slots.
+		std::optional<Material> get(MaterialIndex index) const noexcept
+		{
+			if (!isAlive(index)) return std::nullopt;
+			return materials[index];
+		}
 
 		size_t getMemoryUsage() const noexcept
 		{
-			return 
+			return
 				getVectorMemoryUsage(materials) +
 				getVectorMemoryUsage(freeList) +
 				getVectorMemoryUsage(alive);
 		}
 	private:
 		// Elasticity in [0, 1], frictions >= 0.
-		static Material sanitize(Material m) noexcept
+		static Material sanitize(Material material) noexcept
 		{
-			m.elasticity = std::clamp<Real>(m.elasticity, 0, 1);
-			m.staticFriction = std::fmax<Real>(m.staticFriction, 0);
-			m.dynamicFriction = std::fmax<Real>(m.dynamicFriction, 0);
-			return m;
+			material.elasticity = std::clamp<Real>(material.elasticity, 0, 1);
+			material.staticFriction = std::fmax<Real>(material.staticFriction, 0);
+			material.dynamicFriction = std::fmax<Real>(material.dynamicFriction, 0);
+			return material;
 		}
 	};
 }

@@ -47,7 +47,7 @@ namespace PS_AGONY_EDITOR
 		{
 			if (!Bridge::isMaterialAlive(sim, i)) continue;
 
-			const Material current = Bridge::getMaterial(sim, i);
+			const Material current = *Bridge::getMaterial(sim, i);
 			Material edited = current;
 
 			ImGui::PushID(i);

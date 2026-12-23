@@ -535,7 +535,7 @@ namespace PS_AGONY2D
 						colliderMaterials[i] = 0;
 				}
 			}
-			destroyedMaterials.clear();
+			materialManager.releaseDestroyedMaterials();
 		}
 	}
 

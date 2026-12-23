@@ -22,7 +22,7 @@ namespace PS_AGONY_EDITOR::Bridge
 		return sim.materials().isAlive(toMaterialIndex(materialIndex));
 	}
 
-	Material getMaterial(Simulation& sim, int materialIndex)
+	std::optional<Material> getMaterial(Simulation& sim, int materialIndex)
 	{
 		return sim.materials().get(toMaterialIndex(materialIndex));
 	}
