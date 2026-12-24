@@ -9,6 +9,8 @@ namespace PS_AGONY2D
 	// Owns body, collider and shape data and keeps their cross-references valid while they move in memory.
 	class ObjectStorage
 	{
+		ConstraintStorage& constraintStorage;
+		std::vector<Handle> colliderMoveScratch;
 	public:
 		BodySoA bodies;
 		ColliderSoA colliders;
@@ -38,10 +40,6 @@ namespace PS_AGONY2D
 		DenseIndex placeNewCollider(DenseIndex colliderIndex);
 		void popBackShape(ColliderShapeType type);
 	private:
-		ConstraintStorage& constraintStorage;
-
-		std::vector<Handle> colliderMoveScratch;
-
 		// Swaps two bodies and re-points their colliders and constraints.
 		void swapBodies(DenseIndex indexA, DenseIndex indexB);
 		// Swaps two colliders and re-points owner bodies' lists and shape back-references.

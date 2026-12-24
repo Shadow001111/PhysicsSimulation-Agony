@@ -36,6 +36,27 @@ namespace PS_AGONY2D
 
 	class SceneEditor
 	{
+		// Owned by ObjectStorage.
+		BodySoA& bodies;
+		ColliderSoA& colliders;
+		CircleSoA& circles;
+		BoxSoA& boxes;
+		PolygonSoA& polygons;
+		CapsuleSoA& capsules;
+		bool& spatialDirty;
+
+		const MaterialManager& materialManager;
+
+		ObjectStorage& objectStorage;
+		ConstraintStorage& constraintStorage;
+		SleepManager& sleepManager;
+
+		// TODO: Add un-added vectors to getMemoryUsage or alternative.
+
+		SceneCommandQueue commandQueue;
+		StaticEditTracker staticEdits;
+
+		std::vector<Handle> constraintWakeScratch;
 	public:
 		// Static colliders modified or destroyed since the last clear (by handle). Their saved contacts are stale.
 		std::span<const Handle> getEditedStaticColliders() const noexcept;
@@ -135,30 +156,7 @@ namespace PS_AGONY2D
 		// By handle; nullopt if stale.
 		std::optional<BodyData> getBodyData(Handle body) const noexcept;
 		std::optional<ColliderData> getColliderData(Handle collider) const noexcept;
-
 	private:
-		// Owned by ObjectStorage.
-		BodySoA& bodies;
-		ColliderSoA& colliders;
-		CircleSoA& circles;
-		BoxSoA& boxes;
-		PolygonSoA& polygons;
-		CapsuleSoA& capsules;
-		bool& spatialDirty;
-
-		const MaterialManager& materialManager;
-
-		ObjectStorage& objectStorage;
-		ConstraintStorage& constraintStorage;
-		SleepManager& sleepManager;
-
-		// TODO: Add un-added vectors to getMemoryUsage or alternative.
-
-		SceneCommandQueue commandQueue;
-		StaticEditTracker staticEdits;
-
-		std::vector<Handle> constraintWakeScratch;
-
 		// Logs and returns Handle::NULL_DENSE_INDEX if the handle is stale.
 		DenseIndex findBody(Handle body, const char* callerName) const;
 

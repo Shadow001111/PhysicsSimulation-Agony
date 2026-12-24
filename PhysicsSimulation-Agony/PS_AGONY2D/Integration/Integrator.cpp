@@ -8,14 +8,14 @@
 
 namespace PS_AGONY2D::Integrator
 {
-    void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime)
+    void semiImplicit_Velocities(BodySoA& bodies, IndexRange range, Real deltaTime)
     {
         TRACY_SCOPE_NC("Integrate velocities (semi-implicit)", PS_AGONY2D::Profiling::Color::Red);
 
         auto accelerationOpt = bodies.getAccelerationPtr();
         if (!accelerationOpt) [[unlikely]]
         {
-            std::cerr << "[Integrator][integrateVelocities_SemiImplicit]: 'accelerationOpt' is null.\n";
+            std::cerr << "[Integrator][semiImplicit_Velocities]: 'accelerationOpt' is null.\n";
             return;
         }
         const Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();
@@ -34,7 +34,7 @@ namespace PS_AGONY2D::Integrator
         }
     }
 
-    void integrateKinematics_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime)
+    void semiImplicit_Kinematics(BodySoA& bodies, IndexRange range, Real deltaTime)
     {
         TRACY_SCOPE_NC("Integrate kinematics (semi-implicit)", PS_AGONY2D::Profiling::Color::Blue);
 
@@ -52,14 +52,14 @@ namespace PS_AGONY2D::Integrator
         }
     }
 
-    void integratePhase1_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime)
+    void velocityVerlet_Phase1(BodySoA& bodies, IndexRange range, Real deltaTime)
     {
         TRACY_SCOPE_NC("Integrate phase1 (velocity-verlet)", PS_AGONY2D::Profiling::Color::Red);
 
         auto accelerationOpt = bodies.getAccelerationPtr();
         if (!accelerationOpt) [[unlikely]]
         {
-            std::cerr << "[Integrator][integrateVelocities_SemiImplicit]: 'accelerationOpt' is null.\n";
+            std::cerr << "[Integrator][semiImplicit_Velocities]: 'accelerationOpt' is null.\n";
             return;
         }
         const Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();
@@ -81,14 +81,14 @@ namespace PS_AGONY2D::Integrator
         }
     }
 
-    void integratePhase2_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime)
+    void velocityVerlet_Phase2(BodySoA& bodies, IndexRange range, Real deltaTime)
     {
         TRACY_SCOPE_NC("Integrate phase2 (velocity-verlet)", PS_AGONY2D::Profiling::Color::Red);
 
         auto accelerationOpt = bodies.getAccelerationPtr();
         if (!accelerationOpt) [[unlikely]]
         {
-            std::cerr << "[Integrator][integrateVelocities_SemiImplicit]: 'accelerationOpt' is null.\n";
+            std::cerr << "[Integrator][semiImplicit_Velocities]: 'accelerationOpt' is null.\n";
             return;
         }
         const Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();

@@ -1,6 +1,5 @@
 #pragma once
 #include "PS_AGONY2D/Objects/ObjectStorage.h"
-#include "SleepDetector.h"
 #include "SleepIslands.h"
 
 #include "PS_AGONY2D/MemoryUsageTracking.h"
@@ -15,6 +14,16 @@ namespace PS_AGONY2D
 	// Puts islands to sleep and wakes them, moving their bodies, colliders and constraints between groups.
 	class SleepManager
 	{
+		ObjectStorage& objectStorage;
+		ConstraintStorage& constraintStorage;
+
+		SleepIslands sleepIslands;
+
+		std::vector<DenseIndex> wakeScratch;
+		std::vector<uint32_t> wakeIdScratch;
+
+		// Set by sleepBody, cleared by consumeSleptFlag.
+		bool sleptSincePass = false;
 	public:
 		SleepManager(ObjectStorage& objectStorage, ConstraintStorage& constraintStorage) noexcept :
 			objectStorage(objectStorage),
@@ -83,17 +92,6 @@ namespace PS_AGONY2D
 
 		void collectSleepMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const noexcept;
 	private:
-		ObjectStorage& objectStorage;
-		ConstraintStorage& constraintStorage;
-
-		SleepIslands sleepIslands;
-
-		std::vector<DenseIndex> wakeScratch;
-		std::vector<uint32_t> wakeIdScratch;
-
-		// Set by sleepBody, cleared by consumeSleptFlag.
-		bool sleptSincePass = false;
-
 		void pushWakeId(uint32_t islandId)
 		{
 			if (wakeIdScratch.empty() || wakeIdScratch.back() != islandId)

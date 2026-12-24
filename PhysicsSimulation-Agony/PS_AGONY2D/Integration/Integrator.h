@@ -11,12 +11,6 @@ namespace PS_AGONY2D::Integrator
 		COUNT
 	};
 
-	void integrateVelocities_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime);
-	void integrateKinematics_SemiImplicit(BodySoA& bodies, IndexRange range, Real deltaTime);
-
-	void integratePhase1_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime);
-	void integratePhase2_VelocityVerlet(BodySoA& bodies, IndexRange range, Real deltaTime);
-
 	inline constexpr const char* integratorTypeToString(IntegratorType d)
 	{
 		switch (d)
@@ -26,5 +20,11 @@ namespace PS_AGONY2D::Integrator
 		default:							 return nullptr;
 		}
 	}
+
+	void semiImplicit_Velocities(BodySoA& bodies, IndexRange range, Real deltaTime);
+	void semiImplicit_Kinematics(BodySoA& bodies, IndexRange range, Real deltaTime);
+
+	void velocityVerlet_Phase1(BodySoA& bodies, IndexRange range, Real deltaTime);
+	void velocityVerlet_Phase2(BodySoA& bodies, IndexRange range, Real deltaTime);
 }
 

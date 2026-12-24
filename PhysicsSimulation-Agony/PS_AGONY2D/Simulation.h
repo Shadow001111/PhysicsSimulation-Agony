@@ -187,10 +187,7 @@ namespace PS_AGONY2D
 		// Indexed by 'bodyIndex - dynamicRange.begin'.
 		void getQuietMask(
 			std::vector<uint8_t>& outMask
-		) const
-		{
-			SleepDetector::getQuietMask(outMask, objectStorage.bodies, simulationSettings.sleepSpeedThreshold);
-		}
+		) const;
 
 		ObjectAPI& objects() noexcept { return objectAPI; }
 		const ObjectAPI& objects() const noexcept { return objectAPI; }

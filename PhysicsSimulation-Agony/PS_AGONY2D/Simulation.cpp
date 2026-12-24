@@ -5,7 +5,9 @@
 #include "SimulationImpl/ColliderAABBBuilder.h"
 #include "SimulationImpl/LeftOutFunctions.h"
 
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "Profiling/TracyProfiler.h"
+
+#include "Sleep/SleepDetector.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -245,6 +247,11 @@ namespace PS_AGONY2D
 		memoryTracking.createNode("Static edit partners", getVectorMemoryUsage(staticEditPartners), other);
 	}
 
+	void Simulation::getQuietMask(std::vector<uint8_t>& outMask) const
+	{
+		SleepDetector::getQuietMask(outMask, objectStorage.bodies, simulationSettings.sleepSpeedThreshold);
+	}
+
 	void Simulation::physicsStep(Real deltaTime)
 	{
 		// Update timer.
@@ -416,7 +423,7 @@ namespace PS_AGONY2D
 		if (simulationSettings.integratorType == Integrator::IntegratorType::SemiImplicit)
 		{
 			// Integration first phase.
-			Integrator::integrateVelocities_SemiImplicit(objectStorage.bodies, dynamicRange, deltaTime);
+			Integrator::semiImplicit_Velocities(objectStorage.bodies, dynamicRange, deltaTime);
 			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectStorage.bodies, deltaTime);
 			objectStorage.bodies.giveBackAccelerationScratchField(scratchPool);
 
@@ -425,12 +432,12 @@ namespace PS_AGONY2D
 			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectStorage.bodies, scratchPool);
 
 			// Integration second phase.
-			Integrator::integrateKinematics_SemiImplicit(objectStorage.bodies, dynamicRange, deltaTime);
+			Integrator::semiImplicit_Kinematics(objectStorage.bodies, dynamicRange, deltaTime);
 		}
 		else if (simulationSettings.integratorType == Integrator::IntegratorType::VelocityVerlet)
 		{
 			// Integration first phase.
-			Integrator::integratePhase1_VelocityVerlet(objectStorage.bodies, dynamicRange, deltaTime);
+			Integrator::velocityVerlet_Phase1(objectStorage.bodies, dynamicRange, deltaTime);
 			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectStorage.bodies, deltaTime);
 
 			// Solve constraints.
@@ -438,7 +445,7 @@ namespace PS_AGONY2D
 			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectStorage.bodies, scratchPool);
 
 			// Integration second phase.
-			Integrator::integratePhase2_VelocityVerlet(objectStorage.bodies, dynamicRange, deltaTime);
+			Integrator::velocityVerlet_Phase2(objectStorage.bodies, dynamicRange, deltaTime);
 
 			objectStorage.bodies.giveBackAccelerationScratchField(scratchPool);
 		}

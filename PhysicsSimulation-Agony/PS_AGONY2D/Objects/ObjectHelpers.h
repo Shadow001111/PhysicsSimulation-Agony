@@ -1,10 +1,7 @@
 #pragma once
 #include "PS_AGONY2D/Objects/AllObjectSoA.h"
-#include "PS_AGONY2D/Types/Material.h"
 
 #include <cmath>
-#include <cstdint>
-#include <span>
 
 // Helpers shared by the SceneEditor source files.
 namespace PS_AGONY2D::ObjectHelpers
