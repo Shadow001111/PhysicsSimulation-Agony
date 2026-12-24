@@ -30,12 +30,6 @@ namespace PS_AGONY2D
 		bool empty() const noexcept { return begin == end; }
 	};
 
-	struct ObjectDeletion
-	{
-		DenseIndex deletedIndex;
-		DenseIndex swappedFromIndex;
-	};
-
 	enum class ColliderShapeType : uint8_t
 	{
 		Circle,
