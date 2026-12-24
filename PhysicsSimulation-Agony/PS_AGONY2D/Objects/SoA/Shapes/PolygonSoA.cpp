@@ -64,18 +64,6 @@ namespace PS_AGONY2D
 		this->geometry.emplace_back(std::move(polygonGeometry));
 	}
 
-	void PolygonSoA::swapWithBack(ObjectDenseIndex index)
-	{
-		if (index >= colliderIndices.size()) [[unlikely]]
-		{
-			return;
-		}
-
-		#define SWAP_FIELD(name, type) std::swap(name[index], name.back());
-		PS_AGONY_POLYGON_SOA_SCALAR_FIELDS(SWAP_FIELD)
-		#undef SWAP_FIELD
-	}
-
 	void PolygonSoA::popBack()
 	{
 		if (colliderIndices.empty()) [[unlikely]]

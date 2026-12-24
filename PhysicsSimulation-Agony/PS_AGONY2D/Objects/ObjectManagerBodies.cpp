@@ -342,39 +342,8 @@ namespace PS_AGONY2D
 
     ObjectDenseIndex ObjectManager::moveBodyToGroup(ObjectDenseIndex bodyIndex, BodyGroup target)
     {
-        uint32_t* counts = bodies.groupCounts;
-        uint32_t* starts = bodies.groupStarts;
-
-        uint32_t group = static_cast<uint32_t>(bodies.groupOf(bodyIndex));
-        const uint32_t targetGroup = static_cast<uint32_t>(target);
-
-        while (group != targetGroup)
-        {
-            if (group < targetGroup)
-            {
-                // Up: swap with the last body of the group, then the boundary moves under it.
-                const ObjectDenseIndex last = bodies.range(static_cast<BodyGroup>(group)).end - 1;
-                swapBodies(bodyIndex, last);
-                bodyIndex = last;
-                counts[group]--;
-                if (group + 1 < size_t(BodyGroup::Unused)) counts[group + 1]++;
-                starts[group + 1]--;
-                group++;
-            }
-            else
-            {
-                // Down: swap with the first body of the group, then the boundary moves over it.
-                const ObjectDenseIndex first = bodies.range(static_cast<BodyGroup>(group)).begin;
-                swapBodies(bodyIndex, first);
-                bodyIndex = first;
-                if (group < size_t(BodyGroup::Unused)) counts[group]--;
-                counts[group - 1]++;
-                starts[group]++;
-                group--;
-            }
-        }
-
-        return bodyIndex;
+        return moveInGroups(bodies.groups, bodyIndex, target,
+            [this](ObjectDenseIndex indexA, ObjectDenseIndex indexB) { swapBodies(indexA, indexB); });
     }
 
     void ObjectManager::applyBodyMass(ObjectDenseIndex bodyIndex, Real newMass)

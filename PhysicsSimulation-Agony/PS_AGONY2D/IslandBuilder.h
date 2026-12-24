@@ -13,8 +13,6 @@ namespace PS_AGONY2D
     {
         ScratchSpan<int32_t> parentArray;  // Local DSU (index - dynBegin).
         ScratchSpan<uint32_t> rootToId;    // Local root -> island id (finalize scratch).
-        ScratchSpan<uint32_t> startArray;
-        ScratchSpan<uint32_t> membersArray; // Global body indices.
 
         IndexRange dynamicRange;
         uint32_t islandCount = 0;
@@ -29,9 +27,8 @@ namespace PS_AGONY2D
         // Edges with a non-Dynamic body are ignored.
         void step(std::span<const ObjectPair> edges) noexcept;
 
-        // O(n). Fills bodies.islandId (0..K-1 for Dynamic) and the island member lists.
+        // O(n). Fills bodies.islandId (0..K-1 for Dynamic) and ends the build: call reset() before the next step().
         // Island ids are ordered by DSU root index (deterministic, not stable between steps).
-        // Does not modify the DSU: step() may continue afterwards.
         void finalize(BodySoA& bodies, ScratchPool& scratchPool);
 
         uint32_t getIslandCount() const noexcept { return islandCount; }

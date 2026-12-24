@@ -1,7 +1,7 @@
 #pragma once
 #include "PS_AGONY2D/ContainerUtilities.h"
 #include "PS_AGONY2D/HandleTable.h"
-#include "PS_AGONY2D/GroupRanges.h"
+#include "PS_AGONY2D/Objects/BodyGroup.h"
 #include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Types/Ptr.h"
@@ -76,8 +76,7 @@ namespace PS_AGONY2D
 		HandleTable handles;
 
 		// Changed by ObjectManager only.
-		uint32_t groupCounts[size_t(BodyGroup::Unused)]{};
-		uint32_t groupStarts[size_t(BodyGroup::Unused) + 1]{};
+		GroupRanges<BodyGroup> groups;
 	public:
 		void acquireAccelerationScratchField(ScratchPool& scratchPool);
 		void giveBackAccelerationScratchField(ScratchPool& scratchPool);
@@ -85,37 +84,14 @@ namespace PS_AGONY2D
 		auto getAccelerationPtr() noexcept { return NullablePtr(acceleration.data()); }
 		auto getAccelerationPtr() const noexcept { return NullablePtr(acceleration.data()); }
 
-		IndexRange range(BodyGroup group) const noexcept
-		{
-			const size_t index = static_cast<size_t>(group);
-			if (index < size_t(BodyGroup::Unused)) [[likely]]
-			{
-				return { groupStarts[index], groupStarts[index + 1] };
-			}
-			return { groupStarts[size_t(BodyGroup::Unused)], static_cast<ObjectDenseIndex>(getCount()) };
-		}
-
-		IndexRange liveRange() const noexcept
-		{
-			return { 0, groupStarts[size_t(BodyGroup::Unused)] };
-		}
+		IndexRange range(BodyGroup group) const noexcept { return groups.range(group, getCount()); }
+		IndexRange liveRange() const noexcept { return groups.liveRange(); }
+		BodyGroup groupOf(ObjectDenseIndex index) const noexcept { return groups.groupOf(index); }
 
 		bool inGroup(ObjectDenseIndex index, BodyGroup group) const noexcept
 		{
-			const IndexRange r = range(group);
-			return index - r.begin < r.size();
-		}
-
-		BodyGroup groupOf(ObjectDenseIndex index) const noexcept
-		{
-			for (size_t i = 0; i < size_t(BodyGroup::Unused); i++)
-			{
-				if (index >= groupStarts[i] && index < groupStarts[i + 1])
-				{
-					return static_cast<BodyGroup>(i);
-				}
-			}
-			return BodyGroup::Unused;
+			const IndexRange groupRange = range(group);
+			return index - groupRange.begin < groupRange.size();
 		}
 
 		// Swaps two bodies in every field (handles included). Does not touch groups or external references.
@@ -127,7 +103,6 @@ namespace PS_AGONY2D
 			Vec2 localCenterOfMass
 		);
 
-		void swapWithBack(ObjectDenseIndex index);
 		void popBack();
 
 		void addAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex);

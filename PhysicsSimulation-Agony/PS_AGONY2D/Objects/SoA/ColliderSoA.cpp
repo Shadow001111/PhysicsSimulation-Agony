@@ -69,19 +69,6 @@ namespace PS_AGONY2D
 		#undef SWAP_FIELD_AB
 	}
 
-	void ColliderSoA::swapWithBack(ObjectDenseIndex index)
-	{
-		if (index >= bodyIndex.size()) [[unlikely]]
-		{
-			return;
-		}
-		handles.swapWithBack(index);
-
-		#define SWAP_FIELD(name, type) std::swap(name[index], name.back());
-		PS_AGONY_COLLIDER_SOA_SCALAR_FIELDS(SWAP_FIELD)
-		#undef SWAP_FIELD
-	}
-
 	void ColliderSoA::popBack()
 	{
 		if (bodyIndex.empty()) [[unlikely]]
@@ -93,17 +80,6 @@ namespace PS_AGONY2D
 		#define POP_FIELD(name, type) name.pop_back();
 		PS_AGONY_COLLIDER_SOA_SCALAR_FIELDS(POP_FIELD)
 		#undef POP_FIELD
-	}
-
-	ObjectDenseIndex ColliderSoA::swapRemove(ObjectDenseIndex index)
-	{
-		const ObjectDenseIndex lastIndex = bodyIndex.size() - 1;
-		if (index != lastIndex)
-		{
-			swapWithBack(index);
-		}
-		popBack();
-		return lastIndex;
 	}
 
 	size_t ColliderSoA::getMemoryUsage() const noexcept

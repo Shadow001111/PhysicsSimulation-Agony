@@ -46,29 +46,6 @@ namespace PS_AGONY2D
 		return newIndex;
 	}
 
-	void BodySoA::swapWithBack(ObjectDenseIndex index)
-	{
-		if (index >= getCount()) [[unlikely]]
-		{
-			return;
-		}
-		handles.swapWithBack(index);
-
-		#define SWAP_FIELD(name, type) std::swap((name)[index], (name).back());
-		PS_AGONY_BODY_SOA_SCALAR_FIELDS(SWAP_FIELD)
-		#undef SWAP_FIELD
-
-		#define SWAP_VECTOR_FIELD(name, innerType) std::swap((name)[index], (name).back());
-		PS_AGONY_BODY_SOA_VECTOR_FIELDS(SWAP_VECTOR_FIELD)
-		#undef SWAP_VECTOR_FIELD
-
-		const size_t backIndex = getCount() - 1;
-
-		#define SWAP_VECTOR_FIELD(name, type) if ((name).data()) { std::swap((name)[index], (name).back()); }
-		PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(SWAP_VECTOR_FIELD)
-		#undef SWAP_VECTOR_FIELD
-	}
-
 	void BodySoA::acquireAccelerationScratchField(ScratchPool& scratchPool)
 	{
 		if (!acceleration.data()) [[likely]]

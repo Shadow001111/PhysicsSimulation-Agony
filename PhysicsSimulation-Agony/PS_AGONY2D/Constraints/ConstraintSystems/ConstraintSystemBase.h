@@ -31,11 +31,10 @@ namespace PS_AGONY2D
 	public:
 		uint32_t iterations = 6;
 
-		// Group layout lives in the SoA. Starts are changed by ObjectManager::moveConstraintToGroup only.
+		// Group layout lives in the SoA. Changed by ObjectManager::moveConstraintToGroup only.
 		virtual IndexRange range(ConstraintGroup group) const noexcept = 0;
 		virtual ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept = 0;
-		virtual std::span<uint32_t> groupStarts() noexcept = 0;
-		virtual std::span<const uint32_t> groupStarts() const noexcept = 0;
+		virtual GroupRanges<ConstraintGroup>& groups() noexcept = 0;
 		// Flags that the Active range changed (content, order or body layout).
 		virtual void markSoAChanged() noexcept = 0;
 
@@ -143,8 +142,7 @@ namespace PS_AGONY2D
 	public:
 		IndexRange range(ConstraintGroup group) const noexcept final { return soa.range(group); }
 		ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept final { return soa.groupOf(index); }
-		std::span<uint32_t> groupStarts() noexcept final { return soa.groupStarts; }
-		std::span<const uint32_t> groupStarts() const noexcept final { return soa.groupStarts; }
+		GroupRanges<ConstraintGroup>& groups() noexcept final { return soa.groups; }
 		void markSoAChanged() noexcept final { soa.wasSoAChanged = true; }
 
 		void swap(ObjectDenseIndex a, ObjectDenseIndex b) final { soa.swap(a, b); }
@@ -181,7 +179,7 @@ namespace PS_AGONY2D
 				if (bodyIndexPair.a == oldBodyIndex) bodyIndexPair.a = newBodyIndex;
 				if (bodyIndexPair.b == oldBodyIndex) bodyIndexPair.b = newBodyIndex;
 			}
-			if (index >= soa.groupStarts[size_t(ConstraintGroup::Active)]) soa.wasSoAChanged = true;
+			if (index >= soa.groups.starts[size_t(ConstraintGroup::Active)]) soa.wasSoAChanged = true;
 		}
 
 		void prepare(BodySoA& bodies, ScratchPool& scratchPool) final

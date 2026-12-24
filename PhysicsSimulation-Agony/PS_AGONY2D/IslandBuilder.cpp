@@ -13,6 +13,7 @@ namespace PS_AGONY2D
 
         uint32_t* ECSTASY_RESTRICT islandIdPtr = bodies.islandId.data();
         std::fill(islandIdPtr, islandIdPtr + dynamicRange.begin, NO_ISLAND);
+        std::fill(islandIdPtr + dynamicRange.end, islandIdPtr + bodies.getCount(), NO_ISLAND);
 
         // parentArray[i] >= 0: parent index. parentArray[i] < 0: root, -parentArray[i] is the set size.
         parentArray = scratchPool.acquireSpan<int32_t>(dynamicRange.size());
@@ -37,56 +38,30 @@ namespace PS_AGONY2D
     {
         const uint32_t count = dynamicRange.size();
 
-        // Pass 1: number roots in index order, store their sizes in startArray.
-        startArray = scratchPool.acquireSpan<uint32_t>(count + 1);
         rootToId = scratchPool.acquireSpan<uint32_t>(count);
-        membersArray = scratchPool.acquireSpan<uint32_t>(count);
 
         uint32_t* ECSTASY_RESTRICT islandIdPtr = bodies.islandId.data() + dynamicRange.begin;
         const int32_t* ECSTASY_RESTRICT parentArrayPtr = parentArray.data();
-        uint32_t* ECSTASY_RESTRICT startArrayPtr = startArray.data();
         uint32_t* ECSTASY_RESTRICT rootToIdPtr = rootToId.data();
-        uint32_t* ECSTASY_RESTRICT membersArrayPtr = membersArray.data();
 
-        uint32_t k = 0;
+        uint32_t rootCount = 0;
         for (uint32_t i = 0; i < count; i++)
         {
             if (parentArrayPtr[i] < 0)
             {
-                startArrayPtr[k] = static_cast<uint32_t>(-parentArrayPtr[i]);
-                rootToIdPtr[i] = k++;
+                rootToIdPtr[i] = rootCount++;
             }
         }
 
-        // Exclusive prefix sum.
-        uint32_t sum = 0;
-        for (uint32_t j = 0; j < k; j++)
-        {
-            const uint32_t s = startArrayPtr[j];
-            startArrayPtr[j] = sum;
-            sum += s;
-        }
-        startArrayPtr[k] = sum;
-
-        // Pass 2: scatter (counting sort). startArray[id] is used as a cursor.
         for (uint32_t i = 0; i < count; i++)
         {
-            const uint32_t id = rootToIdPtr[find(i)];
-            islandIdPtr[i] = id;
-            membersArrayPtr[startArrayPtr[id]++] = i + dynamicRange.begin;
+            islandIdPtr[i] = rootToIdPtr[find(i)];
         }
 
-        // Cursors now hold island ends; shift back to starts.
-        for (uint32_t j = k; j > 0; --j)
-            startArrayPtr[j] = startArrayPtr[j - 1];
-        startArrayPtr[0] = 0;
-
-        islandCount = k;
+        islandCount = rootCount;
 
         parentArray.release();
         rootToId.release();
-        startArray.release();
-        membersArray.release();
     }
 
     uint32_t IslandBuilder::find(uint32_t x) noexcept

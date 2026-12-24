@@ -10,37 +10,6 @@
 
 namespace PS_AGONY2D
 {
-    namespace
-    {
-        // Moves 'index' to group 'target' with boundary swaps. 'swapFn(a, b)' must swap two dense entries.
-        // Only one element may live in Unused at a time (the one being created/destroyed).
-        template<class SwapFn>
-        ObjectDenseIndex moveInGroups(GroupRanges& ranges, ObjectDenseIndex index, BodyGroup targetGroup, SwapFn&& swapFn)
-        {
-            uint32_t* starts = ranges.starts;
-            BodyGroup currentGroup = ranges.groupOf(index);
-
-            while (currentGroup != targetGroup)
-            {
-                if (currentGroup < targetGroup)
-                {
-                    const ObjectDenseIndex last = starts[size_t(currentGroup + 1)] - 1;
-                    swapFn(index, last);
-                    index = last;
-                    starts[size_t(++currentGroup)]--;
-                }
-                else
-                {
-                    const ObjectDenseIndex first = starts[size_t(currentGroup)];
-                    swapFn(index, first);
-                    index = first;
-                    starts[size_t(currentGroup--)]++;
-                }
-            }
-            return index;
-        }
-    }
-
     std::optional<ObjectDenseIndex> ObjectManager::createCircleCollider(const CreateParams::CircleCollider& params)
     {
         ObjectDenseIndex bodyIndex = findBody(params.base.bodyHandle, "createCircleCollider");
@@ -330,7 +299,7 @@ namespace PS_AGONY2D
         }
     }
 
-    GroupRanges& ObjectManager::shapeGroups(ColliderShapeType type) noexcept
+    GroupRanges<BodyGroup>& ObjectManager::shapeGroups(ColliderShapeType type) noexcept
     {
         switch (type)
         {

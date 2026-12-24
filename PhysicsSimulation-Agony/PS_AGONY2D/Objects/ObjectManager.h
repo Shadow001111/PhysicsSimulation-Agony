@@ -251,7 +251,7 @@ namespace PS_AGONY2D
 		// Body groups. Body memory order follows BodyGroup.
 		// swapBodies: swaps two bodies and re-points their colliders.
 		void swapBodies(ObjectDenseIndex indexA, ObjectDenseIndex indexB);
-		// Moves a body across group boundaries with boundary swaps (<= 3). Returns the new dense index. Collider lists untouched.
+		// Moves a body to another group. Returns the new dense index. Collider lists untouched.
 		ObjectDenseIndex moveBodyToGroup(ObjectDenseIndex bodyIndex, BodyGroup target);
 		// BodySoA::append + moves the new body into Static (invMass == 0) or Dynamic. Returns its final index.
 		ObjectDenseIndex appendBody(
@@ -278,7 +278,7 @@ namespace PS_AGONY2D
 		void swapColliders(ObjectDenseIndex indexA, ObjectDenseIndex indexB);
 		// swapShapes: swaps two entries of one shape SoA and re-points their colliders.
 		void swapShapes(ColliderShapeType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB);
-		GroupRanges& shapeGroups(ColliderShapeType type) noexcept;
+		GroupRanges<BodyGroup>& shapeGroups(ColliderShapeType type) noexcept;
 		void popBackShape(ColliderShapeType type);
 		// Moves a collider and its shape across group boundaries. Returns the new collider index.
 		ObjectDenseIndex moveColliderToGroup(ObjectDenseIndex colliderIndex, BodyGroup target);
@@ -314,8 +314,5 @@ namespace PS_AGONY2D
 		ObjectDenseIndex wakeOne(ObjectDenseIndex bodyIndex);
 		// Wakes the islands in wakeIdScratch (duplicates are skipped).
 		void wakeCollectedIslandIds();
-		// Moves a body across the boundary shared by two adjacent groups with a single swap. Returns the new index.
-		template<BodyGroup FROM, BodyGroup TO>
-		ObjectDenseIndex moveBodyToAdjacentGroup(ObjectDenseIndex bodyIndex);
 	};
 }

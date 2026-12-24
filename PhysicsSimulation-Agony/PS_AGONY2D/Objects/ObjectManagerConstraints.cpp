@@ -1,5 +1,7 @@
 #include "ObjectManager.h"
 
+#include <algorithm>
+
 namespace PS_AGONY2D
 {
     template<class System, class Params>
@@ -142,29 +144,15 @@ namespace PS_AGONY2D
     {
         IConstraintSystem& system = *constraintSystems[size_t(type)];
 
-        const std::span<uint32_t> starts = system.groupStarts();
-        ConstraintGroup currentGroup = system.groupOf(constraintIndex);
+        const ConstraintGroup currentGroup = system.groupOf(constraintIndex);
+        if (currentGroup == targetGroup) return constraintIndex;
 
-        while (currentGroup != targetGroup)
-        {
-            const ConstraintGroup previousGroup = currentGroup;
-            if (currentGroup < targetGroup)
-            {
-                const ObjectDenseIndex last = system.range(currentGroup).end - 1;
-                swapConstraints(type, constraintIndex, last);
-                constraintIndex = last;
-                starts[size_t(++currentGroup)]--;
-            }
-            else
-            {
-                const ObjectDenseIndex first = system.range(currentGroup).begin;
-                swapConstraints(type, constraintIndex, first);
-                constraintIndex = first;
-                starts[size_t(currentGroup--)]++;
-            }
-            if (previousGroup == ConstraintGroup::Active || currentGroup == ConstraintGroup::Active) system.markSoAChanged();
-        }
-        return constraintIndex;
+        // Passing through Active reorders it too.
+        const auto [lowerGroup, upperGroup] = std::minmax(currentGroup, targetGroup);
+        if (lowerGroup <= ConstraintGroup::Active && ConstraintGroup::Active <= upperGroup) system.markSoAChanged();
+
+        return moveInGroups(system.groups(), constraintIndex, targetGroup,
+            [this, type](ObjectDenseIndex indexA, ObjectDenseIndex indexB) { swapConstraints(type, indexA, indexB); });
     }
 
     ObjectDenseIndex ObjectManager::refreshConstraintGroup(ConstraintType type, ObjectDenseIndex constraintIndex)

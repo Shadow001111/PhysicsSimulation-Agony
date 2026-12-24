@@ -11,18 +11,6 @@ namespace PS_AGONY2D
 		this->radius.push_back(radius);
 	}
 
-	void CircleSoA::swapWithBack(ObjectDenseIndex index)
-	{
-		if (index >= colliderIndices.size()) [[unlikely]]
-		{
-			return;
-		}
-
-		#define SWAP_FIELD(name, type) std::swap(name[index], name.back());
-		PS_AGONY_CIRCLE_SOA_SCALAR_FIELDS(SWAP_FIELD)
-		#undef SWAP_FIELD
-	}
-
 	void CircleSoA::popBack()
 	{
 		if (colliderIndices.empty()) [[unlikely]]

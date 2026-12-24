@@ -23,32 +23,6 @@ namespace PS_AGONY2D
         }
     }
 
-    template<BodyGroup FROM, BodyGroup TO>
-    ObjectDenseIndex ObjectManager::moveBodyToAdjacentGroup(ObjectDenseIndex bodyIndex)
-    {
-        constexpr size_t FROM_INDEX = size_t(FROM);
-        constexpr size_t TO_INDEX = size_t(TO);
-        static_assert(FROM_INDEX + 1 == TO_INDEX || TO_INDEX + 1 == FROM_INDEX);
-
-        uint32_t* const starts = bodies.groupStarts;
-        ObjectDenseIndex target;
-        if constexpr (FROM_INDEX < TO_INDEX)
-        {
-            target = starts[TO_INDEX] - 1;
-            starts[TO_INDEX]--;
-        }
-        else
-        {
-            target = starts[FROM_INDEX];
-            starts[FROM_INDEX]++;
-        }
-
-        swapBodies(bodyIndex, target);
-        bodies.groupCounts[FROM_INDEX]--;
-        bodies.groupCounts[TO_INDEX]++;
-        return target;
-    }
-
     void ObjectManager::sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId)
     {
         bodies.sleepIslandId[bodyIndex] = sleepIslandId;
@@ -58,7 +32,7 @@ namespace PS_AGONY2D
         bodies.renderOldRotation[bodyIndex] = bodies.rotation[bodyIndex];
         bodies.renderRotationWrapCount[bodyIndex] = Real(0);
 
-        bodyIndex = moveBodyToAdjacentGroup<BodyGroup::Dynamic, BodyGroup::Sleeping>(bodyIndex);
+        bodyIndex = moveBodyToGroup(bodyIndex, BodyGroup::Sleeping);
 
         moveBodyColliders(bodyIndex, BodyGroup::Sleeping);
 
@@ -77,7 +51,7 @@ namespace PS_AGONY2D
 
         bodies.sleepingTimer[bodyIndex] = 0.0f;
 
-        bodyIndex = moveBodyToAdjacentGroup<BodyGroup::Sleeping, BodyGroup::Dynamic>(bodyIndex);
+        bodyIndex = moveBodyToGroup(bodyIndex, BodyGroup::Dynamic);
 
         moveBodyColliders(bodyIndex, BodyGroup::Dynamic);
 

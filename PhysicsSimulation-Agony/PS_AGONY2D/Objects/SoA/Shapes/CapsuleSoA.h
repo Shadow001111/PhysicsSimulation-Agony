@@ -1,6 +1,6 @@
 #pragma once
 #include "PS_AGONY2D/ContainerUtilities.h"
-#include "PS_AGONY2D/GroupRanges.h"
+#include "PS_AGONY2D/Objects/BodyGroup.h"
 #include "PS_AGONY2D/Types/Types.h"
 #include <utility>
 
@@ -25,7 +25,7 @@ namespace PS_AGONY2D
 		);
 
 		// Dense order follows BodyGroup of the owning collider. Changed by ObjectManager group moves only.
-		GroupRanges groups;
+		GroupRanges<BodyGroup> groups;
 		IndexRange range(BodyGroup group) const noexcept { return groups.range(group, getCount()); }
 		IndexRange liveRange() const noexcept { return groups.liveRange(); }
 
@@ -37,7 +37,6 @@ namespace PS_AGONY2D
 			#undef SWAP_FIELD_AB
 		}
 
-		void swapWithBack(ObjectDenseIndex index);
 		void popBack();
 
 		size_t getCount() const noexcept { return colliderIndices.size(); }
@@ -47,7 +46,7 @@ namespace PS_AGONY2D
 	class CapsuleSoAViewer
 	{
 		size_t count = 0;
-		GroupRanges groups;
+		GroupRanges<BodyGroup> groups;
 	public:
 		#define DECLARE_VIEWER_FIELD(name, type) const type* name = nullptr;
 		PS_AGONY_CAPSULE_SOA_SCALAR_FIELDS(DECLARE_VIEWER_FIELD)

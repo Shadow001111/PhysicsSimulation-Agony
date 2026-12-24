@@ -25,42 +25,19 @@ namespace PS_AGONY2D
         HandleTable handles;
 
         // Changed by ObjectManager::moveConstraintToGroup only.
-        uint32_t groupStarts[size_t(ConstraintGroup::Unused) + 1]{};
+        GroupRanges<ConstraintGroup> groups;
 
         // Set when the Active range changed (content, order or body layout). Consumed by the solver's prepare.
         bool wasSoAChanged = false;
 
-        IndexRange range(ConstraintGroup group) const noexcept
-        {
-            const size_t index = static_cast<size_t>(group);
-            if (index < size_t(ConstraintGroup::Unused)) [[likely]]
-            {
-                return { groupStarts[index], groupStarts[index + 1] };
-            }
-            return { groupStarts[size_t(ConstraintGroup::Unused)], static_cast<ObjectDenseIndex>(getCount()) };
-        }
-
-        IndexRange liveRange() const noexcept
-        {
-            return { 0, groupStarts[size_t(ConstraintGroup::Unused)] };
-        }
+        IndexRange range(ConstraintGroup group) const noexcept { return groups.range(group, getCount()); }
+        IndexRange liveRange() const noexcept { return groups.liveRange(); }
+        ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept { return groups.groupOf(index); }
 
         bool inGroup(ObjectDenseIndex index, ConstraintGroup group) const noexcept
         {
-            const IndexRange r = range(group);
-            return index - r.begin < r.size();
-        }
-
-        ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept
-        {
-            for (size_t i = 0; i < size_t(ConstraintGroup::Unused); i++)
-            {
-                if (index >= groupStarts[i] && index < groupStarts[i + 1])
-                {
-                    return static_cast<ConstraintGroup>(i);
-                }
-            }
-            return ConstraintGroup::Unused;
+            const IndexRange groupRange = range(group);
+            return index - groupRange.begin < groupRange.size();
         }
 
         ObjectDenseIndex append(ObjectDenseIndex indexA, ObjectDenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Real stiffness, Real damping);
