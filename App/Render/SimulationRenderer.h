@@ -124,8 +124,8 @@ namespace PS_AGONY_RENDER
 			static constexpr size_t shapeCount = size_t(ColliderShapeType::COUNT);
 			static constexpr size_t binCount = shapeCount * groupCount;
 
-			std::vector<ObjectDenseIndex> raw;     // Query output, contiguous per group.
-			std::vector<ObjectDenseIndex> sorted;  // Ordered by shape, then group.
+			std::vector<DenseIndex> raw;     // Query output, contiguous per group.
+			std::vector<DenseIndex> sorted;  // Ordered by shape, then group.
 			std::vector<uint8_t> shapes;           // Scratch: shape per raw entry.
 			std::array<uint32_t, binCount + 1> offsets{};     // Bin = shape * groupCount + group.
 			std::array<uint32_t, groupCount + 1> groupBegin{}; // Group ranges in raw.
@@ -135,7 +135,7 @@ namespace PS_AGONY_RENDER
 			// All colliders of a shape plus per-group boundaries relative to that span.
 			struct ShapeRange
 			{
-				std::span<const ObjectDenseIndex> colliders;
+				std::span<const DenseIndex> colliders;
 				std::array<uint32_t, groupCount + 1> groupBegin;
 			};
 
@@ -155,11 +155,11 @@ namespace PS_AGONY_RENDER
 
 		// Resources.
 		FoundColliders foundColliders;
-		std::vector<ObjectDenseIndex> foundBodies;
+		std::vector<DenseIndex> foundBodies;
 
 		// Indexed by body index - dynamicBodyBegin. Empty when the quiet tint is off.
 		std::vector<uint8_t> quietMask;
-		ObjectDenseIndex dynamicBodyBegin = 0;
+		DenseIndex dynamicBodyBegin = 0;
 		uint32_t quietColor = 0;
 
 		std::vector<AABB> queriedAABBs;
@@ -244,14 +244,14 @@ namespace PS_AGONY_RENDER
 		void renderCapsuleColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext);
 		void renderPolygonColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext);
 
-		void renderColliderAABBs(std::span<const ObjectDenseIndex> givenColliders);
+		void renderColliderAABBs(std::span<const DenseIndex> givenColliders);
 		void renderLeafAABBs(std::span<const AABB> aabbs, const glm::vec3& color);
 		void renderBroadPhaseAABBs(const Simulation& simulation, const AABB& cameraAABB, const RenderOptions::BroadPhaseAABBs& options);
 		void renderContactPoints(const Simulation& simulation, const AABB& cameraAABB);
 
-		void renderColliderExtents(std::span<const ObjectDenseIndex> givenColliders, const glm::vec3& color, const Real* extentPtr, const BodyTransformContext& transformContext);
+		void renderColliderExtents(std::span<const DenseIndex> givenColliders, const glm::vec3& color, const Real* extentPtr, const BodyTransformContext& transformContext);
 
-		void renderBodyBoundRadiuses(std::span<const ObjectDenseIndex> givenBodies, const glm::vec3& color);
+		void renderBodyBoundRadiuses(std::span<const DenseIndex> givenBodies, const glm::vec3& color);
 
 		void renderConstraints(const Simulation& simulation, const BodyTransformContext& transformContext, const AABB& cameraAABB, const ConstraintGroupColors& groupColors, float iconSize);
 	};

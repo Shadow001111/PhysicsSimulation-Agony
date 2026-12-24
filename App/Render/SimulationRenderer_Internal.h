@@ -90,7 +90,7 @@ namespace PS_AGONY_RENDER
 			};
 		}
 
-		[[nodiscard]] __forceinline BodyTransformSample sample(ObjectDenseIndex bodyIndex) const noexcept
+		[[nodiscard]] __forceinline BodyTransformSample sample(DenseIndex bodyIndex) const noexcept
 		{
 			const Vec2 pos_ = pos[bodyIndex];
 			if (interpolate)
@@ -120,7 +120,7 @@ namespace PS_AGONY_RENDER
 	{
 		float x, y;
 		float rotation;
-		ObjectDenseIndex shapeIndex;
+		DenseIndex shapeIndex;
 	};
 
 	// Resolves a collider's world transform from its body's render transform.
@@ -128,8 +128,8 @@ namespace PS_AGONY_RENDER
 	{
 		const BodyTransformContext& transform;
 
-		const ObjectDenseIndex* ECSTASY_RESTRICT bodyIndex;
-		const ObjectDenseIndex* ECSTASY_RESTRICT shapeIndex;
+		const DenseIndex* ECSTASY_RESTRICT bodyIndex;
+		const DenseIndex* ECSTASY_RESTRICT shapeIndex;
 		const Vec2* ECSTASY_RESTRICT comOffset;
 		const Real* ECSTASY_RESTRICT rotation;
 
@@ -142,9 +142,9 @@ namespace PS_AGONY_RENDER
 			};
 		}
 
-		[[nodiscard]] __forceinline ColliderPlacement place(ObjectDenseIndex colliderIndex) const noexcept
+		[[nodiscard]] __forceinline ColliderPlacement place(DenseIndex colliderIndex) const noexcept
 		{
-			const ObjectDenseIndex body = bodyIndex[colliderIndex];
+			const DenseIndex body = bodyIndex[colliderIndex];
 			const BodyTransformSample sample = transform.sample(body);
 
 			const Vec2 offset = comOffset[colliderIndex];

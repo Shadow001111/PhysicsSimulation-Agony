@@ -18,7 +18,7 @@ namespace PS_AGONY2D
 
         const Real* ECSTASY_RESTRICT positionXPtr = colliders.worldPosX;
         const Real* ECSTASY_RESTRICT positionYPtr = colliders.worldPosY;
-        const ObjectDenseIndex* ECSTASY_RESTRICT shapeIndexPtr = colliders.shapeIndex;
+        const DenseIndex* ECSTASY_RESTRICT shapeIndexPtr = colliders.shapeIndex;
 
         const Real* ECSTASY_RESTRICT radiusPtr = circles.radius;
 
@@ -52,16 +52,16 @@ namespace PS_AGONY2D
                     const auto pair = pairs[i + j];
                     colliderPairsBatch[j] = pair;
 
-                    const ObjectDenseIndex indexA = pair.a;
-                    const ObjectDenseIndex indexB = pair.b;
+                    const DenseIndex indexA = pair.a;
+                    const DenseIndex indexB = pair.b;
 
                     positionAXBatch[j] = positionXPtr[indexA];
                     positionAYBatch[j] = positionYPtr[indexA];
                     positionBXBatch[j] = positionXPtr[indexB];
                     positionBYBatch[j] = positionYPtr[indexB];
 
-                    const ObjectDenseIndex shapeA = shapeIndexPtr[indexA];
-                    const ObjectDenseIndex shapeB = shapeIndexPtr[indexB];
+                    const DenseIndex shapeA = shapeIndexPtr[indexA];
+                    const DenseIndex shapeB = shapeIndexPtr[indexB];
 
                     radiusABatch[j] = radiusPtr[shapeA];
                     radiusBBatch[j] = radiusPtr[shapeB];
@@ -136,8 +136,8 @@ namespace PS_AGONY2D
             const Vec2 positionA = { positionXPtr[indexA], positionYPtr[indexA] };
             const Vec2 positionB = { positionXPtr[indexB], positionYPtr[indexB] };
 
-            const ObjectDenseIndex shapeA = shapeIndexPtr[indexA];
-            const ObjectDenseIndex shapeB = shapeIndexPtr[indexB];
+            const DenseIndex shapeA = shapeIndexPtr[indexA];
+            const DenseIndex shapeB = shapeIndexPtr[indexB];
 
             const Real radiusA = radiusPtr[shapeA];
             const Real radiusB = radiusPtr[shapeB];

@@ -18,8 +18,8 @@ namespace PS_AGONY2D
 		}
 
 		const HandleTable& handles = *colliders.handles;
-		const ObjectDenseIndex* ECSTASY_RESTRICT colliderBody = colliders.bodyIndex;
-		const ObjectDenseIndex* ECSTASY_RESTRICT sleepIslandIdPtr = bodies.sleepIslandId;
+		const DenseIndex* ECSTASY_RESTRICT colliderBody = colliders.bodyIndex;
+		const DenseIndex* ECSTASY_RESTRICT sleepIslandIdPtr = bodies.sleepIslandId;
 		const uint32_t sleepBegin = static_cast<uint32_t>(sleepingBodies.begin);
 		const uint32_t sleepSize = static_cast<uint32_t>(sleepingBodies.size());
 

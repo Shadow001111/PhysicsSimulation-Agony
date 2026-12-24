@@ -14,11 +14,11 @@ namespace PS_AGONY2D
 		registerSystem(motors);
 	}
 
-	void ConstraintStorage::destroy(BodySoA& bodies, ConstraintType type, ObjectDenseIndex constraintIndex)
+	void ConstraintStorage::destroy(BodySoA& bodies, ConstraintType type, DenseIndex constraintIndex)
 	{
 		IConstraintSystem& system = getSystem(type);
 
-		ObjectDenseIndex bodyIndexA, bodyIndexB;
+		DenseIndex bodyIndexA, bodyIndexB;
 		system.getBodyIndices(constraintIndex, bodyIndexA, bodyIndexB);
 
 		bodies.removeAttachment(bodyIndexA, type, constraintIndex);
@@ -28,7 +28,7 @@ namespace PS_AGONY2D
 		system.popBack();
 	}
 
-	void ConstraintStorage::moveBodyConstraints(BodySoA& bodies, ObjectDenseIndex bodyIndex, ConstraintGroup targetGroup)
+	void ConstraintStorage::moveBodyConstraints(BodySoA& bodies, DenseIndex bodyIndex, ConstraintGroup targetGroup)
 	{
 		// Moves relink attachments in place, so entries are re-read each step.
 		for (size_t i = 0; i < bodies.attachments[bodyIndex].size(); i++)
@@ -38,7 +38,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void ConstraintStorage::refreshBodyGroups(BodySoA& bodies, ObjectDenseIndex bodyIndex)
+	void ConstraintStorage::refreshBodyGroups(BodySoA& bodies, DenseIndex bodyIndex)
 	{
 		for (size_t i = 0; i < bodies.attachments[bodyIndex].size(); i++)
 		{
@@ -47,14 +47,14 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void ConstraintStorage::remapBodies(const BodySoA& bodies, ObjectDenseIndex indexA, ObjectDenseIndex indexB)
+	void ConstraintStorage::remapBodies(const BodySoA& bodies, DenseIndex indexA, DenseIndex indexB)
 	{
 		// Attachments moved with their bodies: the list at indexB still refers to indexA, and vice versa.
 		const auto& attachmentsFromA = bodies.attachments[indexB];
 		const auto& attachmentsFromB = bodies.attachments[indexA];
 		if (attachmentsFromA.empty() && attachmentsFromB.empty()) return;
 
-		const auto remap = [this](const auto& attachments, ObjectDenseIndex from, ObjectDenseIndex to)
+		const auto remap = [this](const auto& attachments, DenseIndex from, DenseIndex to)
 			{
 				for (const BodyAttachment& attachment : attachments)
 				{
@@ -63,20 +63,20 @@ namespace PS_AGONY2D
 			};
 
 		// Sentinel pass so constraints touching both bodies are not remapped twice.
-		constexpr ObjectDenseIndex SENTINEL = Handle::NULL_DENSE_INDEX;
+		constexpr DenseIndex SENTINEL = Handle::NULL_DENSE_INDEX;
 		remap(attachmentsFromA, indexA, SENTINEL);
 		remap(attachmentsFromB, indexB, indexA);
 		remap(attachmentsFromA, SENTINEL, indexB);
 	}
 
-	void ConstraintStorage::appendPartners(const BodySoA& bodies, ObjectDenseIndex bodyIndex, std::vector<Handle>& partners) const
+	void ConstraintStorage::appendPartners(const BodySoA& bodies, DenseIndex bodyIndex, std::vector<Handle>& partners) const
 	{
 		for (const BodyAttachment& attachment : bodies.attachments[bodyIndex])
 		{
-			ObjectDenseIndex bodyIndexA, bodyIndexB;
+			DenseIndex bodyIndexA, bodyIndexB;
 			getSystem(attachment.type).getBodyIndices(attachment.objectIndex, bodyIndexA, bodyIndexB);
 
-			const ObjectDenseIndex partnerIndex = bodyIndexA == bodyIndex ? bodyIndexB : bodyIndexA;
+			const DenseIndex partnerIndex = bodyIndexA == bodyIndex ? bodyIndexB : bodyIndexA;
 			if (partnerIndex != Handle::NULL_DENSE_INDEX)
 			{
 				partners.push_back(bodies.handleAtUnchecked(partnerIndex));
@@ -92,19 +92,19 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void ConstraintStorage::swap(BodySoA& bodies, ConstraintType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB)
+	void ConstraintStorage::swap(BodySoA& bodies, ConstraintType type, DenseIndex indexA, DenseIndex indexB)
 	{
 		if (indexA == indexB) return;
 
 		IConstraintSystem& system = getSystem(type);
 
-		ObjectDenseIndex firstBodyOfA, secondBodyOfA, firstBodyOfB, secondBodyOfB;
+		DenseIndex firstBodyOfA, secondBodyOfA, firstBodyOfB, secondBodyOfB;
 		system.getBodyIndices(indexA, firstBodyOfA, secondBodyOfA);
 		system.getBodyIndices(indexB, firstBodyOfB, secondBodyOfB);
 		system.swap(indexA, indexB);
 
 		// Sentinel pass so constraints sharing a body are not relinked twice.
-		const auto relink = [&](ObjectDenseIndex firstBody, ObjectDenseIndex secondBody, ObjectDenseIndex from, ObjectDenseIndex to)
+		const auto relink = [&](DenseIndex firstBody, DenseIndex secondBody, DenseIndex from, DenseIndex to)
 			{
 				bodies.replaceAttachment(firstBody, type, from, to);
 				if (secondBody != Handle::NULL_DENSE_INDEX) bodies.replaceAttachment(secondBody, type, from, to);
@@ -114,7 +114,7 @@ namespace PS_AGONY2D
 		relink(firstBodyOfA, secondBodyOfA, Handle::NULL_DENSE_INDEX, indexB);
 	}
 
-	ObjectDenseIndex ConstraintStorage::moveToGroup(BodySoA& bodies, ConstraintType type, ObjectDenseIndex constraintIndex, ConstraintGroup targetGroup)
+	DenseIndex ConstraintStorage::moveToGroup(BodySoA& bodies, ConstraintType type, DenseIndex constraintIndex, ConstraintGroup targetGroup)
 	{
 		IConstraintSystem& system = getSystem(type);
 
@@ -126,17 +126,17 @@ namespace PS_AGONY2D
 		if (lowerGroup <= ConstraintGroup::Active && ConstraintGroup::Active <= upperGroup) system.markSoAChanged();
 
 		return moveInGroups(system.groups(), constraintIndex, targetGroup,
-			[this, &bodies, type](ObjectDenseIndex indexA, ObjectDenseIndex indexB) { swap(bodies, type, indexA, indexB); });
+			[this, &bodies, type](DenseIndex indexA, DenseIndex indexB) { swap(bodies, type, indexA, indexB); });
 	}
 
-	void ConstraintStorage::refreshGroup(BodySoA& bodies, ConstraintType type, ObjectDenseIndex constraintIndex)
+	void ConstraintStorage::refreshGroup(BodySoA& bodies, ConstraintType type, DenseIndex constraintIndex)
 	{
 		IConstraintSystem& system = getSystem(type);
 
 		const ConstraintGroup currentGroup = system.groupOf(constraintIndex);
 		if (currentGroup == ConstraintGroup::Sleeping) return;
 
-		ObjectDenseIndex bodyIndexA, bodyIndexB;
+		DenseIndex bodyIndexA, bodyIndexB;
 		system.getBodyIndices(constraintIndex, bodyIndexA, bodyIndexB);
 
 		const bool inactiveA = bodies.inGroup(bodyIndexA, BodyGroup::Static);

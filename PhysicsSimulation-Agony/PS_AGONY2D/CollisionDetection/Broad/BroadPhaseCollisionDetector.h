@@ -104,7 +104,7 @@ namespace PS_AGONY2D
 		};
 
 		AABBSoAViewer collidersAABB;
-		const ObjectDenseIndex* colliderBodyIndex = nullptr; // Collider -> owning body; rejects same-body pairs.
+		const DenseIndex* colliderBodyIndex = nullptr; // Collider -> owning body; rejects same-body pairs.
 
 		std::array<BvhTree, 3> trees;
 
@@ -122,7 +122,7 @@ namespace PS_AGONY2D
 		// body index and is used to reject pairs of colliders that belong to the same body.
 		void setDataViewers(
 			const AABBSoAViewer& aabbs,
-			const ObjectDenseIndex* colliderBodyIndexIn
+			const DenseIndex* colliderBodyIndexIn
 		);
 
 		// Clears all trees. Call when there are zero colliders so stale tree data
@@ -151,7 +151,7 @@ namespace PS_AGONY2D
 
 		// Returns COLLIDER indices (in tree type order) whose AABB overlaps the query shape.
 		template <typename ShapeQuery>
-		void queryCollidersInShape(const ShapeQuery& shape, BvhTreeTypeFlag flags, std::vector<ObjectDenseIndex>& outColliders) const;
+		void queryCollidersInShape(const ShapeQuery& shape, BvhTreeTypeFlag flags, std::vector<DenseIndex>& outColliders) const;
 
 		// Returns the AABBs of leaf nodes (of the selected trees) overlapping the query shape.
 		template <typename ShapeQuery>
@@ -179,7 +179,7 @@ namespace PS_AGONY2D
 	inline void BroadPhaseCollisionDetector::queryCollidersInShape(
 		const ShapeQuery& shape,
 		BvhTreeTypeFlag flags,
-		std::vector<ObjectDenseIndex>& outColliders
+		std::vector<DenseIndex>& outColliders
 	) const
 	{
 		uint32_t mask = static_cast<uint32_t>(flags);

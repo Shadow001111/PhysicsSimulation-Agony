@@ -38,9 +38,9 @@ namespace PS_AGONY2D
 		{
 		}
 
-		static uint64_t makeKey(ObjectDenseIndex indexA, ObjectDenseIndex indexB) noexcept
+		static uint64_t makeKey(DenseIndex indexA, DenseIndex indexB) noexcept
 		{
-			static_assert(sizeof(ObjectDenseIndex) <= 4);
+			static_assert(sizeof(DenseIndex) <= 4);
 			return (uint64_t(indexA) << 32) | uint64_t(indexB);
 		}
 

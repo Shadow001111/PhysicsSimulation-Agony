@@ -43,7 +43,7 @@ namespace PS_AGONY2D
 		// (colliders, contact points, ids, penetration). Built once in computeConstraintData.
 		struct VelocityHotData
 		{
-			ObjectDenseIndex bodyA, bodyB;
+			DenseIndex bodyA, bodyB;
 			Vec2 normal;
 			uint32_t contactCount;
 			std::array<PersistentImpulses, 2> impulses; // Working copy; scattered back to the detector's data at the end.
@@ -53,7 +53,7 @@ namespace PS_AGONY2D
 
 		struct PositionHotData
 		{
-			ObjectDenseIndex bodyA, bodyB;
+			DenseIndex bodyA, bodyB;
 			Vec2 normal;
 			Real penetrationBase;
 		};

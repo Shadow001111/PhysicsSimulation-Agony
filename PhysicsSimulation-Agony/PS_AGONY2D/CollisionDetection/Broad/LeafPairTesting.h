@@ -60,7 +60,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 		explicit PairPushBuffer(DynamicScratch<ObjectPair>& destIn) noexcept : dest(destIn) {}
 
-		inline void push(ObjectDenseIndex a, ObjectDenseIndex b) noexcept
+		inline void push(DenseIndex a, DenseIndex b) noexcept
 		{
 			buffer[size++] = { a, b };
 			if (size == PAIR_PUSH_BUFFER_CAPACITY)
@@ -80,7 +80,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	inline void testLeafSelfCross(
 		const BvhNode& node,
 		const BvhTreeView& tree,
-		const ObjectDenseIndex* ECSTASY_RESTRICT colliderOwnerPtr,
+		const DenseIndex* ECSTASY_RESTRICT colliderOwnerPtr,
 		uint32_t* ECSTASY_RESTRICT masks,
 		PairPushBuffer& pushBuffer)
 	{
@@ -91,7 +91,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		const Real* ECSTASY_RESTRICT leafMaxX = tree.leafMaxX + srcIndex;
 		const Real* ECSTASY_RESTRICT leafMinY = tree.leafMinY + srcIndex;
 		const Real* ECSTASY_RESTRICT leafMaxY = tree.leafMaxY + srcIndex;
-		const ObjectDenseIndex* ECSTASY_RESTRICT nodeIndicesPtr = tree.indices + node.begin;
+		const DenseIndex* ECSTASY_RESTRICT nodeIndicesPtr = tree.indices + node.begin;
 		const uint32_t count = node.end - node.begin;
 
 		for (uint32_t i = 0; i < count; i++)
@@ -133,8 +133,8 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			{
 				const uint32_t lane = std::countr_zero(mask);
 				mask &= mask - 1;
-				const ObjectDenseIndex colliderA = nodeIndicesPtr[i];
-				const ObjectDenseIndex colliderB = nodeIndicesPtr[lane];
+				const DenseIndex colliderA = nodeIndicesPtr[i];
+				const DenseIndex colliderB = nodeIndicesPtr[lane];
 				if (colliderOwnerPtr[colliderA] == colliderOwnerPtr[colliderB]) // Same body.
 				{
 					continue;
@@ -154,7 +154,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		const BvhTreeView& treeA,
 		const BvhNode& nodeB,
 		const BvhTreeView& treeB,
-		[[maybe_unused]] const ObjectDenseIndex* ECSTASY_RESTRICT colliderOwnerPtr,
+		[[maybe_unused]] const DenseIndex* ECSTASY_RESTRICT colliderOwnerPtr,
 		uint32_t* ECSTASY_RESTRICT masks,
 		PairPushBuffer& pushBuffer)
 	{
@@ -172,8 +172,8 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		const Real* ECSTASY_RESTRICT leafBMinY = treeB.leafMinY + srcIndexB;
 		const Real* ECSTASY_RESTRICT leafBMaxY = treeB.leafMaxY + srcIndexB;
 
-		const ObjectDenseIndex* ECSTASY_RESTRICT nodeAIndicesPtr = treeA.indices + nodeA.begin;
-		const ObjectDenseIndex* ECSTASY_RESTRICT nodeBIndicesPtr = treeB.indices + nodeB.begin;
+		const DenseIndex* ECSTASY_RESTRICT nodeAIndicesPtr = treeA.indices + nodeA.begin;
+		const DenseIndex* ECSTASY_RESTRICT nodeBIndicesPtr = treeB.indices + nodeB.begin;
 
 		for (uint32_t i = 0; i < countA; i++)
 		{
@@ -205,8 +205,8 @@ namespace PS_AGONY2D::BroadPhaseInternal
 			{
 				const uint32_t lane = std::countr_zero(mask);
 				mask &= mask - 1;
-				const ObjectDenseIndex colliderA = nodeAIndicesPtr[i];
-				const ObjectDenseIndex colliderB = nodeBIndicesPtr[lane];
+				const DenseIndex colliderA = nodeAIndicesPtr[i];
+				const DenseIndex colliderB = nodeBIndicesPtr[lane];
 				if constexpr (CheckSameBody)
 				{
 					if (colliderOwnerPtr[colliderA] == colliderOwnerPtr[colliderB])

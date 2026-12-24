@@ -200,7 +200,7 @@ namespace PS_AGONY2D::CcdDetail
 
 	// Earliest hit time of the core against static or sleeping collider 'colliderIndex'. Only hits earlier than 'bestTime' matter.
 	inline Real castCore(
-		const StaticShapes& shapes, ObjectDenseIndex colliderIndex,
+		const StaticShapes& shapes, DenseIndex colliderIndex,
 		Vec2 begin, Vec2 delta, Real deltaSquaredLength,
 		Real coreRadius, Real bestTime, Real skin = NO_INSIDE_HIT
 	)
@@ -214,7 +214,7 @@ namespace PS_AGONY2D::CcdDetail
 		const Vec2 startLocal = { rotationCos * relativeX + rotationSin * relativeY, rotationCos * relativeY - rotationSin * relativeX };
 		const Vec2 deltaLocal = { rotationCos * delta.x + rotationSin * delta.y, rotationCos * delta.y - rotationSin * delta.x };
 
-		const ObjectDenseIndex shapeIndex = shapes.shapeIndex[colliderIndex];
+		const DenseIndex shapeIndex = shapes.shapeIndex[colliderIndex];
 		const ColliderShapeType type = shapes.type[colliderIndex];
 		Real result = NO_HIT;
 		switch (type)

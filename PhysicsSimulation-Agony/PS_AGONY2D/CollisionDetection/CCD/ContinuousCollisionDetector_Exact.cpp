@@ -16,7 +16,7 @@ namespace PS_AGONY2D
 	template<ColliderShapeType Type>
 	void ContinuousCollisionDetector::processExact(
 		IndexRange shapeRange,
-		const ObjectDenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
+		const DenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
 		const BodySoA& bodies,
 		const ColliderSoA& colliders,
 		const CcdDetail::StaticSweepData& sweepData
@@ -36,7 +36,7 @@ namespace PS_AGONY2D
 
 		for (size_t shapeIndex = shapeRange.begin; shapeIndex < shapeRange.end; shapeIndex++)
 		{
-			const ObjectDenseIndex colliderIndex = colliderIndexPtr[shapeIndex];
+			const DenseIndex colliderIndex = colliderIndexPtr[shapeIndex];
 			Mover mover;
 			if (!selectMover(movers, colliderIndex, mover)) continue;
 
@@ -45,7 +45,7 @@ namespace PS_AGONY2D
 			if constexpr (Type == ColliderShapeType::Circle)
 			{
 				const Real radius = sweepData.shapes.circleRadius[sweepData.shapes.shapeIndex[colliderIndex]];
-				bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, radius), [&](ObjectDenseIndex collider, Real bestSoFar)
+				bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, radius), [&](DenseIndex collider, Real bestSoFar)
 					{
 						return castCore(sweepData.shapes, collider, mover.begin, mover.delta, mover.deltaSquaredLength, radius, bestSoFar, skin);
 					});
@@ -55,7 +55,7 @@ namespace PS_AGONY2D
 				const MovingShape moving = makeMovingShape<Type>(
 					sweepData.shapes, sweepData.shapes.shapeIndex[colliderIndex], maxExtentPtr[colliderIndex], rotationCosPtr[colliderIndex], rotationSinPtr[colliderIndex]
 				);
-				bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, maxExtentPtr[colliderIndex]), [&](ObjectDenseIndex collider, Real bestSoFar)
+				bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, maxExtentPtr[colliderIndex]), [&](DenseIndex collider, Real bestSoFar)
 					{
 						return castMoving(sweepData.shapes, collider, moving, mover.begin, mover.delta, mover.deltaSquaredLength, bestSoFar, skin);
 					});
@@ -70,7 +70,7 @@ namespace PS_AGONY2D
 
 	#define INSTANTIATE(type) \
 	template void ContinuousCollisionDetector::processExact<type>( \
-		IndexRange, const ObjectDenseIndex*, const BodySoA&, const ColliderSoA&, const CcdDetail::StaticSweepData&)
+		IndexRange, const DenseIndex*, const BodySoA&, const ColliderSoA&, const CcdDetail::StaticSweepData&)
 
 	INSTANTIATE(ColliderShapeType::Circle);
 	INSTANTIATE(ColliderShapeType::Box);

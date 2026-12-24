@@ -6,7 +6,7 @@
 
 // Define all scalar SoA fields.
 #define PS_AGONY_CIRCLE_SOA_SCALAR_FIELDS(F) \
-	F(colliderIndices, ObjectDenseIndex) \
+	F(colliderIndices, DenseIndex) \
 	F(radius, Real)
 
 namespace PS_AGONY2D
@@ -18,7 +18,7 @@ namespace PS_AGONY2D
 		#undef DECLARE_FIELD
 
 		void append(
-			ObjectDenseIndex colliderIndex,
+			DenseIndex colliderIndex,
 			Real radius
 		);
 
@@ -28,7 +28,7 @@ namespace PS_AGONY2D
 		IndexRange liveRange() const noexcept { return groups.liveRange(); }
 
 		// Swaps two entries in every field. Does not touch groups or collider back-references.
-		void swap(ObjectDenseIndex a, ObjectDenseIndex b)
+		void swap(DenseIndex a, DenseIndex b)
 		{
 			#define SWAP_FIELD_AB(name, type) std::swap(name[a], name[b]);
 			PS_AGONY_CIRCLE_SOA_SCALAR_FIELDS(SWAP_FIELD_AB)

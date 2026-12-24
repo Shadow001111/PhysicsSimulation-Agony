@@ -334,8 +334,8 @@ namespace PS_AGONY2D
 			const VelocityConstraintData& velocityConstraintData = constraintDataPtr[c];
 			const FrictionData& frictionData = frictionDataSpanPtr[c];
 
-			const ObjectDenseIndex bodyIndexA = collisionData.bodyA;
-			const ObjectDenseIndex bodyIndexB = collisionData.bodyB;
+			const DenseIndex bodyIndexA = collisionData.bodyA;
+			const DenseIndex bodyIndexB = collisionData.bodyB;
 
 			const Real invMassA = collisionData.invMassA;
 			const Real invMassB = collisionData.invMassB;
@@ -450,8 +450,8 @@ namespace PS_AGONY2D
 	//			const VelocityConstraintData& velocityConstraintData = constraintDataPtr[c];
 	//			const FrictionData& frictionData = frictionDataPtr[c];
 	//
-	//			const ObjectDenseIndex bodyIndexA = collisionData.bodyA;
-	//			const ObjectDenseIndex bodyIndexB = collisionData.bodyB;
+	//			const DenseIndex bodyIndexA = collisionData.bodyA;
+	//			const DenseIndex bodyIndexB = collisionData.bodyB;
 	//
 	//			const Real invMassA = collisionData.invMassA;
 	//			const Real invMassB = collisionData.invMassB;
@@ -605,7 +605,7 @@ namespace PS_AGONY2D
 	//				}
 	//			};
 	//
-	//		std::array<ObjectDenseIndex, LANES> indicesA, indicesB;
+	//		std::array<DenseIndex, LANES> indicesA, indicesB;
 	//		for (size_t lane = 0; lane < LANES; lane++)
 	//		{
 	//			indicesA[lane] = data[lane].bodyA;
@@ -806,7 +806,7 @@ namespace PS_AGONY2D
 	//		}
 	//
 	//		// Store results. Static bodies may be shared between lanes and are never written.
-	//		const auto storeBodies = [&](const std::array<ObjectDenseIndex, LANES>& indices, const IRealV& invMass, const IRealV& vx, const IRealV& vy, const IRealV& w)
+	//		const auto storeBodies = [&](const std::array<DenseIndex, LANES>& indices, const IRealV& invMass, const IRealV& vx, const IRealV& vy, const IRealV& w)
 	//			{
 	//				std::array<Vec2, LANES> linear;
 	//				alignas(IRealV::bytes) float angular[LANES];
@@ -869,8 +869,8 @@ namespace PS_AGONY2D
 		for (size_t c = pass.begin; c < pass.begin + pass.size; c++)
 		{
 			const auto& data = collisionDataPtr[c];
-			const ObjectDenseIndex bodyIndexA = data.bodyA;
-			const ObjectDenseIndex bodyIndexB = data.bodyB;
+			const DenseIndex bodyIndexA = data.bodyA;
+			const DenseIndex bodyIndexB = data.bodyB;
 
 			const Vec2 comA = comPtr[bodyIndexA];
 			const Vec2 comB = comPtr[bodyIndexB];

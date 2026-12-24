@@ -29,13 +29,13 @@ namespace PS_AGONY2D
 		ObjectStorage& operator=(const ObjectStorage&) = delete;
 
 		// Moves a body to another group. Returns the new dense index. Collider lists untouched.
-		ObjectDenseIndex moveBodyToGroup(ObjectDenseIndex bodyIndex, BodyGroup target);
+		DenseIndex moveBodyToGroup(DenseIndex bodyIndex, BodyGroup target);
 		// Moves every collider of the body (and their shapes) to the group.
-		void moveBodyColliders(ObjectDenseIndex bodyIndex, BodyGroup target);
+		void moveBodyColliders(DenseIndex bodyIndex, BodyGroup target);
 		// Moves a collider and its shape to the group. Returns the new collider index.
-		ObjectDenseIndex moveColliderToGroup(ObjectDenseIndex colliderIndex, BodyGroup target);
+		DenseIndex moveColliderToGroup(DenseIndex colliderIndex, BodyGroup target);
 		// Moves a just-appended collider (+ its already appended shape) from Unused to its body's group. Returns the new collider index.
-		ObjectDenseIndex placeNewCollider(ObjectDenseIndex colliderIndex);
+		DenseIndex placeNewCollider(DenseIndex colliderIndex);
 		void popBackShape(ColliderShapeType type);
 	private:
 		ConstraintStorage& constraintStorage;
@@ -43,11 +43,11 @@ namespace PS_AGONY2D
 		std::vector<Handle> colliderMoveScratch;
 
 		// Swaps two bodies and re-points their colliders and constraints.
-		void swapBodies(ObjectDenseIndex indexA, ObjectDenseIndex indexB);
+		void swapBodies(DenseIndex indexA, DenseIndex indexB);
 		// Swaps two colliders and re-points owner bodies' lists and shape back-references.
-		void swapColliders(ObjectDenseIndex indexA, ObjectDenseIndex indexB);
+		void swapColliders(DenseIndex indexA, DenseIndex indexB);
 		// Swaps two entries of one shape SoA and re-points their colliders.
-		void swapShapes(ColliderShapeType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB);
+		void swapShapes(ColliderShapeType type, DenseIndex indexA, DenseIndex indexB);
 		GroupRanges<BodyGroup>& shapeGroups(ColliderShapeType type) noexcept;
 	};
 }

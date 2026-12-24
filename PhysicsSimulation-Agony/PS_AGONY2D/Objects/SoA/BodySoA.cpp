@@ -4,13 +4,13 @@
 
 namespace PS_AGONY2D
 {
-	ObjectDenseIndex BodySoA::append(
+	DenseIndex BodySoA::append(
 		Vec2 centerOfMass, Vec2 vel, Real rot, Real anglVel,
 		Real mass, Real invMass, Real inertia, Real invInertia,
 		Vec2 localCenterOfMass
 	)
 	{
-		const ObjectDenseIndex newIndex = getCount();
+		const DenseIndex newIndex = getCount();
 
 		const auto [cos, sin] = FastCosSin::scalar(rot);
 
@@ -61,7 +61,7 @@ namespace PS_AGONY2D
 		acceleration.release();
 	}
 
-	void BodySoA::swap(ObjectDenseIndex a, ObjectDenseIndex b)
+	void BodySoA::swap(DenseIndex a, DenseIndex b)
 	{
 		if (a == b || a >= getCount() || b >= getCount()) [[unlikely]]
 		{
@@ -105,7 +105,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BodySoA::addAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex)
+	void BodySoA::addAttachment(DenseIndex bodyIndex, ConstraintType type, DenseIndex objectIndex)
 	{
 		if (bodyIndex >= attachments.size()) [[unlikely]]
 		{
@@ -114,7 +114,7 @@ namespace PS_AGONY2D
 		attachments[bodyIndex].push_back({ type, objectIndex });
 	}
 
-	void BodySoA::removeAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex)
+	void BodySoA::removeAttachment(DenseIndex bodyIndex, ConstraintType type, DenseIndex objectIndex)
 	{
 		if (bodyIndex >= attachments.size()) [[unlikely]]
 		{
@@ -132,7 +132,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BodySoA::replaceAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex oldObjectIndex, ObjectDenseIndex newObjectIndex)
+	void BodySoA::replaceAttachment(DenseIndex bodyIndex, ConstraintType type, DenseIndex oldObjectIndex, DenseIndex newObjectIndex)
 	{
 		if (bodyIndex >= attachments.size()) [[unlikely]]
 		{
@@ -148,13 +148,13 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BodySoA::addCollider(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex)
+	void BodySoA::addCollider(DenseIndex bodyIndex, DenseIndex colliderIndex)
 	{
 		if (bodyIndex >= colliderIndices.size()) [[unlikely]] return;
 		colliderIndices[bodyIndex].push_back(colliderIndex);
 	}
 
-	void BodySoA::removeCollider(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex)
+	void BodySoA::removeCollider(DenseIndex bodyIndex, DenseIndex colliderIndex)
 	{
 		if (bodyIndex >= colliderIndices.size()) [[unlikely]] return;
 		auto& list = colliderIndices[bodyIndex];
@@ -169,7 +169,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	std::optional<BodyData> BodySoA::getBodyData(ObjectDenseIndex index) const noexcept
+	std::optional<BodyData> BodySoA::getBodyData(DenseIndex index) const noexcept
 	{
 		if (index >= getCount()) [[unlikely]] return std::nullopt;
 		const Real cosR = rotationCos[index];

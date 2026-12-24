@@ -2,9 +2,9 @@
 
 namespace PS_AGONY2D
 {
-	ObjectDenseIndex MotorSoA::append(ObjectDenseIndex index, Real speed, Real torqueLimit)
+	DenseIndex MotorSoA::append(DenseIndex index, Real speed, Real torqueLimit)
 	{
-		const ObjectDenseIndex newIndex = getCount();
+		const DenseIndex newIndex = getCount();
 
 		this->bodyIndex.push_back(index);
 		this->targetSpeed.push_back(speed);
@@ -16,7 +16,7 @@ namespace PS_AGONY2D
 		return newIndex;
 	}
 
-	void MotorSoA::swap(ObjectDenseIndex a, ObjectDenseIndex b)
+	void MotorSoA::swap(DenseIndex a, DenseIndex b)
 	{
 		if (a == b || a >= getCount() || b >= getCount()) [[unlikely]]
 		{
@@ -57,7 +57,7 @@ namespace PS_AGONY2D
 	}
 
 	MotorSoAViewer::MotorSoAViewer(const MotorSoA& data) noexcept :
-		MotorSoAViewer(data, IndexRange{ 0, static_cast<ObjectDenseIndex>(data.getCount()) })
+		MotorSoAViewer(data, IndexRange{ 0, static_cast<DenseIndex>(data.getCount()) })
 	{
 	}
 

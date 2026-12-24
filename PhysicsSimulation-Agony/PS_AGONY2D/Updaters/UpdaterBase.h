@@ -24,7 +24,7 @@ namespace PS_AGONY2D
 		const Simulation& simulation;
 		IndexRange dynamicRange;
 		Real deltaTime;
-		CacheLineAlignedVector<ObjectDenseIndex>& resolvedTargets;
+		CacheLineAlignedVector<DenseIndex>& resolvedTargets;
 	};
 
 	class UpdaterBase

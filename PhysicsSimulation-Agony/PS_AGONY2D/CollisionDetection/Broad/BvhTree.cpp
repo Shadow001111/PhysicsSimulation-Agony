@@ -350,7 +350,7 @@ namespace PS_AGONY2D
 		radixPass(24, target, source, counts[3]);
 
 		// Separate from the last radix pass for performance.
-		ObjectDenseIndex* ECSTASY_RESTRICT outIndexPtr = colliderIndices.data();
+		DenseIndex* ECSTASY_RESTRICT outIndexPtr = colliderIndices.data();
 		for (uint32_t i = 0; i < count; i++)
 		{
 			const PackedIndex item = source[i];
@@ -441,7 +441,7 @@ namespace PS_AGONY2D
 			Simd::set<RealIntV4::ValueType, RealIntV4::bits>(-1, 0, -1, 0)
 		));
 
-		const ObjectDenseIndex* ECSTASY_RESTRICT indicesPtr = colliderIndices.data();
+		const DenseIndex* ECSTASY_RESTRICT indicesPtr = colliderIndices.data();
 		const Real* ECSTASY_RESTRICT bodyMinXPtr = aabbs.minX;
 		const Real* ECSTASY_RESTRICT bodyMaxXPtr = aabbs.maxX;
 		const Real* ECSTASY_RESTRICT bodyMinYPtr = aabbs.minY;
@@ -538,7 +538,7 @@ namespace PS_AGONY2D
 				node.maxY = Simd::horizontalMax(nodeMaxY);
 				for (; k < nodeRange; k++)
 				{
-					const ObjectDenseIndex colliderIndex = indicesPtr[nodeStart + k];
+					const DenseIndex colliderIndex = indicesPtr[nodeStart + k];
 
 					const Real bodyMinX = bodyMinXPtr[colliderIndex];
 					const Real bodyMaxX = bodyMaxXPtr[colliderIndex];
@@ -564,7 +564,7 @@ namespace PS_AGONY2D
 				node.maxY = DEAD_MAX;
 				for (uint32_t k = 0; k < nodeRange; k++)
 				{
-					const ObjectDenseIndex colliderIndex = indicesPtr[nodeStart + k];
+					const DenseIndex colliderIndex = indicesPtr[nodeStart + k];
 
 					const Real bodyMinX = bodyMinXPtr[colliderIndex];
 					const Real bodyMaxX = bodyMaxXPtr[colliderIndex];

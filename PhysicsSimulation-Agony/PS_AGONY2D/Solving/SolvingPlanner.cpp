@@ -102,9 +102,9 @@ namespace PS_AGONY2D
 			return static_cast<uint32_t>(std::bit_width(bodiesPerLine - 1));
 		}
 
-		inline bool isStatic(ObjectDenseIndex bodyIndex, IndexRange staticRange) noexcept
+		inline bool isStatic(DenseIndex bodyIndex, IndexRange staticRange) noexcept
 		{
-			return static_cast<ObjectDenseIndex>(bodyIndex - staticRange.begin) < staticRange.size();
+			return static_cast<DenseIndex>(bodyIndex - staticRange.begin) < staticRange.size();
 		}
 
 		struct GroupMap
@@ -663,7 +663,7 @@ namespace PS_AGONY2D
 
 	void SolvingPlanner::planSingleStandardExecution(
 		SolvingPlan& outPlan,
-		std::span<const ObjectDenseIndex> objects,
+		std::span<const DenseIndex> objects,
 		IndexRange claimRange,
 		IndexRange staticRange,
 		bool hasStaticStaticPairs,
@@ -681,7 +681,7 @@ namespace PS_AGONY2D
 
 		const size_t groupCount = map.count;
 		const size_t objectCount = objects.size();
-		const ObjectDenseIndex* ECSTASY_RESTRICT objectsPtr = objects.data();
+		const DenseIndex* ECSTASY_RESTRICT objectsPtr = objects.data();
 
 		adjacencyOffsets.assign(groupCount + 1, 0);
 		size_t* ECSTASY_RESTRICT offsets = adjacencyOffsets.data();
@@ -689,7 +689,7 @@ namespace PS_AGONY2D
 		size_t schedulable = 0;
 		for (size_t i = 0; i < objectCount; i++)
 		{
-			const ObjectDenseIndex body = objectsPtr[i];
+			const DenseIndex body = objectsPtr[i];
 			if (hasStaticStaticPairs && isStatic(body, staticRange))
 				continue;
 
@@ -725,7 +725,7 @@ namespace PS_AGONY2D
 
 		for (size_t i = 0; i < objectCount; i++)
 		{
-			const ObjectDenseIndex body = objectsPtr[i];
+			const DenseIndex body = objectsPtr[i];
 			if (hasStaticStaticPairs && isStatic(body, staticRange))
 				continue;
 
@@ -798,12 +798,12 @@ namespace PS_AGONY2D
 				const int32_t workerId = static_cast<int32_t>(worker);
 				const Pass& pass = passOffsets[wave * workerCount + worker];
 
-				const auto claim = [&](ObjectDenseIndex body)
+				const auto claim = [&](DenseIndex body)
 					{
 						if (isStatic(body, staticRange))
 							return true;
 
-						const ObjectDenseIndex local = static_cast<ObjectDenseIndex>(body - claimRange.begin);
+						const DenseIndex local = static_cast<DenseIndex>(body - claimRange.begin);
 						if (local >= claimRange.size())
 							return false;
 

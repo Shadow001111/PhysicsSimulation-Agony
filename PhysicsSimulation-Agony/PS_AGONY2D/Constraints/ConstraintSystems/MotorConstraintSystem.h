@@ -28,7 +28,7 @@ namespace PS_AGONY2D
 		};
 
 		// Call through SceneEditor::createMotor (wakes the body, registers the attachment).
-		ObjectDenseIndex createAt(ObjectDenseIndex bodyIndex, const CreateParams& p)
+		DenseIndex createAt(DenseIndex bodyIndex, const CreateParams& p)
 		{
 			return createImpl(bodyIndex, p.targetSpeed, p.maxTorque);
 		}
@@ -39,7 +39,7 @@ namespace PS_AGONY2D
 
 		void flushCommands(const BodySoA& bodies, std::vector<Handle>& bodiesToWake) override
 		{
-			flushImpl(bodies, bodiesToWake, [this](const ConstraintCommand& c, ObjectDenseIndex i)
+			flushImpl(bodies, bodiesToWake, [this](const ConstraintCommand& c, DenseIndex i)
 				{
 					switch (static_cast<Cmd>(c.type))
 					{
@@ -49,7 +49,7 @@ namespace PS_AGONY2D
 				});
 		}
 
-		std::optional<Data> getDataAt(ObjectDenseIndex i, const BodySoA& bodies) const noexcept
+		std::optional<Data> getDataAt(DenseIndex i, const BodySoA& bodies) const noexcept
 		{
 			if (i >= soa.getCount()) return std::nullopt;
 			Data d;

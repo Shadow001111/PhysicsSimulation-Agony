@@ -28,7 +28,7 @@ namespace PS_AGONY_EDITOR::Bridge
 
 	struct QueryScratch
 	{
-		std::vector<ObjectDenseIndex> found;
+		std::vector<DenseIndex> found;
 	};
 
 	struct BodyInfo

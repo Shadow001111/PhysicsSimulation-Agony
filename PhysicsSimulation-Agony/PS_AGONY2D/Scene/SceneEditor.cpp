@@ -23,9 +23,9 @@ namespace PS_AGONY2D
         sleepManager(sleepManager)
     {}
 
-    ObjectDenseIndex SceneEditor::findBody(Handle body, const char* callerName) const
+    DenseIndex SceneEditor::findBody(Handle body, const char* callerName) const
     {
-        const ObjectDenseIndex bodyIndex = bodies.indexOf(body);
+        const DenseIndex bodyIndex = bodies.indexOf(body);
         if (bodyIndex == Handle::NULL_DENSE_INDEX)
         {
             std::cerr << "[AGONY][Simulation::" << callerName << "]: Failed: bodyHandle is stale.\n";
@@ -43,7 +43,7 @@ namespace PS_AGONY2D
         staticEdits.clear();
     }
 
-    void SceneEditor::markColliderEdited(ObjectDenseIndex colliderIndex)
+    void SceneEditor::markColliderEdited(DenseIndex colliderIndex)
     {
         staticEdits.markCollider(bodies, colliders, colliderIndex);
     }

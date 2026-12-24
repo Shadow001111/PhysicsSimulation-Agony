@@ -2,9 +2,9 @@
 
 namespace PS_AGONY2D
 {
-	ObjectDenseIndex SpringSoA::append(ObjectDenseIndex indexA, ObjectDenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Real restLength, Real stiffness, Real damping)
+	DenseIndex SpringSoA::append(DenseIndex indexA, DenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Real restLength, Real stiffness, Real damping)
 	{
-		const ObjectDenseIndex newIndex = getCount();
+		const DenseIndex newIndex = getCount();
 
 		this->bodyIndexPair.emplace_back(indexA, indexB);
 		this->localAnchorA.push_back(anchorA);
@@ -18,7 +18,7 @@ namespace PS_AGONY2D
 		return newIndex;
 	}
 
-	void SpringSoA::swap(ObjectDenseIndex a, ObjectDenseIndex b)
+	void SpringSoA::swap(DenseIndex a, DenseIndex b)
 	{
 		if (a == b || a >= getCount() || b >= getCount()) [[unlikely]]
 		{
@@ -56,7 +56,7 @@ namespace PS_AGONY2D
 	}
 
 	SpringSoAViewer::SpringSoAViewer(const SpringSoA& data) noexcept :
-		SpringSoAViewer(data, IndexRange{ 0, static_cast<ObjectDenseIndex>(data.getCount()) })
+		SpringSoAViewer(data, IndexRange{ 0, static_cast<DenseIndex>(data.getCount()) })
 	{
 	}
 

@@ -11,7 +11,7 @@ namespace PS_AGONY2D
         // 'ascendingIndices' must be sorted ascending. Visits the body nearest the Dynamic/Sleeping boundary first,
         // because each adjacent move swaps with the boundary-side body of the source group.
         template<bool TO_SLEEP, class Func>
-        void forEachNearestBoundaryFirst(std::span<const ObjectDenseIndex> ascendingIndices, Func&& func)
+        void forEachNearestBoundaryFirst(std::span<const DenseIndex> ascendingIndices, Func&& func)
         {
             constexpr bool DESCENDING = TO_SLEEP == SLEEPING_AFTER_DYNAMIC;
             if constexpr (DESCENDING)
@@ -20,12 +20,12 @@ namespace PS_AGONY2D
             }
             else
             {
-                for (const ObjectDenseIndex index : ascendingIndices) func(index);
+                for (const DenseIndex index : ascendingIndices) func(index);
             }
         }
     }
 
-    void SleepManager::sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId)
+    void SleepManager::sleepBody(DenseIndex bodyIndex, uint32_t sleepIslandId)
     {
         objectStorage.bodies.sleepIslandId[bodyIndex] = sleepIslandId;
 
@@ -44,7 +44,7 @@ namespace PS_AGONY2D
         sleptSincePass = true;
     }
 
-    ObjectDenseIndex SleepManager::wakeOne(ObjectDenseIndex bodyIndex)
+    DenseIndex SleepManager::wakeOne(DenseIndex bodyIndex)
     {
         if (!objectStorage.bodies.inGroup(bodyIndex, BodyGroup::Sleeping)) [[unlikely]] return bodyIndex;
 
@@ -59,7 +59,7 @@ namespace PS_AGONY2D
         return bodyIndex;
     }
 
-    ObjectDenseIndex SleepManager::wakeBody(ObjectDenseIndex bodyIndex)
+    DenseIndex SleepManager::wakeBody(DenseIndex bodyIndex)
     {
         if (!objectStorage.bodies.inGroup(bodyIndex, BodyGroup::Sleeping)) [[unlikely]] return bodyIndex;
 
@@ -92,7 +92,7 @@ namespace PS_AGONY2D
 
         // Indices are resolved once and ordered, so each move swaps only with the boundary-side body.
         std::sort(wakeScratch.begin(), wakeScratch.end());
-        forEachNearestBoundaryFirst<false>(wakeScratch, [this](ObjectDenseIndex index) { wakeOne(index); });
+        forEachNearestBoundaryFirst<false>(wakeScratch, [this](DenseIndex index) { wakeOne(index); });
     }
 
     void SleepManager::wakeAllBodies()
@@ -124,7 +124,7 @@ namespace PS_AGONY2D
 
         if (result.sleepyBodies.data() == nullptr || result.sleepyBodies.empty()) return;
 
-        forEachNearestBoundaryFirst<true>(result.sleepyBodies, [this, &result](ObjectDenseIndex index)
+        forEachNearestBoundaryFirst<true>(result.sleepyBodies, [this, &result](DenseIndex index)
             {
                 sleepBody(index, result.getSleepIslandId(objectStorage.bodies.islandId[index]));
             });

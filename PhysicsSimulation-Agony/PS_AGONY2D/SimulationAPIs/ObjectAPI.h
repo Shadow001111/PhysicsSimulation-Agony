@@ -22,24 +22,24 @@ namespace PS_AGONY2D
 		ObjectAPI& operator=(const ObjectAPI&) = delete;
 
 		// Creation (dense indices).
-		std::optional<ObjectDenseIndex> createBody(const CreateParams::Body& params) { return sceneEditor.createBody(params); }
-		std::optional<ObjectDenseIndex> createCircleCollider(const CreateParams::CircleCollider& params) { return sceneEditor.createCircleCollider(params); }
-		std::optional<ObjectDenseIndex> createBoxCollider(const CreateParams::BoxCollider& params) { return sceneEditor.createBoxCollider(params); }
+		std::optional<DenseIndex> createBody(const CreateParams::Body& params) { return sceneEditor.createBody(params); }
+		std::optional<DenseIndex> createCircleCollider(const CreateParams::CircleCollider& params) { return sceneEditor.createCircleCollider(params); }
+		std::optional<DenseIndex> createBoxCollider(const CreateParams::BoxCollider& params) { return sceneEditor.createBoxCollider(params); }
 		std::optional<PolygonColliderCreateResult> createPolygonCollider(const CreateParams::PolygonCollider& params) { return sceneEditor.createPolygonCollider(params); }
-		std::optional<ObjectDenseIndex> createCapsuleCollider(const CreateParams::CapsuleCollider& params) { return sceneEditor.createCapsuleCollider(params); }
+		std::optional<DenseIndex> createCapsuleCollider(const CreateParams::CapsuleCollider& params) { return sceneEditor.createCapsuleCollider(params); }
 
-		std::optional<ObjectDenseIndex> createCircle(const CreateParams::Circle& params) { return sceneEditor.createCircle(params); }
-		std::optional<ObjectDenseIndex> createBox(const CreateParams::Box& params) { return sceneEditor.createBox(params); }
-		std::optional<ObjectDenseIndex> createPolygon(const CreateParams::Polygon& params) { return sceneEditor.createPolygon(params); }
-		std::optional<ObjectDenseIndex> createCapsule(const CreateParams::Capsule& params) { return sceneEditor.createCapsule(params); }
+		std::optional<DenseIndex> createCircle(const CreateParams::Circle& params) { return sceneEditor.createCircle(params); }
+		std::optional<DenseIndex> createBox(const CreateParams::Box& params) { return sceneEditor.createBox(params); }
+		std::optional<DenseIndex> createPolygon(const CreateParams::Polygon& params) { return sceneEditor.createPolygon(params); }
+		std::optional<DenseIndex> createCapsule(const CreateParams::Capsule& params) { return sceneEditor.createCapsule(params); }
 
 		// Persistent handles. Valid across swap-and-pop; stale after destroy (generation bump).
 		// Dense indices are only stable until the next create/destroy; handles survive it.
-		Handle getBodyHandle(ObjectDenseIndex bodyIndex) const noexcept
+		Handle getBodyHandle(DenseIndex bodyIndex) const noexcept
 		{
 			return bodyIndex < objectStorage.bodies.getCount() ? objectStorage.bodies.handleAtUnchecked(bodyIndex) : Handle{};
 		}
-		Handle getColliderHandle(ObjectDenseIndex colliderIndex) const noexcept
+		Handle getColliderHandle(DenseIndex colliderIndex) const noexcept
 		{
 			return colliderIndex < objectStorage.colliders.getCount() ? objectStorage.colliders.handleAtUnchecked(colliderIndex) : Handle{};
 		}
@@ -47,12 +47,12 @@ namespace PS_AGONY2D
 		bool isBodyValid(Handle h) const noexcept { return objectStorage.bodies.isValid(h); }
 		bool isColliderValid(Handle h) const noexcept { return objectStorage.colliders.isValid(h); }
 
-		ObjectDenseIndex getBodyIndex(Handle h) const noexcept { return objectStorage.bodies.indexOf(h); }
-		ObjectDenseIndex getColliderIndex(Handle h) const noexcept { return objectStorage.colliders.indexOf(h); }
+		DenseIndex getBodyIndex(Handle h) const noexcept { return objectStorage.bodies.indexOf(h); }
+		DenseIndex getColliderIndex(Handle h) const noexcept { return objectStorage.colliders.indexOf(h); }
 
 		// Hot path: no validation. Handle must be alive.
-		ObjectDenseIndex getBodyIndexUnchecked(Handle h) const noexcept { return objectStorage.bodies.indexOfUnchecked(h); }
-		ObjectDenseIndex getColliderIndexUnchecked(Handle h) const noexcept { return objectStorage.colliders.indexOfUnchecked(h); }
+		DenseIndex getBodyIndexUnchecked(Handle h) const noexcept { return objectStorage.bodies.indexOfUnchecked(h); }
+		DenseIndex getColliderIndexUnchecked(Handle h) const noexcept { return objectStorage.colliders.indexOfUnchecked(h); }
 
 		// Handle-returning creators.
 		std::optional<Handle> createBodyH(const CreateParams::Body& params) { return toBodyHandle(sceneEditor.createBody(params)); }
@@ -97,7 +97,7 @@ namespace PS_AGONY2D
 		PolygonSoAViewer getPolygons() const noexcept { return PolygonSoAViewer(objectStorage.polygons); }
 		CapsuleSoAViewer getCapsules() const noexcept { return CapsuleSoAViewer(objectStorage.capsules); }
 
-		std::optional<BodyData> getBodyData(ObjectDenseIndex index) const noexcept
+		std::optional<BodyData> getBodyData(DenseIndex index) const noexcept
 		{
 			return objectStorage.bodies.getBodyData(index);
 		}
@@ -106,10 +106,10 @@ namespace PS_AGONY2D
 		std::optional<BodyData> getBodyDataH(Handle body) const noexcept { return sceneEditor.getBodyData(body); }
 		std::optional<ColliderData> getColliderDataH(Handle collider) const noexcept { return sceneEditor.getColliderData(collider); }
 
-		std::span<const ObjectDenseIndex> getBodyColliders(ObjectDenseIndex bodyIndex) const
+		std::span<const DenseIndex> getBodyColliders(DenseIndex bodyIndex) const
 		{
 			if (bodyIndex >= objectStorage.bodies.getCount()) { return {}; }
-			std::span<const ObjectDenseIndex> indicesSpan = objectStorage.bodies.colliderIndices[bodyIndex];
+			std::span<const DenseIndex> indicesSpan = objectStorage.bodies.colliderIndices[bodyIndex];
 			return indicesSpan;
 		}
 
@@ -118,11 +118,11 @@ namespace PS_AGONY2D
 			return objectStorage.bodies.range(group);
 		}
 	private:
-		std::optional<Handle> toBodyHandle(std::optional<ObjectDenseIndex> index) const noexcept
+		std::optional<Handle> toBodyHandle(std::optional<DenseIndex> index) const noexcept
 		{
 			return index ? std::optional<Handle>(objectStorage.bodies.handleAtUnchecked(*index)) : std::nullopt;
 		}
-		std::optional<Handle> toColliderHandle(std::optional<ObjectDenseIndex> index) const noexcept
+		std::optional<Handle> toColliderHandle(std::optional<DenseIndex> index) const noexcept
 		{
 			return index ? std::optional<Handle>(objectStorage.colliders.handleAtUnchecked(*index)) : std::nullopt;
 		}

@@ -21,7 +21,7 @@ namespace PS_AGONY2D
 
         // Waking reorders bodies, so indices are read afterwards.
         sleepManager.wakeBody(bodies.indexOfUnchecked(handleA));
-        ObjectDenseIndex bodyIndexB = Handle::NULL_DENSE_INDEX;
+        DenseIndex bodyIndexB = Handle::NULL_DENSE_INDEX;
         if constexpr (!System::IsSingleBody)
         {
             sleepManager.wakeBody(bodies.indexOfUnchecked(handleB));
@@ -56,12 +56,12 @@ namespace PS_AGONY2D
         return createConstraint<MotorConstraintSystem>(params);
     }
 
-    void SceneEditor::destroyConstraintInternal(ConstraintType type, ObjectDenseIndex constraintIndex)
+    void SceneEditor::destroyConstraintInternal(ConstraintType type, DenseIndex constraintIndex)
     {
         const IConstraintSystem& system = constraintStorage.getSystem(type);
         if (constraintIndex >= system.getCount()) return;
 
-        ObjectDenseIndex bodyIndexA, bodyIndexB;
+        DenseIndex bodyIndexA, bodyIndexB;
         system.getBodyIndices(constraintIndex, bodyIndexA, bodyIndexB);
 
         // Waking reorders bodies, so they are tracked by handle.

@@ -18,10 +18,10 @@ namespace PS_AGONY_EDITOR::Bridge
 	{
 		out.clear();
 		ObjectAPI& objects = sim.objects();
-		const ObjectDenseIndex bodyIndex = objects.getBodyIndex(body);
+		const DenseIndex bodyIndex = objects.getBodyIndex(body);
 		if (bodyIndex == Handle::NULL_DENSE_INDEX) return;
 
-		for (const ObjectDenseIndex colliderIndex : objects.getBodyColliders(bodyIndex))
+		for (const DenseIndex colliderIndex : objects.getBodyColliders(bodyIndex))
 		{
 			out.push_back(objects.getColliderHandle(colliderIndex));
 		}
@@ -32,11 +32,11 @@ namespace PS_AGONY_EDITOR::Bridge
 	{
 		out.clear();
 		ObjectAPI& objects = sim.objects();
-		const ObjectDenseIndex bodyIndex = objects.getBodyIndex(body);
+		const DenseIndex bodyIndex = objects.getBodyIndex(body);
 		if (bodyIndex == Handle::NULL_DENSE_INDEX) return;
 
 		const ColliderSoAViewer colliders = objects.getColliders();
-		for (const ObjectDenseIndex colliderIndex : objects.getBodyColliders(bodyIndex))
+		for (const DenseIndex colliderIndex : objects.getBodyColliders(bodyIndex))
 		{
 			out.push_back(AABB{
 				.minX = colliders.aabbMinX[colliderIndex],
@@ -79,7 +79,7 @@ namespace PS_AGONY_EDITOR::Bridge
 
 	bool setColliderCallback(Simulation& sim, Handle collider, CollisionCallbackIndex callbackId, Real threshold)
 	{
-		const ObjectDenseIndex colliderIndex = sim.objects().getColliderIndex(collider);
+		const DenseIndex colliderIndex = sim.objects().getColliderIndex(collider);
 		return sim.setColliderCollisionCallback(colliderIndex, callbackId, threshold);
 	}
 

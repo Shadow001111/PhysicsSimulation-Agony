@@ -15,7 +15,7 @@ namespace PS_AGONY2D
 		// Body data is read-only here; the warm start is applied separately in warmStart().
 		const Real* ECSTASY_RESTRICT invInertiaPtr = bodies->invInertia.data();
 
-		const ObjectDenseIndex* ECSTASY_RESTRICT bodyIndexPtr = viewer.bodyIndex;
+		const DenseIndex* ECSTASY_RESTRICT bodyIndexPtr = viewer.bodyIndex;
 		const Real* ECSTASY_RESTRICT targetSpeedPtr = viewer.targetSpeed;
 		const Real* ECSTASY_RESTRICT maxTorquePtr = viewer.maxTorque;
 		Real* ECSTASY_RESTRICT accumulatedImpulsePtr = const_cast<Real*>(viewer.accumulatedImpulse);
@@ -30,7 +30,7 @@ namespace PS_AGONY2D
 			const size_t i = indicesPtr[n];
 			MotorConstraintData& data = constraintDataPtr[n];
 
-			const ObjectDenseIndex bodyIndex = bodyIndexPtr[i];
+			const DenseIndex bodyIndex = bodyIndexPtr[i];
 			const Real invInertia = invInertiaPtr[bodyIndex];
 
 			data.bodyIndex = bodyIndex;

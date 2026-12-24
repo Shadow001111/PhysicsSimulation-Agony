@@ -8,7 +8,7 @@
 // Define all scalar SoA fields.
 // comOffset = localOffset - owner's localCenterOfMass. Kept in sync by SceneEditor.
 #define PS_AGONY_COLLIDER_SOA_SCALAR_FIELDS(F) \
-	F(bodyIndex, ObjectDenseIndex) \
+	F(bodyIndex, DenseIndex) \
 	F(localOffset, Vec2) \
 	F(comOffset, Vec2) \
 	F(localRotation, Real) \
@@ -19,7 +19,7 @@
 	F(worldRotationSin, Real) \
 	F(materialIndex, MaterialIndex) \
 	F(shapeType, ColliderShapeType) \
-	F(shapeIndex, ObjectDenseIndex) \
+	F(shapeIndex, DenseIndex) \
 	F(aabbMinX, Real) \
 	F(aabbMinY, Real) \
 	F(aabbMaxX, Real) \
@@ -44,23 +44,23 @@ namespace PS_AGONY2D
 		IndexRange range(BodyGroup group) const noexcept { return groups.range(group, getCount()); }
 		IndexRange liveRange() const noexcept { return groups.liveRange(); }
 
-		ObjectDenseIndex append(
-			ObjectDenseIndex bodyIndexIn,
+		DenseIndex append(
+			DenseIndex bodyIndexIn,
 			Vec2 localOffset,
 			Real localRotationIn,
 			MaterialIndex materialIndexIn,
 			ColliderShapeType shapeTypeIn,
-			ObjectDenseIndex shapeIndexIn
+			DenseIndex shapeIndexIn
 		);
 
 		// Swaps two colliders in every field (handles included). Does not touch groups or external references.
-		void swap(ObjectDenseIndex a, ObjectDenseIndex b);
+		void swap(DenseIndex a, DenseIndex b);
 		void popBack();
 
 		bool isValid(Handle h) const noexcept { return handles.isValid(h); }
-		ObjectDenseIndex indexOf(Handle h) const noexcept { return handles.indexOf(h); }
-		ObjectDenseIndex indexOfUnchecked(Handle h) const noexcept { return handles.indexOfUnchecked(h); }
-		Handle handleAtUnchecked(ObjectDenseIndex index) const noexcept { return handles.handleAtUnchecked(index); }
+		DenseIndex indexOf(Handle h) const noexcept { return handles.indexOf(h); }
+		DenseIndex indexOfUnchecked(Handle h) const noexcept { return handles.indexOfUnchecked(h); }
+		Handle handleAtUnchecked(DenseIndex index) const noexcept { return handles.handleAtUnchecked(index); }
 
 		size_t getCount() const noexcept { return bodyIndex.size(); }
 		size_t getMemoryUsage() const noexcept;

@@ -81,14 +81,14 @@ namespace PS_AGONY2D
 		this->capsules = capsules;
 	}
 
-	Raycaster::LocalHit Raycaster::rayCircle(ObjectDenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const
+	Raycaster::LocalHit Raycaster::rayCircle(DenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const
 	{
 		LocalHit hit{};
 		hitCircleLocal(q0.x, q0.y, dl.x, dl.y, circles.radius[shapeIndex], best, hit.distance, hit.localNormal);
 		return hit;
 	}
 
-	Raycaster::LocalHit Raycaster::rayBox(ObjectDenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const
+	Raycaster::LocalHit Raycaster::rayBox(DenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const
 	{
 		const Real hw = boxes.halfWidth[shapeIndex];
 		const Real hh = boxes.halfHeight[shapeIndex];
@@ -132,7 +132,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	Raycaster::LocalHit Raycaster::rayPolygon(ObjectDenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const
+	Raycaster::LocalHit Raycaster::rayPolygon(DenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const
 	{
 		const PolygonGeometry& g = polygons.geometry[shapeIndex];
 		const Vec2* vertices = g.vertices();
@@ -177,7 +177,7 @@ namespace PS_AGONY2D
 		return { tEnter, normals[enterEdge] };
 	}
 
-	Raycaster::LocalHit Raycaster::rayCapsule(ObjectDenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const
+	Raycaster::LocalHit Raycaster::rayCapsule(DenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const
 	{
 		const Real halfLength = capsules.halfLength[shapeIndex];
 		const Real radius = capsules.radius[shapeIndex];
@@ -218,7 +218,7 @@ namespace PS_AGONY2D
 	}
 
 	Raycaster::LocalHit Raycaster::intersectCollider(
-		ObjectDenseIndex colliderIndex,
+		DenseIndex colliderIndex,
 		Vec2 origin,
 		Vec2 dir,
 		Real best
@@ -232,7 +232,7 @@ namespace PS_AGONY2D
 		const Vec2 q0 = { cs * rx + sn * ry, cs * ry - sn * rx };
 		const Vec2 dl = { cs * dir.x + sn * dir.y, cs * dir.y - sn * dir.x };
 
-		const ObjectDenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
+		const DenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
 		switch (colliders.shapeType[colliderIndex])
 		{
 		case ColliderShapeType::Circle:
@@ -273,7 +273,7 @@ namespace PS_AGONY2D
 
 		const BvhTreeView view = tree.view();
 		const BvhNode* ECSTASY_RESTRICT nodes = view.nodes;
-		const ObjectDenseIndex* ECSTASY_RESTRICT treeColliders = view.indices;
+		const DenseIndex* ECSTASY_RESTRICT treeColliders = view.indices;
 
 		Real bestDist = ray.maxDistance;
 		Vec2 bestLocalNormal{ Real(0), Real(0) };
@@ -374,8 +374,8 @@ namespace PS_AGONY2D
 				const uint32_t lane = std::countr_zero(mask);
 				mask &= mask - 1;
 
-				const ObjectDenseIndex collider = treeColliders[node.begin + lane];
-				const ObjectDenseIndex body = colliders.bodyIndex[collider];
+				const DenseIndex collider = treeColliders[node.begin + lane];
+				const DenseIndex body = colliders.bodyIndex[collider];
 				if (body == filter.ignoreBody) continue;
 
 				const LocalHit hit = intersectCollider(collider, ray.origin, dir, bestDist);

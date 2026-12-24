@@ -10,7 +10,7 @@ namespace PS_AGONY2D
 	{
 		BodySoA& bodies;
 		const Simulation& simulation;
-		std::span<const ObjectDenseIndex> targets; // Live dynamic bodies, valid for this call only.
+		std::span<const DenseIndex> targets; // Live dynamic bodies, valid for this call only.
 		Real deltaTime;
 	};
 
@@ -47,11 +47,11 @@ namespace PS_AGONY2D
 	private:
 		void execute(const UpdaterRunData& runData) final
 		{
-			CacheLineAlignedVector<ObjectDenseIndex>& resolvedTargets = runData.resolvedTargets;
+			CacheLineAlignedVector<DenseIndex>& resolvedTargets = runData.resolvedTargets;
 			resolvedTargets.clear();
 			for (size_t targetIndex = 0; targetIndex < targets.size();)
 			{
-				const ObjectDenseIndex bodyIndex = runData.bodies.indexOf(targets[targetIndex]);
+				const DenseIndex bodyIndex = runData.bodies.indexOf(targets[targetIndex]);
 				if (bodyIndex == Handle::NULL_DENSE_INDEX)
 				{
 					targets[targetIndex] = targets.back();

@@ -2,9 +2,9 @@
 
 namespace PS_AGONY2D
 {
-	ObjectDenseIndex SliderJointSoA::append(ObjectDenseIndex indexA, ObjectDenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Vec2 axisA, Real stiffness, Real damping, Real lowerLimit, Real upperLimit, bool enableLimit)
+	DenseIndex SliderJointSoA::append(DenseIndex indexA, DenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Vec2 axisA, Real stiffness, Real damping, Real lowerLimit, Real upperLimit, bool enableLimit)
 	{
-		const ObjectDenseIndex newIndex = getCount();
+		const DenseIndex newIndex = getCount();
 
 		this->bodyIndexPair.emplace_back(indexA, indexB);
 		this->localAnchorA.push_back(anchorA);
@@ -21,7 +21,7 @@ namespace PS_AGONY2D
 		return newIndex;
 	}
 
-	void SliderJointSoA::swap(ObjectDenseIndex a, ObjectDenseIndex b)
+	void SliderJointSoA::swap(DenseIndex a, DenseIndex b)
 	{
 		if (a == b || a >= getCount() || b >= getCount()) [[unlikely]]
 		{
@@ -59,7 +59,7 @@ namespace PS_AGONY2D
 	}
 
 	SliderJointSoAViewer::SliderJointSoAViewer(const SliderJointSoA& data) noexcept :
-		SliderJointSoAViewer(data, IndexRange{ 0, static_cast<ObjectDenseIndex>(data.getCount()) })
+		SliderJointSoAViewer(data, IndexRange{ 0, static_cast<DenseIndex>(data.getCount()) })
 	{
 	}
 

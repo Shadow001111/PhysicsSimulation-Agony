@@ -2,9 +2,9 @@
 
 namespace PS_AGONY2D
 {
-	ObjectDenseIndex RevoluteJointSoA::append(ObjectDenseIndex indexA, ObjectDenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Real stiffness, Real damping)
+	DenseIndex RevoluteJointSoA::append(DenseIndex indexA, DenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Real stiffness, Real damping)
 	{
-		const ObjectDenseIndex newIndex = getCount();
+		const DenseIndex newIndex = getCount();
 
 		this->bodyIndexPair.emplace_back(indexA, indexB);
 		this->localAnchorA.push_back(anchorA);
@@ -17,7 +17,7 @@ namespace PS_AGONY2D
 		return newIndex;
 	}
 
-	void RevoluteJointSoA::swap(ObjectDenseIndex a, ObjectDenseIndex b)
+	void RevoluteJointSoA::swap(DenseIndex a, DenseIndex b)
 	{
 		if (a == b || a >= getCount() || b >= getCount()) [[unlikely]]
 		{
@@ -55,7 +55,7 @@ namespace PS_AGONY2D
 	}
 
 	RevoluteJointSoAViewer::RevoluteJointSoAViewer(const RevoluteJointSoA& data) noexcept :
-		RevoluteJointSoAViewer(data, IndexRange{ 0, static_cast<ObjectDenseIndex>(data.getCount()) })
+		RevoluteJointSoAViewer(data, IndexRange{ 0, static_cast<DenseIndex>(data.getCount()) })
 	{
 	}
 

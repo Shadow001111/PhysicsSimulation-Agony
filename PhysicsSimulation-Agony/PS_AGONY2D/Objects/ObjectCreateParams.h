@@ -14,7 +14,7 @@ namespace PS_AGONY2D
 	// A concave outline may be split into several convex colliders on the same body.
 	struct PolygonColliderCreateResult
 	{
-		std::vector<ObjectDenseIndex> colliderIndices;
+		std::vector<DenseIndex> colliderIndices;
 	};
 }
 

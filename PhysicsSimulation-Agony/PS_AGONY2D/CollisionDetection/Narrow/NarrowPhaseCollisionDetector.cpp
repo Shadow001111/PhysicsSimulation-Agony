@@ -404,7 +404,7 @@ namespace PS_AGONY2D
 				const size_t groupIndex = collisionFuncs.unsafeIndex(upper >> 32, lower >> 32);
 
 				// Cast to 32-bit throws higher bits away.
-				canonicalPairs[i] = { ObjectDenseIndex(lower), ObjectDenseIndex(upper) };
+				canonicalPairs[i] = { DenseIndex(lower), DenseIndex(upper) };
 				groupIndices[i] = uint8_t(groupIndex);
 				groupOffsets[groupIndex]++;
 			}
@@ -455,8 +455,8 @@ namespace PS_AGONY2D
 		// Overwrites the index view of the union with handles.
 		auto toHandles = [&handles](CollisionData& collision)
 			{
-				const ObjectDenseIndex indexA = collision.indexA;
-				const ObjectDenseIndex indexB = collision.indexB;
+				const DenseIndex indexA = collision.indexA;
+				const DenseIndex indexB = collision.indexB;
 				collision.colliderA = handles.handleAtUnchecked(indexA);
 				collision.colliderB = handles.handleAtUnchecked(indexB);
 			};

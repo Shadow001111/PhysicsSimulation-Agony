@@ -17,7 +17,7 @@ namespace PS_AGONY2D
         const Real* ECSTASY_RESTRICT positionYPtr = colliders.worldPosY;
         const Real* ECSTASY_RESTRICT rotationCosPtr = colliders.worldRotationCos;
         const Real* ECSTASY_RESTRICT rotationSinPtr = colliders.worldRotationSin;
-        const ObjectDenseIndex* ECSTASY_RESTRICT shapeIndexPtr = colliders.shapeIndex;
+        const DenseIndex* ECSTASY_RESTRICT shapeIndexPtr = colliders.shapeIndex;
 
         const Real* ECSTASY_RESTRICT halfLengthPtr = capsules.halfLength;
         const Real* ECSTASY_RESTRICT capsuleRadiusPtr = capsules.radius;
@@ -27,8 +27,8 @@ namespace PS_AGONY2D
             const Vec2 positionA = { positionXPtr[indexA], positionYPtr[indexA] };
             const Vec2 positionB = { positionXPtr[indexB], positionYPtr[indexB] };
 
-            const ObjectDenseIndex shapeA = shapeIndexPtr[indexA];
-            const ObjectDenseIndex shapeB = shapeIndexPtr[indexB];
+            const DenseIndex shapeA = shapeIndexPtr[indexA];
+            const DenseIndex shapeB = shapeIndexPtr[indexB];
 
             const Real halfLengthA = halfLengthPtr[shapeA];
             const Real halfLengthB = halfLengthPtr[shapeB];

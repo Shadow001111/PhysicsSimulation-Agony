@@ -35,7 +35,7 @@
 // Define complex vector-of-vector fields.
 #define PS_AGONY_BODY_SOA_VECTOR_FIELDS(F) \
     F(attachments, BodyAttachment) \
-    F(colliderIndices, ObjectDenseIndex)
+    F(colliderIndices, DenseIndex)
 
 // Define scratch scalar fields.
 #define PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(F) \
@@ -86,18 +86,18 @@ namespace PS_AGONY2D
 
 		IndexRange range(BodyGroup group) const noexcept { return groups.range(group, getCount()); }
 		IndexRange liveRange() const noexcept { return groups.liveRange(); }
-		BodyGroup groupOf(ObjectDenseIndex index) const noexcept { return groups.groupOf(index); }
+		BodyGroup groupOf(DenseIndex index) const noexcept { return groups.groupOf(index); }
 
-		bool inGroup(ObjectDenseIndex index, BodyGroup group) const noexcept
+		bool inGroup(DenseIndex index, BodyGroup group) const noexcept
 		{
 			const IndexRange groupRange = range(group);
 			return index - groupRange.begin < groupRange.size();
 		}
 
 		// Swaps two bodies in every field (handles included). Does not touch groups or external references.
-		void swap(ObjectDenseIndex a, ObjectDenseIndex b);
+		void swap(DenseIndex a, DenseIndex b);
 
-		ObjectDenseIndex append(
+		DenseIndex append(
 			Vec2 centerOfMass, Vec2 vel, Real rot, Real anglVel,
 			Real mass, Real invMass, Real inertia, Real invInertia,
 			Vec2 localCenterOfMass
@@ -105,20 +105,20 @@ namespace PS_AGONY2D
 
 		void popBack();
 
-		void addAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex);
-		void removeAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex objectIndex);
+		void addAttachment(DenseIndex bodyIndex, ConstraintType type, DenseIndex objectIndex);
+		void removeAttachment(DenseIndex bodyIndex, ConstraintType type, DenseIndex objectIndex);
 		// In place (position in the list is kept). No-op if not found.
-		void replaceAttachment(ObjectDenseIndex bodyIndex, ConstraintType type, ObjectDenseIndex oldObjectIndex, ObjectDenseIndex newObjectIndex);
+		void replaceAttachment(DenseIndex bodyIndex, ConstraintType type, DenseIndex oldObjectIndex, DenseIndex newObjectIndex);
 
-		void addCollider(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex);
-		void removeCollider(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex);
+		void addCollider(DenseIndex bodyIndex, DenseIndex colliderIndex);
+		void removeCollider(DenseIndex bodyIndex, DenseIndex colliderIndex);
 
 		bool isValid(Handle h) const noexcept { return handles.isValid(h); }
-		ObjectDenseIndex indexOf(Handle h) const noexcept { return handles.indexOf(h); }
-		ObjectDenseIndex indexOfUnchecked(Handle h) const noexcept { return handles.indexOfUnchecked(h); }
-		Handle handleAtUnchecked(ObjectDenseIndex index) const noexcept { return handles.handleAtUnchecked(index); }
+		DenseIndex indexOf(Handle h) const noexcept { return handles.indexOf(h); }
+		DenseIndex indexOfUnchecked(Handle h) const noexcept { return handles.indexOfUnchecked(h); }
+		Handle handleAtUnchecked(DenseIndex index) const noexcept { return handles.handleAtUnchecked(index); }
 
-		std::optional<BodyData> getBodyData(ObjectDenseIndex index) const noexcept;
+		std::optional<BodyData> getBodyData(DenseIndex index) const noexcept;
 
 		size_t getCount() const noexcept { return com.size(); }
 		size_t getMemoryUsage() const noexcept;

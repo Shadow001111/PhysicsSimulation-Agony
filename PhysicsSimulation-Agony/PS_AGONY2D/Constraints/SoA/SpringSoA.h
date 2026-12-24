@@ -31,17 +31,17 @@ namespace PS_AGONY2D
 
         IndexRange range(ConstraintGroup group) const noexcept { return groups.range(group, getCount()); }
         IndexRange liveRange() const noexcept { return groups.liveRange(); }
-        ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept { return groups.groupOf(index); }
+        ConstraintGroup groupOf(DenseIndex index) const noexcept { return groups.groupOf(index); }
 
-        bool inGroup(ObjectDenseIndex index, ConstraintGroup group) const noexcept
+        bool inGroup(DenseIndex index, ConstraintGroup group) const noexcept
         {
             const IndexRange groupRange = range(group);
             return index - groupRange.begin < groupRange.size();
         }
 
-        ObjectDenseIndex append(ObjectDenseIndex indexA, ObjectDenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Real restLength, Real stiffness, Real damping);
+        DenseIndex append(DenseIndex indexA, DenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Real restLength, Real stiffness, Real damping);
         // Swaps two springs in every field (handles included). Does not touch groups or attachments.
-        void swap(ObjectDenseIndex a, ObjectDenseIndex b);
+        void swap(DenseIndex a, DenseIndex b);
         void popBack();
 
         bool isValid(Handle h) const noexcept { return handles.isValid(h); }

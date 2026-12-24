@@ -12,8 +12,8 @@ namespace PS_AGONY2D
 		CacheLineAlignedVector<Handle> editedColliders;
 	public:
 		// No-ops unless the owning body is Static.
-		void markCollider(BodySoA& bodies, ColliderSoA& colliders, ObjectDenseIndex colliderIndex);
-		void markBody(BodySoA& bodies, ColliderSoA& colliders, ObjectDenseIndex bodyIndex);
+		void markCollider(BodySoA& bodies, ColliderSoA& colliders, DenseIndex colliderIndex);
+		void markBody(BodySoA& bodies, ColliderSoA& colliders, DenseIndex bodyIndex);
 
 		std::span<const Handle> getColliders() const noexcept;
 		void clear() noexcept;

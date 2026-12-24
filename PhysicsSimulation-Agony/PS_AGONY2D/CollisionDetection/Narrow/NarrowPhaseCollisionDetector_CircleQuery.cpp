@@ -15,14 +15,14 @@ namespace PS_AGONY2D
     }
 
     void NarrowPhaseCollisionDetector::findCollisionsInCircle(
-        std::span<const ObjectDenseIndex> collidersToCheck,
+        std::span<const DenseIndex> collidersToCheck,
         Vec2 pos, Real radius,
-        std::vector<std::pair<ObjectDenseIndex, Real>>& outColliding
+        std::vector<std::pair<DenseIndex, Real>>& outColliding
     ) const
     {
-        for (ObjectDenseIndex colliderIndex : collidersToCheck)
+        for (DenseIndex colliderIndex : collidersToCheck)
         {
-            const ObjectDenseIndex shapeIdx = colliders.shapeIndex[colliderIndex];
+            const DenseIndex shapeIdx = colliders.shapeIndex[colliderIndex];
 
             Real sdf;
             switch (colliders.shapeType[colliderIndex])
@@ -41,7 +41,7 @@ namespace PS_AGONY2D
         }
     }
 
-    __forceinline Real NarrowPhaseCollisionDetector::sdfCircle(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const
+    __forceinline Real NarrowPhaseCollisionDetector::sdfCircle(DenseIndex collider, DenseIndex shape, Vec2 pos, Real radius) const
     {
         const Vec2 colliderPos = { colliders.worldPosX[collider], colliders.worldPosY[collider] };
         const Real otherRadius = circles.radius[shape];
@@ -55,7 +55,7 @@ namespace PS_AGONY2D
         return std::sqrt(distSquared) - otherRadius;
     }
 
-    __forceinline Real NarrowPhaseCollisionDetector::sdfBox(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const
+    __forceinline Real NarrowPhaseCollisionDetector::sdfBox(DenseIndex collider, DenseIndex shape, Vec2 pos, Real radius) const
     {
         const Vec2 colliderPos = { colliders.worldPosX[collider], colliders.worldPosY[collider] };
         const Real cosB = colliders.worldRotationCos[collider];
@@ -87,7 +87,7 @@ namespace PS_AGONY2D
         return distInside + distOutside;
     }
 
-    __forceinline Real NarrowPhaseCollisionDetector::sdfPolygon(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const
+    __forceinline Real NarrowPhaseCollisionDetector::sdfPolygon(DenseIndex collider, DenseIndex shape, Vec2 pos, Real radius) const
     {
         const Vec2 colliderPos = { colliders.worldPosX[collider], colliders.worldPosY[collider] };
         const Real cosB = colliders.worldRotationCos[collider];
@@ -122,7 +122,7 @@ namespace PS_AGONY2D
         return maxSeparation;
     }
 
-    __forceinline Real NarrowPhaseCollisionDetector::sdfCapsule(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 pos, Real radius) const
+    __forceinline Real NarrowPhaseCollisionDetector::sdfCapsule(DenseIndex collider, DenseIndex shape, Vec2 pos, Real radius) const
     {
         const Vec2 colliderPos = { colliders.worldPosX[collider], colliders.worldPosY[collider] };
         const Real halfLengthB = capsules.halfLength[shape];

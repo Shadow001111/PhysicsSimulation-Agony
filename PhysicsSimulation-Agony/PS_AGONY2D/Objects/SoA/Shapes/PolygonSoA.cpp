@@ -56,7 +56,7 @@ namespace PS_AGONY2D
 	}
 
 	void PolygonSoA::append(
-		ObjectDenseIndex colliderIndex,
+		DenseIndex colliderIndex,
 		PolygonGeometry&& polygonGeometry
 	)
 	{

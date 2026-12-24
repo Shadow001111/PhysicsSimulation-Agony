@@ -135,12 +135,12 @@ namespace PS_AGONY2D
     {
         for (const Handle handle : bodyHandles)
         {
-            const ObjectDenseIndex bodyIndex = bodies.indexOf(handle);
+            const DenseIndex bodyIndex = bodies.indexOf(handle);
             if (bodyIndex != Handle::NULL_DENSE_INDEX) sleepManager.wakeBody(bodyIndex);
         }
     }
 
-    void SceneEditor::wakeConstraintPartners(ObjectDenseIndex bodyIndex)
+    void SceneEditor::wakeConstraintPartners(DenseIndex bodyIndex)
     {
         constraintWakeScratch.clear();
         constraintStorage.appendPartners(bodies, bodyIndex, constraintWakeScratch);
@@ -167,7 +167,7 @@ namespace PS_AGONY2D
     {
         // The only command is destroy, so no command type handling.
         const ConstraintType type = static_cast<ConstraintType>(command.index);
-        const ObjectDenseIndex index = constraintStorage.getSystem(type).indexOf(command.handle);
+        const DenseIndex index = constraintStorage.getSystem(type).indexOf(command.handle);
         if (index != Handle::NULL_DENSE_INDEX) destroyConstraintInternal(type, index);
     }
 
@@ -175,7 +175,7 @@ namespace PS_AGONY2D
     {
         using Type = SceneCommandType;
 
-        ObjectDenseIndex bodyIndex = bodies.indexOf(command.handle);
+        DenseIndex bodyIndex = bodies.indexOf(command.handle);
         if (bodyIndex == Handle::NULL_DENSE_INDEX) return;
 
         switch (command.type)
@@ -262,7 +262,7 @@ namespace PS_AGONY2D
             bodies.com[bodyIndex].y += sinR * delta.x + cosR * delta.y;
             bodies.renderOldCom[bodyIndex] = bodies.com[bodyIndex];
             bodies.localCenterOfMass[bodyIndex] = { command.valueX, command.valueY };
-            for (const ObjectDenseIndex colliderIndex : bodies.colliderIndices[bodyIndex])
+            for (const DenseIndex colliderIndex : bodies.colliderIndices[bodyIndex])
             {
                 ObjectHelpers::refreshComOffset(bodies, colliders, colliderIndex);
             }
@@ -288,13 +288,13 @@ namespace PS_AGONY2D
     {
         using Type = SceneCommandType;
 
-        ObjectDenseIndex colliderIndex = colliders.indexOf(command.handle);
+        DenseIndex colliderIndex = colliders.indexOf(command.handle);
         if (colliderIndex == Handle::NULL_DENSE_INDEX) return;
 
         staticEdits.markCollider(bodies, colliders, colliderIndex);
         sleepManager.wakeBody(colliders.bodyIndex[colliderIndex]);
         colliderIndex = colliders.indexOfUnchecked(command.handle);
-        const ObjectDenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
+        const DenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
         const ColliderShapeType shapeType = colliders.shapeType[colliderIndex];
 
         switch (command.type)

@@ -73,7 +73,7 @@ namespace PS_AGONY2D
 		};
 
 		std::vector<BvhNode> nodes;
-		CacheLineAlignedVector<ObjectDenseIndex> colliderIndices; // Collider indices, sorted by Morton code.
+		CacheLineAlignedVector<DenseIndex> colliderIndices; // Collider indices, sorted by Morton code.
 		LeafAABBSoA leafAABBs;
 
 		Real baselinePerimeterSum = 0;
@@ -91,7 +91,7 @@ namespace PS_AGONY2D
 		size_t colliderCount() const noexcept { return colliderIndices.size(); }
 		size_t nodeCount() const noexcept { return nodes.size(); }
 		const BvhNode* nodeData() const noexcept { return nodes.data(); }
-		const ObjectDenseIndex* colliderIndexData() const noexcept { return colliderIndices.data(); }
+		const DenseIndex* colliderIndexData() const noexcept { return colliderIndices.data(); }
 
 		// Whether the perimeter sum grew past 'ratio' times its value at the last build.
 		bool isDegraded(Real ratio) const noexcept { return perimeterSum > baselinePerimeterSum * ratio; }
@@ -101,7 +101,7 @@ namespace PS_AGONY2D
 		void getLeafNodeAABBs(std::vector<AABB>& outAABBs) const;
 
 		template <typename ShapeQuery>
-		void queryCollidersInShape(const ShapeQuery& shape, std::vector<ObjectDenseIndex>& outColliders) const;
+		void queryCollidersInShape(const ShapeQuery& shape, std::vector<DenseIndex>& outColliders) const;
 
 		template <typename ShapeQuery>
 		void queryLeafNodeAABBsInShape(const ShapeQuery& shape, std::vector<AABB>& outAABBs) const;
@@ -117,7 +117,7 @@ namespace PS_AGONY2D
 	};
 
 	template <typename ShapeQuery>
-	inline void BvhTree::queryCollidersInShape(const ShapeQuery& shape, std::vector<ObjectDenseIndex>& outColliders) const
+	inline void BvhTree::queryCollidersInShape(const ShapeQuery& shape, std::vector<DenseIndex>& outColliders) const
 	{
 		if (nodes.empty()) return;
 
@@ -129,7 +129,7 @@ namespace PS_AGONY2D
 		const Real* ECSTASY_RESTRICT leafMinYPtr = reinterpret_cast<const Real*>(leafAABBs.minY.data());
 		const Real* ECSTASY_RESTRICT leafMaxYPtr = reinterpret_cast<const Real*>(leafAABBs.maxY.data());
 		const BvhNode* ECSTASY_RESTRICT nodePtr = nodes.data();
-		const ObjectDenseIndex* ECSTASY_RESTRICT indicesPtr = colliderIndices.data();
+		const DenseIndex* ECSTASY_RESTRICT indicesPtr = colliderIndices.data();
 
 		uint32_t stack[BroadPhaseInternal::MAX_STACK_CAPACITY];
 		uint32_t stackSize = 0;

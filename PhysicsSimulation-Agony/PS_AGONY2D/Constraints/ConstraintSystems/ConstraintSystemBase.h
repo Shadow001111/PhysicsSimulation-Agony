@@ -33,7 +33,7 @@ namespace PS_AGONY2D
 
 		// Group layout lives in the SoA. Changed by ConstraintStorage only.
 		virtual IndexRange range(ConstraintGroup group) const noexcept = 0;
-		virtual ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept = 0;
+		virtual ConstraintGroup groupOf(DenseIndex index) const noexcept = 0;
 		virtual GroupRanges<ConstraintGroup>& groups() noexcept = 0;
 		// Flags that the Active range changed (content, order or body layout).
 		virtual void markSoAChanged() noexcept = 0;
@@ -41,14 +41,14 @@ namespace PS_AGONY2D
 		virtual ~IConstraintSystem() = default;
 
 		// Swaps two constraints in every field (handles included). Does not touch groups or body attachments: ConstraintStorage owns that.
-		virtual void swap(ObjectDenseIndex a, ObjectDenseIndex b) = 0;
+		virtual void swap(DenseIndex a, DenseIndex b) = 0;
 		// Removes the last constraint. Callers move it to the Unused group first.
 		virtual void popBack() = 0;
 		// Body indices of a constraint (b == NULL_DENSE_INDEX for single-body). index must be in range.
-		virtual void getBodyIndices(ObjectDenseIndex index, ObjectDenseIndex& a, ObjectDenseIndex& b) const noexcept = 0;
+		virtual void getBodyIndices(DenseIndex index, DenseIndex& a, DenseIndex& b) const noexcept = 0;
 		// Handle -> dense index (Handle::NULL_DENSE_INDEX if stale).
-		virtual ObjectDenseIndex indexOf(Handle h) const noexcept = 0;
-		virtual void remapBodyIndex(ObjectDenseIndex index, ObjectDenseIndex oldBodyIndex, ObjectDenseIndex newBodyIndex) = 0;
+		virtual DenseIndex indexOf(Handle h) const noexcept = 0;
+		virtual void remapBodyIndex(DenseIndex index, DenseIndex oldBodyIndex, DenseIndex newBodyIndex) = 0;
 
 		// Applies and clears the queued modification commands.
 		// Stale handles are dropped; values are sanitized on apply.
@@ -110,7 +110,7 @@ namespace PS_AGONY2D
 				if (resolved == Handle::NULL_DENSE_INDEX) continue;
 				apply(command, resolved);
 
-				ObjectDenseIndex a, b;
+				DenseIndex a, b;
 				getBodyIndices(resolved, a, b);
 				wake.push_back(bodies.handleAtUnchecked(a));
 				if (b != Handle::NULL_DENSE_INDEX) wake.push_back(bodies.handleAtUnchecked(b));
@@ -135,20 +135,20 @@ namespace PS_AGONY2D
 
 		// Appends a constraint (body indices first in args). Returns its dense index. Attachments are ConstraintStorage's job.
 		template<class... Args>
-		ObjectDenseIndex createImpl(Args&&... args)
+		DenseIndex createImpl(Args&&... args)
 		{
-			return static_cast<ObjectDenseIndex>(soa.append(std::forward<Args>(args)...));
+			return static_cast<DenseIndex>(soa.append(std::forward<Args>(args)...));
 		}
 	public:
 		IndexRange range(ConstraintGroup group) const noexcept final { return soa.range(group); }
-		ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept final { return soa.groupOf(index); }
+		ConstraintGroup groupOf(DenseIndex index) const noexcept final { return soa.groupOf(index); }
 		GroupRanges<ConstraintGroup>& groups() noexcept final { return soa.groups; }
 		void markSoAChanged() noexcept final { soa.wasSoAChanged = true; }
 
-		void swap(ObjectDenseIndex a, ObjectDenseIndex b) final { soa.swap(a, b); }
+		void swap(DenseIndex a, DenseIndex b) final { soa.swap(a, b); }
 		void popBack() final { soa.popBack(); }
 
-		void getBodyIndices(ObjectDenseIndex index, ObjectDenseIndex& a, ObjectDenseIndex& b) const noexcept final
+		void getBodyIndices(DenseIndex index, DenseIndex& a, DenseIndex& b) const noexcept final
 		{
 			if constexpr (IsSingleBody)
 			{
@@ -163,7 +163,7 @@ namespace PS_AGONY2D
 			}
 		}
 
-		void remapBodyIndex(ObjectDenseIndex index, ObjectDenseIndex oldBodyIndex, ObjectDenseIndex newBodyIndex) final
+		void remapBodyIndex(DenseIndex index, DenseIndex oldBodyIndex, DenseIndex newBodyIndex) final
 		{
 			if (index >= soa.getCount()) [[unlikely]]
 			{
@@ -208,7 +208,7 @@ namespace PS_AGONY2D
 
 		// Handle lookup. indexOf returns Handle::NULL_DENSE_INDEX if stale.
 		bool isValid(Handle h) const noexcept { return soa.indexOf(h) != Handle::NULL_DENSE_INDEX; }
-		ObjectDenseIndex indexOf(Handle h) const noexcept final { return soa.indexOf(h); }
+		DenseIndex indexOf(Handle h) const noexcept final { return soa.indexOf(h); }
 
 		// nullopt if stale. Derived provides getDataAt (nullopt if out of range).
 		auto getData(Handle h, const BodySoA& bodies) const noexcept
@@ -216,7 +216,7 @@ namespace PS_AGONY2D
 			return static_cast<const Derived&>(*this).getDataAt(soa.indexOf(h), bodies);
 		}
 
-		Handle handleAtUnchecked(ObjectDenseIndex index) const noexcept { return soa.handleAtUnchecked(index); }
+		Handle handleAtUnchecked(DenseIndex index) const noexcept { return soa.handleAtUnchecked(index); }
 
 		size_t getCount() const noexcept final { return soa.getCount(); }
 		size_t getSoAMemoryUsage() const noexcept final { return soa.getMemoryUsage(); }

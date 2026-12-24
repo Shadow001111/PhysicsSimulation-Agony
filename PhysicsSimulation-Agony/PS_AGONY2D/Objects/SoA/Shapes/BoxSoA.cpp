@@ -3,7 +3,7 @@
 namespace PS_AGONY2D
 {
 	void BoxSoA::append(
-		ObjectDenseIndex colliderIndex,
+		DenseIndex colliderIndex,
 		Real halfWidth,
 		Real halfHeight
 	)

@@ -25,7 +25,7 @@ namespace PS_AGONY2D
 			const Vec2* ECSTASY_RESTRICT positionPtr = context.bodies.com.data();
 			Vec2* ECSTASY_RESTRICT velocityPtr = context.bodies.velocity.data();
 
-			const ObjectDenseIndex c = context.bodies.indexOf(container);
+			const DenseIndex c = context.bodies.indexOf(container);
 			if (c == Handle::NULL_DENSE_INDEX) return;
 
 			const Vec2 center = positionPtr[c];
@@ -35,7 +35,7 @@ namespace PS_AGONY2D
 			const Real maxReduction = deceleration * context.deltaTime;
 			constexpr Real tiny = Real(1e-12);
 
-			for (const ObjectDenseIndex i : context.targets)
+			for (const DenseIndex i : context.targets)
 			{
 				const Vec2 r = positionPtr[i] - center;
 

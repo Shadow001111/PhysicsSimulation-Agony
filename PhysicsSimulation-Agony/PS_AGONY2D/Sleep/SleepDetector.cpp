@@ -34,7 +34,7 @@ namespace PS_AGONY2D
 
         Result result{};
 
-        result.sleepyBodies = scratchPool.acquireDynamic<ObjectDenseIndex>(dynamic.size() / 4);
+        result.sleepyBodies = scratchPool.acquireDynamic<DenseIndex>(dynamic.size() / 4);
         result.islandSleepFlags = scratchPool.acquireSpan<uint32_t>(size_t(islandCount) + 1);
 
         std::ranges::fill(result.islandSleepFlags.view(), 1u);
@@ -47,7 +47,7 @@ namespace PS_AGONY2D
 
         // Timers, and AND-reduce readiness per island.
         // Note: Slower with SIMD.
-        for (ObjectDenseIndex bodyIndex = dynamic.begin; bodyIndex < dynamic.end; bodyIndex++)
+        for (DenseIndex bodyIndex = dynamic.begin; bodyIndex < dynamic.end; bodyIndex++)
         {
             const Vec2 velocity = velocityPtr[bodyIndex];
             const Real speedSquared = velocity.x * velocity.x + velocity.y * velocity.y;
@@ -63,14 +63,14 @@ namespace PS_AGONY2D
 
         for (const Interactivity::BodyHolder::HeldBody& held : holder.heldBodies)
         {
-            const ObjectDenseIndex bodyIndex = bodies.indexOfUnchecked(held.body);
+            const DenseIndex bodyIndex = bodies.indexOfUnchecked(held.body);
             if (bodyIndex - dynamic.begin < dynamic.size())
             {
                 shiftedIslandFlags[islandIndexPtr[bodyIndex]] = 0;
             }
         }
 
-        for (ObjectDenseIndex bodyIndex = dynamic.begin; bodyIndex < dynamic.end; bodyIndex++)
+        for (DenseIndex bodyIndex = dynamic.begin; bodyIndex < dynamic.end; bodyIndex++)
         {
             uint32_t& flag = shiftedIslandFlags[islandIndexPtr[bodyIndex]];
             if (flag == 0) continue;
@@ -97,7 +97,7 @@ namespace PS_AGONY2D
         const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data() + dynamic.begin;
         const Real* ECSTASY_RESTRICT boundRadiusPtr = bodies.boundRadius.data() + dynamic.begin;
 
-        for (ObjectDenseIndex i = 0; i < dynamic.size(); i++)
+        for (DenseIndex i = 0; i < dynamic.size(); i++)
         {
             const Vec2 velocity = velocityPtr[i];
             const Real speedSquared = velocity.x * velocity.x + velocity.y * velocity.y;

@@ -18,7 +18,7 @@ namespace PS_AGONY2D::CcdDetail
 	};
 
 	template<ColliderShapeType Type>
-	MovingShape makeMovingShape(const StaticShapes& shapes, ObjectDenseIndex shapeIndex, Real maxExtent, Real rotationCos, Real rotationSin)
+	MovingShape makeMovingShape(const StaticShapes& shapes, DenseIndex shapeIndex, Real maxExtent, Real rotationCos, Real rotationSin)
 	{
 		MovingShape moving;
 		moving.maxExtent = maxExtent;
@@ -126,7 +126,7 @@ namespace PS_AGONY2D::CcdDetail
 
 	// Earliest hit time of the moving shape against static or sleeping collider 'colliderIndex'. Only hits earlier than 'bestTime' matter.
 	inline Real castMoving(
-		const StaticShapes& shapes, ObjectDenseIndex colliderIndex, const MovingShape& moving,
+		const StaticShapes& shapes, DenseIndex colliderIndex, const MovingShape& moving,
 		Vec2 begin, Vec2 delta, Real deltaSquaredLength, Real bestTime, Real skin
 	)
 	{
@@ -160,7 +160,7 @@ namespace PS_AGONY2D::CcdDetail
 			moverNormals[vertexIndex] = { relativeCos * normal.x - relativeSin * normal.y, relativeSin * normal.x + relativeCos * normal.y };
 		}
 
-		const ObjectDenseIndex shapeIndex = shapes.shapeIndex[colliderIndex];
+		const DenseIndex shapeIndex = shapes.shapeIndex[colliderIndex];
 		Vec2 localVertices[4];
 		Vec2 localNormals[4];
 		const Vec2* staticVertices = localVertices;

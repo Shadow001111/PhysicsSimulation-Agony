@@ -5,17 +5,17 @@
 
 namespace PS_AGONY2D
 {
-    void ObjectStorage::swapBodies(ObjectDenseIndex indexA, ObjectDenseIndex indexB)
+    void ObjectStorage::swapBodies(DenseIndex indexA, DenseIndex indexB)
     {
         if (indexA == indexB) return;
 
         bodies.swap(indexA, indexB);
 
-        for (const ObjectDenseIndex colliderIndex : bodies.colliderIndices[indexA])
+        for (const DenseIndex colliderIndex : bodies.colliderIndices[indexA])
         {
             colliders.bodyIndex[colliderIndex] = indexA;
         }
-        for (const ObjectDenseIndex colliderIndex : bodies.colliderIndices[indexB])
+        for (const DenseIndex colliderIndex : bodies.colliderIndices[indexB])
         {
             colliders.bodyIndex[colliderIndex] = indexB;
         }
@@ -23,26 +23,26 @@ namespace PS_AGONY2D
         constraintStorage.remapBodies(bodies, indexA, indexB);
     }
 
-    ObjectDenseIndex ObjectStorage::moveBodyToGroup(ObjectDenseIndex bodyIndex, BodyGroup target)
+    DenseIndex ObjectStorage::moveBodyToGroup(DenseIndex bodyIndex, BodyGroup target)
     {
         return moveInGroups(bodies.groups, bodyIndex, target,
-            [this](ObjectDenseIndex indexA, ObjectDenseIndex indexB) { swapBodies(indexA, indexB); });
+            [this](DenseIndex indexA, DenseIndex indexB) { swapBodies(indexA, indexB); });
     }
 
-    void ObjectStorage::swapColliders(ObjectDenseIndex indexA, ObjectDenseIndex indexB)
+    void ObjectStorage::swapColliders(DenseIndex indexA, DenseIndex indexB)
     {
         if (indexA == indexB) return;
 
         colliders.swap(indexA, indexB);
 
         // Owner lists: collider data moved, so each owner's entry changes. Same owner: the set is unchanged.
-        const ObjectDenseIndex ownerA = colliders.bodyIndex[indexA];
-        const ObjectDenseIndex ownerB = colliders.bodyIndex[indexB];
+        const DenseIndex ownerA = colliders.bodyIndex[indexA];
+        const DenseIndex ownerB = colliders.bodyIndex[indexB];
         if (ownerA != ownerB)
         {
-            const auto replaceFirst = [this](ObjectDenseIndex owner, ObjectDenseIndex from, ObjectDenseIndex to)
+            const auto replaceFirst = [this](DenseIndex owner, DenseIndex from, DenseIndex to)
                 {
-                    for (ObjectDenseIndex& colliderIndex : bodies.colliderIndices[owner])
+                    for (DenseIndex& colliderIndex : bodies.colliderIndices[owner])
                     {
                         if (colliderIndex == from)
                         {
@@ -57,9 +57,9 @@ namespace PS_AGONY2D
             replaceFirst(ownerB, indexA, indexB);
         }
 
-        const auto fixShape = [this](ObjectDenseIndex colliderIndex)
+        const auto fixShape = [this](DenseIndex colliderIndex)
             {
-                const ObjectDenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
+                const DenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
                 switch (colliders.shapeType[colliderIndex])
                 {
                 case ColliderShapeType::Circle:
@@ -82,7 +82,7 @@ namespace PS_AGONY2D
         fixShape(indexB);
     }
 
-    void ObjectStorage::swapShapes(ColliderShapeType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB)
+    void ObjectStorage::swapShapes(ColliderShapeType type, DenseIndex indexA, DenseIndex indexB)
     {
         if (indexA == indexB) return;
 
@@ -148,30 +148,30 @@ namespace PS_AGONY2D
         }
     }
 
-    ObjectDenseIndex ObjectStorage::moveColliderToGroup(ObjectDenseIndex colliderIndex, BodyGroup target)
+    DenseIndex ObjectStorage::moveColliderToGroup(DenseIndex colliderIndex, BodyGroup target)
     {
         colliderIndex = moveInGroups(colliders.groups, colliderIndex, target,
-            [this](ObjectDenseIndex a, ObjectDenseIndex b) { swapColliders(a, b); });
+            [this](DenseIndex a, DenseIndex b) { swapColliders(a, b); });
 
         const ColliderShapeType type = colliders.shapeType[colliderIndex];
         moveInGroups(shapeGroups(type), colliders.shapeIndex[colliderIndex], target,
-            [this, type](ObjectDenseIndex a, ObjectDenseIndex b) { swapShapes(type, a, b); });
+            [this, type](DenseIndex a, DenseIndex b) { swapShapes(type, a, b); });
 
         return colliderIndex;
     }
 
-    ObjectDenseIndex ObjectStorage::placeNewCollider(ObjectDenseIndex colliderIndex)
+    DenseIndex ObjectStorage::placeNewCollider(DenseIndex colliderIndex)
     {
-        const ObjectDenseIndex bodyIndex = colliders.bodyIndex[colliderIndex];
+        const DenseIndex bodyIndex = colliders.bodyIndex[colliderIndex];
         bodies.boundRadius[bodyIndex] = std::fmax(bodies.boundRadius[bodyIndex], ObjectHelpers::colliderReach(colliders, colliderIndex));
         return moveColliderToGroup(colliderIndex, bodies.groupOf(bodyIndex));
     }
 
-    void ObjectStorage::moveBodyColliders(ObjectDenseIndex bodyIndex, BodyGroup target)
+    void ObjectStorage::moveBodyColliders(DenseIndex bodyIndex, BodyGroup target)
     {
         spatialDirty = true;
 
-        std::span<const ObjectDenseIndex> colliderList = bodies.colliderIndices[bodyIndex];
+        std::span<const DenseIndex> colliderList = bodies.colliderIndices[bodyIndex];
         if (colliderList.size() == 1)
         {
             moveColliderToGroup(colliderList[0], target);
@@ -180,7 +180,7 @@ namespace PS_AGONY2D
 
         // Moves colliders in memory, making indices go stale. Handles prevent that.
         colliderMoveScratch.clear();
-        for (const ObjectDenseIndex colliderIndex : colliderList)
+        for (const DenseIndex colliderIndex : colliderList)
         {
             colliderMoveScratch.push_back(colliders.handleAtUnchecked(colliderIndex));
         }

@@ -4,7 +4,7 @@
 namespace PS_AGONY2D
 {
 	void CapsuleSoA::append(
-		ObjectDenseIndex colliderIndex,
+		DenseIndex colliderIndex,
 		Real halfLength,
 		Real radius
 	)

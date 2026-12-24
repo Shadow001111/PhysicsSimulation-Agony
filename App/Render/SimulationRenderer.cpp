@@ -104,7 +104,7 @@ namespace PS_AGONY_RENDER
 		if (renderOptions.bodies.boundRadius)
 		{
 			// Get body indices.
-			const ObjectDenseIndex* ECSTASY_RESTRICT ownerPtr = colliders.bodyIndex;
+			const DenseIndex* ECSTASY_RESTRICT ownerPtr = colliders.bodyIndex;
 
 			const size_t colliderCount = foundColliders.raw.size();
 
@@ -112,7 +112,7 @@ namespace PS_AGONY_RENDER
 			foundBodies.resize(colliderCount);
 			for (size_t i = 0; i < colliderCount; i++)
 			{
-				ObjectDenseIndex colliderIndex = foundColliders.raw[i];
+				DenseIndex colliderIndex = foundColliders.raw[i];
 				foundBodies[i] = ownerPtr[colliderIndex];
 			}
 

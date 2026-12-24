@@ -42,7 +42,7 @@ namespace PS_AGONY2D
 		};
 
 		// Call through SceneEditor::createPrismaticJoint (wakes bodies, registers attachments).
-		ObjectDenseIndex createAt(ObjectDenseIndex a, ObjectDenseIndex b, const CreateParams& p, const BodySoA& bodies)
+		DenseIndex createAt(DenseIndex a, DenseIndex b, const CreateParams& p, const BodySoA& bodies)
 		{
 			return createImpl(
 				a, b,
@@ -65,7 +65,7 @@ namespace PS_AGONY2D
 
 		void flushCommands(const BodySoA& bodies, std::vector<Handle>& bodiesToWake) override
 		{
-			flushImpl(bodies, bodiesToWake, [this, &bodies](const ConstraintCommand& c, ObjectDenseIndex i)
+			flushImpl(bodies, bodiesToWake, [this, &bodies](const ConstraintCommand& c, DenseIndex i)
 				{
 					switch (static_cast<Cmd>(c.type))
 					{
@@ -94,7 +94,7 @@ namespace PS_AGONY2D
 				});
 		}
 
-		std::optional<Data> getDataAt(ObjectDenseIndex i, const BodySoA& bodies) const noexcept
+		std::optional<Data> getDataAt(DenseIndex i, const BodySoA& bodies) const noexcept
 		{
 			if (i >= soa.getCount()) return std::nullopt;
 			Data d;
@@ -116,7 +116,7 @@ namespace PS_AGONY2D
 		const char* getName() const noexcept override { return "PrismaticJoint"; }
 	private:
 		// (bodyB.rotation - bodyA.rotation) wrapped to (-pi, pi], robust to each body's rotation wrapping independently.
-		static Real computeReferenceAngle(const BodySoA& bodies, ObjectDenseIndex a, ObjectDenseIndex b) noexcept
+		static Real computeReferenceAngle(const BodySoA& bodies, DenseIndex a, DenseIndex b) noexcept
 		{
 			constexpr Real PI = Real(3.14159265358979323846);
 			constexpr Real TWO_PI = Real(2) * PI;

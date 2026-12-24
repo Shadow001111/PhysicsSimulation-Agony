@@ -11,10 +11,10 @@ namespace PS_AGONY2D::SleepDetector
 {
 	struct Result
 	{
-		DynamicScratch<ObjectDenseIndex> sleepyBodies;
+		DynamicScratch<DenseIndex> sleepyBodies;
 		ScratchSpan<uint32_t> islandSleepFlags; // 0 = stays awake, 1 = may sleep, >= 2 = assigned sleep island id.
 
-		uint32_t getSleepIslandId(ObjectDenseIndex islandIndex) const noexcept
+		uint32_t getSleepIslandId(DenseIndex islandIndex) const noexcept
 		{
 			return islandSleepFlags[islandIndex + 1];
 		}

@@ -21,7 +21,7 @@ namespace PS_AGONY2D
         const Real* ECSTASY_RESTRICT positionYPtr = colliders.worldPosY;
         const Real* ECSTASY_RESTRICT rotationCosPtr = colliders.worldRotationCos;
         const Real* ECSTASY_RESTRICT rotationSinPtr = colliders.worldRotationSin;
-        const ObjectDenseIndex* ECSTASY_RESTRICT shapeIndexPtr = colliders.shapeIndex;
+        const DenseIndex* ECSTASY_RESTRICT shapeIndexPtr = colliders.shapeIndex;
 
         const Real* ECSTASY_RESTRICT circleRadiusPtr = circles.radius;
         const Real* ECSTASY_RESTRICT halfLengthPtr = capsules.halfLength;
@@ -59,8 +59,8 @@ namespace PS_AGONY2D
                     const auto pair = pairs[i + j];
                     colliderPairsBatch[j] = pair;
 
-                    const ObjectDenseIndex indexA = pair.a;
-                    const ObjectDenseIndex indexB = pair.b;
+                    const DenseIndex indexA = pair.a;
+                    const DenseIndex indexB = pair.b;
 
                     positionAXBatch[j] = positionXPtr[indexA];
                     positionAYBatch[j] = positionYPtr[indexA];
@@ -70,8 +70,8 @@ namespace PS_AGONY2D
                     cosBBatch[j] = rotationCosPtr[indexB];
                     sinBBatch[j] = rotationSinPtr[indexB];
 
-                    const ObjectDenseIndex shapeA = shapeIndexPtr[indexA];
-                    const ObjectDenseIndex shapeB = shapeIndexPtr[indexB];
+                    const DenseIndex shapeA = shapeIndexPtr[indexA];
+                    const DenseIndex shapeB = shapeIndexPtr[indexB];
 
                     radiusABatch[j] = circleRadiusPtr[shapeA];
                     halfLengthBBatch[j] = halfLengthPtr[shapeB];
@@ -158,8 +158,8 @@ namespace PS_AGONY2D
             const Real cosB = rotationCosPtr[indexB];
             const Real sinB = rotationSinPtr[indexB];
 
-            const ObjectDenseIndex shapeA = shapeIndexPtr[indexA];
-            const ObjectDenseIndex shapeB = shapeIndexPtr[indexB];
+            const DenseIndex shapeA = shapeIndexPtr[indexA];
+            const DenseIndex shapeB = shapeIndexPtr[indexB];
 
             const Real radiusA = circleRadiusPtr[shapeA];
             const Real halfLengthB = halfLengthPtr[shapeB];

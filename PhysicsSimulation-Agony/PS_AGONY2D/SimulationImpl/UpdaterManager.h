@@ -26,7 +26,7 @@ namespace PS_AGONY2D
 		std::vector<Entry> entries; // Dense, mirrors handles.
 		std::array<CacheLineAlignedVector<uint32_t>, size_t(UpdaterPhase::Count)> orders; // Entry indices by execution order, per phase.
 		CacheLineAlignedVector<Handle> pendingDestroy;
-		CacheLineAlignedVector<ObjectDenseIndex> resolvedTargets;
+		CacheLineAlignedVector<DenseIndex> resolvedTargets;
 		uint32_t nextCreationId = 0;
 		bool orderDirty = false;
 	public:

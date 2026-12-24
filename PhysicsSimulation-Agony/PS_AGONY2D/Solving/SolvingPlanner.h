@@ -124,7 +124,7 @@ namespace PS_AGONY2D
 
 		void planSingleStandardExecution(
 			SolvingPlan& outPlan,
-			std::span<const ObjectDenseIndex> objects,
+			std::span<const DenseIndex> objects,
 			IndexRange claimRange,
 			IndexRange staticRange,
 			bool hasStaticStaticPairs,

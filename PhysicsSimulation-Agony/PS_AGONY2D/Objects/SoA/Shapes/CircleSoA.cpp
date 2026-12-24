@@ -3,7 +3,7 @@
 namespace PS_AGONY2D
 {
 	void CircleSoA::append(
-		ObjectDenseIndex colliderIndex,
+		DenseIndex colliderIndex,
 		Real radius
 	)
 	{

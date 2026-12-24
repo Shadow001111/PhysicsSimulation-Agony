@@ -40,7 +40,7 @@ namespace PS_AGONY2D
 		};
 
 		// Call through SceneEditor::createSliderJoint (wakes bodies, registers attachments).
-		ObjectDenseIndex createAt(ObjectDenseIndex a, ObjectDenseIndex b, const CreateParams& p)
+		DenseIndex createAt(DenseIndex a, DenseIndex b, const CreateParams& p)
 		{
 			return createImpl(
 				a, b,
@@ -61,7 +61,7 @@ namespace PS_AGONY2D
 
 		void flushCommands(const BodySoA& bodies, std::vector<Handle>& bodiesToWake) override
 		{
-			flushImpl(bodies, bodiesToWake, [this](const ConstraintCommand& c, ObjectDenseIndex i)
+			flushImpl(bodies, bodiesToWake, [this](const ConstraintCommand& c, DenseIndex i)
 				{
 					switch (static_cast<Cmd>(c.type))
 					{
@@ -84,7 +84,7 @@ namespace PS_AGONY2D
 				});
 		}
 
-		std::optional<Data> getDataAt(ObjectDenseIndex i, const BodySoA& bodies) const noexcept
+		std::optional<Data> getDataAt(DenseIndex i, const BodySoA& bodies) const noexcept
 		{
 			if (i >= soa.getCount()) return std::nullopt;
 			Data d;

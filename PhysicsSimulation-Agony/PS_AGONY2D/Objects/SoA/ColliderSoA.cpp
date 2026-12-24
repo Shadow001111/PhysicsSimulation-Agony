@@ -7,16 +7,16 @@
 
 namespace PS_AGONY2D
 {
-	ObjectDenseIndex ColliderSoA::append(
-		ObjectDenseIndex bodyIndexIn,
+	DenseIndex ColliderSoA::append(
+		DenseIndex bodyIndexIn,
 		Vec2 localOffset,
 		Real localRotationIn,
 		MaterialIndex materialIndexIn,
 		ColliderShapeType shapeTypeIn,
-		ObjectDenseIndex shapeIndexIn
+		DenseIndex shapeIndexIn
 	)
 	{
-		const ObjectDenseIndex newIndex = getCount();
+		const DenseIndex newIndex = getCount();
 
 		this->bodyIndex.push_back(bodyIndexIn);
 
@@ -55,7 +55,7 @@ namespace PS_AGONY2D
 		return newIndex;
 	}
 
-	void ColliderSoA::swap(ObjectDenseIndex a, ObjectDenseIndex b)
+	void ColliderSoA::swap(DenseIndex a, DenseIndex b)
 	{
 		if (a == b || a >= getCount() || b >= getCount()) [[unlikely]]
 		{

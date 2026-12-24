@@ -43,11 +43,11 @@ namespace PS_AGONY2D
 		void destroyMotor(Handle h) { sceneEditor.destroyConstraint(ConstraintType::Motor, h); }
 
 		// Handles.
-		Handle getSpringHandle(ObjectDenseIndex index) const noexcept { return handleOf(springs(), index); }
-		Handle getRevoluteJointHandle(ObjectDenseIndex index) const noexcept { return handleOf(revoluteJoints(), index); }
-		Handle getPrismaticJointHandle(ObjectDenseIndex index) const noexcept { return handleOf(prismaticJoints(), index); }
-		Handle getSliderJointHandle(ObjectDenseIndex index) const noexcept { return handleOf(sliderJoints(), index); }
-		Handle getMotorHandle(ObjectDenseIndex index) const noexcept { return handleOf(motors(), index); }
+		Handle getSpringHandle(DenseIndex index) const noexcept { return handleOf(springs(), index); }
+		Handle getRevoluteJointHandle(DenseIndex index) const noexcept { return handleOf(revoluteJoints(), index); }
+		Handle getPrismaticJointHandle(DenseIndex index) const noexcept { return handleOf(prismaticJoints(), index); }
+		Handle getSliderJointHandle(DenseIndex index) const noexcept { return handleOf(sliderJoints(), index); }
+		Handle getMotorHandle(DenseIndex index) const noexcept { return handleOf(motors(), index); }
 
 		bool isSpringValid(Handle h) const noexcept { return springs().isValid(h); }
 		bool isRevoluteJointValid(Handle h) const noexcept { return revoluteJoints().isValid(h); }
@@ -55,11 +55,11 @@ namespace PS_AGONY2D
 		bool isSliderJointValid(Handle h) const noexcept { return sliderJoints().isValid(h); }
 		bool isMotorValid(Handle h) const noexcept { return motors().isValid(h); }
 
-		ObjectDenseIndex getSpringIndex(Handle h) const noexcept { return springs().indexOf(h); }
-		ObjectDenseIndex getRevoluteJointIndex(Handle h) const noexcept { return revoluteJoints().indexOf(h); }
-		ObjectDenseIndex getPrismaticJointIndex(Handle h) const noexcept { return prismaticJoints().indexOf(h); }
-		ObjectDenseIndex getSliderJointIndex(Handle h) const noexcept { return sliderJoints().indexOf(h); }
-		ObjectDenseIndex getMotorIndex(Handle h) const noexcept { return motors().indexOf(h); }
+		DenseIndex getSpringIndex(Handle h) const noexcept { return springs().indexOf(h); }
+		DenseIndex getRevoluteJointIndex(Handle h) const noexcept { return revoluteJoints().indexOf(h); }
+		DenseIndex getPrismaticJointIndex(Handle h) const noexcept { return prismaticJoints().indexOf(h); }
+		DenseIndex getSliderJointIndex(Handle h) const noexcept { return sliderJoints().indexOf(h); }
+		DenseIndex getMotorIndex(Handle h) const noexcept { return motors().indexOf(h); }
 
 		// Deferred modifications:
 		// Spring:
@@ -126,23 +126,23 @@ namespace PS_AGONY2D
 		}
 
 		// Dense-index variants; nullopt if out of range.
-		std::optional<SpringConstraintSystem::Data> getSpringData(ObjectDenseIndex i) const noexcept
+		std::optional<SpringConstraintSystem::Data> getSpringData(DenseIndex i) const noexcept
 		{
 			return springs().getDataAt(i, objectStorage.bodies);
 		}
-		std::optional<RevoluteJointConstraintSystem::Data> getRevoluteJointData(ObjectDenseIndex i) const noexcept
+		std::optional<RevoluteJointConstraintSystem::Data> getRevoluteJointData(DenseIndex i) const noexcept
 		{
 			return revoluteJoints().getDataAt(i, objectStorage.bodies);
 		}
-		std::optional<PrismaticJointConstraintSystem::Data> getPrismaticJointData(ObjectDenseIndex i) const noexcept
+		std::optional<PrismaticJointConstraintSystem::Data> getPrismaticJointData(DenseIndex i) const noexcept
 		{
 			return prismaticJoints().getDataAt(i, objectStorage.bodies);
 		}
-		std::optional<SliderJointConstraintSystem::Data> getSliderJointData(ObjectDenseIndex i) const noexcept
+		std::optional<SliderJointConstraintSystem::Data> getSliderJointData(DenseIndex i) const noexcept
 		{
 			return sliderJoints().getDataAt(i, objectStorage.bodies);
 		}
-		std::optional<MotorConstraintSystem::Data> getMotorData(ObjectDenseIndex i) const noexcept
+		std::optional<MotorConstraintSystem::Data> getMotorData(DenseIndex i) const noexcept
 		{
 			return motors().getDataAt(i, objectStorage.bodies);
 		}
@@ -170,7 +170,7 @@ namespace PS_AGONY2D
 		}
 	private:
 		template<class System>
-		static Handle handleOf(const System& system, ObjectDenseIndex index) noexcept
+		static Handle handleOf(const System& system, DenseIndex index) noexcept
 		{
 			return index < system.getCount() ? system.handleAtUnchecked(index) : Handle{};
 		}

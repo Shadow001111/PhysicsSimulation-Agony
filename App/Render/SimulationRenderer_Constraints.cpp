@@ -26,7 +26,7 @@ namespace PS_AGONY_RENDER
         {
             constexpr uint32_t icon = static_cast<uint32_t>(Type);
 
-            for (ObjectDenseIndex i = range.begin; i < range.end; i++)
+            for (DenseIndex i = range.begin; i < range.end; i++)
             {
                 const ObjectPair pair = viewer.bodyIndexPair[i];
 

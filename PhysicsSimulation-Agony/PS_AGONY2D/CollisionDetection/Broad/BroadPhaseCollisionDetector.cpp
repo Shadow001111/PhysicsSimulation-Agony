@@ -37,13 +37,13 @@ namespace PS_AGONY2D
 		struct LeafTester
 		{
 			const BvhTreeView& dynamicView;
-			const ObjectDenseIndex* owner;
+			const DenseIndex* owner;
 			std::array<uint32_t, BvhNode::KD_LEAF_SIZE> masks;
 			BPI::PairPushBuffer pushBuffer;
 
 			LeafTester(
 				const BvhTreeView& dynamicViewIn,
-				const ObjectDenseIndex* ownerIn,
+				const DenseIndex* ownerIn,
 				DynamicScratch<ObjectPair>& dest) noexcept :
 				dynamicView(dynamicViewIn), owner(ownerIn), pushBuffer(dest)
 			{
@@ -77,7 +77,7 @@ namespace PS_AGONY2D
 		};
 	}
 
-	void BroadPhaseCollisionDetector::setDataViewers(const AABBSoAViewer& aabbs, const ObjectDenseIndex* colliderBodyIndexIn)
+	void BroadPhaseCollisionDetector::setDataViewers(const AABBSoAViewer& aabbs, const DenseIndex* colliderBodyIndexIn)
 	{
 		collidersAABB = aabbs;
 		colliderBodyIndex = colliderBodyIndexIn;

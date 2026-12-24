@@ -36,9 +36,9 @@ namespace PS_AGONY2D
 			};
 			struct
 			{
-				ObjectDenseIndex indexA;
+				DenseIndex indexA;
 				uint32_t paddingA;
-				ObjectDenseIndex indexB;
+				DenseIndex indexB;
 				uint32_t paddingB;
 			};
 		};
@@ -55,7 +55,7 @@ namespace PS_AGONY2D
 		}
 
 		CollisionData(
-			ObjectDenseIndex colliderIndexA, ObjectDenseIndex colliderIndexB,
+			DenseIndex colliderIndexA, DenseIndex colliderIndexB,
 			Vec2 normal,
 			Real depth,
 			uint32_t contactCount,
@@ -162,10 +162,10 @@ namespace PS_AGONY2D
 
 		// 'collidersToCheck' and the first element of each 'outColliding' pair are COLLIDER indices.
 		void findCollisionsInCircle(
-			std::span<const ObjectDenseIndex> collidersToCheck,
+			std::span<const DenseIndex> collidersToCheck,
 			Vec2 position,
 			Real radius,
-			std::vector<std::pair<ObjectDenseIndex, Real>>& outColliding
+			std::vector<std::pair<DenseIndex, Real>>& outColliding
 		) const;
 
 		void rebuildContactCache();
@@ -243,10 +243,10 @@ namespace PS_AGONY2D
 		void finalizeResults(size_t firstResult, std::span<CollisionData> results);
 
 		// Signed distance from the collider surface to the query circle center, or the max Real if the circle is rejected early.
-		Real sdfCircle(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 position, Real radius) const;
-		Real sdfBox(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 position, Real radius) const;
-		Real sdfPolygon(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 position, Real radius) const;
-		Real sdfCapsule(ObjectDenseIndex collider, ObjectDenseIndex shape, Vec2 position, Real radius) const;
+		Real sdfCircle(DenseIndex collider, DenseIndex shape, Vec2 position, Real radius) const;
+		Real sdfBox(DenseIndex collider, DenseIndex shape, Vec2 position, Real radius) const;
+		Real sdfPolygon(DenseIndex collider, DenseIndex shape, Vec2 position, Real radius) const;
+		Real sdfCapsule(DenseIndex collider, DenseIndex shape, Vec2 position, Real radius) const;
 
 		void collisionCircleCircle(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 		void collisionCircleBox(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);

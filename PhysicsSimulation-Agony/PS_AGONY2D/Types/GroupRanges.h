@@ -22,7 +22,7 @@ namespace PS_AGONY2D
             {
                 return { starts[index], starts[index + 1] };
             }
-            return { starts[UNUSED_INDEX], static_cast<ObjectDenseIndex>(count) };
+            return { starts[UNUSED_INDEX], static_cast<DenseIndex>(count) };
         }
 
         IndexRange liveRange() const noexcept
@@ -30,7 +30,7 @@ namespace PS_AGONY2D
             return { 0, starts[UNUSED_INDEX] };
         }
 
-        Group groupOf(ObjectDenseIndex index) const noexcept
+        Group groupOf(DenseIndex index) const noexcept
         {
             for (size_t i = 0; i < UNUSED_INDEX; i++)
             {
@@ -43,7 +43,7 @@ namespace PS_AGONY2D
     // Moves an entry to the target group with boundary swaps and returns its new index.
     // 'swapEntries(a, b)' must swap two dense entries. Only one entry may be Unused at a time.
     template<class Group, class SwapFunction>
-    ObjectDenseIndex moveInGroups(GroupRanges<Group>& groups, ObjectDenseIndex index, Group targetGroup, SwapFunction&& swapEntries)
+    DenseIndex moveInGroups(GroupRanges<Group>& groups, DenseIndex index, Group targetGroup, SwapFunction&& swapEntries)
     {
         uint32_t* const starts = groups.starts;
         Group currentGroup = groups.groupOf(index);
@@ -52,14 +52,14 @@ namespace PS_AGONY2D
         {
             if (currentGroup < targetGroup)
             {
-                const ObjectDenseIndex last = starts[size_t(currentGroup + 1)] - 1;
+                const DenseIndex last = starts[size_t(currentGroup + 1)] - 1;
                 swapEntries(index, last);
                 index = last;
                 starts[size_t(++currentGroup)]--;
             }
             else
             {
-                const ObjectDenseIndex first = starts[size_t(currentGroup)];
+                const DenseIndex first = starts[size_t(currentGroup)];
                 swapEntries(index, first);
                 index = first;
                 starts[size_t(currentGroup--)]++;

@@ -13,6 +13,6 @@ namespace PS_AGONY2D
 		const Real* leafMaxX = nullptr;
 		const Real* leafMinY = nullptr;
 		const Real* leafMaxY = nullptr;
-		const ObjectDenseIndex* indices = nullptr; // Collider indices sorted by Morton code.
+		const DenseIndex* indices = nullptr; // Collider indices sorted by Morton code.
 	};
 }

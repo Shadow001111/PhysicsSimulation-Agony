@@ -27,7 +27,7 @@ namespace PS_AGONY2D
 
 			Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();
 
-			for (ObjectDenseIndex i = context.dynamicRange.begin; i < context.dynamicRange.end; i++)
+			for (DenseIndex i = context.dynamicRange.begin; i < context.dynamicRange.end; i++)
 			{
 				accelerationPtr[i] += acceleration;
 			}

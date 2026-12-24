@@ -42,7 +42,7 @@ namespace PS_AGONY2D
 		void clearEditedStaticColliders() noexcept;
 
 		// Marks the collider as edited if its body is Static (no-op otherwise), so islands resting on it wake.
-		void markColliderEdited(ObjectDenseIndex colliderIndex);
+		void markColliderEdited(DenseIndex colliderIndex);
 
 		explicit SceneEditor(
 			MaterialManager& materialManager,
@@ -53,28 +53,28 @@ namespace PS_AGONY2D
 
 		// Creates a body with NO colliders. Mass/inertia are taken from params;
 		// attaching colliders later does not recompute mass/inertia/COM.
-		std::optional<ObjectDenseIndex> createBody(const CreateParams::Body& params);
+		std::optional<DenseIndex> createBody(const CreateParams::Body& params);
 
 		// Attaches a new collider of the given shape to an EXISTING body immediately. Wakes the body if it sleeps.
 		// Returns std::nullopt if the body handle is stale.
-		std::optional<ObjectDenseIndex> createCircleCollider(const CreateParams::CircleCollider& params);
-		std::optional<ObjectDenseIndex> createBoxCollider(const CreateParams::BoxCollider& params);
+		std::optional<DenseIndex> createCircleCollider(const CreateParams::CircleCollider& params);
+		std::optional<DenseIndex> createBoxCollider(const CreateParams::BoxCollider& params);
 		std::optional<PolygonColliderCreateResult> createPolygonCollider(const CreateParams::PolygonCollider& params);
-		std::optional<ObjectDenseIndex> createCapsuleCollider(const CreateParams::CapsuleCollider& params);
+		std::optional<DenseIndex> createCapsuleCollider(const CreateParams::CapsuleCollider& params);
 
 
-		std::optional<ObjectDenseIndex> createCircle(const CreateParams::Circle& params);
-		std::optional<ObjectDenseIndex> createBox(const CreateParams::Box& params);
-		std::optional<ObjectDenseIndex> createPolygon(const CreateParams::Polygon& params);
-		std::optional<ObjectDenseIndex> createCapsule(const CreateParams::Capsule& params);
+		std::optional<DenseIndex> createCircle(const CreateParams::Circle& params);
+		std::optional<DenseIndex> createBox(const CreateParams::Box& params);
+		std::optional<DenseIndex> createPolygon(const CreateParams::Polygon& params);
+		std::optional<DenseIndex> createCapsule(const CreateParams::Capsule& params);
 
 		// Destroys a body and cascade-deletes every collider/spring attached to it.
 		// Not safe for callbacks.
-		void destroyBodyImmediate(ObjectDenseIndex bodyIndex);
+		void destroyBodyImmediate(DenseIndex bodyIndex);
 
 		// Destroys a single collider without touching its owning body.
 		// Not safe for callbacks.
-		void destroyColliderImmediate(ObjectDenseIndex colliderIndex);
+		void destroyColliderImmediate(DenseIndex colliderIndex);
 
 		// Constraint lifetime. Creating/destroying wakes the touched bodies
 		// (and their sleeping islands). Not safe for callbacks or during solving.
@@ -131,7 +131,7 @@ namespace PS_AGONY2D
 		void flushCommands();
 
 		// Instant reads (no queue). nullopt if index is out of range.
-		std::optional<ColliderData> getColliderData(ObjectDenseIndex colliderIndex) const noexcept;
+		std::optional<ColliderData> getColliderData(DenseIndex colliderIndex) const noexcept;
 		// By handle; nullopt if stale.
 		std::optional<BodyData> getBodyData(Handle body) const noexcept;
 		std::optional<ColliderData> getColliderData(Handle collider) const noexcept;
@@ -160,7 +160,7 @@ namespace PS_AGONY2D
 		std::vector<Handle> constraintWakeScratch;
 
 		// Logs and returns Handle::NULL_DENSE_INDEX if the handle is stale.
-		ObjectDenseIndex findBody(Handle body, const char* callerName) const;
+		DenseIndex findBody(Handle body, const char* callerName) const;
 
 		// Commands.
 		void applyCommand(const SceneCommand& command);
@@ -169,39 +169,39 @@ namespace PS_AGONY2D
 		void applyColliderCommand(const SceneCommand& command);
 
 		// Mass properties.
-		void applyBodyMass(ObjectDenseIndex bodyIndex, Real newMass);
-		void applyBodyMassFromDensity(ObjectDenseIndex bodyIndex, Real density);
-		void recomputeBodyInertia(ObjectDenseIndex bodyIndex);
+		void applyBodyMass(DenseIndex bodyIndex, Real newMass);
+		void applyBodyMassFromDensity(DenseIndex bodyIndex, Real density);
+		void recomputeBodyInertia(DenseIndex bodyIndex);
 
 		// BodySoA::append + moves the new body into Static (invMass == 0) or Dynamic. Returns its final index.
-		ObjectDenseIndex appendBody(
+		DenseIndex appendBody(
 			Vec2 position, Vec2 velocity, Real rotation, Real angularVelocity,
 			Real mass, Real invMass, Real inertia, Real invInertia,
 			Vec2 localCenterOfMass
 		);
 
 		// Collider lifetime.
-		ObjectDenseIndex createColliderInternal(
-			ObjectDenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
-			MaterialIndex materialIndex, ColliderShapeType shapeType, ObjectDenseIndex shapeIndex
+		DenseIndex createColliderInternal(
+			DenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
+			MaterialIndex materialIndex, ColliderShapeType shapeType, DenseIndex shapeIndex
 		);
 		// Appends a single convex-polygon collider (assumed convex, CCW, >=3 vertices; not validated) to bodyIndex.
-		ObjectDenseIndex createConvexPolygonColliderInternal(
-			ObjectDenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
+		DenseIndex createConvexPolygonColliderInternal(
+			DenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
 			MaterialIndex materialIndex, std::vector<Vec2> convexVertices
 		);
 		// Removes a single collider (and its shape-SoA entry) from bodyIndex's owned list.
-		void destroyColliderInternal(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex);
+		void destroyColliderInternal(DenseIndex bodyIndex, DenseIndex colliderIndex);
 
 		// Constraints.
 		// Validates and wakes the bodies, then creates the constraint.
 		template<class System, class Params>
 		std::optional<Handle> createConstraint(const Params& params);
 		// Destroys the constraint and wakes its bodies. Not safe during solving.
-		void destroyConstraintInternal(ConstraintType type, ObjectDenseIndex constraintIndex);
+		void destroyConstraintInternal(ConstraintType type, DenseIndex constraintIndex);
 
 		void wakeBodies(std::span<const Handle> bodyHandles);
 		// Wakes the other body of every constraint attached to the body.
-		void wakeConstraintPartners(ObjectDenseIndex bodyIndex);
+		void wakeConstraintPartners(DenseIndex bodyIndex);
 	};
 }

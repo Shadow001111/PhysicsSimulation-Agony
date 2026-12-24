@@ -69,7 +69,7 @@ namespace PS_AGONY2D
 	{
 		const size_t colliderCount = objectStorage.colliders.getCount();
 		const MaterialIndex* const colliderMaterials = objectStorage.colliders.materialIndex.data();
-		const ObjectDenseIndex* const ownerPtr = objectStorage.colliders.bodyIndex.data();
+		const DenseIndex* const ownerPtr = objectStorage.colliders.bodyIndex.data();
 		const uint32_t* const sleepIdPtr = objectStorage.bodies.sleepIslandId.data();
 		const IndexRange sleeping = objectStorage.bodies.range(BodyGroup::Sleeping);
 
@@ -78,9 +78,9 @@ namespace PS_AGONY2D
 		{
 			if (colliderMaterials[i] != materialIndex) continue;
 
-			const ObjectDenseIndex body = ownerPtr[i];
+			const DenseIndex body = ownerPtr[i];
 			if (body - sleeping.begin < sleeping.size()) staticEditIslandIds.push_back(sleepIdPtr[body]);
-			else sceneEditor.markColliderEdited(static_cast<ObjectDenseIndex>(i)); // No-op unless static.
+			else sceneEditor.markColliderEdited(static_cast<DenseIndex>(i)); // No-op unless static.
 		}
 
 		// Duplicates and dead ids are skipped.
@@ -110,7 +110,7 @@ namespace PS_AGONY2D
 		return true;
 	}
 
-	bool Simulation::setColliderCollisionCallback(ObjectDenseIndex colliderIndex, CollisionCallbackIndex callbackIndex, Real impulseThreshold)
+	bool Simulation::setColliderCollisionCallback(DenseIndex colliderIndex, CollisionCallbackIndex callbackIndex, Real impulseThreshold)
 	{
 		ColliderSoA& colliders = objectStorage.colliders;
 		if (static_cast<size_t>(colliderIndex) >= colliders.getCount())
@@ -149,7 +149,7 @@ namespace PS_AGONY2D
 		bool anyRotated = false;
 		for (Interactivity::BodyHolder::HeldBody& held : mainBodyHolder.heldBodies)
 		{
-			ObjectDenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
+			DenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
 			if (bodyIndex >= objectStorage.bodies.getCount()) continue;
 
 			if (objectStorage.bodies.invMass[bodyIndex] == Real(0)) continue;
@@ -551,10 +551,10 @@ namespace PS_AGONY2D
 		BodySoA& bodies = objectStorage.bodies;
 		for (const Handle partner : staticEditPartners)
 		{
-			const ObjectDenseIndex colliderIndex = objectStorage.colliders.indexOf(partner);
+			const DenseIndex colliderIndex = objectStorage.colliders.indexOf(partner);
 			if (colliderIndex == Handle::NULL_DENSE_INDEX) continue;
 
-			const ObjectDenseIndex bodyIndex = objectStorage.colliders.bodyIndex[colliderIndex];
+			const DenseIndex bodyIndex = objectStorage.colliders.bodyIndex[colliderIndex];
 			if (bodies.inGroup(bodyIndex, BodyGroup::Dynamic)) bodies.sleepingTimer[bodyIndex] = 0.0f;
 		}
 	}
@@ -626,7 +626,7 @@ namespace PS_AGONY2D
 		float* ECSTASY_RESTRICT sleepTimerPtr = objectStorage.bodies.sleepingTimer.data();
 		for (const Interactivity::BodyHolder::HeldBody& held : mainBodyHolder.heldBodies)
 		{
-			const ObjectDenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
+			const DenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
 			if (bodyIndex >= objectStorage.bodies.getCount()) continue;
 
 			sleepTimerPtr[bodyIndex] = 0.0f;
@@ -731,7 +731,7 @@ namespace PS_AGONY2D
 		const Real* ECSTASY_RESTRICT bodyCosPtr = objectStorage.bodies.rotationCos.data();
 		const Real* ECSTASY_RESTRICT bodySinPtr = objectStorage.bodies.rotationSin.data();
 
-		const ObjectDenseIndex* ECSTASY_RESTRICT ownerPtr = objectStorage.colliders.bodyIndex.data();
+		const DenseIndex* ECSTASY_RESTRICT ownerPtr = objectStorage.colliders.bodyIndex.data();
 		const Vec2* ECSTASY_RESTRICT comOffsetPtr = objectStorage.colliders.comOffset.data();
 
 		Real* ECSTASY_RESTRICT worldPosXPtr = objectStorage.colliders.worldPosX.data();
@@ -741,7 +741,7 @@ namespace PS_AGONY2D
 		// The collider's own local rotation affects its orientation only.
 		for (size_t i = colliderRange.begin; i < colliderRange.end; i++)
 		{
-			const ObjectDenseIndex body = ownerPtr[i];
+			const DenseIndex body = ownerPtr[i];
 			const Vec2 offset = comOffsetPtr[i];
 
 			const Real bCos = bodyCosPtr[body];
@@ -763,13 +763,13 @@ namespace PS_AGONY2D
 		// worldRotation = bodyRotation + localRotation.
 		{
 			const Real* ECSTASY_RESTRICT bodyRotationPtr = objectStorage.bodies.rotation.data();
-			const ObjectDenseIndex* ECSTASY_RESTRICT ownerPtr = objectStorage.colliders.bodyIndex.data();
+			const DenseIndex* ECSTASY_RESTRICT ownerPtr = objectStorage.colliders.bodyIndex.data();
 			const Real* ECSTASY_RESTRICT localRotationPtr = objectStorage.colliders.localRotation.data();
 			Real* ECSTASY_RESTRICT worldRotationPtr = objectStorage.colliders.worldRotation.data();
 
 			for (size_t i = colliderRange.begin; i < colliderRange.end; i++)
 			{
-				const ObjectDenseIndex body = ownerPtr[i];
+				const DenseIndex body = ownerPtr[i];
 				worldRotationPtr[i] = bodyRotationPtr[body] + localRotationPtr[i];
 			}
 		}
@@ -806,7 +806,7 @@ namespace PS_AGONY2D
 
 		for (const Interactivity::BodyHolder::HeldBody& held : holder.heldBodies)
 		{
-			const ObjectDenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
+			const DenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
 			if (bodyIndex >= objectStorage.bodies.getCount()) continue;
 
 			const Real invMass = objectStorage.bodies.invMass[bodyIndex];

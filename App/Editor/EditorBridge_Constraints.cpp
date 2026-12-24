@@ -152,7 +152,7 @@ namespace PS_AGONY_EDITOR::Bridge
 	{
 		out.clear();
 		ObjectAPI& objects = sim.objects();
-		const ObjectDenseIndex bodyIndex = objects.getBodyIndex(body);
+		const DenseIndex bodyIndex = objects.getBodyIndex(body);
 		if (bodyIndex == Handle::NULL_DENSE_INDEX) return;
 
 		ConstraintAPI& constraints = sim.constraints();

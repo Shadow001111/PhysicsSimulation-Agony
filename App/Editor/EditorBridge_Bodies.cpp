@@ -27,7 +27,7 @@ namespace PS_AGONY_EDITOR::Bridge
 	std::optional<BodyFrame> getBodyFrame(Simulation& sim, Handle body)
 	{
 		ObjectAPI& objects = sim.objects();
-		const ObjectDenseIndex index = objects.getBodyIndex(body);
+		const DenseIndex index = objects.getBodyIndex(body);
 		if (index == Handle::NULL_DENSE_INDEX) return std::nullopt;
 
 		const BodySoAViewer bodies = objects.getBodies();

@@ -13,27 +13,27 @@ namespace PS_AGONY2D
 
 	// Can't be changed.
 
-	using ObjectDenseIndex = uint32_t;
+	using DenseIndex = uint32_t;
 	using MaterialIndex = uint32_t;
 
 	struct ObjectPair
 	{
-		ObjectDenseIndex a, b;
+		DenseIndex a, b;
 	};
 
 	struct IndexRange
 	{
-		ObjectDenseIndex begin = 0;
-		ObjectDenseIndex end = 0;
+		DenseIndex begin = 0;
+		DenseIndex end = 0;
 
-		ObjectDenseIndex size() const noexcept { return end - begin; }
+		DenseIndex size() const noexcept { return end - begin; }
 		bool empty() const noexcept { return begin == end; }
 	};
 
 	struct ObjectDeletion
 	{
-		ObjectDenseIndex deletedIndex;
-		ObjectDenseIndex swappedFromIndex;
+		DenseIndex deletedIndex;
+		DenseIndex swappedFromIndex;
 	};
 
 	enum class ColliderShapeType : uint8_t
@@ -63,7 +63,7 @@ namespace PS_AGONY2D
 	struct BodyAttachment
 	{
 		ConstraintType type;
-		ObjectDenseIndex objectIndex;
+		DenseIndex objectIndex;
 	};
 
 	// Glm.

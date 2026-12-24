@@ -20,14 +20,14 @@ namespace PS_AGONY_RENDER
 
             if (group == size_t(BodyGroup::Dynamic) && !quietMask.empty())
             {
-                const ObjectDenseIndex* ECSTASY_RESTRICT bodyIndexPtr = colliders.bodyIndex;
+                const DenseIndex* ECSTASY_RESTRICT bodyIndexPtr = colliders.bodyIndex;
                 const uint8_t* ECSTASY_RESTRICT quietPtr = quietMask.data();
 
                 for (size_t i = begin; i < end; i++)
                 {
-                    const ObjectDenseIndex collider = range.colliders[i];
-                    const ObjectDenseIndex body = bodyIndexPtr[collider];
-                    const ObjectDenseIndex dynamicBody = body - dynamicBodyBegin;
+                    const DenseIndex collider = range.colliders[i];
+                    const DenseIndex body = bodyIndexPtr[collider];
+                    const DenseIndex dynamicBody = body - dynamicBodyBegin;
                     const bool isQuiet = quietPtr[dynamicBody];
                     fn(i, collider, isQuiet ? quietColor : groupColor);
                 }
@@ -63,7 +63,7 @@ namespace PS_AGONY_RENDER
         const Real* ECSTASY_RESTRICT radiusPtr = circles.radius;
         ShapeRenderer::CircleInstanceData* ECSTASY_RESTRICT out = circleInstanceData.data();
 
-        forEachColliderByGroup(range, groupColors, [&](size_t i, ObjectDenseIndex collider, uint32_t color)
+        forEachColliderByGroup(range, groupColors, [&](size_t i, DenseIndex collider, uint32_t color)
             {
                 const ColliderPlacement p = placer.place(collider);
                 out[i] = {
@@ -88,7 +88,7 @@ namespace PS_AGONY_RENDER
         const Real* ECSTASY_RESTRICT halfHeightPtr = boxes.halfHeight;
         ShapeRenderer::BoxInstanceData* ECSTASY_RESTRICT out = boxInstanceData.data();
 
-        forEachColliderByGroup(range, groupColors, [&](size_t i, ObjectDenseIndex collider, uint32_t color)
+        forEachColliderByGroup(range, groupColors, [&](size_t i, DenseIndex collider, uint32_t color)
             {
                 const ColliderPlacement p = placer.place(collider);
                 out[i] = {
@@ -114,7 +114,7 @@ namespace PS_AGONY_RENDER
         const Real* ECSTASY_RESTRICT radiusPtr = capsules.radius;
         ShapeRenderer::BoxInstanceData* ECSTASY_RESTRICT out = boxInstanceData.data();
 
-        forEachColliderByGroup(range, groupColors, [&](size_t i, ObjectDenseIndex collider, uint32_t color)
+        forEachColliderByGroup(range, groupColors, [&](size_t i, DenseIndex collider, uint32_t color)
             {
                 const ColliderPlacement p = placer.place(collider);
                 const float radius = static_cast<float>(radiusPtr[p.shapeIndex]);
@@ -138,7 +138,7 @@ namespace PS_AGONY_RENDER
         const PolygonGeometry* ECSTASY_RESTRICT geometryPtr = polygons.geometry;
 
         size_t totalVertices = 0;
-        for (const ObjectDenseIndex collider : range.colliders)
+        for (const DenseIndex collider : range.colliders)
         {
             totalVertices += geometryPtr[placer.shapeIndex[collider]].size();
         }
@@ -153,7 +153,7 @@ namespace PS_AGONY_RENDER
 
         uint32_t vertexOffset = 0;
 
-        forEachColliderByGroup(range, groupColors, [&](size_t i, ObjectDenseIndex collider, uint32_t color)
+        forEachColliderByGroup(range, groupColors, [&](size_t i, DenseIndex collider, uint32_t color)
             {
                 const ColliderPlacement p = placer.place(collider);
 
@@ -176,7 +176,7 @@ namespace PS_AGONY_RENDER
         shapeRenderer.renderPolygonShapes(polygonVertexData, polygonInstanceData, polygonDrawCommands, viewProjectionMatrix);
     }
 
-    void SimulationRenderer::renderColliderAABBs(std::span<const ObjectDenseIndex> givenColliders)
+    void SimulationRenderer::renderColliderAABBs(std::span<const DenseIndex> givenColliders)
     {
         const size_t count = givenColliders.size();
         if (count == 0) return;
@@ -190,7 +190,7 @@ namespace PS_AGONY_RENDER
 
         for (size_t i = 0; i < count; i++)
         {
-            const ObjectDenseIndex collider = givenColliders[i];
+            const DenseIndex collider = givenColliders[i];
             aabbInstanceData[i] = {
                 .minX = static_cast<float>(minXPtr[collider]),
                 .maxX = static_cast<float>(maxXPtr[collider]),
@@ -248,7 +248,7 @@ namespace PS_AGONY_RENDER
     }
 
     void SimulationRenderer::renderColliderExtents(
-        std::span<const ObjectDenseIndex> givenColliders,
+        std::span<const DenseIndex> givenColliders,
         const glm::vec3& color,
         const Real* extentPtr,
         const BodyTransformContext& transformContext
@@ -266,7 +266,7 @@ namespace PS_AGONY_RENDER
 
         for (size_t i = 0; i < count; i++)
         {
-            const ObjectDenseIndex collider = givenColliders[i];
+            const DenseIndex collider = givenColliders[i];
             const ColliderPlacement p = placer.place(collider);
             const float extent = static_cast<float>(extentPtr[collider]);
 
@@ -277,7 +277,7 @@ namespace PS_AGONY_RENDER
     }
 
     // TODO: Move to separate file for bodies only.
-    void SimulationRenderer::renderBodyBoundRadiuses(std::span<const ObjectDenseIndex> givenBodies, const glm::vec3& color)
+    void SimulationRenderer::renderBodyBoundRadiuses(std::span<const DenseIndex> givenBodies, const glm::vec3& color)
     {
         const size_t count = givenBodies.size();
         if (count == 0) return;
@@ -293,7 +293,7 @@ namespace PS_AGONY_RENDER
 
         for (size_t i = 0; i < count; i++)
         {
-            const ObjectDenseIndex body = givenBodies[i];
+            const DenseIndex body = givenBodies[i];
 
             const float x = static_cast<float>(positionPtr[body].x);
             const float y = static_cast<float>(positionPtr[body].y);

@@ -29,7 +29,7 @@ namespace PS_AGONY2D::CcdDetail
 		const Real* sinR;
 		const Real* maxExtent;
 		const ColliderShapeType* type;
-		const ObjectDenseIndex* shapeIndex;
+		const DenseIndex* shapeIndex;
 		const Real* circleRadius;
 		const Real* boxHalfWidth;
 		const Real* boxHalfHeight;
@@ -49,7 +49,7 @@ namespace PS_AGONY2D::CcdDetail
 
 	struct MoverData
 	{
-		const ObjectDenseIndex* owner;
+		const DenseIndex* owner;
 		const Real* worldPosX;
 		const Real* worldPosY;
 		const Real* minExtent;
@@ -65,7 +65,7 @@ namespace PS_AGONY2D::CcdDetail
 
 	struct Mover
 	{
-		ObjectDenseIndex body;
+		DenseIndex body;
 		Real minExtent;
 		Vec2 begin;
 		Vec2 end;
@@ -97,9 +97,9 @@ namespace PS_AGONY2D::CcdDetail
 	}
 
 	// True when the collider moved far enough relative to its size to need a sweep.
-	__forceinline bool selectMover(const MoverData& moverData, ObjectDenseIndex colliderIndex, Mover& outMover)
+	__forceinline bool selectMover(const MoverData& moverData, DenseIndex colliderIndex, Mover& outMover)
 	{
-		const ObjectDenseIndex body = moverData.owner[colliderIndex];
+		const DenseIndex body = moverData.owner[colliderIndex];
 
 		// Cheap reject on the body origin displacement.
 		const Vec2 bodyDelta = moverData.com[body] - moverData.prevCom[body];
@@ -125,7 +125,7 @@ namespace PS_AGONY2D::CcdDetail
 	}
 
 	template<typename Vector>
-	__forceinline void recordHit(const MoverData& moverData, Vector& hitBodies, ObjectDenseIndex body, Vec2 delta, Real time)
+	__forceinline void recordHit(const MoverData& moverData, Vector& hitBodies, DenseIndex body, Vec2 delta, Real time)
 	{
 		Real& storedTime = moverData.shiftedHitTime[body];
 		if (storedTime >= Real(1)) hitBodies.push_back(body); // First hit of this body.
@@ -151,7 +151,7 @@ namespace PS_AGONY2D::CcdDetail
 	Real sweepTree(const BvhTreeView& tree, const AABB& sweepBounds, Real bestTime, const CastFn& castCollider)
 	{
 		const BvhNode* ECSTASY_RESTRICT nodes = tree.nodes;
-		const ObjectDenseIndex* ECSTASY_RESTRICT treeColliders = tree.indices;
+		const DenseIndex* ECSTASY_RESTRICT treeColliders = tree.indices;
 
 		const RealV vSweepMinX(sweepBounds.minX);
 		const RealV vSweepMaxX(sweepBounds.maxX);
@@ -200,7 +200,7 @@ namespace PS_AGONY2D::CcdDetail
 				const uint32_t lane = std::countr_zero(overlapMask);
 				overlapMask &= overlapMask - 1;
 
-				const ObjectDenseIndex collider = treeColliders[node.begin + lane];
+				const DenseIndex collider = treeColliders[node.begin + lane];
 				bestTime = std::fmin(bestTime, castCollider(collider, bestTime));
 			}
 		}

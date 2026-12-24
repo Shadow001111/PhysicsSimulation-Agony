@@ -28,7 +28,7 @@ namespace PS_AGONY2D
 		// Wakes the body's whole sleeping island, which changes body and collider indices.
 		// Returns the new body index. No-op if the body is not sleeping.
 		// Not safe for callbacks or during solving.
-		ObjectDenseIndex wakeBody(ObjectDenseIndex bodyIndex);
+		DenseIndex wakeBody(DenseIndex bodyIndex);
 
 		// Wakes every sleeping body.
 		void wakeAllBodies();
@@ -44,14 +44,14 @@ namespace PS_AGONY2D
 			const IndexRange sleeping = objectStorage.bodies.range(BodyGroup::Sleeping);
 			if (sleeping.empty()) return;
 
-			const ObjectDenseIndex* const bodyIndexPtr = objectStorage.colliders.bodyIndex.data();
+			const DenseIndex* const bodyIndexPtr = objectStorage.colliders.bodyIndex.data();
 			const uint32_t* const sleepIdPtr = objectStorage.bodies.sleepIslandId.data();
 
 			wakeIdScratch.clear();
 			for (const auto& contact : contacts)
 			{
-				const ObjectDenseIndex bodyA = bodyIndexPtr[objectStorage.colliders.handles.indexOfUnchecked(contact.colliderA)];
-				const ObjectDenseIndex bodyB = bodyIndexPtr[objectStorage.colliders.handles.indexOfUnchecked(contact.colliderB)];
+				const DenseIndex bodyA = bodyIndexPtr[objectStorage.colliders.handles.indexOfUnchecked(contact.colliderA)];
+				const DenseIndex bodyB = bodyIndexPtr[objectStorage.colliders.handles.indexOfUnchecked(contact.colliderB)];
 
 				if (bodyA - sleeping.begin < sleeping.size())
 				{
@@ -88,7 +88,7 @@ namespace PS_AGONY2D
 
 		SleepIslands sleepIslands;
 
-		std::vector<ObjectDenseIndex> wakeScratch;
+		std::vector<DenseIndex> wakeScratch;
 		std::vector<uint32_t> wakeIdScratch;
 
 		// Set by sleepBody, cleared by consumeSleptFlag.
@@ -103,9 +103,9 @@ namespace PS_AGONY2D
 		}
 
 		// Moves one member of an island to sleep. Every member of the island must be moved.
-		void sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId);
+		void sleepBody(DenseIndex bodyIndex, uint32_t sleepIslandId);
 		// Wakes exactly one body (no island logic). Returns its new index.
-		ObjectDenseIndex wakeOne(ObjectDenseIndex bodyIndex);
+		DenseIndex wakeOne(DenseIndex bodyIndex);
 		// Wakes the islands in wakeIdScratch (duplicates are skipped).
 		void wakeCollectedIslandIds();
 	};

@@ -17,8 +17,8 @@ namespace PS_AGONY2D
 
 	struct RaycastHit
 	{
-		ObjectDenseIndex colliderIndex = -1;
-		ObjectDenseIndex bodyIndex = -1;
+		DenseIndex colliderIndex = -1;
+		DenseIndex bodyIndex = -1;
 		Vec2 point{ Real(0), Real(0) };
 		Vec2 normal{ Real(0), Real(0) };
 		Real distance = Real(0);
@@ -27,7 +27,7 @@ namespace PS_AGONY2D
 
 	struct RaycastFilter
 	{
-		ObjectDenseIndex ignoreBody = -1;
+		DenseIndex ignoreBody = -1;
 		uint32_t layerMask = ~uint32_t(0);
 		bool hitTriggers = false;
 	};
@@ -69,16 +69,16 @@ namespace PS_AGONY2D
 		) const;
 
 		LocalHit intersectCollider(
-			ObjectDenseIndex colliderIndex,
+			DenseIndex colliderIndex,
 			Vec2 origin,
 			Vec2 dir,
 			Real best
 		) const;
 
-		LocalHit rayCircle(ObjectDenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const;
-		LocalHit rayBox(ObjectDenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const;
-		LocalHit rayPolygon(ObjectDenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const;
-		LocalHit rayCapsule(ObjectDenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const;
+		LocalHit rayCircle(DenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const;
+		LocalHit rayBox(DenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const;
+		LocalHit rayPolygon(DenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const;
+		LocalHit rayCapsule(DenseIndex shapeIndex, Vec2 q0, Vec2 dl, Real best) const;
 
 		ColliderSoAViewer colliders{};
 		CircleSoAViewer circles{};

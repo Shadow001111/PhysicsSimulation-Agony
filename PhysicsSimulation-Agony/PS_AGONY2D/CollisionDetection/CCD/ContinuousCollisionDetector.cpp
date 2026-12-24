@@ -148,7 +148,7 @@ namespace PS_AGONY2D
 		const Vec2* ECSTASY_RESTRICT shiftedHitShiftPtr = bodyHitShiftSB.data() - bodyRange.begin;
 		{
 			TRACY_SCOPE_N("CCD: Shift hit bodies");
-			for (const ObjectDenseIndex body : hitBodies)
+			for (const DenseIndex body : hitBodies)
 			{
 				shiftedHitTimePtr[body] = Real(1); // Restore invariant.
 
@@ -156,7 +156,7 @@ namespace PS_AGONY2D
 
 				comPtr[body] += shift;
 
-				for (const ObjectDenseIndex collider : bodies.colliderIndices[body])
+				for (const DenseIndex collider : bodies.colliderIndices[body])
 				{
 					worldPosXPtr[collider] += shift.x;
 					worldPosYPtr[collider] += shift.y;

@@ -63,9 +63,9 @@ namespace PS_AGONY_EDITOR::Bridge
 		const ColliderSoAViewer colliders = objects.getColliders();
 
 		Real bestArea = std::numeric_limits<Real>::max();
-		ObjectDenseIndex bestIndex = Handle::NULL_DENSE_INDEX;
+		DenseIndex bestIndex = Handle::NULL_DENSE_INDEX;
 
-		for (const ObjectDenseIndex colliderIndex : scratch.found)
+		for (const DenseIndex colliderIndex : scratch.found)
 		{
 			const auto info = objects.getColliderDataH(objects.getColliderHandle(colliderIndex));
 			if (!info) continue;
@@ -103,7 +103,7 @@ namespace PS_AGONY_EDITOR::Bridge
 		const ColliderSoAViewer colliders = objects.getColliders();
 
 		out.clear();
-		for (const ObjectDenseIndex colliderIndex : scratch.found)
+		for (const DenseIndex colliderIndex : scratch.found)
 		{
 			out.push_back(objects.getBodyHandle(colliders.bodyIndex[colliderIndex]));
 		}

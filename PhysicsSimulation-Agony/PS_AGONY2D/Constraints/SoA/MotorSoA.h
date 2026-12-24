@@ -6,7 +6,7 @@
 
 // Define all scalar SoA fields.
 #define PS_AGONY_MOTOR_SOA_SCALAR_FIELDS(F) \
-    F(bodyIndex, ObjectDenseIndex) \
+    F(bodyIndex, DenseIndex) \
     F(targetSpeed, Real) \
     F(maxTorque, Real)
 
@@ -35,17 +35,17 @@ namespace PS_AGONY2D
 
         IndexRange range(ConstraintGroup group) const noexcept { return groups.range(group, getCount()); }
         IndexRange liveRange() const noexcept { return groups.liveRange(); }
-        ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept { return groups.groupOf(index); }
+        ConstraintGroup groupOf(DenseIndex index) const noexcept { return groups.groupOf(index); }
 
-        bool inGroup(ObjectDenseIndex index, ConstraintGroup group) const noexcept
+        bool inGroup(DenseIndex index, ConstraintGroup group) const noexcept
         {
             const IndexRange groupRange = range(group);
             return index - groupRange.begin < groupRange.size();
         }
 
-        ObjectDenseIndex append(ObjectDenseIndex index, Real speed, Real torqueLimit);
+        DenseIndex append(DenseIndex index, Real speed, Real torqueLimit);
         // Swaps two entries in every field (handles included).
-        void swap(ObjectDenseIndex a, ObjectDenseIndex b);
+        void swap(DenseIndex a, DenseIndex b);
         void popBack();
 
         bool isValid(Handle h) const noexcept { return handles.isValid(h); }

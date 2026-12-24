@@ -38,8 +38,8 @@ namespace PS_AGONY2D
 			SpringConstraintData& constraintData = constraintDataPtr[outOffset + springIndex];
 
 			const ObjectPair bodyIndexPair = viewer.bodyIndexPair[i];
-			const ObjectDenseIndex bodyIndexA = bodyIndexPair.a;
-			const ObjectDenseIndex bodyIndexB = bodyIndexPair.b;
+			const DenseIndex bodyIndexA = bodyIndexPair.a;
+			const DenseIndex bodyIndexB = bodyIndexPair.b;
 
 			constraintData.bodyIndexA = bodyIndexA;
 			constraintData.bodyIndexB = bodyIndexB;
@@ -127,8 +127,8 @@ namespace PS_AGONY2D
 			if (constraintData.invEffectiveMass == Real(0)) continue;
 
 			// Get body indices.
-			const ObjectDenseIndex bodyIndexA = constraintData.bodyIndexA;
-			const ObjectDenseIndex bodyIndexB = constraintData.bodyIndexB;
+			const DenseIndex bodyIndexA = constraintData.bodyIndexA;
+			const DenseIndex bodyIndexB = constraintData.bodyIndexB;
 
 			// Get body data.
 			const Real invMassA = invMassPtr[bodyIndexA];

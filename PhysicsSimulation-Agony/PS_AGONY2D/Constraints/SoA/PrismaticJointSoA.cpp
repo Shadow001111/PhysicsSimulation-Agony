@@ -2,9 +2,9 @@
 
 namespace PS_AGONY2D
 {
-	ObjectDenseIndex PrismaticJointSoA::append(ObjectDenseIndex indexA, ObjectDenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Vec2 axisA, Real referenceAngle, Real stiffness, Real damping, Real lowerLimit, Real upperLimit, bool enableLimit)
+	DenseIndex PrismaticJointSoA::append(DenseIndex indexA, DenseIndex indexB, Vec2 anchorA, Vec2 anchorB, Vec2 axisA, Real referenceAngle, Real stiffness, Real damping, Real lowerLimit, Real upperLimit, bool enableLimit)
 	{
-		const ObjectDenseIndex newIndex = getCount();
+		const DenseIndex newIndex = getCount();
 
 		this->bodyIndexPair.emplace_back(indexA, indexB);
 		this->localAnchorA.push_back(anchorA);
@@ -22,7 +22,7 @@ namespace PS_AGONY2D
 		return newIndex;
 	}
 
-	void PrismaticJointSoA::swap(ObjectDenseIndex a, ObjectDenseIndex b)
+	void PrismaticJointSoA::swap(DenseIndex a, DenseIndex b)
 	{
 		if (a == b || a >= getCount() || b >= getCount()) [[unlikely]]
 		{
@@ -60,7 +60,7 @@ namespace PS_AGONY2D
 	}
 
 	PrismaticJointSoAViewer::PrismaticJointSoAViewer(const PrismaticJointSoA& data) noexcept :
-		PrismaticJointSoAViewer(data, IndexRange{ 0, static_cast<ObjectDenseIndex>(data.getCount()) })
+		PrismaticJointSoAViewer(data, IndexRange{ 0, static_cast<DenseIndex>(data.getCount()) })
 	{
 	}
 

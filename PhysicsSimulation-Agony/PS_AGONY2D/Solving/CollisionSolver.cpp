@@ -25,7 +25,7 @@ namespace PS_AGONY2D
 	std::span<const ObjectPair> CollisionSolver::fillCollidingBodyPairs(std::span<const CollisionData> collisionData)
 	{
 		TRACY_SCOPE_NC("Collect body pairs from collision data", PS_AGONY2D::Profiling::Color::Red);
-		const ObjectDenseIndex* ECSTASY_RESTRICT bodyOwnerPtr = colliders.bodyIndex;
+		const DenseIndex* ECSTASY_RESTRICT bodyOwnerPtr = colliders.bodyIndex;
 
 		collidingBodyPairs.resize(collisionData.size());
 		for (size_t i = 0; i < collisionData.size(); i++)
@@ -188,7 +188,7 @@ namespace PS_AGONY2D
 		const MaterialIndex* ECSTASY_RESTRICT colliderMaterialIndexPtr = colliders.materialIndex;
 		const CollisionCallbackIndex* ECSTASY_RESTRICT colliderCallbackIdPtr = colliders.callbackId;
 		const Real* ECSTASY_RESTRICT colliderEventThresholdPtr = colliders.eventThreshold;
-		const ObjectDenseIndex* ECSTASY_RESTRICT bodyIndexPtr = colliders.bodyIndex;
+		const DenseIndex* ECSTASY_RESTRICT bodyIndexPtr = colliders.bodyIndex;
 		const bool recordEvents = recordCollisionEvents;
 		const CollisionData* ECSTASY_RESTRICT sourcePtr = source.data();
 
@@ -210,11 +210,11 @@ namespace PS_AGONY2D
 				{
 					const auto& data = sourcePtr[order ? order[c] : c];
 
-					const ObjectDenseIndex colliderA = colliders.handles->indexOfUnchecked(data.colliderA);
-					const ObjectDenseIndex colliderB = colliders.handles->indexOfUnchecked(data.colliderB);
+					const DenseIndex colliderA = colliders.handles->indexOfUnchecked(data.colliderA);
+					const DenseIndex colliderB = colliders.handles->indexOfUnchecked(data.colliderB);
 
-					const ObjectDenseIndex bodyA = bodyIndexPtr[colliderA];
-					const ObjectDenseIndex bodyB = bodyIndexPtr[colliderB];
+					const DenseIndex bodyA = bodyIndexPtr[colliderA];
+					const DenseIndex bodyB = bodyIndexPtr[colliderB];
 
 					const Vec2 comA = comPtr[bodyA];
 					const Vec2 comB = comPtr[bodyB];
@@ -420,8 +420,8 @@ namespace PS_AGONY2D
 			const VelocityConstraintData& velocityConstraintData = constraintDataSpan[c];
 
 			// Get body indices.
-			const ObjectDenseIndex bodyIndexA = collisionData.bodyA;
-			const ObjectDenseIndex bodyIndexB = collisionData.bodyB;
+			const DenseIndex bodyIndexA = collisionData.bodyA;
+			const DenseIndex bodyIndexB = collisionData.bodyB;
 
 			Vec2 linearVelocityA = velocityPtr[bodyIndexA];
 			Vec2 linearVelocityB = velocityPtr[bodyIndexB];

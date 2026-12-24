@@ -163,7 +163,7 @@ namespace PS_AGONY2D
 
 		// Id 0 clears the collider's callback (threshold ignored).
 		// Returns false for an invalid collider, a dead callback id, or a non-positive threshold.
-		bool setColliderCollisionCallback(ObjectDenseIndex colliderIndex, CollisionCallbackIndex callbackIndex, Real impulseThreshold);
+		bool setColliderCollisionCallback(DenseIndex colliderIndex, CollisionCallbackIndex callbackIndex, Real impulseThreshold);
 
 		void mainBodyHolderRotateAroundPivot(Real deltaRadians);
 

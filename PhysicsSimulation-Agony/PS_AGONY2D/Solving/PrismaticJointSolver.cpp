@@ -67,8 +67,8 @@ namespace PS_AGONY2D
 			PrismaticJointConstraintData& constraintData = constraintDataPtr[jointIndex];
 
 			const ObjectPair bodyIndexPair = viewer.bodyIndexPair[i];
-			const ObjectDenseIndex bodyIndexA = bodyIndexPair.a;
-			const ObjectDenseIndex bodyIndexB = bodyIndexPair.b;
+			const DenseIndex bodyIndexA = bodyIndexPair.a;
+			const DenseIndex bodyIndexB = bodyIndexPair.b;
 
 			constraintData.bodyIndexA = bodyIndexA;
 			constraintData.bodyIndexB = bodyIndexB;
@@ -213,8 +213,8 @@ namespace PS_AGONY2D
 			PrismaticJointConstraintData& constraintData = constraintDataPtr[c];
 			if (!constraintData.blockValid && constraintData.limitDirection == Real(0)) continue;
 
-			const ObjectDenseIndex bodyIndexA = constraintData.bodyIndexA;
-			const ObjectDenseIndex bodyIndexB = constraintData.bodyIndexB;
+			const DenseIndex bodyIndexA = constraintData.bodyIndexA;
+			const DenseIndex bodyIndexB = constraintData.bodyIndexB;
 
 			const Real invMassA = invMassPtr[bodyIndexA];
 			const Real invMassB = invMassPtr[bodyIndexB];

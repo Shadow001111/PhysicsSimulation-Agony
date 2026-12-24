@@ -32,7 +32,7 @@ namespace PS_AGONY2D
 		ScratchSpan<Real> bodyHitTimeSB; // Indexed by body. Invariant: all 1 between calls.
 		ScratchSpan<Vec2> bodyHitShiftSB; // Indexed by body. Valid while the body hit time is below 1.
 
-		CacheLineAlignedVector<ObjectDenseIndex> hitBodies; // TODO: Reuse as scratch.
+		CacheLineAlignedVector<DenseIndex> hitBodies; // TODO: Reuse as scratch.
 	public:
 		struct Settings
 		{
@@ -67,7 +67,7 @@ namespace PS_AGONY2D
 		// Sweeps all fast dynamic colliders of one shape range with a core circle.
 		void processCheap(
 			IndexRange shapeRange,
-			const ObjectDenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
+			const DenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
 			const BodySoA& bodies,
 			const ColliderSoA& colliders,
 			const CcdDetail::StaticSweepData& sweepData
@@ -77,7 +77,7 @@ namespace PS_AGONY2D
 		template<ColliderShapeType Type>
 		void processExact(
 			IndexRange shapeRange,
-			const ObjectDenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
+			const DenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
 			const BodySoA& bodies,
 			const ColliderSoA& colliders,
 			const CcdDetail::StaticSweepData& sweepData

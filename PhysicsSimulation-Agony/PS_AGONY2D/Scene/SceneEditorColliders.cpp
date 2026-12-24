@@ -10,18 +10,18 @@
 
 namespace PS_AGONY2D
 {
-    std::optional<ObjectDenseIndex> SceneEditor::createCircleCollider(const CreateParams::CircleCollider& params)
+    std::optional<DenseIndex> SceneEditor::createCircleCollider(const CreateParams::CircleCollider& params)
     {
-        ObjectDenseIndex bodyIndex = findBody(params.base.bodyHandle, "createCircleCollider");
+        DenseIndex bodyIndex = findBody(params.base.bodyHandle, "createCircleCollider");
         if (bodyIndex == Handle::NULL_DENSE_INDEX) return std::nullopt;
 
         bodyIndex = sleepManager.wakeBody(bodyIndex);
 
         const Real radius = std::fmax(Real(0), params.radius);
         const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
-        const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(circles.getCount());
+        const DenseIndex newShapeIndex = static_cast<DenseIndex>(circles.getCount());
 
-        const ObjectDenseIndex newCollider = createColliderInternal(
+        const DenseIndex newCollider = createColliderInternal(
             bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, ColliderShapeType::Circle, newShapeIndex
         );
         circles.append(newCollider, radius);
@@ -30,9 +30,9 @@ namespace PS_AGONY2D
         return objectStorage.placeNewCollider(newCollider);
     }
 
-    std::optional<ObjectDenseIndex> SceneEditor::createBoxCollider(const CreateParams::BoxCollider& params)
+    std::optional<DenseIndex> SceneEditor::createBoxCollider(const CreateParams::BoxCollider& params)
     {
-        ObjectDenseIndex bodyIndex = findBody(params.base.bodyHandle, "createBoxCollider");
+        DenseIndex bodyIndex = findBody(params.base.bodyHandle, "createBoxCollider");
         if (bodyIndex == Handle::NULL_DENSE_INDEX) return std::nullopt;
 
         bodyIndex = sleepManager.wakeBody(bodyIndex);
@@ -40,9 +40,9 @@ namespace PS_AGONY2D
         const Real width = std::fmax(Real(0), params.size.x);
         const Real height = std::fmax(Real(0), params.size.y);
         const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
-        const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(boxes.getCount());
+        const DenseIndex newShapeIndex = static_cast<DenseIndex>(boxes.getCount());
 
-        const ObjectDenseIndex newCollider = createColliderInternal(
+        const DenseIndex newCollider = createColliderInternal(
             bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, ColliderShapeType::Box, newShapeIndex
         );
         const Real halfWidth = width * Real(0.5);
@@ -68,7 +68,7 @@ namespace PS_AGONY2D
             std::cerr << "[AGONY][Simulation::createPolygonCollider]: Failed: vertices count is less than three.\n";
             return std::nullopt;
         }
-        ObjectDenseIndex bodyIndex = findBody(params.base.bodyHandle, "createPolygonCollider");
+        DenseIndex bodyIndex = findBody(params.base.bodyHandle, "createPolygonCollider");
         if (bodyIndex == Handle::NULL_DENSE_INDEX) return std::nullopt;
 
         std::optional<std::vector<Vec2>> outline = PhysicsGeometry::preparePolygonOutline({ params.localVertices, params.verticesCount });
@@ -103,7 +103,7 @@ namespace PS_AGONY2D
             ));
         }
 
-        std::vector<ObjectDenseIndex> indices;
+        std::vector<DenseIndex> indices;
         indices.resize(handles.size());
         for (size_t i = 0; i < handles.size(); i++)
         {
@@ -113,9 +113,9 @@ namespace PS_AGONY2D
         return PolygonColliderCreateResult{ std::move(indices) };
     }
 
-    std::optional<ObjectDenseIndex> SceneEditor::createCapsuleCollider(const CreateParams::CapsuleCollider& params)
+    std::optional<DenseIndex> SceneEditor::createCapsuleCollider(const CreateParams::CapsuleCollider& params)
     {
-        ObjectDenseIndex bodyIndex = findBody(params.base.bodyHandle, "createCapsuleCollider");
+        DenseIndex bodyIndex = findBody(params.base.bodyHandle, "createCapsuleCollider");
         if (bodyIndex == Handle::NULL_DENSE_INDEX) return std::nullopt;
 
         bodyIndex = sleepManager.wakeBody(bodyIndex);
@@ -134,9 +134,9 @@ namespace PS_AGONY2D
 
         const Real radius = std::fmax(Real(0), params.radius);
         const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
-        const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(capsules.getCount());
+        const DenseIndex newShapeIndex = static_cast<DenseIndex>(capsules.getCount());
 
-        const ObjectDenseIndex newCollider = createColliderInternal(
+        const DenseIndex newCollider = createColliderInternal(
             bodyIndex, localOffset, localRotation, materialIndex, ColliderShapeType::Capsule, newShapeIndex
         );
         capsules.append(newCollider, length * Real(0.5), radius);
@@ -145,12 +145,12 @@ namespace PS_AGONY2D
         return objectStorage.placeNewCollider(newCollider);
     }
 
-    ObjectDenseIndex SceneEditor::createColliderInternal(
-        ObjectDenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
-        MaterialIndex materialIndex, ColliderShapeType shapeType, ObjectDenseIndex shapeIndex
+    DenseIndex SceneEditor::createColliderInternal(
+        DenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
+        MaterialIndex materialIndex, ColliderShapeType shapeType, DenseIndex shapeIndex
     )
     {
-        const ObjectDenseIndex newCollider = colliders.append(
+        const DenseIndex newCollider = colliders.append(
             bodyIndex, localOffset, localRotation, materialIndex, shapeType, shapeIndex
         );
         ObjectHelpers::refreshComOffset(bodies, colliders, newCollider);
@@ -161,12 +161,12 @@ namespace PS_AGONY2D
         return newCollider;
     }
 
-    ObjectDenseIndex SceneEditor::createConvexPolygonColliderInternal(
-        ObjectDenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
+    DenseIndex SceneEditor::createConvexPolygonColliderInternal(
+        DenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
         MaterialIndex materialIndex, std::vector<Vec2> convexVertices
     )
     {
-        const ObjectDenseIndex newShapeIndex = static_cast<ObjectDenseIndex>(polygons.getCount());
+        const DenseIndex newShapeIndex = static_cast<DenseIndex>(polygons.getCount());
 
         // Recenter on the piece centroid (always inside a convex piece) and move the shift into localOffset.
         // Guarantees origin-inside, which CCD relies on (minExtent = in-radius about the origin).
@@ -182,7 +182,7 @@ namespace PS_AGONY2D
         const Real minExtent = PhysicsGeometry::calculatePolygonInnerRadius(geometry);
         const Real maxExtent = PhysicsGeometry::calculatePolygonOuterRadius(geometry);
 
-        const ObjectDenseIndex newCollider = createColliderInternal(
+        const DenseIndex newCollider = createColliderInternal(
             bodyIndex, localOffset, localRotation, materialIndex, ColliderShapeType::Polygon, newShapeIndex
         );
         polygons.append(newCollider, std::move(geometry));
@@ -191,18 +191,18 @@ namespace PS_AGONY2D
         return objectStorage.placeNewCollider(newCollider);
     }
 
-    void SceneEditor::destroyColliderImmediate(ObjectDenseIndex colliderIndex)
+    void SceneEditor::destroyColliderImmediate(DenseIndex colliderIndex)
     {
         if (colliderIndex >= colliders.getCount()) return;
 
         // Waking reorders colliders, so the collider is tracked by handle.
         const Handle colliderHandle = colliders.handleAtUnchecked(colliderIndex);
-        const ObjectDenseIndex bodyIndex = sleepManager.wakeBody(colliders.bodyIndex[colliderIndex]);
+        const DenseIndex bodyIndex = sleepManager.wakeBody(colliders.bodyIndex[colliderIndex]);
         destroyColliderInternal(bodyIndex, colliders.indexOfUnchecked(colliderHandle));
         ObjectHelpers::refreshBoundRadius(bodies, colliders, bodyIndex);
     }
 
-    void SceneEditor::destroyColliderInternal(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex)
+    void SceneEditor::destroyColliderInternal(DenseIndex bodyIndex, DenseIndex colliderIndex)
     {
         staticEdits.markCollider(bodies, colliders, colliderIndex);
         spatialDirty = true;
@@ -216,7 +216,7 @@ namespace PS_AGONY2D
         colliders.popBack();
     }
 
-    std::optional<ColliderData> SceneEditor::getColliderData(ObjectDenseIndex colliderIndex) const noexcept
+    std::optional<ColliderData> SceneEditor::getColliderData(DenseIndex colliderIndex) const noexcept
     {
         if (colliderIndex >= colliders.getCount()) return std::nullopt;
 
@@ -231,7 +231,7 @@ namespace PS_AGONY2D
         data.callbackId = colliders.callbackId[colliderIndex];
         data.eventThreshold = colliders.eventThreshold[colliderIndex];
 
-        const ObjectDenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
+        const DenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
         switch (data.shapeType)
         {
         case ColliderShapeType::Circle:

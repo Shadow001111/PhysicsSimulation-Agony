@@ -33,11 +33,11 @@ namespace PS_AGONY2D
 
 		// Bodies must be awake. bodyIndexB is NULL_DENSE_INDEX for single-body constraints.
 		template<class System, class Params>
-		Handle create(BodySoA& bodies, ObjectDenseIndex bodyIndexA, ObjectDenseIndex bodyIndexB, const Params& params)
+		Handle create(BodySoA& bodies, DenseIndex bodyIndexA, DenseIndex bodyIndexB, const Params& params)
 		{
 			System& system = getSystem<System>();
 
-			ObjectDenseIndex constraintIndex;
+			DenseIndex constraintIndex;
 			if constexpr (System::IsSingleBody)
 			{
 				constraintIndex = system.createAt(bodyIndexA, params);
@@ -63,29 +63,29 @@ namespace PS_AGONY2D
 		}
 
 		// constraintIndex must be in range.
-		void destroy(BodySoA& bodies, ConstraintType type, ObjectDenseIndex constraintIndex);
+		void destroy(BodySoA& bodies, ConstraintType type, DenseIndex constraintIndex);
 
 		// Moves every constraint attached to the body to the group.
-		void moveBodyConstraints(BodySoA& bodies, ObjectDenseIndex bodyIndex, ConstraintGroup targetGroup);
+		void moveBodyConstraints(BodySoA& bodies, DenseIndex bodyIndex, ConstraintGroup targetGroup);
 
 		// Call after the body switches between static and dynamic.
-		void refreshBodyGroups(BodySoA& bodies, ObjectDenseIndex bodyIndex);
+		void refreshBodyGroups(BodySoA& bodies, DenseIndex bodyIndex);
 
 		// Call after two bodies are swapped in memory.
-		void remapBodies(const BodySoA& bodies, ObjectDenseIndex indexA, ObjectDenseIndex indexB);
+		void remapBodies(const BodySoA& bodies, DenseIndex indexA, DenseIndex indexB);
 
 		// Appends the other body of every constraint attached to the body.
-		void appendPartners(const BodySoA& bodies, ObjectDenseIndex bodyIndex, std::vector<Handle>& partners) const;
+		void appendPartners(const BodySoA& bodies, DenseIndex bodyIndex, std::vector<Handle>& partners) const;
 
 		// Applies queued edits. Appends the bodies of edited constraints to bodiesToWake.
 		void flushCommands(const BodySoA& bodies, std::vector<Handle>& bodiesToWake);
 	private:
 		// Swaps two constraints of one system and relinks their body attachments.
-		void swap(BodySoA& bodies, ConstraintType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB);
+		void swap(BodySoA& bodies, ConstraintType type, DenseIndex indexA, DenseIndex indexB);
 
-		ObjectDenseIndex moveToGroup(BodySoA& bodies, ConstraintType type, ObjectDenseIndex constraintIndex, ConstraintGroup targetGroup);
+		DenseIndex moveToGroup(BodySoA& bodies, ConstraintType type, DenseIndex constraintIndex, ConstraintGroup targetGroup);
 
 		// Inactive if every body is static, else Active. Sleeping constraints are left alone.
-		void refreshGroup(BodySoA& bodies, ConstraintType type, ObjectDenseIndex constraintIndex);
+		void refreshGroup(BodySoA& bodies, ConstraintType type, DenseIndex constraintIndex);
 	};
 }
