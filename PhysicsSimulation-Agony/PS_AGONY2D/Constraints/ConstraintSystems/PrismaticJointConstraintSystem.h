@@ -41,7 +41,7 @@ namespace PS_AGONY2D
 			bool enableLimit{ false };
 		};
 
-		// Call through ObjectManager::createPrismaticJoint (wakes bodies, registers attachments).
+		// Call through SceneEditor::createPrismaticJoint (wakes bodies, registers attachments).
 		ObjectDenseIndex createAt(ObjectDenseIndex a, ObjectDenseIndex b, const CreateParams& p, const BodySoA& bodies)
 		{
 			return createImpl(

@@ -39,7 +39,7 @@ namespace PS_AGONY2D
 			bool enableLimit{ false };
 		};
 
-		// Call through ObjectManager::createSliderJoint (wakes bodies, registers attachments).
+		// Call through SceneEditor::createSliderJoint (wakes bodies, registers attachments).
 		ObjectDenseIndex createAt(ObjectDenseIndex a, ObjectDenseIndex b, const CreateParams& p)
 		{
 			return createImpl(

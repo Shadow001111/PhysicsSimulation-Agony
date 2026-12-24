@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <span>
 
-// Helpers shared by the ObjectManager source files.
-namespace PS_AGONY2D::ObjectManagerInternal
+// Helpers shared by the SceneEditor source files.
+namespace PS_AGONY2D::ObjectHelpers
 {
 	inline Real inverseOrZero(Real value)
 	{

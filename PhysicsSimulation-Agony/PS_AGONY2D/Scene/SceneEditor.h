@@ -1,8 +1,8 @@
 #pragma once
-#include "ObjectCreateParams.h"
-#include "ObjectCommandQueue.h"
-#include "ObjectStorage.h"
-#include "SleepManager.h"
+#include "PS_AGONY2D/Objects/ObjectCreateParams.h"
+#include "SceneCommandQueue.h"
+#include "PS_AGONY2D/Objects/ObjectStorage.h"
+#include "PS_AGONY2D/Sleep/SleepManager.h"
 #include "StaticEditTracker.h"
 
 #include "PS_AGONY2D/Types/Types.h"
@@ -34,24 +34,9 @@ namespace PS_AGONY2D
 		const PolygonGeometry* polygon = nullptr; // Polygon.
 	};
 
-	class ObjectManager
+	class SceneEditor
 	{
 	public:
-		// Owned by ObjectStorage.
-		BodySoA& bodies;
-		ColliderSoA& colliders;
-		CircleSoA& circles;
-		BoxSoA& boxes;
-		PolygonSoA& polygons;
-		CapsuleSoA& capsules;
-		bool& spatialDirty;
-
-		const MaterialManager& materialManager;
-
-		ObjectStorage& objectStorage;
-		ConstraintStorage& constraintStorage;
-		SleepManager& sleepManager;
-
 		// Static colliders modified or destroyed since the last clear (by handle). Their saved contacts are stale.
 		std::span<const Handle> getEditedStaticColliders() const noexcept;
 		void clearEditedStaticColliders() noexcept;
@@ -59,7 +44,7 @@ namespace PS_AGONY2D
 		// Marks the collider as edited if its body is Static (no-op otherwise), so islands resting on it wake.
 		void markColliderEdited(ObjectDenseIndex colliderIndex);
 
-		explicit ObjectManager(
+		explicit SceneEditor(
 			MaterialManager& materialManager,
 			ObjectStorage& objectStorage,
 			ConstraintStorage& constraintStorage,
@@ -99,9 +84,6 @@ namespace PS_AGONY2D
 		std::optional<Handle> createPrismaticJoint(const PrismaticJointConstraintSystem::CreateParams& params);
 		std::optional<Handle> createSliderJoint(const SliderJointConstraintSystem::CreateParams& params);
 		std::optional<Handle> createMotor(const MotorConstraintSystem::CreateParams& params);
-
-		// See SleepManager::wakeBody.
-		ObjectDenseIndex wakeBody(ObjectDenseIndex bodyIndex) { return sleepManager.wakeBody(bodyIndex); }
 
 		void destroyBody(Handle handle);
 		void destroyCollider(Handle handle);
@@ -155,9 +137,24 @@ namespace PS_AGONY2D
 		std::optional<ColliderData> getColliderData(Handle collider) const noexcept;
 
 	private:
+		// Owned by ObjectStorage.
+		BodySoA& bodies;
+		ColliderSoA& colliders;
+		CircleSoA& circles;
+		BoxSoA& boxes;
+		PolygonSoA& polygons;
+		CapsuleSoA& capsules;
+		bool& spatialDirty;
+
+		const MaterialManager& materialManager;
+
+		ObjectStorage& objectStorage;
+		ConstraintStorage& constraintStorage;
+		SleepManager& sleepManager;
+
 		// TODO: Add un-added vectors to getMemoryUsage or alternative.
 
-		ObjectCommandQueue commandQueue;
+		SceneCommandQueue commandQueue;
 		StaticEditTracker staticEdits;
 
 		std::vector<Handle> constraintWakeScratch;
@@ -166,10 +163,10 @@ namespace PS_AGONY2D
 		ObjectDenseIndex findBody(Handle body, const char* callerName) const;
 
 		// Commands.
-		void applyCommand(const ObjectCommand& command);
-		void applyConstraintCommand(const ObjectCommand& command);
-		void applyBodyCommand(const ObjectCommand& command);
-		void applyColliderCommand(const ObjectCommand& command);
+		void applyCommand(const SceneCommand& command);
+		void applyConstraintCommand(const SceneCommand& command);
+		void applyBodyCommand(const SceneCommand& command);
+		void applyColliderCommand(const SceneCommand& command);
 
 		// Mass properties.
 		void applyBodyMass(ObjectDenseIndex bodyIndex, Real newMass);

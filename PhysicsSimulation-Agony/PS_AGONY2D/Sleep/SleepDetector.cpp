@@ -6,9 +6,9 @@
 
 #include <cmath>
 
-namespace PS_AGONY2D::SleepDetector
+namespace PS_AGONY2D
 {
-    Result findSleepyBodies(
+    SleepDetector::Result SleepDetector::findSleepyBodies(
         ScratchPool& scratchPool,
         BodySoA& bodies,
         float deltaTime,
@@ -81,7 +81,7 @@ namespace PS_AGONY2D::SleepDetector
         return result;
     }
 
-    void getQuietMask(
+    void SleepDetector::getQuietMask(
         std::vector<uint8_t>& outMask,
         const BodySoA& bodies,
         Real speedThreshold

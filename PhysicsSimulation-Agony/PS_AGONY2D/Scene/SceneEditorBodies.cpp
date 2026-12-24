@@ -1,5 +1,5 @@
-#include "ObjectManager.h"
-#include "ObjectManagerInternal.h"
+#include "SceneEditor.h"
+#include "PS_AGONY2D/Objects/ObjectHelpers.h"
 
 #include "PS_AGONY2D/Geometry/PhysicsGeometry.h"
 #include "PS_AGONY2D/Geometry/PolygonBuild.h"
@@ -13,7 +13,7 @@ namespace PS_AGONY2D
 {
     namespace
     {
-        Real colliderArea(const ObjectManager& objects, ObjectDenseIndex colliderIndex)
+        Real colliderArea(const ObjectStorage& objects, ObjectDenseIndex colliderIndex)
         {
             const ObjectDenseIndex shapeIndex = objects.colliders.shapeIndex[colliderIndex];
             switch (objects.colliders.shapeType[colliderIndex])
@@ -40,7 +40,7 @@ namespace PS_AGONY2D
             }
         }
 
-        Real colliderInertia(const ObjectManager& objects, ObjectDenseIndex colliderIndex, Real colliderMass)
+        Real colliderInertia(const ObjectStorage& objects, ObjectDenseIndex colliderIndex, Real colliderMass)
         {
             const ObjectDenseIndex shapeIndex = objects.colliders.shapeIndex[colliderIndex];
             switch (objects.colliders.shapeType[colliderIndex])
@@ -79,15 +79,15 @@ namespace PS_AGONY2D
         }
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createBody(const CreateParams::Body& params)
+    std::optional<ObjectDenseIndex> SceneEditor::createBody(const CreateParams::Body& params)
     {
         const Vec2 centerOfMass = params.centerOfMass.value_or(Vec2(0));
 
         const Real mass = std::fmax(Real(0), params.mass);
         const Real inertia = std::fmax(Real(0), params.inertia);
 
-        const Real invMass = ObjectManagerInternal::inverseOrZero(mass);
-        const Real invInertia = ObjectManagerInternal::inverseOrZero(inertia);
+        const Real invMass = ObjectHelpers::inverseOrZero(mass);
+        const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
 
         // No shape yet, so inertia starts at zero: no angular response until a collider/inertia is set.
         const ObjectDenseIndex newBodyIndex = appendBody(
@@ -98,15 +98,15 @@ namespace PS_AGONY2D
         return newBodyIndex;
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createCircle(const CreateParams::Circle& params)
+    std::optional<ObjectDenseIndex> SceneEditor::createCircle(const CreateParams::Circle& params)
     {
         const Real mass = std::fmax(Real(0), params.base.mass);
         const Real radius = std::fmax(Real(0), params.radius);
         const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
 
         const Real inertia = PhysicsGeometry::calculateCircleInertia(mass, radius, centerOfMass);
-        const Real invMass = ObjectManagerInternal::inverseOrZero(mass);
-        const Real invInertia = ObjectManagerInternal::inverseOrZero(inertia);
+        const Real invMass = ObjectHelpers::inverseOrZero(mass);
+        const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
 
         const ObjectDenseIndex newBodyIndex = appendBody(
             params.base.position, params.base.velocity, params.base.rotation, params.base.angularVelocity,
@@ -124,7 +124,7 @@ namespace PS_AGONY2D
         return newBodyIndex;
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createBox(const CreateParams::Box& params)
+    std::optional<ObjectDenseIndex> SceneEditor::createBox(const CreateParams::Box& params)
     {
         const Real mass = std::fmax(Real(0), params.base.mass);
         const Real width = std::fmax(Real(0), params.size.x);
@@ -132,8 +132,8 @@ namespace PS_AGONY2D
         const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
 
         const Real inertia = PhysicsGeometry::calculateBoxInertia(mass, width, height, centerOfMass);
-        const Real invMass = ObjectManagerInternal::inverseOrZero(mass);
-        const Real invInertia = ObjectManagerInternal::inverseOrZero(inertia);
+        const Real invMass = ObjectHelpers::inverseOrZero(mass);
+        const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
 
         const ObjectDenseIndex newBodyIndex = appendBody(
             params.base.position, params.base.velocity, params.base.rotation, params.base.angularVelocity,
@@ -151,7 +151,7 @@ namespace PS_AGONY2D
         return newBodyIndex;
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createPolygon(const CreateParams::Polygon& params)
+    std::optional<ObjectDenseIndex> SceneEditor::createPolygon(const CreateParams::Polygon& params)
     {
         if (params.localVertices.data() == nullptr)
         {
@@ -191,8 +191,8 @@ namespace PS_AGONY2D
             sinR * trueCenterOfMass.x + cosR * trueCenterOfMass.y
         );
 
-        const Real invMass = ObjectManagerInternal::inverseOrZero(mass);
-        const Real invInertia = ObjectManagerInternal::inverseOrZero(inertia);
+        const Real invMass = ObjectHelpers::inverseOrZero(mass);
+        const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
 
         const ObjectDenseIndex newBodyIndex = appendBody(
             origin,
@@ -216,7 +216,7 @@ namespace PS_AGONY2D
         return newBodyIndex;
     }
 
-    std::optional<ObjectDenseIndex> ObjectManager::createCapsule(const CreateParams::Capsule& params)
+    std::optional<ObjectDenseIndex> SceneEditor::createCapsule(const CreateParams::Capsule& params)
     {
         Vec2 position = params.base.position;
         Real rotation = params.base.rotation;
@@ -235,8 +235,8 @@ namespace PS_AGONY2D
         const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
 
         const Real inertia = PhysicsGeometry::calculateCapsuleInertia(mass, length, radius, centerOfMass);
-        const Real invMass = ObjectManagerInternal::inverseOrZero(mass);
-        const Real invInertia = ObjectManagerInternal::inverseOrZero(inertia);
+        const Real invMass = ObjectHelpers::inverseOrZero(mass);
+        const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
 
         const ObjectDenseIndex newBodyIndex = appendBody(
             position, params.base.velocity, rotation, params.base.angularVelocity,
@@ -255,7 +255,7 @@ namespace PS_AGONY2D
         return newBodyIndex;
     }
 
-    ObjectDenseIndex ObjectManager::appendBody(
+    ObjectDenseIndex SceneEditor::appendBody(
         Vec2 position, Vec2 velocity, Real rotation, Real angularVelocity,
         Real mass, Real invMass, Real inertia, Real invInertia,
         Vec2 localCenterOfMass
@@ -274,13 +274,13 @@ namespace PS_AGONY2D
         return objectStorage.moveBodyToGroup(index, invMass == Real(0) ? BodyGroup::Static : BodyGroup::Dynamic);
     }
 
-    void ObjectManager::destroyBodyImmediate(ObjectDenseIndex bodyIndex)
+    void SceneEditor::destroyBodyImmediate(ObjectDenseIndex bodyIndex)
     {
         const size_t bodyCount = bodies.getCount();
         if (bodyIndex >= bodyCount) return;
 
         // Removing a body from a sleeping island invalidates its rest state: wake the island.
-        bodyIndex = wakeBody(bodyIndex);
+        bodyIndex = sleepManager.wakeBody(bodyIndex);
 
         // Cascade-delete constraints. Waking the other bodies moves indices (possibly ours), so track by handle.
         const Handle bodyHandle = bodies.handleAtUnchecked(bodyIndex);
@@ -305,7 +305,7 @@ namespace PS_AGONY2D
         bodies.popBack();
     }
 
-    void ObjectManager::applyBodyMass(ObjectDenseIndex bodyIndex, Real newMass)
+    void SceneEditor::applyBodyMass(ObjectDenseIndex bodyIndex, Real newMass)
     {
         newMass = std::fmax(Real(0), newMass);
         const Real oldMass = bodies.mass[bodyIndex];
@@ -319,7 +319,7 @@ namespace PS_AGONY2D
             bodies.mass[bodyIndex] = newMass;
             bodies.invMass[bodyIndex] = Real(1) / newMass;
             bodies.inertia[bodyIndex] = inertia;
-            bodies.invInertia[bodyIndex] = ObjectManagerInternal::inverseOrZero(inertia);
+            bodies.invInertia[bodyIndex] = ObjectHelpers::inverseOrZero(inertia);
 
             target = BodyGroup::Dynamic;
         }
@@ -348,19 +348,19 @@ namespace PS_AGONY2D
         }
     }
 
-    void ObjectManager::applyBodyMassFromDensity(ObjectDenseIndex bodyIndex, Real density)
+    void SceneEditor::applyBodyMassFromDensity(ObjectDenseIndex bodyIndex, Real density)
     {
         Real totalArea = Real(0);
         for (const ObjectDenseIndex colliderIndex : bodies.colliderIndices[bodyIndex])
         {
-            totalArea += colliderArea(*this, colliderIndex);
+            totalArea += colliderArea(objectStorage, colliderIndex);
         }
         if (totalArea <= Real(0)) return;
 
         applyBodyMass(bodyIndex, std::fmax(Real(0), density) * totalArea);
     }
 
-    void ObjectManager::recomputeBodyInertia(ObjectDenseIndex bodyIndex)
+    void SceneEditor::recomputeBodyInertia(ObjectDenseIndex bodyIndex)
     {
         const Real mass = bodies.mass[bodyIndex];
         if (mass <= Real(0)) return;
@@ -370,7 +370,7 @@ namespace PS_AGONY2D
         Real totalArea = Real(0);
         for (const ObjectDenseIndex colliderIndex : colliderList)
         {
-            totalArea += colliderArea(*this, colliderIndex);
+            totalArea += colliderArea(objectStorage, colliderIndex);
         }
         if (totalArea <= Real(0)) return;
 
@@ -380,22 +380,22 @@ namespace PS_AGONY2D
         Real inertia = Real(0);
         for (const ObjectDenseIndex colliderIndex : colliderList)
         {
-            const Real area = colliderArea(*this, colliderIndex);
+            const Real area = colliderArea(objectStorage, colliderIndex);
             if (area <= Real(0)) continue;
 
             const Real colliderMass = massPerArea * area;
             const Vec2 offset = colliders.comOffset[colliderIndex];
 
-            const Real ownInertia = colliderInertia(*this, colliderIndex, colliderMass);
+            const Real ownInertia = colliderInertia(objectStorage, colliderIndex, colliderMass);
             
             inertia += ownInertia + colliderMass * (offset.x * offset.x + offset.y * offset.y);
         }
 
         bodies.inertia[bodyIndex] = inertia;
-        bodies.invInertia[bodyIndex] = ObjectManagerInternal::inverseOrZero(inertia);
+        bodies.invInertia[bodyIndex] = ObjectHelpers::inverseOrZero(inertia);
     }
 
-    std::optional<BodyData> ObjectManager::getBodyData(Handle body) const noexcept
+    std::optional<BodyData> SceneEditor::getBodyData(Handle body) const noexcept
     {
         return bodies.getBodyData(bodies.indexOf(body));
     }

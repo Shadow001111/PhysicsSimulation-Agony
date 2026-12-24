@@ -1,5 +1,5 @@
 #include "ObjectStorage.h"
-#include "ObjectManagerInternal.h"
+#include "ObjectHelpers.h"
 
 #include <cmath>
 
@@ -163,7 +163,7 @@ namespace PS_AGONY2D
     ObjectDenseIndex ObjectStorage::placeNewCollider(ObjectDenseIndex colliderIndex)
     {
         const ObjectDenseIndex bodyIndex = colliders.bodyIndex[colliderIndex];
-        bodies.boundRadius[bodyIndex] = std::fmax(bodies.boundRadius[bodyIndex], ObjectManagerInternal::colliderReach(colliders, colliderIndex));
+        bodies.boundRadius[bodyIndex] = std::fmax(bodies.boundRadius[bodyIndex], ObjectHelpers::colliderReach(colliders, colliderIndex));
         return moveColliderToGroup(colliderIndex, bodies.groupOf(bodyIndex));
     }
 

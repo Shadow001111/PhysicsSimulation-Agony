@@ -24,7 +24,7 @@ namespace PS_AGONY2D
 			Real halfHeight
 		);
 
-		// Dense order follows BodyGroup of the owning collider. Changed by ObjectManager group moves only.
+		// Dense order follows BodyGroup of the owning collider. Changed by ObjectStorage group moves only.
 		GroupRanges<BodyGroup> groups;
 		IndexRange range(BodyGroup group) const noexcept { return groups.range(group, getCount()); }
 		IndexRange liveRange() const noexcept { return groups.liveRange(); }

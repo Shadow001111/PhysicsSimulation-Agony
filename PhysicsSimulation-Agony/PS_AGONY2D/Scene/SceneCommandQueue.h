@@ -9,7 +9,7 @@
 namespace PS_AGONY2D
 {
 	// Body commands must stay before SetColliderLocalOffset (used to route resolution).
-	enum class ObjectCommandType : uint8_t
+	enum class SceneCommandType : uint8_t
 	{
 		DestroyBody,
 		SetBodyPosition,
@@ -36,9 +36,9 @@ namespace PS_AGONY2D
 		COUNT
 	};
 
-	struct ObjectCommand
+	struct SceneCommand
 	{
-		ObjectCommandType type{};
+		SceneCommandType type{};
 		Handle handle{};
 		Real valueX{ 0 };
 		Real valueY{ 0 };
@@ -46,19 +46,19 @@ namespace PS_AGONY2D
 	};
 
 	// Stores deferred modifications in call order.
-	class ObjectCommandQueue
+	class SceneCommandQueue
 	{
-		CacheLineAlignedVector<ObjectCommand> commands;
+		CacheLineAlignedVector<SceneCommand> commands;
 		CacheLineAlignedVector<PolygonGeometry> pendingPolygons;
 	public:
-		void push(ObjectCommandType type, Handle handle, Real valueX = 0, Real valueY = 0, uint32_t index = 0);
+		void push(SceneCommandType type, Handle handle, Real valueX = 0, Real valueY = 0, uint32_t index = 0);
 
 		// Validated now (>= 3 vertices, simple, convex, <= MAX_POLYGON_VERTEX_COUNT after cleanup); false = nothing queued.
 		bool pushPolygon(Handle collider, std::span<const Vec2> localVertices);
 
 		bool empty() const noexcept { return commands.empty(); }
 
-		std::span<const ObjectCommand> getCommands() const noexcept { return commands; }
+		std::span<const SceneCommand> getCommands() const noexcept { return commands; }
 
 		PolygonGeometry& getPendingPolygon(uint32_t slot) noexcept { return pendingPolygons[slot]; }
 

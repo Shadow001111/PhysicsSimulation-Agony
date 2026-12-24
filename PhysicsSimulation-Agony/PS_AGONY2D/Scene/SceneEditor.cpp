@@ -1,10 +1,10 @@
-#include "ObjectManager.h"
+#include "SceneEditor.h"
 
 #include <iostream>
 
 namespace PS_AGONY2D
 {
-    ObjectManager::ObjectManager(
+    SceneEditor::SceneEditor(
         MaterialManager& materialManager,
         ObjectStorage& objectStorage,
         ConstraintStorage& constraintStorage,
@@ -23,7 +23,7 @@ namespace PS_AGONY2D
         sleepManager(sleepManager)
     {}
 
-    ObjectDenseIndex ObjectManager::findBody(Handle body, const char* callerName) const
+    ObjectDenseIndex SceneEditor::findBody(Handle body, const char* callerName) const
     {
         const ObjectDenseIndex bodyIndex = bodies.indexOf(body);
         if (bodyIndex == Handle::NULL_DENSE_INDEX)
@@ -33,17 +33,17 @@ namespace PS_AGONY2D
         return bodyIndex;
     }
 
-    std::span<const Handle> ObjectManager::getEditedStaticColliders() const noexcept
+    std::span<const Handle> SceneEditor::getEditedStaticColliders() const noexcept
     {
         return staticEdits.getColliders();
     }
 
-    void ObjectManager::clearEditedStaticColliders() noexcept
+    void SceneEditor::clearEditedStaticColliders() noexcept
     {
         staticEdits.clear();
     }
 
-    void ObjectManager::markColliderEdited(ObjectDenseIndex colliderIndex)
+    void SceneEditor::markColliderEdited(ObjectDenseIndex colliderIndex)
     {
         staticEdits.markCollider(bodies, colliders, colliderIndex);
     }

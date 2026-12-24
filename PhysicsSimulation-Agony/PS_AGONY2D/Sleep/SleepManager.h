@@ -1,5 +1,5 @@
 #pragma once
-#include "ObjectStorage.h"
+#include "PS_AGONY2D/Objects/ObjectStorage.h"
 #include "SleepDetector.h"
 #include "SleepIslands.h"
 

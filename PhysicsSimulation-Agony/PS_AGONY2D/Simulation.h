@@ -24,7 +24,7 @@
 
 #include "Constraints/ConstraintStorage.h"
 
-#include "PS_AGONY2D/Objects/ObjectManager.h"
+#include "PS_AGONY2D/Scene/SceneEditor.h"
 
 #include "SimulationAPIs/AllAPIs.h"
 
@@ -75,7 +75,7 @@ namespace PS_AGONY2D
 			Real adpativeTreeRebuildRatio = Real(1.5);
 		};
 	private:
-		// Materials. Declared before objectManager, which references it.
+		// Materials. Declared before sceneEditor, which references it.
 		MaterialManager materialManager;
 
 		CollisionCallbackManager collisionCallbackManager;
@@ -84,7 +84,7 @@ namespace PS_AGONY2D
 		ConstraintStorage constraintStorage;
 		ObjectStorage objectStorage;
 		SleepManager sleepManager;
-		ObjectManager objectManager;
+		SceneEditor sceneEditor;
 		FixedClock clock;
 		UpdaterManager updaterManager;
 
@@ -94,8 +94,8 @@ namespace PS_AGONY2D
 		Raycaster raycaster;
 
 		// Non-owning facades. Must be declared after everything they reference.
-		ObjectAPI objectAPI{ objectManager };
-		ConstraintAPI constraintAPI{ objectManager, constraintStorage };
+		ObjectAPI objectAPI{ sceneEditor, objectStorage };
+		ConstraintAPI constraintAPI{ sceneEditor, objectStorage, constraintStorage };
 		QueryAPI queryAPI{ raycaster };
 		UpdaterAPI updaterAPI{ updaterManager };
 		MaterialAPI materialAPI{ materialManager };
@@ -189,7 +189,7 @@ namespace PS_AGONY2D
 			std::vector<uint8_t>& outMask
 		) const
 		{
-			SleepDetector::getQuietMask(outMask, objectManager.bodies, simulationSettings.sleepSpeedThreshold);
+			SleepDetector::getQuietMask(outMask, objectStorage.bodies, simulationSettings.sleepSpeedThreshold);
 		}
 
 		ObjectAPI& objects() noexcept { return objectAPI; }
@@ -250,7 +250,7 @@ namespace PS_AGONY2D
 		// Held bodies are modified by the holder every step, so they must be awake before integration.
 		void wakeHeldBodies();
 
-		// Consume and clear objectManager.wokenBodies / sleptBodies.
+		// Consume and clear sceneEditor.wokenBodies / sleptBodies.
 		// Saved contact data is restored on wake (warm starting) and stored on sleep.
 		void wakeSleepingContactData();
 		void sleepContactData();

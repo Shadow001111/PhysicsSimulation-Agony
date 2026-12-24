@@ -16,7 +16,7 @@ namespace PS_AGONY2D
 	Simulation::Simulation() :
 		objectStorage(constraintStorage),
 		sleepManager(objectStorage, constraintStorage),
-		objectManager(materialManager, objectStorage, constraintStorage, sleepManager)
+		sceneEditor(materialManager, objectStorage, constraintStorage, sleepManager)
 	{}
 
 	void Simulation::update(Real deltaTime, bool enableRenderInterpolation)
@@ -67,11 +67,11 @@ namespace PS_AGONY2D
 
 	void Simulation::wakeCollidersUsingMaterial(MaterialIndex materialIndex)
 	{
-		const size_t colliderCount = objectManager.colliders.getCount();
-		const MaterialIndex* const colliderMaterials = objectManager.colliders.materialIndex.data();
-		const ObjectDenseIndex* const ownerPtr = objectManager.colliders.bodyIndex.data();
-		const uint32_t* const sleepIdPtr = objectManager.bodies.sleepIslandId.data();
-		const IndexRange sleeping = objectManager.bodies.range(BodyGroup::Sleeping);
+		const size_t colliderCount = objectStorage.colliders.getCount();
+		const MaterialIndex* const colliderMaterials = objectStorage.colliders.materialIndex.data();
+		const ObjectDenseIndex* const ownerPtr = objectStorage.colliders.bodyIndex.data();
+		const uint32_t* const sleepIdPtr = objectStorage.bodies.sleepIslandId.data();
+		const IndexRange sleeping = objectStorage.bodies.range(BodyGroup::Sleeping);
 
 		staticEditIslandIds.clear();
 		for (size_t i = 0; i < colliderCount; i++)
@@ -80,7 +80,7 @@ namespace PS_AGONY2D
 
 			const ObjectDenseIndex body = ownerPtr[i];
 			if (body - sleeping.begin < sleeping.size()) staticEditIslandIds.push_back(sleepIdPtr[body]);
-			else objectManager.markColliderEdited(static_cast<ObjectDenseIndex>(i)); // No-op unless static.
+			else sceneEditor.markColliderEdited(static_cast<ObjectDenseIndex>(i)); // No-op unless static.
 		}
 
 		// Duplicates and dead ids are skipped.
@@ -97,7 +97,7 @@ namespace PS_AGONY2D
 		if (!collisionCallbackManager.destroy(callbackIndex))
 			return false;
 
-		ColliderSoA& colliders = objectManager.colliders;
+		ColliderSoA& colliders = objectStorage.colliders;
 		const size_t colliderCount = colliders.getCount();
 		for (size_t i = 0; i < colliderCount; i++)
 		{
@@ -112,7 +112,7 @@ namespace PS_AGONY2D
 
 	bool Simulation::setColliderCollisionCallback(ObjectDenseIndex colliderIndex, CollisionCallbackIndex callbackIndex, Real impulseThreshold)
 	{
-		ColliderSoA& colliders = objectManager.colliders;
+		ColliderSoA& colliders = objectStorage.colliders;
 		if (static_cast<size_t>(colliderIndex) >= colliders.getCount())
 			return false;
 
@@ -149,12 +149,12 @@ namespace PS_AGONY2D
 		bool anyRotated = false;
 		for (Interactivity::BodyHolder::HeldBody& held : mainBodyHolder.heldBodies)
 		{
-			ObjectDenseIndex bodyIndex = objectManager.bodies.indexOfUnchecked(held.body);
-			if (bodyIndex >= objectManager.bodies.getCount()) continue;
+			ObjectDenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
+			if (bodyIndex >= objectStorage.bodies.getCount()) continue;
 
-			if (objectManager.bodies.invMass[bodyIndex] == Real(0)) continue;
+			if (objectStorage.bodies.invMass[bodyIndex] == Real(0)) continue;
 
-			bodyIndex = objectManager.wakeBody(bodyIndex);
+			bodyIndex = sleepManager.wakeBody(bodyIndex);
 
 			// Rotate the target anchor offset around the holder (mouse) position.
 			const Real ox = held.targetOffset.x;
@@ -163,16 +163,16 @@ namespace PS_AGONY2D
 			held.targetOffset.y = ox * s + oy * c;
 
 			// Rotate the body's own orientation around its COM so the rigid assembly turns as a whole.
-			objectManager.bodies.rotation[bodyIndex] += deltaRadians;
+			objectStorage.bodies.rotation[bodyIndex] += deltaRadians;
 			anyRotated = true;
 		}
 
 		if (anyRotated)
 		{
-			const IndexRange dynamicRange = objectManager.bodies.range(BodyGroup::Dynamic);
-			wrapBodyRotations(objectManager.bodies, dynamicRange);
-			computeRotationCosSin(objectManager.bodies, dynamicRange);
-			objectManager.spatialDirty = true;
+			const IndexRange dynamicRange = objectStorage.bodies.range(BodyGroup::Dynamic);
+			wrapBodyRotations(objectStorage.bodies, dynamicRange);
+			computeRotationCosSin(objectStorage.bodies, dynamicRange);
+			objectStorage.spatialDirty = true;
 		}
 	}
 
@@ -180,14 +180,14 @@ namespace PS_AGONY2D
 	{
 		const uint32_t root = memoryTracking.createNode("Simulation", 0, parentNodeIndex);
 
-		memoryTracking.createNode("Bodies", objectManager.bodies.getMemoryUsage(), root);
-		memoryTracking.createNode("Colliders", objectManager.colliders.getMemoryUsage(), root);
+		memoryTracking.createNode("Bodies", objectStorage.bodies.getMemoryUsage(), root);
+		memoryTracking.createNode("Colliders", objectStorage.colliders.getMemoryUsage(), root);
 
 		const uint32_t shapes = memoryTracking.createNode("Shapes", 0, root);
-		memoryTracking.createNode("Circles", objectManager.circles.getMemoryUsage(), shapes);
-		memoryTracking.createNode("Boxes", objectManager.boxes.getMemoryUsage(), shapes);
-		memoryTracking.createNode("Polygons", objectManager.polygons.getMemoryUsage(), shapes);
-		memoryTracking.createNode("Capsules", objectManager.capsules.getMemoryUsage(), shapes);
+		memoryTracking.createNode("Circles", objectStorage.circles.getMemoryUsage(), shapes);
+		memoryTracking.createNode("Boxes", objectStorage.boxes.getMemoryUsage(), shapes);
+		memoryTracking.createNode("Polygons", objectStorage.polygons.getMemoryUsage(), shapes);
+		memoryTracking.createNode("Capsules", objectStorage.capsules.getMemoryUsage(), shapes);
 
 		const uint32_t constraints = memoryTracking.createNode("Constraints", 0, root);
 		for (int i = 0; i < int(PS_AGONY2D::ConstraintType::COUNT); i++)
@@ -259,7 +259,7 @@ namespace PS_AGONY2D
 		);
 
 		// Check if any body exist.
-		if (objectManager.bodies.getCount() == 0)
+		if (objectStorage.bodies.getCount() == 0)
 		{
 			narrowPhaseCollisionDetector.resetCollisionData();
 			broadPhaseCollisionDetector.resetCollisionData();
@@ -275,18 +275,18 @@ namespace PS_AGONY2D
 		if (continuousCollision)
 		{
 			continuousCollisionDetector.settings = simulationSettings.ccdSettings;
-			continuousCollisionDetector.snapshotPoses(objectManager.bodies, objectManager.colliders, scratchPool);
+			continuousCollisionDetector.snapshotPoses(objectStorage.bodies, objectStorage.colliders, scratchPool);
 		}
 
 		integrateAndApplyConstraints(deltaTime);
 
 		// Computing important data.
-		const IndexRange dynamicRange = objectManager.bodies.range(BodyGroup::Dynamic);
-		wrapBodyRotations(objectManager.bodies, dynamicRange);
-		computeRotationCosSin(objectManager.bodies, dynamicRange);
+		const IndexRange dynamicRange = objectStorage.bodies.range(BodyGroup::Dynamic);
+		wrapBodyRotations(objectStorage.bodies, dynamicRange);
+		computeRotationCosSin(objectStorage.bodies, dynamicRange);
 
 		// Full pass only after structural changes (create/destroy/sleep/commands); otherwise dynamic bodies only.
-		if (objectManager.spatialDirty) rebuildSpatialData();
+		if (objectStorage.spatialDirty) rebuildSpatialData();
 		else updateDynamicSpatialData();
 
 		// Fast dynamic vs static: move tunneling bodies back to their time of impact, then refresh their AABBs.
@@ -297,11 +297,11 @@ namespace PS_AGONY2D
 
 			bool const anyHit = continuousCollisionDetector.resolve(
 				scratchPool,
-				objectManager.bodies, objectManager.colliders,
-				objectManager.circles,
-				objectManager.boxes,
-				objectManager.polygons,
-				objectManager.capsules,
+				objectStorage.bodies, objectStorage.colliders,
+				objectStorage.circles,
+				objectStorage.boxes,
+				objectStorage.polygons,
+				objectStorage.capsules,
 				staticTreePtr,
 				sleepingTreePtr
 			);
@@ -316,7 +316,7 @@ namespace PS_AGONY2D
 		islandBodyCollisionEdges = {};
 
 		// Take a collision step.
-		if (objectManager.colliders.getCount() > 1)
+		if (objectStorage.colliders.getCount() > 1)
 		{
 			collisionStep();
 		}
@@ -334,7 +334,7 @@ namespace PS_AGONY2D
 			TRACY_SCOPE_N("Build islands");
 
 			IslandBuilder builder;
-			builder.reset(objectManager.bodies, scratchPool);
+			builder.reset(objectStorage.bodies, scratchPool);
 
 			builder.step(islandBodyCollisionEdges);
 			for (auto* constraintSystem : constraintStorage.getSystems())
@@ -342,7 +342,7 @@ namespace PS_AGONY2D
 				builder.step(constraintSystem->getActiveEdges());
 			}
 
-			builder.finalize(objectManager.bodies, scratchPool);
+			builder.finalize(objectStorage.bodies, scratchPool);
 			islandCount = builder.getIslandCount();
 		}
 
@@ -365,43 +365,43 @@ namespace PS_AGONY2D
 	void Simulation::setDataViewers()
 	{
 		broadPhaseCollisionDetector.setDataViewers(
-			AABBSoAViewer(objectManager.colliders),
-			objectManager.colliders.bodyIndex.data()
+			AABBSoAViewer(objectStorage.colliders),
+			objectStorage.colliders.bodyIndex.data()
 		);
 
 		narrowPhaseCollisionDetector.setDataViewers(
-			BodySoAViewer(objectManager.bodies),
-			ColliderSoAViewer(objectManager.colliders),
-			CircleSoAViewer(objectManager.circles),
-			BoxSoAViewer(objectManager.boxes),
-			PolygonSoAViewer(objectManager.polygons),
-			CapsuleSoAViewer(objectManager.capsules)
+			BodySoAViewer(objectStorage.bodies),
+			ColliderSoAViewer(objectStorage.colliders),
+			CircleSoAViewer(objectStorage.circles),
+			BoxSoAViewer(objectStorage.boxes),
+			PolygonSoAViewer(objectStorage.polygons),
+			CapsuleSoAViewer(objectStorage.capsules)
 		);
 
 		collisionSolver.setDataViewers(
-			objectManager.bodies,
-			ColliderSoAViewer(objectManager.colliders),
+			objectStorage.bodies,
+			ColliderSoAViewer(objectStorage.colliders),
 			materialManager.getMaterials().data()
 		);
 
 		raycaster.setDataViewers(
-			ColliderSoAViewer(objectManager.colliders),
-			CircleSoAViewer(objectManager.circles),
-			BoxSoAViewer(objectManager.boxes),
-			PolygonSoAViewer(objectManager.polygons),
-			CapsuleSoAViewer(objectManager.capsules)
+			ColliderSoAViewer(objectStorage.colliders),
+			CircleSoAViewer(objectStorage.circles),
+			BoxSoAViewer(objectStorage.boxes),
+			PolygonSoAViewer(objectStorage.polygons),
+			CapsuleSoAViewer(objectStorage.capsules)
 		);
 	}
 
 	void Simulation::integrateAndApplyConstraints(Real deltaTime)
 	{
-		const IndexRange dynamicRange = objectManager.bodies.range(BodyGroup::Dynamic);
+		const IndexRange dynamicRange = objectStorage.bodies.range(BodyGroup::Dynamic);
 
-		objectManager.bodies.acquireAccelerationScratchField(scratchPool);
+		objectStorage.bodies.acquireAccelerationScratchField(scratchPool);
 
 		// Reset acceleration.
 		{
-			auto ptr = objectManager.bodies.getAccelerationPtr().get();
+			auto ptr = objectStorage.bodies.getAccelerationPtr().get();
 			std::fill(
 				ptr + dynamicRange.begin,
 				ptr + dynamicRange.end,
@@ -410,37 +410,37 @@ namespace PS_AGONY2D
 		}
 
 		// Accelerate.
-		updaterManager.run(UpdaterPhase::Acceleration, *this, objectManager.bodies, deltaTime);
+		updaterManager.run(UpdaterPhase::Acceleration, *this, objectStorage.bodies, deltaTime);
 
 		// Integrate and apply constraints.
 		if (simulationSettings.integratorType == Integrator::IntegratorType::SemiImplicit)
 		{
 			// Integration first phase.
-			Integrator::integrateVelocities_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime);
-			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectManager.bodies, deltaTime);
-			objectManager.bodies.giveBackAccelerationScratchField(scratchPool);
+			Integrator::integrateVelocities_SemiImplicit(objectStorage.bodies, dynamicRange, deltaTime);
+			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectStorage.bodies, deltaTime);
+			objectStorage.bodies.giveBackAccelerationScratchField(scratchPool);
 
 			// Solve constraints.
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
-			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectManager.bodies, scratchPool);
+			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectStorage.bodies, scratchPool);
 
 			// Integration second phase.
-			Integrator::integrateKinematics_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime);
+			Integrator::integrateKinematics_SemiImplicit(objectStorage.bodies, dynamicRange, deltaTime);
 		}
 		else if (simulationSettings.integratorType == Integrator::IntegratorType::VelocityVerlet)
 		{
 			// Integration first phase.
-			Integrator::integratePhase1_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime);
-			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectManager.bodies, deltaTime);
+			Integrator::integratePhase1_VelocityVerlet(objectStorage.bodies, dynamicRange, deltaTime);
+			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectStorage.bodies, deltaTime);
 
 			// Solve constraints.
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
-			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectManager.bodies, scratchPool);
+			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectStorage.bodies, scratchPool);
 
 			// Integration second phase.
-			Integrator::integratePhase2_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime);
+			Integrator::integratePhase2_VelocityVerlet(objectStorage.bodies, dynamicRange, deltaTime);
 
-			objectManager.bodies.giveBackAccelerationScratchField(scratchPool);
+			objectStorage.bodies.giveBackAccelerationScratchField(scratchPool);
 		}
 	}
 
@@ -495,7 +495,7 @@ namespace PS_AGONY2D
 	void Simulation::flushCommands()
 	{
 		updaterManager.flush();
-		objectManager.flushCommands();
+		sceneEditor.flushCommands();
 		wakeIslandsOfEditedStatics();
 		setDataViewers();
 		handleDestroyedMaterials();
@@ -521,8 +521,8 @@ namespace PS_AGONY2D
 			{
 				wakeCollidersUsingMaterial(materialIndex);
 
-				MaterialIndex* const colliderMaterials = objectManager.colliders.materialIndex.data();
-				const size_t colliderCount = objectManager.colliders.getCount();
+				MaterialIndex* const colliderMaterials = objectStorage.colliders.materialIndex.data();
+				const size_t colliderCount = objectStorage.colliders.getCount();
 				for (size_t i = 0; i < colliderCount; i++)
 				{
 					if (colliderMaterials[i] == materialIndex)
@@ -535,7 +535,7 @@ namespace PS_AGONY2D
 
 	void Simulation::wakeIslandsOfEditedStatics()
 	{
-		const std::span<const Handle> edited = objectManager.getEditedStaticColliders();
+		const std::span<const Handle> edited = sceneEditor.getEditedStaticColliders();
 		if (edited.empty()) return;
 
 		TRACY_SCOPE_N("Wake on static change");
@@ -544,17 +544,17 @@ namespace PS_AGONY2D
 		staticEditIslandIds.clear();
 		staticEditPartners.clear();
 		narrowPhaseCollisionDetector.takeContactsOfColliders(scratchPool, edited, staticEditIslandIds, staticEditPartners);
-		objectManager.clearEditedStaticColliders();
+		sceneEditor.clearEditedStaticColliders();
 
 		sleepManager.wakeSleepIslands(staticEditIslandIds);
 
-		BodySoA& bodies = objectManager.bodies;
+		BodySoA& bodies = objectStorage.bodies;
 		for (const Handle partner : staticEditPartners)
 		{
-			const ObjectDenseIndex colliderIndex = objectManager.colliders.indexOf(partner);
+			const ObjectDenseIndex colliderIndex = objectStorage.colliders.indexOf(partner);
 			if (colliderIndex == Handle::NULL_DENSE_INDEX) continue;
 
-			const ObjectDenseIndex bodyIndex = objectManager.colliders.bodyIndex[colliderIndex];
+			const ObjectDenseIndex bodyIndex = objectStorage.colliders.bodyIndex[colliderIndex];
 			if (bodies.inGroup(bodyIndex, BodyGroup::Dynamic)) bodies.sleepingTimer[bodyIndex] = 0.0f;
 		}
 	}
@@ -579,8 +579,8 @@ namespace PS_AGONY2D
 
 	void Simulation::rebuildSpatialData()
 	{
-		computeColliderWorldPositions(objectManager.colliders.liveRange());
-		computeColliderWorldRotations(objectManager.colliders.liveRange());
+		computeColliderWorldPositions(objectStorage.colliders.liveRange());
+		computeColliderWorldRotations(objectStorage.colliders.liveRange());
 		buildColliderAABBs(true);
 
 		// Rebuild/refit trees.
@@ -591,19 +591,19 @@ namespace PS_AGONY2D
 		params.types[size_t(BvhTreeType::Static)] = TreeUpdate::Refit;
 		params.types[size_t(BvhTreeType::Sleeping)] = TreeUpdate::Rebuild;
 
-		params.ranges[size_t(BvhTreeType::Dynamic)] = objectManager.colliders.range(BodyGroup::Dynamic);
-		params.ranges[size_t(BvhTreeType::Static)] = objectManager.colliders.range(BodyGroup::Static);
-		params.ranges[size_t(BvhTreeType::Sleeping)] = objectManager.colliders.range(BodyGroup::Sleeping);
+		params.ranges[size_t(BvhTreeType::Dynamic)] = objectStorage.colliders.range(BodyGroup::Dynamic);
+		params.ranges[size_t(BvhTreeType::Static)] = objectStorage.colliders.range(BodyGroup::Static);
+		params.ranges[size_t(BvhTreeType::Sleeping)] = objectStorage.colliders.range(BodyGroup::Sleeping);
 
 		broadPhaseCollisionDetector.updateTrees(params, scratchPool);
 
-		objectManager.spatialDirty = false;
+		objectStorage.spatialDirty = false;
 	}
 
 	void Simulation::updateDynamicSpatialData()
 	{
-		computeColliderWorldPositions(objectManager.colliders.range(BodyGroup::Dynamic));
-		computeColliderWorldRotations(objectManager.colliders.range(BodyGroup::Dynamic));
+		computeColliderWorldPositions(objectStorage.colliders.range(BodyGroup::Dynamic));
+		computeColliderWorldRotations(objectStorage.colliders.range(BodyGroup::Dynamic));
 		buildColliderAABBs(false);
 
 		TreesUpdateParams params{};
@@ -614,24 +614,24 @@ namespace PS_AGONY2D
 		params.types[size_t(BvhTreeType::Static)] = TreeUpdate::None;
 		params.types[size_t(BvhTreeType::Sleeping)] = TreeUpdate::None;
 
-		params.ranges[size_t(BvhTreeType::Dynamic)] = objectManager.colliders.range(BodyGroup::Dynamic);
-		params.ranges[size_t(BvhTreeType::Static)] = objectManager.colliders.range(BodyGroup::Static);
-		params.ranges[size_t(BvhTreeType::Sleeping)] = objectManager.colliders.range(BodyGroup::Sleeping);
+		params.ranges[size_t(BvhTreeType::Dynamic)] = objectStorage.colliders.range(BodyGroup::Dynamic);
+		params.ranges[size_t(BvhTreeType::Static)] = objectStorage.colliders.range(BodyGroup::Static);
+		params.ranges[size_t(BvhTreeType::Sleeping)] = objectStorage.colliders.range(BodyGroup::Sleeping);
 
 		broadPhaseCollisionDetector.updateTrees(params, scratchPool);
 	}
 
 	void Simulation::wakeHeldBodies()
 	{
-		float* ECSTASY_RESTRICT sleepTimerPtr = objectManager.bodies.sleepingTimer.data();
+		float* ECSTASY_RESTRICT sleepTimerPtr = objectStorage.bodies.sleepingTimer.data();
 		for (const Interactivity::BodyHolder::HeldBody& held : mainBodyHolder.heldBodies)
 		{
-			const ObjectDenseIndex bodyIndex = objectManager.bodies.indexOfUnchecked(held.body);
-			if (bodyIndex >= objectManager.bodies.getCount()) continue;
+			const ObjectDenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
+			if (bodyIndex >= objectStorage.bodies.getCount()) continue;
 
 			sleepTimerPtr[bodyIndex] = 0.0f;
 
-			objectManager.wakeBody(bodyIndex);
+			sleepManager.wakeBody(bodyIndex);
 		}
 	}
 
@@ -644,26 +644,26 @@ namespace PS_AGONY2D
 	void Simulation::sleepContactData()
 	{
 		if (!sleepManager.consumeSleptFlag()) return;
-		narrowPhaseCollisionDetector.sleepContactData(objectManager.bodies.range(BodyGroup::Sleeping));
+		narrowPhaseCollisionDetector.sleepContactData(objectStorage.bodies.range(BodyGroup::Sleeping));
 	}
 
 	void Simulation::refreshSpatialData()
 	{
-		if (!objectManager.spatialDirty) return;
+		if (!objectStorage.spatialDirty) return;
 
-		if (objectManager.bodies.getCount() == 0)
+		if (objectStorage.bodies.getCount() == 0)
 		{
 			broadPhaseCollisionDetector.resetCollisionData();
-			objectManager.spatialDirty = false;
+			objectStorage.spatialDirty = false;
 			return;
 		}
 
 		broadPhaseCollisionDetector.setDataViewers(
-			AABBSoAViewer(objectManager.colliders),
-			objectManager.colliders.bodyIndex.data()
+			AABBSoAViewer(objectStorage.colliders),
+			objectStorage.colliders.bodyIndex.data()
 		);
 
-		computeRotationCosSin(objectManager.bodies, objectManager.bodies.liveRange());
+		computeRotationCosSin(objectStorage.bodies, objectStorage.bodies.liveRange());
 		rebuildSpatialData();
 	}
 
@@ -675,7 +675,7 @@ namespace PS_AGONY2D
 			TRACY_SCOPE_NC("Set old position/rotation/wrap-count", PS_AGONY2D::Profiling::Color::Black);
 
 			// Only dynamic bodies move. Static/sleeping ones keep render-old == current.
-			BodySoA& bodies = objectManager.bodies;
+			BodySoA& bodies = objectStorage.bodies;
 			const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);
 			const size_t begin = dynamic.begin;
 			const size_t count = dynamic.size();
@@ -690,7 +690,7 @@ namespace PS_AGONY2D
 	void Simulation::postUpdate(bool enableRenderInterpolation)
 	{
 		// Commands flushed after the last step may have changed collider lists/shapes: full rebuild, not a dynamic refit.
-		if (objectManager.spatialDirty)
+		if (objectStorage.spatialDirty)
 		{
 			rebuildSpatialData();
 			return;
@@ -700,8 +700,8 @@ namespace PS_AGONY2D
 		if (!enableRenderInterpolation) return;
 
 		// That's for renderer to have actual information.
-		computeColliderWorldPositions(objectManager.colliders.range(BodyGroup::Dynamic));
-		computeColliderWorldRotations(objectManager.colliders.range(BodyGroup::Dynamic));
+		computeColliderWorldPositions(objectStorage.colliders.range(BodyGroup::Dynamic));
+		computeColliderWorldRotations(objectStorage.colliders.range(BodyGroup::Dynamic));
 		buildColliderAABBs(false);
 
 		broadPhaseCollisionDetector.refitTrees(BvhTreeTypeFlag::Dynamic);
@@ -716,26 +716,26 @@ namespace PS_AGONY2D
 			{
 				return includeStaticAndSleeping ? shapes.liveRange() : shapes.range(BodyGroup::Dynamic);
 			};
-		ObjectManager& om = objectManager;
-		buildCircleAABBs(om.colliders, om.circles, shapeRange(om.circles));
-		buildBoxAABBs(om.colliders, om.boxes, shapeRange(om.boxes));
-		buildPolygonAABBs(om.colliders, om.polygons, shapeRange(om.polygons));
-		buildCapsuleAABBs(om.colliders, om.capsules, shapeRange(om.capsules));
+		ObjectStorage& storage = objectStorage;
+		buildCircleAABBs(storage.colliders, storage.circles, shapeRange(storage.circles));
+		buildBoxAABBs(storage.colliders, storage.boxes, shapeRange(storage.boxes));
+		buildPolygonAABBs(storage.colliders, storage.polygons, shapeRange(storage.polygons));
+		buildCapsuleAABBs(storage.colliders, storage.capsules, shapeRange(storage.capsules));
 	}
 
 	void Simulation::computeColliderWorldPositions(IndexRange colliderRange)
 	{
 		TRACY_SCOPE_N("Compute collider world positions");
 
-		const Vec2* ECSTASY_RESTRICT comPtr = objectManager.bodies.com.data();
-		const Real* ECSTASY_RESTRICT bodyCosPtr = objectManager.bodies.rotationCos.data();
-		const Real* ECSTASY_RESTRICT bodySinPtr = objectManager.bodies.rotationSin.data();
+		const Vec2* ECSTASY_RESTRICT comPtr = objectStorage.bodies.com.data();
+		const Real* ECSTASY_RESTRICT bodyCosPtr = objectStorage.bodies.rotationCos.data();
+		const Real* ECSTASY_RESTRICT bodySinPtr = objectStorage.bodies.rotationSin.data();
 
-		const ObjectDenseIndex* ECSTASY_RESTRICT ownerPtr = objectManager.colliders.bodyIndex.data();
-		const Vec2* ECSTASY_RESTRICT comOffsetPtr = objectManager.colliders.comOffset.data();
+		const ObjectDenseIndex* ECSTASY_RESTRICT ownerPtr = objectStorage.colliders.bodyIndex.data();
+		const Vec2* ECSTASY_RESTRICT comOffsetPtr = objectStorage.colliders.comOffset.data();
 
-		Real* ECSTASY_RESTRICT worldPosXPtr = objectManager.colliders.worldPosX.data();
-		Real* ECSTASY_RESTRICT worldPosYPtr = objectManager.colliders.worldPosY.data();
+		Real* ECSTASY_RESTRICT worldPosXPtr = objectStorage.colliders.worldPosX.data();
+		Real* ECSTASY_RESTRICT worldPosYPtr = objectStorage.colliders.worldPosY.data();
 
 		// The offset is body-local and relative to the center of mass, so only the body rotation applies.
 		// The collider's own local rotation affects its orientation only.
@@ -762,10 +762,10 @@ namespace PS_AGONY2D
 
 		// worldRotation = bodyRotation + localRotation.
 		{
-			const Real* ECSTASY_RESTRICT bodyRotationPtr = objectManager.bodies.rotation.data();
-			const ObjectDenseIndex* ECSTASY_RESTRICT ownerPtr = objectManager.colliders.bodyIndex.data();
-			const Real* ECSTASY_RESTRICT localRotationPtr = objectManager.colliders.localRotation.data();
-			Real* ECSTASY_RESTRICT worldRotationPtr = objectManager.colliders.worldRotation.data();
+			const Real* ECSTASY_RESTRICT bodyRotationPtr = objectStorage.bodies.rotation.data();
+			const ObjectDenseIndex* ECSTASY_RESTRICT ownerPtr = objectStorage.colliders.bodyIndex.data();
+			const Real* ECSTASY_RESTRICT localRotationPtr = objectStorage.colliders.localRotation.data();
+			Real* ECSTASY_RESTRICT worldRotationPtr = objectStorage.colliders.worldRotation.data();
 
 			for (size_t i = colliderRange.begin; i < colliderRange.end; i++)
 			{
@@ -775,13 +775,13 @@ namespace PS_AGONY2D
 		}
 
 		// Wrap rotations to [0, 2pi) range.
-		wrapColliderRotations(objectManager.colliders, colliderRange);
+		wrapColliderRotations(objectStorage.colliders, colliderRange);
 
 		// Compute cos/sin.
 		FastCosSin::array(
-			objectManager.colliders.worldRotation.data() + colliderRange.begin,
-			objectManager.colliders.worldRotationCos.data() + colliderRange.begin,
-			objectManager.colliders.worldRotationSin.data() + colliderRange.begin,
+			objectStorage.colliders.worldRotation.data() + colliderRange.begin,
+			objectStorage.colliders.worldRotationCos.data() + colliderRange.begin,
+			objectStorage.colliders.worldRotationSin.data() + colliderRange.begin,
 			colliderRange.size()
 		);
 	}
@@ -806,19 +806,19 @@ namespace PS_AGONY2D
 
 		for (const Interactivity::BodyHolder::HeldBody& held : holder.heldBodies)
 		{
-			const ObjectDenseIndex bodyIndex = objectManager.bodies.indexOfUnchecked(held.body);
-			if (bodyIndex >= objectManager.bodies.getCount()) continue;
+			const ObjectDenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
+			if (bodyIndex >= objectStorage.bodies.getCount()) continue;
 
-			const Real invMass = objectManager.bodies.invMass[bodyIndex];
+			const Real invMass = objectStorage.bodies.invMass[bodyIndex];
 			if (invMass == 0.0) continue; // Static objects can't be dragged.
 
-			const Real invInertia = objectManager.bodies.invInertia[bodyIndex];
+			const Real invInertia = objectStorage.bodies.invInertia[bodyIndex];
 
-			const Real cosRot = objectManager.bodies.rotationCos[bodyIndex];
-			const Real sinRot = objectManager.bodies.rotationSin[bodyIndex];
+			const Real cosRot = objectStorage.bodies.rotationCos[bodyIndex];
+			const Real sinRot = objectStorage.bodies.rotationSin[bodyIndex];
 
 			// Grab point relative to the COM (body-local offset is relative to the body origin).
-			const Vec2 localCenterOfMass = objectManager.bodies.localCenterOfMass[bodyIndex];
+			const Vec2 localCenterOfMass = objectStorage.bodies.localCenterOfMass[bodyIndex];
 			const Vec2 localR = held.localOffset - localCenterOfMass;
 
 			const Vec2 worldR = Vec2(
@@ -826,15 +826,15 @@ namespace PS_AGONY2D
 				localR.x * sinRot + localR.y * cosRot
 			);
 
-			const Vec2 worldCenterOfMass = objectManager.bodies.com[bodyIndex];
+			const Vec2 worldCenterOfMass = objectStorage.bodies.com[bodyIndex];
 			const Vec2 worldGrabPoint = worldCenterOfMass + worldR;
 
 			// Target position of this body's anchor.
 			const Vec2 targetPosition = holderPosition + held.targetOffset;
 
 			// Calculate grab point velocity on the rotating body.
-			const Vec2 linearVelocity = objectManager.bodies.velocity[bodyIndex];
-			const Real angularVelocity = objectManager.bodies.angularVelocity[bodyIndex];
+			const Vec2 linearVelocity = objectStorage.bodies.velocity[bodyIndex];
+			const Real angularVelocity = objectStorage.bodies.angularVelocity[bodyIndex];
 			const Vec2 grabPointVelocity = Vec2(
 				linearVelocity.x - angularVelocity * worldR.y,
 				linearVelocity.y + angularVelocity * worldR.x
@@ -859,17 +859,17 @@ namespace PS_AGONY2D
 			}
 
 			// Apply linear force.
-			objectManager.bodies.velocity[bodyIndex] += force * invMass * deltaTime;
+			objectStorage.bodies.velocity[bodyIndex] += force * invMass * deltaTime;
 
 			// Apply torque.
 			if (invInertia > 0.0)
 			{
 				const Real torque = worldR.x * force.y - worldR.y * force.x;
-				objectManager.bodies.angularVelocity[bodyIndex] += (torque * invInertia) * deltaTime;
+				objectStorage.bodies.angularVelocity[bodyIndex] += (torque * invInertia) * deltaTime;
 			}
 
 			// Apply strong angular velocity damping.
-			objectManager.bodies.angularVelocity[bodyIndex] *= angularDamping;
+			objectStorage.bodies.angularVelocity[bodyIndex] *= angularDamping;
 		}
 	}
 }

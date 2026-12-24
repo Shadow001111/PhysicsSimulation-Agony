@@ -6,7 +6,7 @@
 #include "PS_AGONY2D/Types/CollisionEvent.h"
 
 // Define all scalar SoA fields.
-// comOffset = localOffset - owner's localCenterOfMass. Kept in sync by ObjectManager.
+// comOffset = localOffset - owner's localCenterOfMass. Kept in sync by SceneEditor.
 #define PS_AGONY_COLLIDER_SOA_SCALAR_FIELDS(F) \
 	F(bodyIndex, ObjectDenseIndex) \
 	F(localOffset, Vec2) \
@@ -39,7 +39,7 @@ namespace PS_AGONY2D
 
 		HandleTable handles;
 
-		// Dense order follows BodyGroup of the owner body. Changed by ObjectManager group moves only.
+		// Dense order follows BodyGroup of the owner body. Changed by ObjectStorage group moves only.
 		GroupRanges<BodyGroup> groups;
 		IndexRange range(BodyGroup group) const noexcept { return groups.range(group, getCount()); }
 		IndexRange liveRange() const noexcept { return groups.liveRange(); }

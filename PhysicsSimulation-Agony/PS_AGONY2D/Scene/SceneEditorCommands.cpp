@@ -1,5 +1,5 @@
-#include "ObjectManager.h"
-#include "ObjectManagerInternal.h"
+#include "SceneEditor.h"
+#include "PS_AGONY2D/Objects/ObjectHelpers.h"
 
 #include "PS_AGONY2D/Geometry/PhysicsGeometry.h"
 
@@ -19,106 +19,106 @@ namespace PS_AGONY2D
         }
     }
 
-    void ObjectManager::destroyBody(Handle handle)
+    void SceneEditor::destroyBody(Handle handle)
     {
-        commandQueue.push(ObjectCommandType::DestroyBody, handle);
+        commandQueue.push(SceneCommandType::DestroyBody, handle);
     }
 
-    void ObjectManager::destroyCollider(Handle handle)
+    void SceneEditor::destroyCollider(Handle handle)
     {
-        commandQueue.push(ObjectCommandType::DestroyCollider, handle);
+        commandQueue.push(SceneCommandType::DestroyCollider, handle);
     }
 
-    void ObjectManager::destroyConstraint(ConstraintType type, Handle handle)
+    void SceneEditor::destroyConstraint(ConstraintType type, Handle handle)
     {
-        commandQueue.push(ObjectCommandType::DestroyConstraint, handle, 0, 0, static_cast<uint32_t>(type));
+        commandQueue.push(SceneCommandType::DestroyConstraint, handle, 0, 0, static_cast<uint32_t>(type));
     }
 
-    void ObjectManager::queueBodyPosition(Handle body, Vec2 position)
+    void SceneEditor::queueBodyPosition(Handle body, Vec2 position)
     {
-        commandQueue.push(ObjectCommandType::SetBodyPosition, body, position.x, position.y);
+        commandQueue.push(SceneCommandType::SetBodyPosition, body, position.x, position.y);
     }
 
-    void ObjectManager::queueBodyRotation(Handle body, Real rotation)
+    void SceneEditor::queueBodyRotation(Handle body, Real rotation)
     {
-        commandQueue.push(ObjectCommandType::SetBodyRotation, body, rotation);
+        commandQueue.push(SceneCommandType::SetBodyRotation, body, rotation);
     }
 
-    void ObjectManager::queueBodyVelocity(Handle body, Vec2 velocity)
+    void SceneEditor::queueBodyVelocity(Handle body, Vec2 velocity)
     {
-        commandQueue.push(ObjectCommandType::SetBodyVelocity, body, velocity.x, velocity.y);
+        commandQueue.push(SceneCommandType::SetBodyVelocity, body, velocity.x, velocity.y);
     }
 
-    void ObjectManager::queueBodyAngularVelocity(Handle body, Real angularVelocity)
+    void SceneEditor::queueBodyAngularVelocity(Handle body, Real angularVelocity)
     {
-        commandQueue.push(ObjectCommandType::SetBodyAngularVelocity, body, angularVelocity);
+        commandQueue.push(SceneCommandType::SetBodyAngularVelocity, body, angularVelocity);
     }
 
-    void ObjectManager::queueBodyMass(Handle body, Real mass)
+    void SceneEditor::queueBodyMass(Handle body, Real mass)
     {
-        commandQueue.push(ObjectCommandType::SetBodyMass, body, mass);
+        commandQueue.push(SceneCommandType::SetBodyMass, body, mass);
     }
 
-    void ObjectManager::queueBodyInertia(Handle body, Real inertia)
+    void SceneEditor::queueBodyInertia(Handle body, Real inertia)
     {
-        commandQueue.push(ObjectCommandType::SetBodyInertia, body, inertia);
+        commandQueue.push(SceneCommandType::SetBodyInertia, body, inertia);
     }
 
-    void ObjectManager::queueBodyLocalCenterOfMass(Handle body, Vec2 localCenterOfMass)
+    void SceneEditor::queueBodyLocalCenterOfMass(Handle body, Vec2 localCenterOfMass)
     {
-        commandQueue.push(ObjectCommandType::SetBodyLocalCenterOfMass, body, localCenterOfMass.x, localCenterOfMass.y);
+        commandQueue.push(SceneCommandType::SetBodyLocalCenterOfMass, body, localCenterOfMass.x, localCenterOfMass.y);
     }
 
-    void ObjectManager::queueRecomputeBodyInertia(Handle body)
+    void SceneEditor::queueRecomputeBodyInertia(Handle body)
     {
-        commandQueue.push(ObjectCommandType::RecomputeBodyInertia, body);
+        commandQueue.push(SceneCommandType::RecomputeBodyInertia, body);
     }
 
-    void ObjectManager::queueBodyMassFromDensity(Handle body, Real density)
+    void SceneEditor::queueBodyMassFromDensity(Handle body, Real density)
     {
-        commandQueue.push(ObjectCommandType::SetBodyMassFromDensity, body, density);
+        commandQueue.push(SceneCommandType::SetBodyMassFromDensity, body, density);
     }
 
-    void ObjectManager::queueColliderLocalOffset(Handle collider, Vec2 localOffset)
+    void SceneEditor::queueColliderLocalOffset(Handle collider, Vec2 localOffset)
     {
-        commandQueue.push(ObjectCommandType::SetColliderLocalOffset, collider, localOffset.x, localOffset.y);
+        commandQueue.push(SceneCommandType::SetColliderLocalOffset, collider, localOffset.x, localOffset.y);
     }
 
-    void ObjectManager::queueColliderLocalRotation(Handle collider, Real localRotation)
+    void SceneEditor::queueColliderLocalRotation(Handle collider, Real localRotation)
     {
-        commandQueue.push(ObjectCommandType::SetColliderLocalRotation, collider, localRotation);
+        commandQueue.push(SceneCommandType::SetColliderLocalRotation, collider, localRotation);
     }
 
-    void ObjectManager::queueColliderMaterial(Handle collider, MaterialIndex materialIndex)
+    void SceneEditor::queueColliderMaterial(Handle collider, MaterialIndex materialIndex)
     {
-        commandQueue.push(ObjectCommandType::SetColliderMaterial, collider, 0, 0, static_cast<uint32_t>(materialIndex));
+        commandQueue.push(SceneCommandType::SetColliderMaterial, collider, 0, 0, static_cast<uint32_t>(materialIndex));
     }
 
-    void ObjectManager::queueCircleRadius(Handle collider, Real radius)
+    void SceneEditor::queueCircleRadius(Handle collider, Real radius)
     {
-        commandQueue.push(ObjectCommandType::SetCircleRadius, collider, radius);
+        commandQueue.push(SceneCommandType::SetCircleRadius, collider, radius);
     }
 
-    void ObjectManager::queueBoxSize(Handle collider, Vec2 size)
+    void SceneEditor::queueBoxSize(Handle collider, Vec2 size)
     {
-        commandQueue.push(ObjectCommandType::SetBoxSize, collider, size.x, size.y);
+        commandQueue.push(SceneCommandType::SetBoxSize, collider, size.x, size.y);
     }
 
-    void ObjectManager::queueCapsuleShape(Handle collider, Real length, Real radius)
+    void SceneEditor::queueCapsuleShape(Handle collider, Real length, Real radius)
     {
-        commandQueue.push(ObjectCommandType::SetCapsuleShape, collider, length, radius);
+        commandQueue.push(SceneCommandType::SetCapsuleShape, collider, length, radius);
     }
 
-    bool ObjectManager::queueColliderPolygon(Handle collider, std::span<const Vec2> localVertices)
+    bool SceneEditor::queueColliderPolygon(Handle collider, std::span<const Vec2> localVertices)
     {
         return commandQueue.pushPolygon(collider, localVertices);
     }
 
-    void ObjectManager::flushCommands()
+    void SceneEditor::flushCommands()
     {
         if (!commandQueue.empty())
         {
-            for (const ObjectCommand& command : commandQueue.getCommands())
+            for (const SceneCommand& command : commandQueue.getCommands())
             {
                 applyCommand(command);
             }
@@ -131,39 +131,39 @@ namespace PS_AGONY2D
         wakeBodies(constraintWakeScratch);
     }
 
-    void ObjectManager::wakeBodies(std::span<const Handle> bodyHandles)
+    void SceneEditor::wakeBodies(std::span<const Handle> bodyHandles)
     {
         for (const Handle handle : bodyHandles)
         {
             const ObjectDenseIndex bodyIndex = bodies.indexOf(handle);
-            if (bodyIndex != Handle::NULL_DENSE_INDEX) wakeBody(bodyIndex);
+            if (bodyIndex != Handle::NULL_DENSE_INDEX) sleepManager.wakeBody(bodyIndex);
         }
     }
 
-    void ObjectManager::wakeConstraintPartners(ObjectDenseIndex bodyIndex)
+    void SceneEditor::wakeConstraintPartners(ObjectDenseIndex bodyIndex)
     {
         constraintWakeScratch.clear();
         constraintStorage.appendPartners(bodies, bodyIndex, constraintWakeScratch);
         wakeBodies(constraintWakeScratch);
     }
 
-    void ObjectManager::applyCommand(const ObjectCommand& command)
+    void SceneEditor::applyCommand(const SceneCommand& command)
     {
-        if (command.type < ObjectCommandType::DestroyCollider)
+        if (command.type < SceneCommandType::DestroyCollider)
         {
             applyBodyCommand(command);
         }
-        else if (command.type < ObjectCommandType::DestroyConstraint)
+        else if (command.type < SceneCommandType::DestroyConstraint)
         {
             applyColliderCommand(command);
         }
-        else if (command.type < ObjectCommandType::COUNT)
+        else if (command.type < SceneCommandType::COUNT)
         {
             applyConstraintCommand(command);
         }
     }
 
-    void ObjectManager::applyConstraintCommand(const ObjectCommand& command)
+    void SceneEditor::applyConstraintCommand(const SceneCommand& command)
     {
         // The only command is destroy, so no command type handling.
         const ConstraintType type = static_cast<ConstraintType>(command.index);
@@ -171,9 +171,9 @@ namespace PS_AGONY2D
         if (index != Handle::NULL_DENSE_INDEX) destroyConstraintInternal(type, index);
     }
 
-    void ObjectManager::applyBodyCommand(const ObjectCommand& command)
+    void SceneEditor::applyBodyCommand(const SceneCommand& command)
     {
-        using Type = ObjectCommandType;
+        using Type = SceneCommandType;
 
         ObjectDenseIndex bodyIndex = bodies.indexOf(command.handle);
         if (bodyIndex == Handle::NULL_DENSE_INDEX) return;
@@ -195,7 +195,7 @@ namespace PS_AGONY2D
 
         if (command.type != Type::DestroyBody)
         {
-            bodyIndex = wakeBody(bodyIndex);
+            bodyIndex = sleepManager.wakeBody(bodyIndex);
         }
 
         switch (command.type)
@@ -247,7 +247,7 @@ namespace PS_AGONY2D
             if (bodies.invMass[bodyIndex] == 0) break;
             const Real inertia = std::fmax(Real(0), command.valueX);
             bodies.inertia[bodyIndex] = inertia;
-            bodies.invInertia[bodyIndex] = ObjectManagerInternal::inverseOrZero(inertia);
+            bodies.invInertia[bodyIndex] = ObjectHelpers::inverseOrZero(inertia);
             break;
         }
 
@@ -264,9 +264,9 @@ namespace PS_AGONY2D
             bodies.localCenterOfMass[bodyIndex] = { command.valueX, command.valueY };
             for (const ObjectDenseIndex colliderIndex : bodies.colliderIndices[bodyIndex])
             {
-                ObjectManagerInternal::refreshComOffset(bodies, colliders, colliderIndex);
+                ObjectHelpers::refreshComOffset(bodies, colliders, colliderIndex);
             }
-            ObjectManagerInternal::refreshBoundRadius(bodies, colliders, bodyIndex);
+            ObjectHelpers::refreshBoundRadius(bodies, colliders, bodyIndex);
             spatialDirty = true;
             break;
         }
@@ -284,15 +284,15 @@ namespace PS_AGONY2D
         }
     }
 
-    void ObjectManager::applyColliderCommand(const ObjectCommand& command)
+    void SceneEditor::applyColliderCommand(const SceneCommand& command)
     {
-        using Type = ObjectCommandType;
+        using Type = SceneCommandType;
 
         ObjectDenseIndex colliderIndex = colliders.indexOf(command.handle);
         if (colliderIndex == Handle::NULL_DENSE_INDEX) return;
 
         staticEdits.markCollider(bodies, colliders, colliderIndex);
-        wakeBody(colliders.bodyIndex[colliderIndex]);
+        sleepManager.wakeBody(colliders.bodyIndex[colliderIndex]);
         colliderIndex = colliders.indexOfUnchecked(command.handle);
         const ObjectDenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
         const ColliderShapeType shapeType = colliders.shapeType[colliderIndex];
@@ -305,7 +305,7 @@ namespace PS_AGONY2D
 
         case Type::SetColliderLocalOffset:
             colliders.localOffset[colliderIndex] = { command.valueX, command.valueY };
-            ObjectManagerInternal::refreshComOffset(bodies, colliders, colliderIndex);
+            ObjectHelpers::refreshComOffset(bodies, colliders, colliderIndex);
             spatialDirty = true;
             break;
 
@@ -321,7 +321,7 @@ namespace PS_AGONY2D
         case Type::SetCircleRadius:
             if (shapeType != ColliderShapeType::Circle) break;
             circles.radius[shapeIndex] = std::fmax(Real(0), command.valueX);
-            ObjectManagerInternal::setColliderExtents(colliders, colliderIndex, circles.radius[shapeIndex], circles.radius[shapeIndex]);
+            ObjectHelpers::setColliderExtents(colliders, colliderIndex, circles.radius[shapeIndex], circles.radius[shapeIndex]);
             spatialDirty = true;
             break;
 
@@ -332,7 +332,7 @@ namespace PS_AGONY2D
             const Real halfHeight = boxes.halfHeight[shapeIndex] = std::fmax(Real(0), command.valueY) * Real(0.5);
             const Real minExtent = std::fmin(halfWidth, halfHeight);
             const Real maxExtent = std::sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
-            ObjectManagerInternal::setColliderExtents(colliders, colliderIndex, minExtent, maxExtent);
+            ObjectHelpers::setColliderExtents(colliders, colliderIndex, minExtent, maxExtent);
             spatialDirty = true;
             break;
         }
@@ -341,7 +341,7 @@ namespace PS_AGONY2D
             if (shapeType != ColliderShapeType::Capsule) break;
             capsules.halfLength[shapeIndex] = std::fmax(Real(0), command.valueX) * Real(0.5);
             capsules.radius[shapeIndex] = std::fmax(Real(0), command.valueY);
-            ObjectManagerInternal::setColliderExtents(
+            ObjectHelpers::setColliderExtents(
                 colliders, colliderIndex,
                 capsules.radius[shapeIndex], capsules.halfLength[shapeIndex] + capsules.radius[shapeIndex]
             );
@@ -361,10 +361,10 @@ namespace PS_AGONY2D
             const Real sinL = std::sin(colliders.localRotation[colliderIndex]);
             colliders.localOffset[colliderIndex].x += cosL * centroid.x - sinL * centroid.y;
             colliders.localOffset[colliderIndex].y += sinL * centroid.x + cosL * centroid.y;
-            ObjectManagerInternal::refreshComOffset(bodies, colliders, colliderIndex);
+            ObjectHelpers::refreshComOffset(bodies, colliders, colliderIndex);
 
             polygons.geometry[shapeIndex] = std::move(pending);
-            ObjectManagerInternal::setColliderExtents(
+            ObjectHelpers::setColliderExtents(
                 colliders, colliderIndex,
                 PhysicsGeometry::calculatePolygonInnerRadius(polygons.geometry[shapeIndex]),
                 PhysicsGeometry::calculatePolygonOuterRadius(polygons.geometry[shapeIndex])
@@ -377,6 +377,6 @@ namespace PS_AGONY2D
             break;
         }
 
-        ObjectManagerInternal::refreshBoundRadius(bodies, colliders, colliders.bodyIndex[colliderIndex]);
+        ObjectHelpers::refreshBoundRadius(bodies, colliders, colliders.bodyIndex[colliderIndex]);
     }
 }

@@ -32,7 +32,7 @@ namespace PS_AGONY2D
 			Real damping{ 0 };
 		};
 
-		// Call through ObjectManager::createRevoluteJoint (wakes bodies, registers attachments).
+		// Call through SceneEditor::createRevoluteJoint (wakes bodies, registers attachments).
 		ObjectDenseIndex createAt(ObjectDenseIndex a, ObjectDenseIndex b, const CreateParams& p)
 		{
 			return createImpl(a, b, p.localAnchorA, p.localAnchorB, p.stiffness, p.damping);

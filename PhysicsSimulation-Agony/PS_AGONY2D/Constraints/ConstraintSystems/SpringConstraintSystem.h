@@ -35,7 +35,7 @@ namespace PS_AGONY2D
 		};
 
 		// Appends a spring between two resolved, awake bodies. Returns its dense index.
-		// Call through ObjectManager::createSpring (wakes bodies, registers attachments).
+		// Call through SceneEditor::createSpring (wakes bodies, registers attachments).
 		ObjectDenseIndex createAt(ObjectDenseIndex a, ObjectDenseIndex b, const CreateParams& p)
 		{
 			return createImpl(a, b, p.localAnchorA, p.localAnchorB, p.restLength, p.stiffness, p.damping);

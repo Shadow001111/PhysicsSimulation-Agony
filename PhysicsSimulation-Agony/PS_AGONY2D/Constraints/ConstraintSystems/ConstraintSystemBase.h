@@ -52,7 +52,7 @@ namespace PS_AGONY2D
 
 		// Applies and clears the queued modification commands.
 		// Stale handles are dropped; values are sanitized on apply.
-		// Appends the body handles of every edited constraint to bodiesToWake (ObjectManager wakes them).
+		// Appends the body handles of every edited constraint to bodiesToWake (SceneEditor wakes them).
 		virtual void flushCommands(const BodySoA& bodies, std::vector<Handle>& bodiesToWake) = 0;
 
 		// Binds data views and (re)plans if this type changed. Solving is driven by ConstraintScheduler through getSolver().

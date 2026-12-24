@@ -1,6 +1,6 @@
 #pragma once
 #include "PS_AGONY2D/Constraints/AllConstraintSystem.h"
-#include "PS_AGONY2D/Objects/ObjectManager.h"
+#include "PS_AGONY2D/Scene/SceneEditor.h"
 
 #include <cstdint>
 #include <optional>
@@ -10,14 +10,17 @@ namespace PS_AGONY2D
 {
 	class ConstraintAPI
 	{
-		ObjectManager& objectManager;
+		SceneEditor& sceneEditor;
+		const ObjectStorage& objectStorage;
 		ConstraintStorage& constraintStorage;
 	public:
 		ConstraintAPI(
-			ObjectManager& objectManager,
+			SceneEditor& sceneEditor,
+			const ObjectStorage& objectStorage,
 			ConstraintStorage& constraintStorage
 		) noexcept :
-			objectManager(objectManager),
+			sceneEditor(sceneEditor),
+			objectStorage(objectStorage),
 			constraintStorage(constraintStorage)
 		{
 		}
@@ -26,18 +29,18 @@ namespace PS_AGONY2D
 		ConstraintAPI& operator=(const ConstraintAPI&) = delete;
 
 		// Creation (body handles in params). nullopt if a body handle is stale.
-		std::optional<Handle> createSpring(const SpringConstraintSystem::CreateParams& p) { return objectManager.createSpring(p); }
-		std::optional<Handle> createRevoluteJoint(const RevoluteJointConstraintSystem::CreateParams& p) { return objectManager.createRevoluteJoint(p); }
-		std::optional<Handle> createPrismaticJoint(const PrismaticJointConstraintSystem::CreateParams& p) { return objectManager.createPrismaticJoint(p); }
-		std::optional<Handle> createSliderJoint(const SliderJointConstraintSystem::CreateParams& p) { return objectManager.createSliderJoint(p); }
-		std::optional<Handle> createMotor(const MotorConstraintSystem::CreateParams& p) { return objectManager.createMotor(p); }
+		std::optional<Handle> createSpring(const SpringConstraintSystem::CreateParams& p) { return sceneEditor.createSpring(p); }
+		std::optional<Handle> createRevoluteJoint(const RevoluteJointConstraintSystem::CreateParams& p) { return sceneEditor.createRevoluteJoint(p); }
+		std::optional<Handle> createPrismaticJoint(const PrismaticJointConstraintSystem::CreateParams& p) { return sceneEditor.createPrismaticJoint(p); }
+		std::optional<Handle> createSliderJoint(const SliderJointConstraintSystem::CreateParams& p) { return sceneEditor.createSliderJoint(p); }
+		std::optional<Handle> createMotor(const MotorConstraintSystem::CreateParams& p) { return sceneEditor.createMotor(p); }
 
-		// Deferred destruction (applied by ObjectManager::flushCommands in call order). Stale handles are dropped.
-		void destroySpring(Handle h) { objectManager.destroyConstraint(ConstraintType::Spring, h); }
-		void destroyRevoluteJoint(Handle h) { objectManager.destroyConstraint(ConstraintType::RevoluteJoint, h); }
-		void destroyPrismaticJoint(Handle h) { objectManager.destroyConstraint(ConstraintType::PrismaticJoint, h); }
-		void destroySliderJoint(Handle h) { objectManager.destroyConstraint(ConstraintType::SliderJoint, h); }
-		void destroyMotor(Handle h) { objectManager.destroyConstraint(ConstraintType::Motor, h); }
+		// Deferred destruction (applied by SceneEditor::flushCommands in call order). Stale handles are dropped.
+		void destroySpring(Handle h) { sceneEditor.destroyConstraint(ConstraintType::Spring, h); }
+		void destroyRevoluteJoint(Handle h) { sceneEditor.destroyConstraint(ConstraintType::RevoluteJoint, h); }
+		void destroyPrismaticJoint(Handle h) { sceneEditor.destroyConstraint(ConstraintType::PrismaticJoint, h); }
+		void destroySliderJoint(Handle h) { sceneEditor.destroyConstraint(ConstraintType::SliderJoint, h); }
+		void destroyMotor(Handle h) { sceneEditor.destroyConstraint(ConstraintType::Motor, h); }
 
 		// Handles.
 		Handle getSpringHandle(ObjectDenseIndex index) const noexcept { return handleOf(springs(), index); }
@@ -103,45 +106,45 @@ namespace PS_AGONY2D
 		// Instant reads of stored state (not the queue); nullopt if stale.
 		std::optional<SpringConstraintSystem::Data> getSpringDataH(Handle h) const noexcept
 		{
-			return springs().getData(h, objectManager.bodies);
+			return springs().getData(h, objectStorage.bodies);
 		}
 		std::optional<RevoluteJointConstraintSystem::Data> getRevoluteJointDataH(Handle h) const noexcept
 		{
-			return revoluteJoints().getData(h, objectManager.bodies);
+			return revoluteJoints().getData(h, objectStorage.bodies);
 		}
 		std::optional<PrismaticJointConstraintSystem::Data> getPrismaticJointDataH(Handle h) const noexcept
 		{
-			return prismaticJoints().getData(h, objectManager.bodies);
+			return prismaticJoints().getData(h, objectStorage.bodies);
 		}
 		std::optional<SliderJointConstraintSystem::Data> getSliderJointDataH(Handle h) const noexcept
 		{
-			return sliderJoints().getData(h, objectManager.bodies);
+			return sliderJoints().getData(h, objectStorage.bodies);
 		}
 		std::optional<MotorConstraintSystem::Data> getMotorDataH(Handle h) const noexcept
 		{
-			return motors().getData(h, objectManager.bodies);
+			return motors().getData(h, objectStorage.bodies);
 		}
 
 		// Dense-index variants; nullopt if out of range.
 		std::optional<SpringConstraintSystem::Data> getSpringData(ObjectDenseIndex i) const noexcept
 		{
-			return springs().getDataAt(i, objectManager.bodies);
+			return springs().getDataAt(i, objectStorage.bodies);
 		}
 		std::optional<RevoluteJointConstraintSystem::Data> getRevoluteJointData(ObjectDenseIndex i) const noexcept
 		{
-			return revoluteJoints().getDataAt(i, objectManager.bodies);
+			return revoluteJoints().getDataAt(i, objectStorage.bodies);
 		}
 		std::optional<PrismaticJointConstraintSystem::Data> getPrismaticJointData(ObjectDenseIndex i) const noexcept
 		{
-			return prismaticJoints().getDataAt(i, objectManager.bodies);
+			return prismaticJoints().getDataAt(i, objectStorage.bodies);
 		}
 		std::optional<SliderJointConstraintSystem::Data> getSliderJointData(ObjectDenseIndex i) const noexcept
 		{
-			return sliderJoints().getDataAt(i, objectManager.bodies);
+			return sliderJoints().getDataAt(i, objectStorage.bodies);
 		}
 		std::optional<MotorConstraintSystem::Data> getMotorData(ObjectDenseIndex i) const noexcept
 		{
-			return motors().getDataAt(i, objectManager.bodies);
+			return motors().getDataAt(i, objectStorage.bodies);
 		}
 
 		// Viewers.

@@ -1,9 +1,9 @@
-#include "ObjectManager.h"
+#include "SceneEditor.h"
 
 namespace PS_AGONY2D
 {
     template<class System, class Params>
-    std::optional<Handle> ObjectManager::createConstraint(const Params& params)
+    std::optional<Handle> SceneEditor::createConstraint(const Params& params)
     {
         Handle handleA;
         [[maybe_unused]] Handle handleB;
@@ -20,43 +20,43 @@ namespace PS_AGONY2D
         if (!bodies.isValid(handleA)) return std::nullopt;
 
         // Waking reorders bodies, so indices are read afterwards.
-        wakeBody(bodies.indexOfUnchecked(handleA));
+        sleepManager.wakeBody(bodies.indexOfUnchecked(handleA));
         ObjectDenseIndex bodyIndexB = Handle::NULL_DENSE_INDEX;
         if constexpr (!System::IsSingleBody)
         {
-            wakeBody(bodies.indexOfUnchecked(handleB));
+            sleepManager.wakeBody(bodies.indexOfUnchecked(handleB));
             bodyIndexB = bodies.indexOfUnchecked(handleB);
         }
 
         return constraintStorage.create<System>(bodies, bodies.indexOfUnchecked(handleA), bodyIndexB, params);
     }
 
-    std::optional<Handle> ObjectManager::createSpring(const SpringConstraintSystem::CreateParams& params)
+    std::optional<Handle> SceneEditor::createSpring(const SpringConstraintSystem::CreateParams& params)
     {
         return createConstraint<SpringConstraintSystem>(params);
     }
 
-    std::optional<Handle> ObjectManager::createRevoluteJoint(const RevoluteJointConstraintSystem::CreateParams& params)
+    std::optional<Handle> SceneEditor::createRevoluteJoint(const RevoluteJointConstraintSystem::CreateParams& params)
     {
         return createConstraint<RevoluteJointConstraintSystem>(params);
     }
 
-    std::optional<Handle> ObjectManager::createPrismaticJoint(const PrismaticJointConstraintSystem::CreateParams& params)
+    std::optional<Handle> SceneEditor::createPrismaticJoint(const PrismaticJointConstraintSystem::CreateParams& params)
     {
         return createConstraint<PrismaticJointConstraintSystem>(params);
     }
 
-    std::optional<Handle> ObjectManager::createSliderJoint(const SliderJointConstraintSystem::CreateParams& params)
+    std::optional<Handle> SceneEditor::createSliderJoint(const SliderJointConstraintSystem::CreateParams& params)
     {
         return createConstraint<SliderJointConstraintSystem>(params);
     }
 
-    std::optional<Handle> ObjectManager::createMotor(const MotorConstraintSystem::CreateParams& params)
+    std::optional<Handle> SceneEditor::createMotor(const MotorConstraintSystem::CreateParams& params)
     {
         return createConstraint<MotorConstraintSystem>(params);
     }
 
-    void ObjectManager::destroyConstraintInternal(ConstraintType type, ObjectDenseIndex constraintIndex)
+    void SceneEditor::destroyConstraintInternal(ConstraintType type, ObjectDenseIndex constraintIndex)
     {
         const IConstraintSystem& system = constraintStorage.getSystem(type);
         if (constraintIndex >= system.getCount()) return;
@@ -71,7 +71,7 @@ namespace PS_AGONY2D
 
         constraintStorage.destroy(bodies, type, constraintIndex);
 
-        wakeBody(bodies.indexOfUnchecked(bodyHandleA));
-        if (hasBodyB) wakeBody(bodies.indexOfUnchecked(bodyHandleB));
+        sleepManager.wakeBody(bodies.indexOfUnchecked(bodyHandleA));
+        if (hasBodyB) sleepManager.wakeBody(bodies.indexOfUnchecked(bodyHandleB));
     }
 }

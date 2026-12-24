@@ -75,7 +75,7 @@ namespace PS_AGONY2D
 
 		HandleTable handles;
 
-		// Changed by ObjectManager only.
+		// Changed by ObjectStorage only.
 		GroupRanges<BodyGroup> groups;
 	public:
 		void acquireAccelerationScratchField(ScratchPool& scratchPool);

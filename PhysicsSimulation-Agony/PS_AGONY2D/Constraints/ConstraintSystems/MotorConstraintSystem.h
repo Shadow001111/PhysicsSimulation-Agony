@@ -27,7 +27,7 @@ namespace PS_AGONY2D
 			Real accumulatedImpulse{ 0 }; // Last solved impulse (warm-start); useful as torque feedback.
 		};
 
-		// Call through ObjectManager::createMotor (wakes the body, registers the attachment).
+		// Call through SceneEditor::createMotor (wakes the body, registers the attachment).
 		ObjectDenseIndex createAt(ObjectDenseIndex bodyIndex, const CreateParams& p)
 		{
 			return createImpl(bodyIndex, p.targetSpeed, p.maxTorque);
