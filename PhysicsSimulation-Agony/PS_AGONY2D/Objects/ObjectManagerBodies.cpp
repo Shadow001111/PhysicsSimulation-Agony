@@ -271,7 +271,7 @@ namespace PS_AGONY2D
         const ObjectDenseIndex index = bodies.append(
             centerOfMass, velocity, rotation, angularVelocity, mass, invMass, inertia, invInertia, localCenterOfMass
         );
-        return moveBodyToGroup(index, invMass == Real(0) ? BodyGroup::Static : BodyGroup::Dynamic);
+        return objectStorage.moveBodyToGroup(index, invMass == Real(0) ? BodyGroup::Static : BodyGroup::Dynamic);
     }
 
     void ObjectManager::destroyBodyImmediate(ObjectDenseIndex bodyIndex)
@@ -301,32 +301,8 @@ namespace PS_AGONY2D
             destroyColliderInternal(bodyIndex, colliderIndex);
         }
 
-        moveBodyToGroup(bodyIndex, BodyGroup::Unused);
+        objectStorage.moveBodyToGroup(bodyIndex, BodyGroup::Unused);
         bodies.popBack();
-    }
-
-    void ObjectManager::swapBodies(ObjectDenseIndex indexA, ObjectDenseIndex indexB)
-    {
-        if (indexA == indexB) return;
-
-        bodies.swap(indexA, indexB);
-
-        for (const ObjectDenseIndex colliderIndex : bodies.colliderIndices[indexA])
-        {
-            colliders.bodyIndex[colliderIndex] = indexA;
-        }
-        for (const ObjectDenseIndex colliderIndex : bodies.colliderIndices[indexB])
-        {
-            colliders.bodyIndex[colliderIndex] = indexB;
-        }
-
-        constraintStorage.remapBodies(bodies, indexA, indexB);
-    }
-
-    ObjectDenseIndex ObjectManager::moveBodyToGroup(ObjectDenseIndex bodyIndex, BodyGroup target)
-    {
-        return moveInGroups(bodies.groups, bodyIndex, target,
-            [this](ObjectDenseIndex indexA, ObjectDenseIndex indexB) { swapBodies(indexA, indexB); });
     }
 
     void ObjectManager::applyBodyMass(ObjectDenseIndex bodyIndex, Real newMass)
@@ -366,8 +342,8 @@ namespace PS_AGONY2D
         const BodyGroup current = bodies.groupOf(bodyIndex);
         if (current != target)
         {
-            bodyIndex = moveBodyToGroup(bodyIndex, target);
-            moveBodyColliders(bodyIndex, target);
+            bodyIndex = objectStorage.moveBodyToGroup(bodyIndex, target);
+            objectStorage.moveBodyColliders(bodyIndex, target);
             constraintStorage.refreshBodyGroups(bodies, bodyIndex);
         }
     }

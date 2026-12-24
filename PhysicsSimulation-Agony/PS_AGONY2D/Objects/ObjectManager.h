@@ -1,16 +1,13 @@
 #pragma once
 #include "ObjectCreateParams.h"
 #include "ObjectCommandQueue.h"
-#include "SleepDetector.h"
-#include "SleepIslands.h"
+#include "ObjectStorage.h"
+#include "SleepManager.h"
 #include "StaticEditTracker.h"
-
-#include "PS_AGONY2D/MemoryUsageTracking.h"
 
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/SimulationImpl/MaterialManager.h"
 #include "PS_AGONY2D/Constraints/ConstraintStorage.h"
-#include "PS_AGONY2D/Interactivity/BodyHolder.h"
 
 #include <cstdint>
 #include <optional>
@@ -40,23 +37,20 @@ namespace PS_AGONY2D
 	class ObjectManager
 	{
 	public:
-		BodySoA bodies;
-		ColliderSoA colliders;
-		CircleSoA circles;
-		BoxSoA boxes;
-		PolygonSoA polygons;
-		CapsuleSoA capsules;
+		// Owned by ObjectStorage.
+		BodySoA& bodies;
+		ColliderSoA& colliders;
+		CircleSoA& circles;
+		BoxSoA& boxes;
+		PolygonSoA& polygons;
+		CapsuleSoA& capsules;
+		bool& spatialDirty;
 
 		const MaterialManager& materialManager;
 
-		// Set by sleepBody, cleared by consumeSleptFlag.
-		bool sleptSincePass = false;
-
-		//std::span<const Material> materials;
+		ObjectStorage& objectStorage;
 		ConstraintStorage& constraintStorage;
-
-		// Set when a collider is created/destroyed. Cleared by Simulation once the BVH trees are rebuilt.
-		bool spatialDirty = false;
+		SleepManager& sleepManager;
 
 		// Static colliders modified or destroyed since the last clear (by handle). Their saved contacts are stale.
 		std::span<const Handle> getEditedStaticColliders() const noexcept;
@@ -67,7 +61,9 @@ namespace PS_AGONY2D
 
 		explicit ObjectManager(
 			MaterialManager& materialManager,
-			ConstraintStorage& constraintStorage
+			ObjectStorage& objectStorage,
+			ConstraintStorage& constraintStorage,
+			SleepManager& sleepManager
 		);
 
 		// Creates a body with NO colliders. Mass/inertia are taken from params;
@@ -104,64 +100,8 @@ namespace PS_AGONY2D
 		std::optional<Handle> createSliderJoint(const SliderJointConstraintSystem::CreateParams& params);
 		std::optional<Handle> createMotor(const MotorConstraintSystem::CreateParams& params);
 
-		// Wakes the body's whole sleeping island, which changes body and collider indices.
-		// Returns the new body index. No-op if the body is not sleeping.
-		// Not safe for callbacks or during solving.
-		ObjectDenseIndex wakeBody(ObjectDenseIndex bodyIndex);
-
-		// Wakes every sleeping body. Woken island ids are queued for takeWokenIslandIds.
-		void wakeAllBodies();
-
-		// Wakes the given sleeping islands (ids >= 2, any order, duplicates and dead ids are skipped).
-		// Cost is proportional to the woken bodies only: members come from the island's own list.
-		// Woken ids are queued for takeWokenIslandIds.
-		void wakeSleepIslands(std::span<const uint32_t> sortedUniqueIds);
-
-		// Wakes the sleeping islands of every body in the contacts. Contact needs colliderA and colliderB handles.
-		template<class ContactRange>
-		void wakeIslandsOfContacts(const ContactRange& contacts)
-		{
-			const IndexRange sleeping = bodies.range(BodyGroup::Sleeping);
-			if (sleeping.empty()) return;
-
-			const ObjectDenseIndex* const bodyIndexPtr = colliders.bodyIndex.data();
-			const uint32_t* const sleepIdPtr = bodies.sleepIslandId.data();
-
-			wakeIdScratch.clear();
-			for (const auto& contact : contacts)
-			{
-				const ObjectDenseIndex bodyA = bodyIndexPtr[colliders.handles.indexOfUnchecked(contact.colliderA)];
-				const ObjectDenseIndex bodyB = bodyIndexPtr[colliders.handles.indexOfUnchecked(contact.colliderB)];
-
-				if (bodyA - sleeping.begin < sleeping.size())
-				{
-					pushWakeId(sleepIdPtr[bodyA]);
-				}
-				if (bodyB - sleeping.begin < sleeping.size())
-				{
-					pushWakeId(sleepIdPtr[bodyB]);
-				}
-			}
-			wakeCollectedIslandIds();
-		}
-
-		// Advances sleep timers of Dynamic bodies and sleeps every island whose bodies are all quiet long enough.
-		// Islands containing held bodies stay awake.
-		void updateSleeping(
-			ScratchPool& scratchPool,
-			float deltaTime, Real speedThreshold, float sleepTimeThreshold,
-			uint32_t islandCount, const Interactivity::BodyHolder& holder
-		);
-
-		// Island ids woken since the last call, in wake order. Also releases the ids for reuse, so the caller must
-		// consume the list (clear the island's stored data) before the next sleep pass. Reused by the next call.
-		std::span<const uint32_t> takeWokenIslandIds();
-		bool hasWokenIslands() const noexcept;
-
-		// True if any body was put to sleep since the last call (its contact data has to be stashed). Clears the flag.
-		bool consumeSleptFlag() noexcept;
-
-		void collectSleepMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const noexcept;
+		// See SleepManager::wakeBody.
+		ObjectDenseIndex wakeBody(ObjectDenseIndex bodyIndex) { return sleepManager.wakeBody(bodyIndex); }
 
 		void destroyBody(Handle handle);
 		void destroyCollider(Handle handle);
@@ -218,21 +158,9 @@ namespace PS_AGONY2D
 		// TODO: Add un-added vectors to getMemoryUsage or alternative.
 
 		ObjectCommandQueue commandQueue;
-		SleepIslands sleepIslands;
 		StaticEditTracker staticEdits;
 
-		std::vector<ObjectDenseIndex> wakeScratch;
-		std::vector<uint32_t> wakeIdScratch;
 		std::vector<Handle> constraintWakeScratch;
-		std::vector<Handle> colliderMoveScratch;
-
-		void pushWakeId(uint32_t islandId)
-		{
-			if (wakeIdScratch.empty() || wakeIdScratch.back() != islandId)
-			{
-				wakeIdScratch.push_back(islandId);
-			}
-		}
 
 		// Logs and returns Handle::NULL_DENSE_INDEX if the handle is stale.
 		ObjectDenseIndex findBody(Handle body, const char* callerName) const;
@@ -248,11 +176,6 @@ namespace PS_AGONY2D
 		void applyBodyMassFromDensity(ObjectDenseIndex bodyIndex, Real density);
 		void recomputeBodyInertia(ObjectDenseIndex bodyIndex);
 
-		// Body groups. Body memory order follows BodyGroup.
-		// swapBodies: swaps two bodies and re-points their colliders.
-		void swapBodies(ObjectDenseIndex indexA, ObjectDenseIndex indexB);
-		// Moves a body to another group. Returns the new dense index. Collider lists untouched.
-		ObjectDenseIndex moveBodyToGroup(ObjectDenseIndex bodyIndex, BodyGroup target);
 		// BodySoA::append + moves the new body into Static (invMass == 0) or Dynamic. Returns its final index.
 		ObjectDenseIndex appendBody(
 			Vec2 position, Vec2 velocity, Real rotation, Real angularVelocity,
@@ -273,20 +196,6 @@ namespace PS_AGONY2D
 		// Removes a single collider (and its shape-SoA entry) from bodyIndex's owned list.
 		void destroyColliderInternal(ObjectDenseIndex bodyIndex, ObjectDenseIndex colliderIndex);
 
-		// Collider and shape groups (same scheme as bodies).
-		// swapColliders: swaps two colliders and re-points owner bodies' lists and shape back-references.
-		void swapColliders(ObjectDenseIndex indexA, ObjectDenseIndex indexB);
-		// swapShapes: swaps two entries of one shape SoA and re-points their colliders.
-		void swapShapes(ColliderShapeType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB);
-		GroupRanges<BodyGroup>& shapeGroups(ColliderShapeType type) noexcept;
-		void popBackShape(ColliderShapeType type);
-		// Moves a collider and its shape across group boundaries. Returns the new collider index.
-		ObjectDenseIndex moveColliderToGroup(ObjectDenseIndex colliderIndex, BodyGroup target);
-		// Moves a just-appended collider (+ its already appended shape) from Unused to its body's group. Returns the new collider index.
-		ObjectDenseIndex placeNewCollider(ObjectDenseIndex colliderIndex);
-		// Moves every collider of the body (and their shapes) to the group.
-		void moveBodyColliders(ObjectDenseIndex bodyIndex, BodyGroup target);
-
 		// Constraints.
 		// Validates and wakes the bodies, then creates the constraint.
 		template<class System, class Params>
@@ -294,15 +203,8 @@ namespace PS_AGONY2D
 		// Destroys the constraint and wakes its bodies. Not safe during solving.
 		void destroyConstraintInternal(ConstraintType type, ObjectDenseIndex constraintIndex);
 
-		// Sleeping.
-		// Moves one member of an island to sleep. Every member of the island must be moved.
-		void sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId);
 		void wakeBodies(std::span<const Handle> bodyHandles);
 		// Wakes the other body of every constraint attached to the body.
 		void wakeConstraintPartners(ObjectDenseIndex bodyIndex);
-		// Wakes exactly one body (no island logic). Returns its new index.
-		ObjectDenseIndex wakeOne(ObjectDenseIndex bodyIndex);
-		// Wakes the islands in wakeIdScratch (duplicates are skipped).
-		void wakeCollectedIslandIds();
 	};
 }

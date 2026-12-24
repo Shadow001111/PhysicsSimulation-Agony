@@ -14,7 +14,9 @@
 namespace PS_AGONY2D
 {
 	Simulation::Simulation() :
-		objectManager(materialManager, constraintStorage)
+		objectStorage(constraintStorage),
+		sleepManager(objectStorage, constraintStorage),
+		objectManager(materialManager, objectStorage, constraintStorage, sleepManager)
 	{}
 
 	void Simulation::update(Real deltaTime, bool enableRenderInterpolation)
@@ -82,7 +84,7 @@ namespace PS_AGONY2D
 		}
 
 		// Duplicates and dead ids are skipped.
-		objectManager.wakeSleepIslands(staticEditIslandIds);
+		sleepManager.wakeSleepIslands(staticEditIslandIds);
 	}
 
 	std::optional<CollisionCallbackIndex> Simulation::createCollisionCallback(CollisionCallback function, void* userData)
@@ -238,7 +240,7 @@ namespace PS_AGONY2D
 
 		const uint32_t other = memoryTracking.createNode("Other", 0, root);
 
-		objectManager.collectSleepMemoryUsage(memoryTracking, other);
+		sleepManager.collectSleepMemoryUsage(memoryTracking, other);
 		memoryTracking.createNode("Static edit island ids", getVectorMemoryUsage(staticEditIslandIds), other);
 		memoryTracking.createNode("Static edit partners", getVectorMemoryUsage(staticEditPartners), other);
 	}
@@ -264,7 +266,7 @@ namespace PS_AGONY2D
 			return;
 		}
 
-		if (!simulationSettings.sleepingEnabled) objectManager.wakeAllBodies();
+		if (!simulationSettings.sleepingEnabled) sleepManager.wakeAllBodies();
 		wakeHeldBodies();
 		setDataViewers();
 
@@ -348,7 +350,7 @@ namespace PS_AGONY2D
 		flushCommands();
 		if (sleepingEnabled)
 		{
-			objectManager.updateSleeping(
+			sleepManager.updateSleeping(
 				scratchPool,
 				static_cast<float>(deltaTime),
 				simulationSettings.sleepSpeedThreshold,
@@ -467,7 +469,7 @@ namespace PS_AGONY2D
 		// Wake colliding sleeping bodies before solving.
 		{
 			TRACY_SCOPE_N("Wake colliding bodies");
-			objectManager.wakeIslandsOfContacts(narrow);
+			sleepManager.wakeIslandsOfContacts(narrow);
 		}
 		wakeSleepingContactData();
 		narrow = narrowPhaseCollisionDetector.getBodyCollisionData();
@@ -544,7 +546,7 @@ namespace PS_AGONY2D
 		narrowPhaseCollisionDetector.takeContactsOfColliders(scratchPool, edited, staticEditIslandIds, staticEditPartners);
 		objectManager.clearEditedStaticColliders();
 
-		objectManager.wakeSleepIslands(staticEditIslandIds);
+		sleepManager.wakeSleepIslands(staticEditIslandIds);
 
 		BodySoA& bodies = objectManager.bodies;
 		for (const Handle partner : staticEditPartners)
@@ -635,13 +637,13 @@ namespace PS_AGONY2D
 
 	void Simulation::wakeSleepingContactData()
 	{
-		if (!objectManager.hasWokenIslands()) return;
-		narrowPhaseCollisionDetector.wakeContactData(scratchPool, objectManager.takeWokenIslandIds());
+		if (!sleepManager.hasWokenIslands()) return;
+		narrowPhaseCollisionDetector.wakeContactData(scratchPool, sleepManager.takeWokenIslandIds());
 	}
 
 	void Simulation::sleepContactData()
 	{
-		if (!objectManager.consumeSleptFlag()) return;
+		if (!sleepManager.consumeSleptFlag()) return;
 		narrowPhaseCollisionDetector.sleepContactData(objectManager.bodies.range(BodyGroup::Sleeping));
 	}
 

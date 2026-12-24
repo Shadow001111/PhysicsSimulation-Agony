@@ -1,4 +1,6 @@
-#include "ObjectManager.h"
+#include "SleepManager.h"
+
+#include "PS_AGONY2D/Profiling/TracyProfiler.h"
 
 #include <algorithm>
 
@@ -23,54 +25,54 @@ namespace PS_AGONY2D
         }
     }
 
-    void ObjectManager::sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId)
+    void SleepManager::sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId)
     {
-        bodies.sleepIslandId[bodyIndex] = sleepIslandId;
+        objectStorage.bodies.sleepIslandId[bodyIndex] = sleepIslandId;
 
         // preUpdate no longer refreshes render-old values for this body.
-        bodies.renderOldCom[bodyIndex] = bodies.com[bodyIndex];
-        bodies.renderOldRotation[bodyIndex] = bodies.rotation[bodyIndex];
-        bodies.renderRotationWrapCount[bodyIndex] = Real(0);
+        objectStorage.bodies.renderOldCom[bodyIndex] = objectStorage.bodies.com[bodyIndex];
+        objectStorage.bodies.renderOldRotation[bodyIndex] = objectStorage.bodies.rotation[bodyIndex];
+        objectStorage.bodies.renderRotationWrapCount[bodyIndex] = Real(0);
 
-        bodyIndex = moveBodyToGroup(bodyIndex, BodyGroup::Sleeping);
+        bodyIndex = objectStorage.moveBodyToGroup(bodyIndex, BodyGroup::Sleeping);
 
-        moveBodyColliders(bodyIndex, BodyGroup::Sleeping);
+        objectStorage.moveBodyColliders(bodyIndex, BodyGroup::Sleeping);
 
-        constraintStorage.moveBodyConstraints(bodies, bodyIndex, ConstraintGroup::Sleeping);
+        constraintStorage.moveBodyConstraints(objectStorage.bodies, bodyIndex, ConstraintGroup::Sleeping);
 
-        sleepIslands.addMember(sleepIslandId, bodies.handleAtUnchecked(bodyIndex));
+        sleepIslands.addMember(sleepIslandId, objectStorage.bodies.handleAtUnchecked(bodyIndex));
         sleptSincePass = true;
     }
 
-    ObjectDenseIndex ObjectManager::wakeOne(ObjectDenseIndex bodyIndex)
+    ObjectDenseIndex SleepManager::wakeOne(ObjectDenseIndex bodyIndex)
     {
-        if (!bodies.inGroup(bodyIndex, BodyGroup::Sleeping)) [[unlikely]] return bodyIndex;
+        if (!objectStorage.bodies.inGroup(bodyIndex, BodyGroup::Sleeping)) [[unlikely]] return bodyIndex;
 
-        bodies.sleepingTimer[bodyIndex] = 0.0f;
+        objectStorage.bodies.sleepingTimer[bodyIndex] = 0.0f;
 
-        bodyIndex = moveBodyToGroup(bodyIndex, BodyGroup::Dynamic);
+        bodyIndex = objectStorage.moveBodyToGroup(bodyIndex, BodyGroup::Dynamic);
 
-        moveBodyColliders(bodyIndex, BodyGroup::Dynamic);
+        objectStorage.moveBodyColliders(bodyIndex, BodyGroup::Dynamic);
 
-        constraintStorage.moveBodyConstraints(bodies, bodyIndex, ConstraintGroup::Active);
+        constraintStorage.moveBodyConstraints(objectStorage.bodies, bodyIndex, ConstraintGroup::Active);
 
         return bodyIndex;
     }
 
-    ObjectDenseIndex ObjectManager::wakeBody(ObjectDenseIndex bodyIndex)
+    ObjectDenseIndex SleepManager::wakeBody(ObjectDenseIndex bodyIndex)
     {
-        if (!bodies.inGroup(bodyIndex, BodyGroup::Sleeping)) [[unlikely]] return bodyIndex;
+        if (!objectStorage.bodies.inGroup(bodyIndex, BodyGroup::Sleeping)) [[unlikely]] return bodyIndex;
 
         // Other members move too, so track this body by handle.
-        const uint32_t islandId = bodies.sleepIslandId[bodyIndex];
-        const Handle handle = bodies.handleAtUnchecked(bodyIndex);
+        const uint32_t islandId = objectStorage.bodies.sleepIslandId[bodyIndex];
+        const Handle handle = objectStorage.bodies.handleAtUnchecked(bodyIndex);
         wakeSleepIslands(std::span<const uint32_t>(&islandId, 1));
-        return bodies.indexOfUnchecked(handle);
+        return objectStorage.bodies.indexOfUnchecked(handle);
     }
 
-    void ObjectManager::wakeSleepIslands(std::span<const uint32_t> ids)
+    void SleepManager::wakeSleepIslands(std::span<const uint32_t> ids)
     {
-        if (ids.empty() || bodies.range(BodyGroup::Sleeping).empty()) return;
+        if (ids.empty() || objectStorage.bodies.range(BodyGroup::Sleeping).empty()) return;
 
         wakeScratch.clear();
         for (const uint32_t id : ids)
@@ -83,7 +85,7 @@ namespace PS_AGONY2D
 
             for (const Handle handle : members)
             {
-                wakeScratch.push_back(bodies.indexOfUnchecked(handle));
+                wakeScratch.push_back(objectStorage.bodies.indexOfUnchecked(handle));
             }
             sleepIslands.release(id);
         }
@@ -93,22 +95,22 @@ namespace PS_AGONY2D
         forEachNearestBoundaryFirst<false>(wakeScratch, [this](ObjectDenseIndex index) { wakeOne(index); });
     }
 
-    void ObjectManager::wakeAllBodies()
+    void SleepManager::wakeAllBodies()
     {
-        if (bodies.range(BodyGroup::Sleeping).empty()) return;
+        if (objectStorage.bodies.range(BodyGroup::Sleeping).empty()) return;
 
         wakeIdScratch.clear();
         sleepIslands.appendLiveIds(wakeIdScratch);
         wakeSleepIslands(wakeIdScratch);
     }
 
-    void ObjectManager::wakeCollectedIslandIds()
+    void SleepManager::wakeCollectedIslandIds()
     {
         if (wakeIdScratch.empty()) return;
         wakeSleepIslands(wakeIdScratch);
     }
 
-    void ObjectManager::updateSleeping(
+    void SleepManager::updateSleeping(
         ScratchPool& scratchPool,
         float deltaTime, Real speedThreshold, float sleepTimeThreshold,
         uint32_t islandCount, const Interactivity::BodyHolder& holder
@@ -117,37 +119,37 @@ namespace PS_AGONY2D
         TRACY_SCOPE_N("Update sleeping");
 
         auto result = SleepDetector::findSleepyBodies(
-            scratchPool, bodies, deltaTime, speedThreshold, sleepTimeThreshold, islandCount, holder, sleepIslands
+            scratchPool, objectStorage.bodies, deltaTime, speedThreshold, sleepTimeThreshold, islandCount, holder, sleepIslands
         );
 
         if (result.sleepyBodies.data() == nullptr || result.sleepyBodies.empty()) return;
 
         forEachNearestBoundaryFirst<true>(result.sleepyBodies, [this, &result](ObjectDenseIndex index)
             {
-                sleepBody(index, result.getSleepIslandId(bodies.islandId[index]));
+                sleepBody(index, result.getSleepIslandId(objectStorage.bodies.islandId[index]));
             });
     }
 
-    std::span<const uint32_t> ObjectManager::takeWokenIslandIds()
+    std::span<const uint32_t> SleepManager::takeWokenIslandIds()
     {
         return sleepIslands.takeWokenIds();
     }
 
-    bool ObjectManager::hasWokenIslands() const noexcept
+    bool SleepManager::hasWokenIslands() const noexcept
     {
         return sleepIslands.hasWokenIds();
     }
 
-    bool ObjectManager::consumeSleptFlag() noexcept
+    bool SleepManager::consumeSleptFlag() noexcept
     {
         const bool slept = sleptSincePass;
         sleptSincePass = false;
         return slept;
     }
 
-    void ObjectManager::collectSleepMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const noexcept
+    void SleepManager::collectSleepMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const noexcept
     {
-        const uint32_t root = memoryTracking.createNode("ObjectSleepManager", 0, parentNodeIndex);
+        const uint32_t root = memoryTracking.createNode("SleepManager", 0, parentNodeIndex);
 
         memoryTracking.createNode("Wake scratch", getVectorMemoryUsage(wakeScratch), root);
         memoryTracking.createNode("Wake id scratch", getVectorMemoryUsage(wakeIdScratch), root);

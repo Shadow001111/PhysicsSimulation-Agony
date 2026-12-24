@@ -82,6 +82,8 @@ namespace PS_AGONY2D
 
 		// Internal helpers.
 		ConstraintStorage constraintStorage;
+		ObjectStorage objectStorage;
+		SleepManager sleepManager;
 		ObjectManager objectManager;
 		FixedClock clock;
 		UpdaterManager updaterManager;

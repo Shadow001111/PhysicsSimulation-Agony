@@ -6,10 +6,21 @@ namespace PS_AGONY2D
 {
     ObjectManager::ObjectManager(
         MaterialManager& materialManager,
-        ConstraintStorage& constraintStorage
+        ObjectStorage& objectStorage,
+        ConstraintStorage& constraintStorage,
+        SleepManager& sleepManager
     ) :
+        bodies(objectStorage.bodies),
+        colliders(objectStorage.colliders),
+        circles(objectStorage.circles),
+        boxes(objectStorage.boxes),
+        polygons(objectStorage.polygons),
+        capsules(objectStorage.capsules),
+        spatialDirty(objectStorage.spatialDirty),
         materialManager(materialManager),
-        constraintStorage(constraintStorage)
+        objectStorage(objectStorage),
+        constraintStorage(constraintStorage),
+        sleepManager(sleepManager)
     {}
 
     ObjectDenseIndex ObjectManager::findBody(Handle body, const char* callerName) const

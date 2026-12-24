@@ -363,9 +363,10 @@
     <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerColliders.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerCommands.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerConstraints.cpp" />
-    <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerSleep.cpp" />
+    <ClCompile Include="PS_AGONY2D\Objects\ObjectStorage.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\SleepDetector.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\SleepIslands.cpp" />
+    <ClCompile Include="PS_AGONY2D\Objects\SleepManager.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\StaticEditTracker.cpp" />
     <ClCompile Include="PS_AGONY2D\Raycast\Raycast.cpp" />
     <ClCompile Include="PS_AGONY2D\MemoryUsageTracking.cpp" />
@@ -429,8 +430,10 @@
     <ClInclude Include="PS_AGONY2D\Objects\BodyGroup.h" />
     <ClInclude Include="PS_AGONY2D\Objects\ObjectCommandQueue.h" />
     <ClInclude Include="PS_AGONY2D\Objects\ObjectManagerInternal.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\ObjectStorage.h" />
     <ClInclude Include="PS_AGONY2D\Objects\SleepDetector.h" />
     <ClInclude Include="PS_AGONY2D\Objects\SleepIslands.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\SleepManager.h" />
     <ClInclude Include="PS_AGONY2D\Objects\SoA\AllShapeSoA.h" />
     <ClInclude Include="PS_AGONY2D\Objects\StaticEditTracker.h" />
     <ClInclude Include="PS_AGONY2D\Raycast\Raycast.h" />

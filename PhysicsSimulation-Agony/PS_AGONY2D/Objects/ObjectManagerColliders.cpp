@@ -27,7 +27,7 @@ namespace PS_AGONY2D
         circles.append(newCollider, radius);
         ObjectManagerInternal::setColliderExtents(colliders, newCollider, radius, radius);
 
-        return placeNewCollider(newCollider);
+        return objectStorage.placeNewCollider(newCollider);
     }
 
     std::optional<ObjectDenseIndex> ObjectManager::createBoxCollider(const CreateParams::BoxCollider& params)
@@ -53,7 +53,7 @@ namespace PS_AGONY2D
         const Real maxExtent = std::sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
         ObjectManagerInternal::setColliderExtents(colliders, newCollider, minExtent, maxExtent);
 
-        return placeNewCollider(newCollider);
+        return objectStorage.placeNewCollider(newCollider);
     }
 
     std::optional<PolygonColliderCreateResult> ObjectManager::createPolygonCollider(const CreateParams::PolygonCollider& params)
@@ -142,7 +142,7 @@ namespace PS_AGONY2D
         capsules.append(newCollider, length * Real(0.5), radius);
         ObjectManagerInternal::setColliderExtents(colliders, newCollider, radius, length * Real(0.5) + radius);
 
-        return placeNewCollider(newCollider);
+        return objectStorage.placeNewCollider(newCollider);
     }
 
     ObjectDenseIndex ObjectManager::createColliderInternal(
@@ -188,7 +188,7 @@ namespace PS_AGONY2D
         polygons.append(newCollider, std::move(geometry));
         ObjectManagerInternal::setColliderExtents(colliders, newCollider, minExtent, maxExtent);
 
-        return placeNewCollider(newCollider);
+        return objectStorage.placeNewCollider(newCollider);
     }
 
     void ObjectManager::destroyColliderImmediate(ObjectDenseIndex colliderIndex)
@@ -209,172 +209,11 @@ namespace PS_AGONY2D
 
         // Move to the Unused tail (collider and shape both become the last element), then pop. No swap-remove fixups needed.
         const ColliderShapeType shapeType = colliders.shapeType[colliderIndex];
-        colliderIndex = moveColliderToGroup(colliderIndex, BodyGroup::Unused);
+        colliderIndex = objectStorage.moveColliderToGroup(colliderIndex, BodyGroup::Unused);
 
         bodies.removeCollider(bodyIndex, colliderIndex);
-        popBackShape(shapeType);
+        objectStorage.popBackShape(shapeType);
         colliders.popBack();
-    }
-
-    void ObjectManager::swapColliders(ObjectDenseIndex indexA, ObjectDenseIndex indexB)
-    {
-        if (indexA == indexB) return;
-
-        colliders.swap(indexA, indexB);
-
-        // Owner lists: collider data moved, so each owner's entry changes. Same owner: the set is unchanged.
-        const ObjectDenseIndex ownerA = colliders.bodyIndex[indexA];
-        const ObjectDenseIndex ownerB = colliders.bodyIndex[indexB];
-        if (ownerA != ownerB)
-        {
-            const auto replaceFirst = [this](ObjectDenseIndex owner, ObjectDenseIndex from, ObjectDenseIndex to)
-                {
-                    for (ObjectDenseIndex& colliderIndex : bodies.colliderIndices[owner])
-                    {
-                        if (colliderIndex == from)
-                        {
-                            colliderIndex = to;
-                            break;
-                        }
-                    }
-                };
-
-            // Collider now at indexA belongs to ownerA and was at indexB before.
-            replaceFirst(ownerA, indexB, indexA);
-            replaceFirst(ownerB, indexA, indexB);
-        }
-
-        const auto fixShape = [this](ObjectDenseIndex colliderIndex)
-            {
-                const ObjectDenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
-                switch (colliders.shapeType[colliderIndex])
-                {
-                case ColliderShapeType::Circle:
-                    circles.colliderIndices[shapeIndex] = colliderIndex;
-                    break;
-                case ColliderShapeType::Box:
-                    boxes.colliderIndices[shapeIndex] = colliderIndex;
-                    break;
-                case ColliderShapeType::Polygon:
-                    polygons.colliderIndices[shapeIndex] = colliderIndex;
-                    break;
-                case ColliderShapeType::Capsule:
-                    capsules.colliderIndices[shapeIndex] = colliderIndex;
-                    break;
-                default:
-                    break;
-                }
-            };
-        fixShape(indexA);
-        fixShape(indexB);
-    }
-
-    void ObjectManager::swapShapes(ColliderShapeType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB)
-    {
-        if (indexA == indexB) return;
-
-        const auto swapEntries = [this, indexA, indexB](auto& shapes)
-            {
-                shapes.swap(indexA, indexB);
-                colliders.shapeIndex[shapes.colliderIndices[indexA]] = indexA;
-                colliders.shapeIndex[shapes.colliderIndices[indexB]] = indexB;
-            };
-
-        switch (type)
-        {
-        case ColliderShapeType::Circle:
-            swapEntries(circles);
-            break;
-        case ColliderShapeType::Box:
-            swapEntries(boxes);
-            break;
-        case ColliderShapeType::Polygon:
-            swapEntries(polygons);
-            break;
-        case ColliderShapeType::Capsule:
-            swapEntries(capsules);
-            break;
-        default:
-            break;
-        }
-    }
-
-    GroupRanges<BodyGroup>& ObjectManager::shapeGroups(ColliderShapeType type) noexcept
-    {
-        switch (type)
-        {
-        case ColliderShapeType::Circle:
-            return circles.groups;
-        case ColliderShapeType::Box:
-            return boxes.groups;
-        case ColliderShapeType::Polygon:
-            return polygons.groups;
-        default:
-            return capsules.groups;
-        }
-    }
-
-    void ObjectManager::popBackShape(ColliderShapeType type)
-    {
-        switch (type)
-        {
-        case ColliderShapeType::Circle:
-            circles.popBack();
-            break;
-        case ColliderShapeType::Box:
-            boxes.popBack();
-            break;
-        case ColliderShapeType::Polygon:
-            polygons.popBack();
-            break;
-        case ColliderShapeType::Capsule:
-            capsules.popBack();
-            break;
-        default:
-            break;
-        }
-    }
-
-    ObjectDenseIndex ObjectManager::moveColliderToGroup(ObjectDenseIndex colliderIndex, BodyGroup target)
-    {
-        colliderIndex = moveInGroups(colliders.groups, colliderIndex, target,
-            [this](ObjectDenseIndex a, ObjectDenseIndex b) { swapColliders(a, b); });
-
-        const ColliderShapeType type = colliders.shapeType[colliderIndex];
-        moveInGroups(shapeGroups(type), colliders.shapeIndex[colliderIndex], target,
-            [this, type](ObjectDenseIndex a, ObjectDenseIndex b) { swapShapes(type, a, b); });
-
-        return colliderIndex;
-    }
-
-    ObjectDenseIndex ObjectManager::placeNewCollider(ObjectDenseIndex colliderIndex)
-    {
-        const ObjectDenseIndex bodyIndex = colliders.bodyIndex[colliderIndex];
-        bodies.boundRadius[bodyIndex] = std::fmax(bodies.boundRadius[bodyIndex], ObjectManagerInternal::colliderReach(colliders, colliderIndex));
-        return moveColliderToGroup(colliderIndex, bodies.groupOf(bodyIndex));
-    }
-
-    void ObjectManager::moveBodyColliders(ObjectDenseIndex bodyIndex, BodyGroup target)
-    {
-        spatialDirty = true;
-
-        std::span<const ObjectDenseIndex> colliderList = bodies.colliderIndices[bodyIndex];
-        if (colliderList.size() == 1)
-        {
-            moveColliderToGroup(colliderList[0], target);
-            return;
-        }
-
-        // Moves colliders in memory, making indices go stale. Handles prevent that.
-        colliderMoveScratch.clear();
-        for (const ObjectDenseIndex colliderIndex : colliderList)
-        {
-            colliderMoveScratch.push_back(colliders.handleAtUnchecked(colliderIndex));
-        }
-        for (const Handle handle : colliderMoveScratch)
-        {
-            moveColliderToGroup(colliders.indexOfUnchecked(handle), target);
-        }
     }
 
     std::optional<ColliderData> ObjectManager::getColliderData(ObjectDenseIndex colliderIndex) const noexcept
