@@ -31,7 +31,7 @@ namespace PS_AGONY2D
 	public:
 		uint32_t iterations = 6;
 
-		// Group layout lives in the SoA. Changed by ObjectManager::moveConstraintToGroup only.
+		// Group layout lives in the SoA. Changed by ConstraintStorage only.
 		virtual IndexRange range(ConstraintGroup group) const noexcept = 0;
 		virtual ConstraintGroup groupOf(ObjectDenseIndex index) const noexcept = 0;
 		virtual GroupRanges<ConstraintGroup>& groups() noexcept = 0;
@@ -40,7 +40,7 @@ namespace PS_AGONY2D
 
 		virtual ~IConstraintSystem() = default;
 
-		// Swaps two constraints in every field (handles included). Does not touch groups or body attachments: ObjectManager owns that.
+		// Swaps two constraints in every field (handles included). Does not touch groups or body attachments: ConstraintStorage owns that.
 		virtual void swap(ObjectDenseIndex a, ObjectDenseIndex b) = 0;
 		// Removes the last constraint. Callers move it to the Unused group first.
 		virtual void popBack() = 0;
@@ -133,7 +133,7 @@ namespace PS_AGONY2D
 			return normalizeAxis(axis) ? axis : Vec2(Real(1), Real(0));
 		}
 
-		// Appends a constraint (body indices first in args). Returns its dense index. Attachments are ObjectManager's job.
+		// Appends a constraint (body indices first in args). Returns its dense index. Attachments are ConstraintStorage's job.
 		template<class... Args>
 		ObjectDenseIndex createImpl(Args&&... args)
 		{

@@ -320,24 +320,7 @@ namespace PS_AGONY2D
             colliders.bodyIndex[colliderIndex] = indexB;
         }
 
-        // Attachments swapped with the bodies: lists at indexB reference old index A, lists at indexA old index B.
-        const auto& attachmentsFromA = bodies.attachments[indexB];
-        const auto& attachmentsFromB = bodies.attachments[indexA];
-        if (attachmentsFromA.empty() && attachmentsFromB.empty()) return;
-
-        const auto remap = [this](const auto& attachments, ObjectDenseIndex from, ObjectDenseIndex to)
-            {
-                for (const auto& attachment : attachments)
-                {
-                    constraintSystems[static_cast<size_t>(attachment.type)]->remapBodyIndex(attachment.objectIndex, from, to);
-                }
-            };
-
-        // Sentinel pass so constraints touching both bodies are not remapped twice.
-        constexpr ObjectDenseIndex SENTINEL = Handle::NULL_DENSE_INDEX;
-        remap(attachmentsFromA, indexA, SENTINEL);
-        remap(attachmentsFromB, indexB, indexA);
-        remap(attachmentsFromA, SENTINEL, indexB);
+        constraintStorage.remapBodies(bodies, indexA, indexB);
     }
 
     ObjectDenseIndex ObjectManager::moveBodyToGroup(ObjectDenseIndex bodyIndex, BodyGroup target)
@@ -385,7 +368,7 @@ namespace PS_AGONY2D
         {
             bodyIndex = moveBodyToGroup(bodyIndex, target);
             moveBodyColliders(bodyIndex, target);
-            refreshBodyConstraintGroups(bodyIndex);
+            constraintStorage.refreshBodyGroups(bodies, bodyIndex);
         }
     }
 

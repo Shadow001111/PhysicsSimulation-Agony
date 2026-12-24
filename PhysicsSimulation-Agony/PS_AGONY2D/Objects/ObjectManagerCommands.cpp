@@ -126,10 +126,7 @@ namespace PS_AGONY2D
         }
 
         constraintWakeScratch.clear();
-        for (IConstraintSystem* system : constraintSystems)
-        {
-            if (system) system->flushCommands(bodies, constraintWakeScratch);
-        }
+        constraintStorage.flushCommands(bodies, constraintWakeScratch);
 
         wakeBodies(constraintWakeScratch);
     }
@@ -146,17 +143,7 @@ namespace PS_AGONY2D
     void ObjectManager::wakeConstraintPartners(ObjectDenseIndex bodyIndex)
     {
         constraintWakeScratch.clear();
-        for (const BodyAttachment& attachment : bodies.attachments[bodyIndex])
-        {
-            ObjectDenseIndex bodyIndexA, bodyIndexB;
-            constraintSystems[size_t(attachment.type)]->getBodyIndices(attachment.objectIndex, bodyIndexA, bodyIndexB);
-
-            const ObjectDenseIndex partnerIndex = bodyIndexA == bodyIndex ? bodyIndexB : bodyIndexA;
-            if (partnerIndex != Handle::NULL_DENSE_INDEX)
-            {
-                constraintWakeScratch.push_back(bodies.handleAtUnchecked(partnerIndex));
-            }
-        }
+        constraintStorage.appendPartners(bodies, bodyIndex, constraintWakeScratch);
         wakeBodies(constraintWakeScratch);
     }
 
@@ -180,7 +167,7 @@ namespace PS_AGONY2D
     {
         // The only command is destroy, so no command type handling.
         const ConstraintType type = static_cast<ConstraintType>(command.index);
-        const ObjectDenseIndex index = constraintSystems[size_t(type)]->indexOf(command.handle);
+        const ObjectDenseIndex index = constraintStorage.getSystem(type).indexOf(command.handle);
         if (index != Handle::NULL_DENSE_INDEX) destroyConstraintInternal(type, index);
     }
 

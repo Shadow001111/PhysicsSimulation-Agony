@@ -4,20 +4,21 @@
 
 #include <cstdint>
 #include <optional>
+#include <utility>
 
 namespace PS_AGONY2D
 {
 	class ConstraintAPI
 	{
 		ObjectManager& objectManager;
-		IConstraintSystem** systemsArray = nullptr;
+		ConstraintStorage& constraintStorage;
 	public:
 		ConstraintAPI(
 			ObjectManager& objectManager,
-			IConstraintSystem** systemsArray
+			ConstraintStorage& constraintStorage
 		) noexcept :
 			objectManager(objectManager),
-			systemsArray(systemsArray)
+			constraintStorage(constraintStorage)
 		{
 		}
 
@@ -172,9 +173,9 @@ namespace PS_AGONY2D
 		}
 
 		template<class System>
-		System& system() noexcept { return static_cast<System&>(*systemsArray[size_t(System::TYPE)]); }
+		System& system() noexcept { return constraintStorage.getSystem<System>(); }
 		template<class System>
-		const System& system() const noexcept { return static_cast<const System&>(*systemsArray[size_t(System::TYPE)]); }
+		const System& system() const noexcept { return std::as_const(constraintStorage).getSystem<System>(); }
 
 		SpringConstraintSystem& springs() noexcept { return system<SpringConstraintSystem>(); }
 		const SpringConstraintSystem& springs() const noexcept { return system<SpringConstraintSystem>(); }

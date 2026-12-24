@@ -213,6 +213,9 @@
     <ClCompile Include="PS_AGONY2D\Solving\CollisionSolve_SolvingConstraints.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="PS_AGONY2D\Constraints\ConstraintStorage.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="PS_AGONY2D\Simulation.h">
@@ -528,6 +531,15 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\MaterialAPI.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintStorage.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Objects\BodyGroup.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Types\GroupRanges.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

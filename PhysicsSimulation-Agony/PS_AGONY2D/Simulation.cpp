@@ -14,15 +14,8 @@
 namespace PS_AGONY2D
 {
 	Simulation::Simulation() :
-		objectManager(materialManager, constraintSystems)
-	{
-		const auto registerSystem = [this](IConstraintSystem& system) { constraintSystems[size_t(system.getType())] = &system; };
-		registerSystem(springConstraintSystem);
-		registerSystem(jointConstraintSystem);
-		registerSystem(prismaticJointConstraintSystem);
-		registerSystem(sliderJointConstraintSystem);
-		registerSystem(motorConstraintSystem);
-	}
+		objectManager(materialManager, constraintStorage)
+	{}
 
 	void Simulation::update(Real deltaTime, bool enableRenderInterpolation)
 	{
@@ -342,7 +335,7 @@ namespace PS_AGONY2D
 			builder.reset(objectManager.bodies, scratchPool);
 
 			builder.step(islandBodyCollisionEdges);
-			for (auto* constraintSystem : constraintSystems)
+			for (auto* constraintSystem : constraintStorage.getSystems())
 			{
 				builder.step(constraintSystem->getActiveEdges());
 			}
@@ -427,7 +420,7 @@ namespace PS_AGONY2D
 
 			// Solve constraints.
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
-			constraintScheduler.solve(constraintSystems, deltaTime, objectManager.bodies, scratchPool);
+			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectManager.bodies, scratchPool);
 
 			// Integration second phase.
 			Integrator::integrateKinematics_SemiImplicit(objectManager.bodies, dynamicRange, deltaTime);
@@ -440,7 +433,7 @@ namespace PS_AGONY2D
 
 			// Solve constraints.
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
-			constraintScheduler.solve(constraintSystems, deltaTime, objectManager.bodies, scratchPool);
+			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectManager.bodies, scratchPool);
 
 			// Integration second phase.
 			Integrator::integratePhase2_VelocityVerlet(objectManager.bodies, dynamicRange, deltaTime);

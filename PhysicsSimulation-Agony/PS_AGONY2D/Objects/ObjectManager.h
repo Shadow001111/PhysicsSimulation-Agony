@@ -9,7 +9,7 @@
 
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/SimulationImpl/MaterialManager.h"
-#include "PS_AGONY2D/Constraints/AllConstraintSystem.h"
+#include "PS_AGONY2D/Constraints/ConstraintStorage.h"
 #include "PS_AGONY2D/Interactivity/BodyHolder.h"
 
 #include <cstdint>
@@ -53,7 +53,7 @@ namespace PS_AGONY2D
 		bool sleptSincePass = false;
 
 		//std::span<const Material> materials;
-		ConstraintSystemArray& constraintSystems;
+		ConstraintStorage& constraintStorage;
 
 		// Set when a collider is created/destroyed. Cleared by Simulation once the BVH trees are rebuilt.
 		bool spatialDirty = false;
@@ -67,7 +67,7 @@ namespace PS_AGONY2D
 
 		explicit ObjectManager(
 			MaterialManager& materialManager,
-			ConstraintSystemArray& constraintSystems
+			ConstraintStorage& constraintStorage
 		);
 
 		// Creates a body with NO colliders. Mass/inertia are taken from params;
@@ -95,7 +95,7 @@ namespace PS_AGONY2D
 		// Not safe for callbacks.
 		void destroyColliderImmediate(ObjectDenseIndex colliderIndex);
 
-		// Constraint lifetime. ObjectManager owns body attachments; creating/destroying wakes the touched bodies
+		// Constraint lifetime. Creating/destroying wakes the touched bodies
 		// (and their sleeping islands). Not safe for callbacks or during solving.
 		// Create: nullopt if a body handle is stale.
 		std::optional<Handle> createSpring(const SpringConstraintSystem::CreateParams& params);
@@ -288,21 +288,11 @@ namespace PS_AGONY2D
 		void moveBodyColliders(ObjectDenseIndex bodyIndex, BodyGroup target);
 
 		// Constraints.
-		// Validates and wakes the bodies, appends via System::createAt, attaches.
+		// Validates and wakes the bodies, then creates the constraint.
 		template<class System, class Params>
 		std::optional<Handle> createConstraint(const Params& params);
-		// Removes attachments and wakes the bodies. Not safe during solving.
+		// Destroys the constraint and wakes its bodies. Not safe during solving.
 		void destroyConstraintInternal(ConstraintType type, ObjectDenseIndex constraintIndex);
-		// swapConstraints: swaps two constraints of one system and relinks their body attachments.
-		void swapConstraints(ConstraintType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB);
-		// Moves a constraint across group boundaries (boundary swaps). Returns the new dense index.
-		ObjectDenseIndex moveConstraintToGroup(ConstraintType type, ObjectDenseIndex constraintIndex, ConstraintGroup targetGroup);
-
-		// Inactive if every body is static, else Active (Sleeping constraints are left alone). Returns the new index.
-		ObjectDenseIndex refreshConstraintGroup(ConstraintType type, ObjectDenseIndex constraintIndex);
-
-		// Refreshes every constraint attached to the body (call after body's static/dynamic state changed).
-		void refreshBodyConstraintGroups(ObjectDenseIndex bodyIndex);
 
 		// Sleeping.
 		// Moves one member of an island to sleep. Every member of the island must be moved.

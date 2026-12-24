@@ -6,10 +6,10 @@ namespace PS_AGONY2D
 {
     ObjectManager::ObjectManager(
         MaterialManager& materialManager,
-        ConstraintSystemArray& constraintSystems
+        ConstraintStorage& constraintStorage
     ) :
         materialManager(materialManager),
-        constraintSystems(constraintSystems)
+        constraintStorage(constraintStorage)
     {}
 
     ObjectDenseIndex ObjectManager::findBody(Handle body, const char* callerName) const

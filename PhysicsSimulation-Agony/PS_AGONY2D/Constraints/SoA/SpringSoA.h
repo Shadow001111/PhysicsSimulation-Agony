@@ -23,7 +23,7 @@ namespace PS_AGONY2D
 
         HandleTable handles;
 
-        // Changed by ObjectManager::moveConstraintToGroup only.
+        // Changed by ConstraintStorage only.
         GroupRanges<ConstraintGroup> groups;
 
         // Set when the Active range changed (content, order or body layout). Consumed by the solver's prepare.

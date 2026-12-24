@@ -22,7 +22,7 @@
 #include "SimulationImpl/UpdaterManager.h"
 #include "SimulationImpl/FixedClock.h"
 
-#include "Constraints/AllConstraintSystem.h"
+#include "Constraints/ConstraintStorage.h"
 
 #include "PS_AGONY2D/Objects/ObjectManager.h"
 
@@ -81,26 +81,19 @@ namespace PS_AGONY2D
 		CollisionCallbackManager collisionCallbackManager;
 
 		// Internal helpers.
+		ConstraintStorage constraintStorage;
 		ObjectManager objectManager;
 		FixedClock clock;
 		UpdaterManager updaterManager;
 
-		// Constraints. Each system owns its SoA and solver.
-		SpringConstraintSystem springConstraintSystem;
-		RevoluteJointConstraintSystem jointConstraintSystem;
-		PrismaticJointConstraintSystem prismaticJointConstraintSystem;
-		SliderJointConstraintSystem sliderJointConstraintSystem;
-		MotorConstraintSystem motorConstraintSystem;
-
 		ConstraintScheduler constraintScheduler;
-		ConstraintSystemArray constraintSystems{}; // Indexed by ConstraintType, which is also the solving order.
 
 		//
 		Raycaster raycaster;
 
 		// Non-owning facades. Must be declared after everything they reference.
 		ObjectAPI objectAPI{ objectManager };
-		ConstraintAPI constraintAPI{ objectManager, constraintSystems.data() };
+		ConstraintAPI constraintAPI{ objectManager, constraintStorage };
 		QueryAPI queryAPI{ raycaster };
 		UpdaterAPI updaterAPI{ updaterManager };
 		MaterialAPI materialAPI{ materialManager };
@@ -181,8 +174,8 @@ namespace PS_AGONY2D
 		DebugData getDebugData() const noexcept { return debugDataSnaphot; }
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const;
 
-		IConstraintSystem& getConstraintSystem(ConstraintType type) noexcept { return *constraintSystems[size_t(type)]; }
-		const IConstraintSystem& getConstraintSystem(ConstraintType type) const noexcept { return *constraintSystems[size_t(type)]; }
+		IConstraintSystem& getConstraintSystem(ConstraintType type) noexcept { return constraintStorage.getSystem(type); }
+		const IConstraintSystem& getConstraintSystem(ConstraintType type) const noexcept { return constraintStorage.getSystem(type); }
 
 		Interactivity::BodyHolder& getMainBodyHolder() noexcept { return mainBodyHolder; }
 

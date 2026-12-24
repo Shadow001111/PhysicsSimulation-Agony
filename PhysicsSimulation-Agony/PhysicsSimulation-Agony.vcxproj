@@ -357,6 +357,7 @@
     <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector_Exact.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_CircleQuery.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\ConstraintStorage.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\ObjectCommandQueue.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerBodies.cpp" />
     <ClCompile Include="PS_AGONY2D\Objects\ObjectManagerColliders.cpp" />
@@ -422,8 +423,10 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSoA.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\ConstraintGroup.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintStorage.h" />
     <ClInclude Include="PS_AGONY2D\Macros\EnumOperators.h" />
     <ClInclude Include="PS_AGONY2D\Objects\AllObjectSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\BodyGroup.h" />
     <ClInclude Include="PS_AGONY2D\Objects\ObjectCommandQueue.h" />
     <ClInclude Include="PS_AGONY2D\Objects\ObjectManagerInternal.h" />
     <ClInclude Include="PS_AGONY2D\Objects\SleepDetector.h" />
@@ -505,6 +508,7 @@
     <ClInclude Include="PS_AGONY2D\Interactivity\BodyHolder.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BroadPhaseCollisionDetector.h" />
+    <ClInclude Include="PS_AGONY2D\Types\GroupRanges.h" />
     <ClInclude Include="PS_AGONY2D\Types\Material.h" />
     <ClInclude Include="PS_AGONY2D\Simulation.h" />
     <ClInclude Include="PS_AGONY2D\SymmetricMatrix.h" />

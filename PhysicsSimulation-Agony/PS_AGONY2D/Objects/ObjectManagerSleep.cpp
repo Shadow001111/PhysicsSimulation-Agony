@@ -36,10 +36,7 @@ namespace PS_AGONY2D
 
         moveBodyColliders(bodyIndex, BodyGroup::Sleeping);
 
-        for (BodyAttachment& attachment : bodies.attachments[bodyIndex])
-        {
-            moveConstraintToGroup(attachment.type, attachment.objectIndex, ConstraintGroup::Sleeping);
-        }
+        constraintStorage.moveBodyConstraints(bodies, bodyIndex, ConstraintGroup::Sleeping);
 
         sleepIslands.addMember(sleepIslandId, bodies.handleAtUnchecked(bodyIndex));
         sleptSincePass = true;
@@ -55,10 +52,7 @@ namespace PS_AGONY2D
 
         moveBodyColliders(bodyIndex, BodyGroup::Dynamic);
 
-        for (BodyAttachment& attachment : bodies.attachments[bodyIndex])
-        {
-            moveConstraintToGroup(attachment.type, attachment.objectIndex, ConstraintGroup::Active);
-        }
+        constraintStorage.moveBodyConstraints(bodies, bodyIndex, ConstraintGroup::Active);
 
         return bodyIndex;
     }
