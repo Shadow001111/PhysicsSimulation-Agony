@@ -1,7 +1,7 @@
 #pragma once
 #include "Common/Sleep/SleepIslands.h"
-
 #include "Common/ScratchStorage/ScratchPool.h"
+
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 #include "PS_AGONY2D/Interactivity/BodyHolder.h"
 

@@ -554,9 +554,6 @@
     <ClInclude Include="Common\Types\Ptr.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="Common\Types\Types.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="Common\SymmetricMatrix.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>

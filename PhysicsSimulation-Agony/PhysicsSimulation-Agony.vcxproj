@@ -437,7 +437,6 @@
     <ClInclude Include="Common\Types\FloatingPoint.h" />
     <ClInclude Include="Common\Types\Material.h" />
     <ClInclude Include="Common\Types\Ptr.h" />
-    <ClInclude Include="Common\Types\Types.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Common.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Core.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h" />

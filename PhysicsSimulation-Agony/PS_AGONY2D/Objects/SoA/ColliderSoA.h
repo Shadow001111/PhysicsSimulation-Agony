@@ -1,7 +1,8 @@
 #pragma once
-#include "Common/ContainerUtilities.h"
 #include "Common/HandleTable.h"
+#include "Common/ContainerUtilities.h"
 #include "Common/Objects/BodyGroup.h"
+
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Types/CollisionEvent.h"
 

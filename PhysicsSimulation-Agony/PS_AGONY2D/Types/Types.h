@@ -1,7 +1,6 @@
 #pragma once
 #include "Common/Types/Dense.h"
 #include "Common/Types/FloatingPoint.h"
-#include "Common/Types/Types.h"
 
 #include <cstdint>
 

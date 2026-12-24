@@ -1,12 +1,14 @@
 #pragma once
-#include "PS_AGONY2D/Objects/ObjectCreateParams.h"
 #include "SceneCommandQueue.h"
+
+#include "Common/Scene/StaticEditTracker.h"
+#include "Common/SimulationImpl/MaterialManager.h"
+
+#include "PS_AGONY2D/Objects/ObjectCreateParams.h"
 #include "PS_AGONY2D/Objects/ObjectStorage.h"
 #include "PS_AGONY2D/Sleep/SleepManager.h"
-#include "Common/Scene/StaticEditTracker.h"
 
 #include "PS_AGONY2D/Types/Types.h"
-#include "Common/SimulationImpl/MaterialManager.h"
 #include "PS_AGONY2D/Constraints/ConstraintStorage.h"
 
 #include <cstdint>

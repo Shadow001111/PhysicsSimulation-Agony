@@ -18,4 +18,6 @@ namespace PS_AGONY_COMMON
 		DenseIndex size() const noexcept { return end - begin; }
 		bool empty() const noexcept { return begin == end; }
 	};
+
+	using MaterialIndex = uint32_t;
 }

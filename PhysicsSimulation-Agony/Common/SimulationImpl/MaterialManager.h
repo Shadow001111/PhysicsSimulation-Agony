@@ -1,6 +1,5 @@
 #pragma once
 #include "Common/Types/Material.h"
-#include "Common/Types/Types.h"
 #include "Common/ContainerUtilities.h"
 
 #include <cmath>
