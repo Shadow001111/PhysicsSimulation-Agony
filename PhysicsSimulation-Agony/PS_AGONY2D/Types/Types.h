@@ -16,7 +16,7 @@ namespace PS_AGONY2D
 	using DenseIndex = uint32_t;
 	using MaterialIndex = uint32_t;
 
-	struct ObjectPair
+	struct DensePair
 	{
 		DenseIndex a, b;
 	};

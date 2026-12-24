@@ -11,7 +11,7 @@
 namespace PS_AGONY2D
 {
     void NarrowPhaseCollisionDetector::collisionCircleCircle(
-        std::span<const ObjectPair> pairs,
+        std::span<const DensePair> pairs,
         AppendBuffer<CollisionData>& outCollisionData)
     {
         TRACY_SCOPE_N("Circle-circle collision");
@@ -26,7 +26,7 @@ namespace PS_AGONY2D
         size_t i = 0;
         if constexpr (true)
         {
-            ObjectPair colliderPairsBatch[RealV::lanes];
+            DensePair colliderPairsBatch[RealV::lanes];
 
             alignas(RealV::bytes) Real positionAXBatch[RealV::lanes];
             alignas(RealV::bytes) Real positionAYBatch[RealV::lanes];
@@ -110,7 +110,7 @@ namespace PS_AGONY2D
                     const int lane = std::countr_zero(collisionMask);
                     collisionMask &= collisionMask - 1;
 
-                    const ObjectPair pair = colliderPairsBatch[lane];
+                    const DensePair pair = colliderPairsBatch[lane];
                     const Vec2 normal{ normalXBatch[lane], normalYBatch[lane] };
                     const Real depth = depthBatch[lane];
                     const Vec2 positionA{ positionAXBatch[lane], positionAYBatch[lane] };

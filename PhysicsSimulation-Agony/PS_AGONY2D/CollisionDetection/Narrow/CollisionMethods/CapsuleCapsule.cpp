@@ -8,7 +8,7 @@
 namespace PS_AGONY2D
 {
     void NarrowPhaseCollisionDetector::collisionCapsuleCapsule(
-        std::span<const ObjectPair> pairs,
+        std::span<const DensePair> pairs,
         AppendBuffer<CollisionData>& outCollisionData)
     {
         TRACY_SCOPE_N("Capsule-capsule collision");

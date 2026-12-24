@@ -25,7 +25,7 @@ namespace PS_AGONY2D
 
         // Unites bodies of the given edges. Incremental: can be called repeatedly after reset().
         // Edges with a non-Dynamic body are ignored.
-        void step(std::span<const ObjectPair> edges) noexcept;
+        void step(std::span<const DensePair> edges) noexcept;
 
         // O(n). Fills bodies.islandId (0..K-1 for Dynamic) and ends the build: call reset() before the next step().
         // Island ids are ordered by DSU root index (deterministic, not stable between steps).

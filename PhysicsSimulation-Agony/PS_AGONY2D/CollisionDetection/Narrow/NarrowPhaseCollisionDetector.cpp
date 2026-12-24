@@ -59,7 +59,7 @@ namespace PS_AGONY2D
 
 	std::span<CollisionData> NarrowPhaseCollisionDetector::findCollisions(
 		ScratchPool& scratchPool,
-		std::span<const ObjectPair> colliderPairs,
+		std::span<const DensePair> colliderPairs,
 		ExecutionPolicy executionPolicy
 	)
 	{
@@ -163,7 +163,7 @@ namespace PS_AGONY2D
 
 	void NarrowPhaseCollisionDetector::findCollisionsSingleThreaded(
 		ScratchPool& scratchPool,
-		std::span<const ObjectPair> colliderPairs,
+		std::span<const DensePair> colliderPairs,
 		DynamicScratch<CollisionData>& outCollisionData
 	)
 	{
@@ -173,7 +173,7 @@ namespace PS_AGONY2D
 		const size_t step = DETERMINISTIC ? DETERMINISTIC_CHUNK_SIZE : total;
 		const size_t chunkCapacity = std::min(step, total);
 
-		const ScratchSpan<ObjectPair> pairStorage = scratchPool.acquireSpan<ObjectPair>(2 * chunkCapacity);
+		const ScratchSpan<DensePair> pairStorage = scratchPool.acquireSpan<DensePair>(2 * chunkCapacity);
 		const ScratchSpan<uint8_t> groupStorage = scratchPool.acquireSpan<uint8_t>(chunkCapacity);
 		const PartitionScratch partition{ pairStorage.data(), pairStorage.data() + chunkCapacity, groupStorage.data() };
 
@@ -190,7 +190,7 @@ namespace PS_AGONY2D
 
 	void NarrowPhaseCollisionDetector::findCollisionsMultiThreaded(
 		ScratchPool& scratchPool,
-		std::span<const ObjectPair> colliderPairs,
+		std::span<const DensePair> colliderPairs,
 		size_t maxWorkerCount,
 		DynamicScratch<CollisionData>& outCollisionData
 	)
@@ -241,9 +241,9 @@ namespace PS_AGONY2D
 		const size_t launchCount = std::min<size_t>(participants - 1, chunkCount - 1);
 		const size_t partitionCount = launchCount + 1;
 
-		const ScratchSpan<ObjectPair> pairStorage = scratchPool.acquireSpan<ObjectPair>(2 * chunkSize * partitionCount);
+		const ScratchSpan<DensePair> pairStorage = scratchPool.acquireSpan<DensePair>(2 * chunkSize * partitionCount);
 		const ScratchSpan<uint8_t> groupStorage = scratchPool.acquireSpan<uint8_t>(chunkSize * partitionCount);
-		ObjectPair* const pairPtr = pairStorage.data();
+		DensePair* const pairPtr = pairStorage.data();
 		uint8_t* const groupPtr = groupStorage.data();
 
 		alignas(std::hardware_destructive_interference_size) std::atomic<uint32_t> workerChunkIndex{ 0 };
@@ -279,7 +279,7 @@ namespace PS_AGONY2D
 		auto workerFunc = [&](bool isMainThread)
 			{
 				const size_t partitionIndex = nextPartitionIndex.fetch_add(1, std::memory_order_relaxed);
-				ObjectPair* const canonicalPairs = pairPtr + 2 * chunkSize * partitionIndex;
+				DensePair* const canonicalPairs = pairPtr + 2 * chunkSize * partitionIndex;
 				const PartitionScratch partition{
 					canonicalPairs, canonicalPairs + chunkSize, groupPtr + chunkSize * partitionIndex
 				};
@@ -358,7 +358,7 @@ namespace PS_AGONY2D
 	}
 
 	void NarrowPhaseCollisionDetector::processPairs(
-		std::span<const ObjectPair> pairs,
+		std::span<const DensePair> pairs,
 		const PartitionScratch& partition,
 		AppendBuffer<CollisionData>& outCollisionData
 	)
@@ -371,8 +371,8 @@ namespace PS_AGONY2D
 		const size_t pairCount = pairs.size();
 
 		const ColliderShapeType* ECSTASY_RESTRICT shapeTypePtr = colliders.shapeType;
-		ObjectPair* ECSTASY_RESTRICT canonicalPairs = partition.canonicalPairs;
-		ObjectPair* ECSTASY_RESTRICT groupedPairs = partition.groupedPairs;
+		DensePair* ECSTASY_RESTRICT canonicalPairs = partition.canonicalPairs;
+		DensePair* ECSTASY_RESTRICT groupedPairs = partition.groupedPairs;
 		uint8_t* ECSTASY_RESTRICT groupIndices = partition.groupIndices;
 
 		std::array<uint32_t, GROUP_COUNT> groupOffsets{};

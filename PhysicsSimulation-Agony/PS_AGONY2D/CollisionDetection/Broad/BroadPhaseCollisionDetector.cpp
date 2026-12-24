@@ -44,7 +44,7 @@ namespace PS_AGONY2D
 			LeafTester(
 				const BvhTreeView& dynamicViewIn,
 				const DenseIndex* ownerIn,
-				DynamicScratch<ObjectPair>& dest) noexcept :
+				DynamicScratch<DensePair>& dest) noexcept :
 				dynamicView(dynamicViewIn), owner(ownerIn), pushBuffer(dest)
 			{
 			}
@@ -114,7 +114,7 @@ namespace PS_AGONY2D
 
 	void BroadPhaseCollisionDetector::findCollisions(
 		ScratchPool& scratchPool,
-		DynamicScratch<ObjectPair>& outPairs,
+		DynamicScratch<DensePair>& outPairs,
 		ExecutionPolicy executionPolicy)
 	{
 		TRACY_SCOPE_N("Find broad-phase collisions");
@@ -203,7 +203,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BroadPhaseCollisionDetector::queryPairs(ScratchPool& scratchPool, DynamicScratch<ObjectPair>& outPairs)
+	void BroadPhaseCollisionDetector::queryPairs(ScratchPool& scratchPool, DynamicScratch<DensePair>& outPairs)
 	{
 		TRACY_SCOPE_N("Query pairs");
 
@@ -280,7 +280,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BroadPhaseCollisionDetector::queryPairsThreaded(ScratchPool& scratchPool, DynamicScratch<ObjectPair>& outPairs)
+	void BroadPhaseCollisionDetector::queryPairsThreaded(ScratchPool& scratchPool, DynamicScratch<DensePair>& outPairs)
 	{
 		TRACY_SCOPE_N("Query pairs (Threaded)");
 
@@ -467,7 +467,7 @@ namespace PS_AGONY2D
 			{
 				auto& worker = resources.workerData[i];
 				worker.leafPairs = scratchPool.acquireDynamic<BvhNodePair>(capacityHints.workerLeafPairs);
-				worker.pairs = scratchPool.acquireDynamic<ObjectPair>(capacityHints.workerPairs);
+				worker.pairs = scratchPool.acquireDynamic<DensePair>(capacityHints.workerPairs);
 				worker.peakLeafPairCount = 0;
 				worker.isDone = false;
 			}

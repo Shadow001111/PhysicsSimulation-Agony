@@ -86,7 +86,7 @@ namespace PS_AGONY2D
 					case Cmd::EnableLimit: soa.enableLimit[i] = static_cast<uint8_t>(c.index != 0); break;
 					case Cmd::ResetReferenceAngle:
 					{
-						const ObjectPair bodyIndexPair = soa.bodyIndexPair[i];
+						const DensePair bodyIndexPair = soa.bodyIndexPair[i];
 						soa.referenceAngle[i] = computeReferenceAngle(bodies, bodyIndexPair.a, bodyIndexPair.b);
 						break;
 					}
@@ -98,7 +98,7 @@ namespace PS_AGONY2D
 		{
 			if (i >= soa.getCount()) return std::nullopt;
 			Data d;
-			const ObjectPair bodyIndexPair = soa.bodyIndexPair[i];
+			const DensePair bodyIndexPair = soa.bodyIndexPair[i];
 			d.bodyHandleA = bodies.handleAtUnchecked(bodyIndexPair.a);
 			d.bodyHandleB = bodies.handleAtUnchecked(bodyIndexPair.b);
 			d.localAnchorA = soa.localAnchorA[i];

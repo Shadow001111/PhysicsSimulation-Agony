@@ -13,7 +13,7 @@ namespace PS_AGONY2D
     //    Execution time grew by 20%. Probably because of branch mispredictions.
 
     void NarrowPhaseCollisionDetector::collisionPolygonPolygon(
-        std::span<const ObjectPair> pairs,
+        std::span<const DensePair> pairs,
         AppendBuffer<CollisionData>& outCollisionData)
     {
         TRACY_SCOPE_N("Polygon-polygon collision");

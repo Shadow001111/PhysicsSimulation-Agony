@@ -22,7 +22,7 @@ namespace PS_AGONY2D
 		this->materials = materials;
 	}
 
-	std::span<const ObjectPair> CollisionSolver::fillCollidingBodyPairs(std::span<const CollisionData> collisionData)
+	std::span<const DensePair> CollisionSolver::fillCollidingBodyPairs(std::span<const CollisionData> collisionData)
 	{
 		TRACY_SCOPE_NC("Collect body pairs from collision data", PS_AGONY2D::Profiling::Color::Red);
 		const DenseIndex* ECSTASY_RESTRICT bodyOwnerPtr = colliders.bodyIndex;

@@ -37,7 +37,7 @@ namespace PS_AGONY2D
 			const size_t i = springIndicesPtr[springIndex];
 			SpringConstraintData& constraintData = constraintDataPtr[outOffset + springIndex];
 
-			const ObjectPair bodyIndexPair = viewer.bodyIndexPair[i];
+			const DensePair bodyIndexPair = viewer.bodyIndexPair[i];
 			const DenseIndex bodyIndexA = bodyIndexPair.a;
 			const DenseIndex bodyIndexB = bodyIndexPair.b;
 

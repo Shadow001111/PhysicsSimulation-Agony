@@ -59,7 +59,7 @@ namespace PS_AGONY2D
 		virtual void prepare(BodySoA& bodies, ScratchPool& scratchPool) = 0;
 
 		// Body pairs of the Active range only (empty for single-body types). Element i is constraint index range(Active).begin + i.
-		virtual std::span<const ObjectPair> getActiveEdges() const = 0;
+		virtual std::span<const DensePair> getActiveEdges() const = 0;
 
 		virtual IConstraintSolver& getSolver() noexcept = 0;
 
@@ -157,7 +157,7 @@ namespace PS_AGONY2D
 			}
 			else
 			{
-				const ObjectPair pair = soa.bodyIndexPair[index];
+				const DensePair pair = soa.bodyIndexPair[index];
 				a = pair.a;
 				b = pair.b;
 			}
@@ -175,7 +175,7 @@ namespace PS_AGONY2D
 			}
 			else
 			{
-				ObjectPair& bodyIndexPair = soa.bodyIndexPair[index];
+				DensePair& bodyIndexPair = soa.bodyIndexPair[index];
 				if (bodyIndexPair.a == oldBodyIndex) bodyIndexPair.a = newBodyIndex;
 				if (bodyIndexPair.b == oldBodyIndex) bodyIndexPair.b = newBodyIndex;
 			}
@@ -189,7 +189,7 @@ namespace PS_AGONY2D
 			soa.wasSoAChanged = false;
 		}
 
-		std::span<const ObjectPair> getActiveEdges() const final
+		std::span<const DensePair> getActiveEdges() const final
 		{
 			if constexpr (IsSingleBody)
 			{
@@ -198,7 +198,7 @@ namespace PS_AGONY2D
 			else
 			{
 				const IndexRange active = soa.range(ConstraintGroup::Active);
-				return std::span<const ObjectPair>(soa.bodyIndexPair.data() + active.begin, active.end - active.begin);
+				return std::span<const DensePair>(soa.bodyIndexPair.data() + active.begin, active.end - active.begin);
 			}
 		}
 

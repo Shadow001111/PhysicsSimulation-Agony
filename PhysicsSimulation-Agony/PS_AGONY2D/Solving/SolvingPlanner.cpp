@@ -131,7 +131,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void SolvingPlanner::buildSchedulable(std::span<const ObjectPair> collisions, IndexRange claimRange, IndexRange staticRange, bool hasStaticStaticPairs, uint32_t groupShift)
+	void SolvingPlanner::buildSchedulable(std::span<const DensePair> collisions, IndexRange claimRange, IndexRange staticRange, bool hasStaticStaticPairs, uint32_t groupShift)
 	{
 		const size_t collisionCount = collisions.size();
 		const GroupMap map = makeGroupMap(claimRange, groupShift);
@@ -139,12 +139,12 @@ namespace PS_AGONY2D
 		pending.clear();
 		pending.reserve(collisionCount);
 
-		const ObjectPair* ECSTASY_RESTRICT collisionsPtr = collisions.data();
+		const DensePair* ECSTASY_RESTRICT collisionsPtr = collisions.data();
 		GroupPair* ECSTASY_RESTRICT pairsPtr = groupPairs.data();
 
 		for (size_t i = 0; i < collisionCount; i++)
 		{
-			const ObjectPair& c = collisionsPtr[i];
+			const DensePair& c = collisionsPtr[i];
 			const bool aStatic = isStatic(c.a, staticRange);
 			const bool bStatic = isStatic(c.b, staticRange);
 
@@ -161,7 +161,7 @@ namespace PS_AGONY2D
 	template <bool UseShift>
 	void SolvingPlanner::planGreedy(
 		SolvingPlan& outPlan,
-		std::span<const ObjectPair> collisions,
+		std::span<const DensePair> collisions,
 		IndexRange claimRange,
 		IndexRange staticRange,
 		bool hasStaticStaticPairs,
@@ -183,7 +183,7 @@ namespace PS_AGONY2D
 		workerLoad.assign(workerCount, 0);
 		pending.clear();
 
-		const ObjectPair* ECSTASY_RESTRICT collisionsPtr = collisions.data();
+		const DensePair* ECSTASY_RESTRICT collisionsPtr = collisions.data();
 		GroupPair* ECSTASY_RESTRICT pairsPtr = groupPairs.data();
 		uint8_t* ECSTASY_RESTRICT owners = claimOwner.data();
 		size_t* ECSTASY_RESTRICT loads = workerLoad.data();
@@ -247,7 +247,7 @@ namespace PS_AGONY2D
 				{
 					for (size_t i = 0; i < collisionCount; i++)
 					{
-						const ObjectPair& c = collisionsPtr[i];
+						const DensePair& c = collisionsPtr[i];
 						const bool aStatic = isStatic(c.a, staticRange);
 						const bool bStatic = isStatic(c.b, staticRange);
 
@@ -304,7 +304,7 @@ namespace PS_AGONY2D
 
 	void SolvingPlanner::planStandardExecution(
 		SolvingPlan& outPlan,
-		std::span<const ObjectPair> collisions,
+		std::span<const DensePair> collisions,
 		IndexRange claimRange,
 		IndexRange staticRange,
 		bool hasStaticStaticPairs,
@@ -315,7 +315,7 @@ namespace PS_AGONY2D
 
 	void SolvingPlanner::planCacheLineAwareExecution(
 		SolvingPlan& outPlan,
-		std::span<const ObjectPair> collisions,
+		std::span<const DensePair> collisions,
 		IndexRange claimRange,
 		IndexRange staticRange,
 		bool hasStaticStaticPairs,
@@ -334,7 +334,7 @@ namespace PS_AGONY2D
 
 	void SolvingPlanner::planSimdAwareExecution(
 		SolvingPlan& outPlan,
-		std::span<const ObjectPair> collisions,
+		std::span<const DensePair> collisions,
 		IndexRange claimRange,
 		IndexRange staticRange,
 		bool hasStaticStaticPairs,
@@ -526,7 +526,7 @@ namespace PS_AGONY2D
 
 	void SolvingPlanner::planCacheSharingAwareExecution(
 		SolvingPlan& outPlan,
-		std::span<const ObjectPair> collisions,
+		std::span<const DensePair> collisions,
 		IndexRange claimRange,
 		IndexRange staticRange,
 		bool hasStaticStaticPairs,
@@ -780,7 +780,7 @@ namespace PS_AGONY2D
 		return static_cast<double>(flatIndices.size()) / static_cast<double>(capacity) * 100.0;
 	}
 
-	bool SolvingPlan::validateNoCrossing(std::span<const ObjectPair> collisions, IndexRange claimRange, IndexRange staticRange) const
+	bool SolvingPlan::validateNoCrossing(std::span<const DensePair> collisions, IndexRange claimRange, IndexRange staticRange) const
 	{
 		if (workerCount == 0)
 			return passOffsets.empty();
@@ -822,7 +822,7 @@ namespace PS_AGONY2D
 						return false;
 					scheduled[idx] = 1;
 
-					const ObjectPair& c = collisions[idx];
+					const DensePair& c = collisions[idx];
 					if (isStatic(c.a, staticRange) && isStatic(c.b, staticRange))
 						return false;
 
@@ -834,7 +834,7 @@ namespace PS_AGONY2D
 
 		for (size_t i = 0; i < collisions.size(); ++i)
 		{
-			const ObjectPair& c = collisions[i];
+			const DensePair& c = collisions[i];
 			if (scheduled[i] == 0 && !(isStatic(c.a, staticRange) && isStatic(c.b, staticRange)))
 				return false;
 		}

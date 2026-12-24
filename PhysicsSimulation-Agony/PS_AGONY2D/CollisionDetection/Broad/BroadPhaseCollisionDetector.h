@@ -63,7 +63,7 @@ namespace PS_AGONY2D
 			struct alignas(64) WorkerData
 			{
 				DynamicScratch<BvhNodePair> leafPairs;
-				DynamicScratch<ObjectPair> pairs;
+				DynamicScratch<DensePair> pairs;
 				size_t peakLeafPairCount = 0;
 
 				std::atomic<bool> isDone{ false };
@@ -143,7 +143,7 @@ namespace PS_AGONY2D
 		// Cross-tree pairs are ordered as in CROSS_TREE_PAIRS. 'scratchPool' is used for temporaries.
 		void findCollisions(
 			ScratchPool& scratchPool,
-			DynamicScratch<ObjectPair>& outPairs,
+			DynamicScratch<DensePair>& outPairs,
 			ExecutionPolicy executionPolicy = ExecutionPolicy::Auto
 		);
 
@@ -171,8 +171,8 @@ namespace PS_AGONY2D
 	private:
 		void updateTree(BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio, ScratchPool& scratchPool);
 
-		void queryPairs(ScratchPool& scratchPool, DynamicScratch<ObjectPair>& outPairs);
-		void queryPairsThreaded(ScratchPool& scratchPool, DynamicScratch<ObjectPair>& outPairs);
+		void queryPairs(ScratchPool& scratchPool, DynamicScratch<DensePair>& outPairs);
+		void queryPairsThreaded(ScratchPool& scratchPool, DynamicScratch<DensePair>& outPairs);
 	};
 
 	template <typename ShapeQuery>

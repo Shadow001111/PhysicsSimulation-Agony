@@ -447,7 +447,7 @@ namespace PS_AGONY2D
 	void Simulation::collisionStep()
 	{
 		// Broad phase.
-		DynamicScratch<ObjectPair> broad = scratchPool.acquireDynamic<ObjectPair>(
+		DynamicScratch<DensePair> broad = scratchPool.acquireDynamic<DensePair>(
 			broadPhaseCollisionDetector.getPairCapacityHint());
 
 		broadPhaseCollisionDetector.findCollisions(scratchPool, broad, ExecutionPolicy::ForceSingleThreaded);

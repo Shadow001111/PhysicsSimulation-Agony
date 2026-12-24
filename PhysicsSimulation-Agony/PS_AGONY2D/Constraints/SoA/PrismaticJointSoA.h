@@ -6,7 +6,7 @@
 
 // Define all scalar SoA fields.
 #define PS_AGONY_PRISMATIC_JOINT_SOA_SCALAR_FIELDS(F) \
-    F(bodyIndexPair, ObjectPair) \
+    F(bodyIndexPair, DensePair) \
     F(localAnchorA, Vec2) \
     F(localAnchorB, Vec2) \
     F(localAxisA, Vec2) \

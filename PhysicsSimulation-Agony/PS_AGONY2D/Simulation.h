@@ -130,7 +130,7 @@ namespace PS_AGONY2D
 		Real renderAlpha = 0;
 
 		// Islands.
-		std::span<const ObjectPair> islandBodyCollisionEdges{};
+		std::span<const DensePair> islandBodyCollisionEdges{};
 
 		// Static edit wake scratch.
 		std::vector<uint32_t> staticEditIslandIds;

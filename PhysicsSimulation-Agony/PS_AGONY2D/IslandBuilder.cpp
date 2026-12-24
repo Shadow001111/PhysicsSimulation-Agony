@@ -20,10 +20,10 @@ namespace PS_AGONY2D
         std::fill_n(parentArray.data(), dynamicRange.size(), -1);
     }
 
-    void IslandBuilder::step(std::span<const ObjectPair> edges) noexcept
+    void IslandBuilder::step(std::span<const DensePair> edges) noexcept
     {
         const uint32_t count = dynamicRange.size();
-        for (const ObjectPair& edge : edges)
+        for (const DensePair& edge : edges)
         {
             const uint32_t a = edge.a - dynamicRange.begin;
             const uint32_t b = edge.b - dynamicRange.begin;

@@ -213,18 +213,18 @@ namespace PS_AGONY2D
 	};
 
 	template<class Derived, class Viewer, class ConstraintData>
-	class PairConstraintSolverBase : public ConstraintSolverBase<Derived, Viewer, ConstraintData, ObjectPair>
+	class PairConstraintSolverBase : public ConstraintSolverBase<Derived, Viewer, ConstraintData, DensePair>
 	{
 	protected:
-		using ConstraintSolverBase<Derived, Viewer, ConstraintData, ObjectPair>::ConstraintSolverBase;
+		using ConstraintSolverBase<Derived, Viewer, ConstraintData, DensePair>::ConstraintSolverBase;
 
 	public:
-		ObjectPair makeBodyRef(size_t i) const
+		DensePair makeBodyRef(size_t i) const
 		{
 			return { this->viewer.bodyIndexPair[i] };
 		}
 
-		void planExecution(size_t workerCount, std::span<const ObjectPair> bodyRefSpan)
+		void planExecution(size_t workerCount, std::span<const DensePair> bodyRefSpan)
 		{
 			TRACY_SCOPE_N("Plan pair constraint execution");
 

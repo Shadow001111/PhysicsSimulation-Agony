@@ -66,7 +66,7 @@ namespace PS_AGONY2D
 			const size_t i = jointIndicesPtr[jointIndex];
 			PrismaticJointConstraintData& constraintData = constraintDataPtr[jointIndex];
 
-			const ObjectPair bodyIndexPair = viewer.bodyIndexPair[i];
+			const DensePair bodyIndexPair = viewer.bodyIndexPair[i];
 			const DenseIndex bodyIndexA = bodyIndexPair.a;
 			const DenseIndex bodyIndexB = bodyIndexPair.b;
 

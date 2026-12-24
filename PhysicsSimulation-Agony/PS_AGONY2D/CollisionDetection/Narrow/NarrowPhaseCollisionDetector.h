@@ -95,13 +95,13 @@ namespace PS_AGONY2D
 		// Per-participant buffers for grouping one chunk of pairs by shape types.
 		struct PartitionScratch
 		{
-			ObjectPair* canonicalPairs = nullptr;
-			ObjectPair* groupedPairs = nullptr;
+			DensePair* canonicalPairs = nullptr;
+			DensePair* groupedPairs = nullptr;
 			uint8_t* groupIndices = nullptr;
 		};
 
 		using CollisionFunc = void(NarrowPhaseCollisionDetector::*)(
-			std::span<const ObjectPair>, AppendBuffer<CollisionData>&
+			std::span<const DensePair>, AppendBuffer<CollisionData>&
 			);
 
 		using CollisionFuncMatrix = SymmetricMatrix<CollisionFunc, BODY_TYPE_COUNT>;
@@ -156,7 +156,7 @@ namespace PS_AGONY2D
 
 		std::span<CollisionData> findCollisions(
 			ScratchPool& scratchPool,
-			std::span<const ObjectPair> colliderPairs,
+			std::span<const DensePair> colliderPairs,
 			ExecutionPolicy executionPolicy = ExecutionPolicy::Auto
 		);
 
@@ -218,13 +218,13 @@ namespace PS_AGONY2D
 
 		void findCollisionsSingleThreaded(
 			ScratchPool& scratchPool,
-			std::span<const ObjectPair> colliderPairs,
+			std::span<const DensePair> colliderPairs,
 			DynamicScratch<CollisionData>& outCollisionData
 		);
 
 		void findCollisionsMultiThreaded(
 			ScratchPool& scratchPool,
-			std::span<const ObjectPair> colliderPairs,
+			std::span<const DensePair> colliderPairs,
 			size_t maxWorkerCount,
 			DynamicScratch<CollisionData>& outCollisionData
 		);
@@ -232,7 +232,7 @@ namespace PS_AGONY2D
 		// Appends results to 'outCollisionData', converts their collider indices to handles and applies warm-starting
 		// to the appended range only.
 		void processPairs(
-			std::span<const ObjectPair> pairs,
+			std::span<const DensePair> pairs,
 			const PartitionScratch& partition,
 			AppendBuffer<CollisionData>& outCollisionData
 		);
@@ -248,15 +248,15 @@ namespace PS_AGONY2D
 		Real sdfPolygon(DenseIndex collider, DenseIndex shape, Vec2 position, Real radius) const;
 		Real sdfCapsule(DenseIndex collider, DenseIndex shape, Vec2 position, Real radius) const;
 
-		void collisionCircleCircle(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
-		void collisionCircleBox(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
-		void collisionCirclePolygon(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
-		void collisionCircleCapsule(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
-		void collisionBoxBox(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
-		void collisionBoxPolygon(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
-		void collisionBoxCapsule(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
-		void collisionPolygonPolygon(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
-		void collisionPolygonCapsule(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
-		void collisionCapsuleCapsule(std::span<const ObjectPair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionCircleCircle(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionCircleBox(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionCirclePolygon(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionCircleCapsule(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionBoxBox(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionBoxPolygon(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionBoxCapsule(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionPolygonPolygon(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionPolygonCapsule(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionCapsuleCapsule(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 	};
 }

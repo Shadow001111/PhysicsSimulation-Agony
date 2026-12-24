@@ -28,7 +28,7 @@ namespace PS_AGONY_RENDER
 
             for (DenseIndex i = range.begin; i < range.end; i++)
             {
-                const ObjectPair pair = viewer.bodyIndexPair[i];
+                const DensePair pair = viewer.bodyIndexPair[i];
 
                 const BodyTransformSample bodyA = transformContext.sample(pair.a);
                 const BodyTransformSample bodyB = transformContext.sample(pair.b);

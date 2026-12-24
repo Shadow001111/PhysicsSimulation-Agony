@@ -51,14 +51,14 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	inline constexpr auto leafSelfCrossMaskArray = makeMaskArray<BvhNode::KD_LEAF_SIZE, BvhNode::KD_LEAF_SIZE / LEAF_TEST_LANES>();
 	inline constexpr size_t PAIR_PUSH_BUFFER_CAPACITY = 256;
 
-	// Batches ObjectPair writes and flushes them to 'dest' in bulk. One instance per thread.
+	// Batches DensePair writes and flushes them to 'dest' in bulk. One instance per thread.
 	struct PairPushBuffer
 	{
-		ObjectPair buffer[PAIR_PUSH_BUFFER_CAPACITY];
+		DensePair buffer[PAIR_PUSH_BUFFER_CAPACITY];
 		uint32_t size = 0;
-		DynamicScratch<ObjectPair>& dest;
+		DynamicScratch<DensePair>& dest;
 
-		explicit PairPushBuffer(DynamicScratch<ObjectPair>& destIn) noexcept : dest(destIn) {}
+		explicit PairPushBuffer(DynamicScratch<DensePair>& destIn) noexcept : dest(destIn) {}
 
 		inline void push(DenseIndex a, DenseIndex b) noexcept
 		{

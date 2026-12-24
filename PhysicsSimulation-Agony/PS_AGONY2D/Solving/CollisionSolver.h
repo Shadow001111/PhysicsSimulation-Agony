@@ -91,7 +91,7 @@ namespace PS_AGONY2D
 		const Material* materials = nullptr;
 		ColliderSoAViewer colliders;
 
-		CacheLineAlignedVector<ObjectPair> collidingBodyPairs;
+		CacheLineAlignedVector<DensePair> collidingBodyPairs;
 
 		std::span<VelocityHotData> velocityHotContainer;
 		std::span<PositionHotData> positionHotContainer;
@@ -119,7 +119,7 @@ namespace PS_AGONY2D
 
 		// Fills internal array with colliders' owners.
 		// Must be called before solving.
-		std::span<const ObjectPair> fillCollidingBodyPairs(std::span<const CollisionData> collisionData);
+		std::span<const DensePair> fillCollidingBodyPairs(std::span<const CollisionData> collisionData);
 
 		void solveCollisions(
 			ScratchPool& scratchPool,
