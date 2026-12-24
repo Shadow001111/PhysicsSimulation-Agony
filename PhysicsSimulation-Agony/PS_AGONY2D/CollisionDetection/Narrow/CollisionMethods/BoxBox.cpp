@@ -2,9 +2,9 @@
 #include "../Constants.h"
 #include "../HelperMethods.h"
 
-#include "PS_AGONY2D/Simd.h"
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
-#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
+#include "Common/Simd.h"
+#include "Common/Profiling/TracyProfiler.h"
+#include "Common/ScratchStorage/ScratchPool.h"
 
 #include "Ecstasy/Core/Portability.h"
 

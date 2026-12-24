@@ -1,7 +1,7 @@
 #include "BvhTree.h"
 
-#include "PS_AGONY2D/Simd.h"
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "Common/Simd.h"
+#include "Common/Profiling/TracyProfiler.h"
 
 #include <algorithm>
 #include <limits>

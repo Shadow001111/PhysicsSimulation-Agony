@@ -1,14 +1,14 @@
 #pragma once
 #include "ContactCache.h"
 
-#include "PS_AGONY2D/SymmetricMatrix.h"
-#include "PS_AGONY2D/MemoryUsageTracking.h"
-#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
+#include "Common/SymmetricMatrix.h"
+#include "Common/MemoryUsageTracking.h"
+#include "Common/ScratchStorage/ScratchPool.h"
 
 #include "PS_AGONY2D/Objects/AllObjectSoA.h"
 
 #include "PS_AGONY2D/Types/Types.h"
-#include "PS_AGONY2D/Types/ExecutionPolicy.h"
+#include "Common/Types/ExecutionPolicy.h"
 
 #include <algorithm>
 #include <atomic>
@@ -17,6 +17,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	struct PersistentImpulses
 	{
 		Real normalImpulseAccumulator = 0;

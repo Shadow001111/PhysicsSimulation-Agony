@@ -45,6 +45,6 @@ namespace PS_AGONY2D
 
     void SceneEditor::markColliderEdited(DenseIndex colliderIndex)
     {
-        staticEdits.markCollider(bodies, colliders, colliderIndex);
+        staticEdits.markCollider(getStaticEditContext(), colliderIndex);
     }
 }

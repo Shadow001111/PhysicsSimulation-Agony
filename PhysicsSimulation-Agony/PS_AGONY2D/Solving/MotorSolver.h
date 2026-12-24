@@ -1,10 +1,13 @@
 #pragma once
-#include "ConstraintSolverBase.h"
+#include "Common/Solving/ConstraintSolverBase.h"
+#include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 
 #include "PS_AGONY2D/Constraints/SoA/MotorSoA.h"
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	struct MotorConstraintData
 	{
 		DenseIndex bodyIndex;
@@ -16,9 +19,9 @@ namespace PS_AGONY2D
 		Real accumulatedImpulse; // Local copy.
 	};
 
-	class MotorSolver final : public SingleConstraintSolverBase<MotorSolver, MotorSoAViewer, MotorConstraintData>
+	class MotorSolver final : public SingleConstraintSolverBase<MotorSolver, BodySoA, MotorSoAViewer, MotorConstraintData>
 	{
-		using Base = SingleConstraintSolverBase<MotorSolver, MotorSoAViewer, MotorConstraintData>;
+		using Base = SingleConstraintSolverBase<MotorSolver, BodySoA, MotorSoAViewer, MotorConstraintData>;
 	public:
 		MotorSolver() : Base(ConstraintSolverTuning{ 20'000, 3 }) {}
 

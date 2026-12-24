@@ -3,8 +3,8 @@
 #include "BvhTreeView.h"
 #include "Math.h"
 
-#include "PS_AGONY2D/Simd.h"
-#include "PS_AGONY2D/ScratchStorage/DynamicScratch.h"
+#include "Common/Simd.h"
+#include "Common/ScratchStorage/DynamicScratch.h"
 
 #include "Ecstasy/Core/Portability.h"
 

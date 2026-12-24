@@ -204,7 +204,7 @@ namespace PS_AGONY2D
 
     void SceneEditor::destroyColliderInternal(DenseIndex bodyIndex, DenseIndex colliderIndex)
     {
-        staticEdits.markCollider(bodies, colliders, colliderIndex);
+        staticEdits.markCollider(getStaticEditContext(), colliderIndex);
         spatialDirty = true;
 
         // Move to the Unused tail (collider and shape both become the last element), then pop. No swap-remove fixups needed.

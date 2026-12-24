@@ -4,8 +4,8 @@
 #include "QueryShapes.h"
 #include "Math.h"
 
-#include "PS_AGONY2D/MemoryUsageTracking.h"
-#include "PS_AGONY2D/Types/ExecutionPolicy.h"
+#include "Common/MemoryUsageTracking.h"
+#include "Common/Types/ExecutionPolicy.h"
 
 #include <atomic>
 #include <cstdint>
@@ -14,6 +14,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	// How a tree is updated by updateTrees.
 	enum class TreeUpdate : uint8_t
 	{

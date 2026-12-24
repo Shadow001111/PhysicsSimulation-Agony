@@ -1,11 +1,12 @@
 #include "Simulation.h"
-#include "FastCosSin.h"
-#include "IslandBuilder.h"
+
+#include "Common/FastCosSin.h"
+#include "Common/IslandBuilder.h"
 
 #include "SimulationImpl/ColliderAABBBuilder.h"
 #include "SimulationImpl/LeftOutFunctions.h"
 
-#include "Profiling/TracyProfiler.h"
+#include "Common/Profiling/TracyProfiler.h"
 
 #include "Sleep/SleepDetector.h"
 
@@ -24,7 +25,7 @@ namespace PS_AGONY2D
 
 	void Simulation::update(Real deltaTime, bool enableRenderInterpolation)
 	{
-		TRACY_SCOPE_NC("Simulation update", PS_AGONY2D::Profiling::Color::Wheat);
+		TRACY_SCOPE_NC("Simulation update", Profiling::Color::Wheat);
 
 		if (deltaTime <= 0 && !stepRequested) return;
 
@@ -49,7 +50,7 @@ namespace PS_AGONY2D
 			preUpdate(enableRenderInterpolation);
 			for (uint32_t i = 0; i < stepCount; i++)
 			{
-				TRACY_SCOPE_NC("Physics step", PS_AGONY2D::Profiling::Color::Orange);
+				TRACY_SCOPE_NC("Physics step", Profiling::Color::Orange);
 				physicsStep(fixedDeltaTime);
 			}
 			postUpdate(enableRenderInterpolation);
@@ -342,7 +343,14 @@ namespace PS_AGONY2D
 			TRACY_SCOPE_N("Build islands");
 
 			IslandBuilder builder;
-			builder.reset(objectStorage.bodies, scratchPool);
+
+			IslandBuilder::BodyContext context{
+				objectStorage.bodies.range(BodyGroup::Dynamic),
+				objectStorage.bodies.getCount(),
+				objectStorage.bodies.islandId.data()
+			};
+
+			builder.reset(context, scratchPool);
 
 			builder.step(islandBodyCollisionEdges);
 			for (auto* constraintSystem : constraintStorage.getSystems())
@@ -350,7 +358,7 @@ namespace PS_AGONY2D
 				builder.step(constraintSystem->getActiveEdges());
 			}
 
-			builder.finalize(objectStorage.bodies, scratchPool);
+			builder.finalize(context, scratchPool);
 			islandCount = builder.getIslandCount();
 		}
 
@@ -448,7 +456,7 @@ namespace PS_AGONY2D
 
 			// Solve constraints.
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
-			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectStorage.bodies, scratchPool);
+			solveConstraints(deltaTime);
 
 			// Integration second phase.
 			Integrator::semiImplicit_Kinematics(integratorContext);
@@ -461,13 +469,39 @@ namespace PS_AGONY2D
 
 			// Solve constraints.
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
-			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectStorage.bodies, scratchPool);
+			solveConstraints(deltaTime);
 
 			// Integration second phase.
 			Integrator::velocityVerlet_Phase2(integratorContext);
 
 			objectStorage.bodies.giveBackAccelerationScratchField(scratchPool);
 		}
+	}
+
+	void Simulation::solveConstraints(Real deltaTime)
+	{
+		TRACY_SCOPE_NC("Solve constraints", Profiling::Color::OliveDrab);
+
+		std::array<ConstraintScheduler::ScheduledSolver, size_t(ConstraintType::COUNT)> scheduledSolvers;
+		size_t scheduledCount = 0;
+
+		for (IConstraintSystem* system : constraintStorage.getSystems())
+		{
+			if (system->getCount() == 0) continue;
+
+			system->prepare(objectStorage.bodies, scratchPool);
+
+			IConstraintSolver& solver = system->getSolver();
+			if (solver.getWaveCount() == 0)
+			{
+				solver.releaseScratch(scratchPool);
+				continue;
+			}
+
+			scheduledSolvers[scheduledCount++] = { &solver, system->iterations };
+		}
+
+		constraintScheduler.solve({ scheduledSolvers.data(), scheduledCount }, deltaTime, scratchPool);
 	}
 
 	void Simulation::collisionStep()
@@ -698,7 +732,7 @@ namespace PS_AGONY2D
 		// Set old positions.
 		if (enableRenderInterpolation)
 		{
-			TRACY_SCOPE_NC("Set old position/rotation/wrap-count", PS_AGONY2D::Profiling::Color::Black);
+			TRACY_SCOPE_NC("Set old position/rotation/wrap-count", Profiling::Color::Black);
 
 			// Only dynamic bodies move. Static/sleeping ones keep render-old == current.
 			BodySoA& bodies = objectStorage.bodies;
@@ -735,7 +769,7 @@ namespace PS_AGONY2D
 
 	void Simulation::buildColliderAABBs(bool includeStaticAndSleeping)
 	{
-		TRACY_SCOPE_NC("Build collider AABBs", PS_AGONY2D::Profiling::Color::Green);
+		TRACY_SCOPE_NC("Build collider AABBs", Profiling::Color::Green);
 
 		// Ranges are in SHAPE index space.
 		const auto shapeRange = [includeStaticAndSleeping](const auto& shapes)

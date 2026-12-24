@@ -1,10 +1,13 @@
 #pragma once
-#include "ConstraintSolverBase.h"
+#include "Common/Solving/ConstraintSolverBase.h"
+#include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 
 #include "PS_AGONY2D/Constraints/SoA/SpringSoA.h"
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	struct SpringConstraintData
 	{
 		DenseIndex bodyIndexA, bodyIndexB;
@@ -14,9 +17,9 @@ namespace PS_AGONY2D
 		Real bias; // beta * C.
 	};
 
-	class SpringSolver final : public PairConstraintSolverBase<SpringSolver, SpringSoAViewer, SpringConstraintData>
+	class SpringSolver final : public PairConstraintSolverBase<SpringSolver, BodySoA, SpringSoAViewer, SpringConstraintData>
 	{
-		using Base = PairConstraintSolverBase<SpringSolver, SpringSoAViewer, SpringConstraintData>;
+		using Base = PairConstraintSolverBase<SpringSolver, BodySoA, SpringSoAViewer, SpringConstraintData>;
 	public:
 		SpringSolver() : Base(ConstraintSolverTuning{ 7'000, 3 }) {}
 

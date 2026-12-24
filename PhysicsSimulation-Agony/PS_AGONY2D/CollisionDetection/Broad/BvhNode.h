@@ -1,6 +1,7 @@
 #pragma once
-#include "PS_AGONY2D/Simd.h"
 #include "PS_AGONY2D/Types/Types.h"
+
+#include "Common/Simd.h"
 
 #include "Math.h"
 

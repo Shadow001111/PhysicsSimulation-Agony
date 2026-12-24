@@ -2,7 +2,7 @@
 #include "../Constants.h"
 #include "../HelperMethods.h"
 
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "Common/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 

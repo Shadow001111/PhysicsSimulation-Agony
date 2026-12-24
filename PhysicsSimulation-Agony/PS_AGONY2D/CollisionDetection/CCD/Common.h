@@ -3,7 +3,7 @@
 #include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Limits.h"
 #include "PS_AGONY2D/CollisionDetection/Broad/BvhTree.h"
-#include "PS_AGONY2D/Simd.h"
+#include "Common/Simd.h"
 
 #include "Ecstasy/Core/Portability.h"
 

@@ -2,9 +2,9 @@
 #include "LeafPairTesting.h"
 #include "BvhPairTraversal.h"
 
-#include "PS_AGONY2D/Threading.h"
+#include "Common/Threading.h"
 
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "Common/Profiling/TracyProfiler.h"
 
 #include <algorithm>
 #include <array>

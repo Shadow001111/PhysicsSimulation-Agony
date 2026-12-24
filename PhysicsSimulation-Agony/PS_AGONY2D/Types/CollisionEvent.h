@@ -1,7 +1,7 @@
 #pragma once
 #include "Types.h"
 
-#include "PS_AGONY2D/HandleTable.h"
+#include "Common/HandleTable.h"
 
 #include <cstdint>
 #include <limits>

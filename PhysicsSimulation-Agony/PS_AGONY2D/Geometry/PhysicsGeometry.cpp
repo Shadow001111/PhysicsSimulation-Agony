@@ -2,7 +2,7 @@
 #include "PolygonBuild.h"
 
 #include "PS_AGONY2D/Limits.h"
-#include "PS_AGONY2D/Constants.h"
+#include "Common/Constants.h"
 
 #include <algorithm>
 #include <cstddef>

@@ -2,9 +2,9 @@
 #include "BvhNode.h"
 #include "BvhTreeView.h"
 
-#include "PS_AGONY2D/Simd.h"
-#include "PS_AGONY2D/ContainerUtilities.h"
-#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
+#include "Common/Simd.h"
+#include "Common/ContainerUtilities.h"
+#include "Common/ScratchStorage/ScratchPool.h"
 #include "PS_AGONY2D/Objects/SoA/ColliderSoA.h"
 
 #include "Ecstasy/Core/Portability.h"
@@ -242,4 +242,4 @@ namespace PS_AGONY2D
 			}
 		}
 	}
-}
+}

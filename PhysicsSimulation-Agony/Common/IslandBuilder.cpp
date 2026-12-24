@@ -1,0 +1,96 @@
+#include "IslandBuilder.h"
+
+#include "Ecstasy/Core/Portability.h"
+
+#include <algorithm>
+
+namespace PS_AGONY_COMMON
+{
+    void IslandBuilder::reset(const BodyContext& context, ScratchPool& scratchPool)
+    {
+        dynamicRange = context.dynamicRange;
+
+        uint32_t* ECSTASY_RESTRICT islandIdPtr = context.islandIdPtr;
+
+        std::fill(islandIdPtr, islandIdPtr + dynamicRange.begin, NO_ISLAND);
+        std::fill(islandIdPtr + dynamicRange.end, islandIdPtr + context.count, NO_ISLAND);
+
+        // parentArray[i] >= 0: parent index. parentArray[i] < 0: root, -parentArray[i] is the set size.
+        parentArray = scratchPool.acquireSpan<int32_t>(dynamicRange.size());
+        std::fill_n(parentArray.data(), dynamicRange.size(), -1);
+    }
+
+    void IslandBuilder::step(std::span<const DensePair> edges) noexcept
+    {
+        const uint32_t count = dynamicRange.size();
+        for (const DensePair& edge : edges)
+        {
+            const uint32_t a = edge.a - dynamicRange.begin;
+            const uint32_t b = edge.b - dynamicRange.begin;
+            // Unsigned wrap rejects indices below dynBegin as well.
+            if (a >= count || b >= count)
+                continue;
+            unite(a, b);
+        }
+    }
+
+    void IslandBuilder::finalize(const BodyContext& context, ScratchPool& scratchPool)
+    {
+        const uint32_t count = dynamicRange.size();
+
+        rootToId = scratchPool.acquireSpan<uint32_t>(count);
+
+        uint32_t* ECSTASY_RESTRICT islandIdPtr = context.islandIdPtr + dynamicRange.begin;
+        const int32_t* ECSTASY_RESTRICT parentArrayPtr = parentArray.data();
+        uint32_t* ECSTASY_RESTRICT rootToIdPtr = rootToId.data();
+
+        uint32_t rootCount = 0;
+        for (uint32_t i = 0; i < count; i++)
+        {
+            if (parentArrayPtr[i] < 0)
+            {
+                rootToIdPtr[i] = rootCount++;
+            }
+        }
+
+        for (uint32_t i = 0; i < count; i++)
+        {
+            islandIdPtr[i] = rootToIdPtr[find(i)];
+        }
+
+        islandCount = rootCount;
+
+        parentArray.release();
+        rootToId.release();
+    }
+
+    uint32_t IslandBuilder::find(uint32_t x) noexcept
+    {
+        int32_t* parentArrayPtr = parentArray.data();
+        while (parentArrayPtr[x] >= 0)
+        {
+            const uint32_t parent = static_cast<uint32_t>(parentArrayPtr[x]);
+            const int32_t grandparent = parentArrayPtr[parent];
+            if (grandparent < 0) return parent;
+            parentArrayPtr[x] = grandparent;
+            x = static_cast<uint32_t>(grandparent);
+        }
+        return x;
+    }
+
+    void IslandBuilder::unite(uint32_t a, uint32_t b) noexcept
+    {
+        uint32_t rootA = find(a);
+        uint32_t rootB = find(b);
+        if (rootA == rootB) return;
+        // More negative = larger set. Attach smaller under larger.
+
+        int32_t* parentArrayPtr = parentArray.data();
+        
+        if (parentArrayPtr[rootA] > parentArrayPtr[rootB])
+            std::swap(rootA, rootB);
+
+        parentArrayPtr[rootA] += parentArrayPtr[rootB];
+        parentArrayPtr[rootB] = static_cast<int32_t>(rootA);
+    }
+}

@@ -1,7 +1,7 @@
 #include "CollisionSolver.h"
 
-#include "PS_AGONY2D/Threading.h"
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "Common/Threading.h"
+#include "Common/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -17,14 +17,14 @@ namespace PS_AGONY2D
 		const Material* materials
 	)
 	{
-		SolverBase::setResources(bodiesIn);
+		bodies = &bodiesIn;
 		this->colliders = collidersIn;
 		this->materials = materials;
 	}
 
 	std::span<const DensePair> CollisionSolver::fillCollidingBodyPairs(std::span<const CollisionData> collisionData)
 	{
-		TRACY_SCOPE_NC("Collect body pairs from collision data", PS_AGONY2D::Profiling::Color::Red);
+		TRACY_SCOPE_NC("Collect body pairs from collision data", Profiling::Color::Red);
 		const DenseIndex* ECSTASY_RESTRICT bodyOwnerPtr = colliders.bodyIndex;
 
 		collidingBodyPairs.resize(collisionData.size());
@@ -51,7 +51,7 @@ namespace PS_AGONY2D
 			return;
 		}
 
-		TRACY_SCOPE_NC("Solve collisions", PS_AGONY2D::Profiling::Color::OliveDrab);
+		TRACY_SCOPE_NC("Solve collisions", Profiling::Color::OliveDrab);
 
 		const size_t collisionCount = collisionData.size();
 		const size_t workerCount = planWorkerCount(collisionCount);
@@ -95,7 +95,7 @@ namespace PS_AGONY2D
 
 		// Multi-threading path.
 		{
-			TRACY_SCOPE_NC("Plan execution", PS_AGONY2D::Profiling::Color::Blue);
+			TRACY_SCOPE_NC("Plan execution", Profiling::Color::Blue);
 
 			const IndexRange staticRange = bodies->range(BodyGroup::Static);
 			const IndexRange dynamicRange = bodies->range(BodyGroup::Dynamic);
@@ -403,7 +403,7 @@ namespace PS_AGONY2D
 
 	void CollisionSolver::applyWarmStarting(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Apply warm starting (body collisions)", PS_AGONY2D::Profiling::Color::Violet);
+		TRACY_SCOPE_NC("Apply warm starting (body collisions)", Profiling::Color::Violet);
 
 		std::span<const VelocityHotData> collisionDataSpan(velocityHotContainer.data() + pass.begin, pass.size);
 		std::span<const VelocityConstraintData> constraintDataSpan(velocityConstraintContainer.data() + pass.begin, pass.size);

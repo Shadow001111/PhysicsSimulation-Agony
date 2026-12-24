@@ -33,16 +33,7 @@
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\Threading.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
-    <ClCompile Include="PS_AGONY2D\FastCosSin.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
-    <ClCompile Include="PS_AGONY2D\Solving\SolvingPlanner.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
-    <ClCompile Include="PS_AGONY2D\Solving\SolverBase.cpp">
+    <ClCompile Include="Common\FastCosSin.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\Solving\CollisionSolver.cpp">
@@ -76,12 +67,6 @@
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Broad\BvhTree.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
-    <ClCompile Include="PS_AGONY2D\Solving\WaveRunner.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
-    <ClCompile Include="PS_AGONY2D\Solving\ConstraintScheduler.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\BoxSoA.cpp">
@@ -153,13 +138,13 @@
     <ClCompile Include="..\..\..\tracy\public\TracyClient.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\IslandBuilder.cpp">
+    <ClCompile Include="Common\IslandBuilder.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\MemoryUsageTracking.cpp">
+    <ClCompile Include="Common\MemoryUsageTracking.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\Raycast\Raycast.cpp">
@@ -207,16 +192,31 @@
     <ClCompile Include="PS_AGONY2D\Scene\SceneEditorConstraints.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\Scene\StaticEditTracker.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
     <ClCompile Include="PS_AGONY2D\Sleep\SleepDetector.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\Sleep\SleepIslands.cpp">
+    <ClCompile Include="PS_AGONY2D\Sleep\SleepManager.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\Sleep\SleepManager.cpp">
+    <ClCompile Include="Common\Scene\StaticEditTracker.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="Common\Sleep\SleepIslands.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="Common\Solving\ConstraintScheduler.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="Common\Solving\SolverBase.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="Common\Solving\SolvingPlanner.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="Common\Solving\WaveRunner.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="Common\Threading.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
   </ItemGroup>
@@ -227,37 +227,22 @@
     <ClInclude Include="PS_AGONY2D\Types\Types.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Types\Material.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BroadPhaseCollisionDetector.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Threading.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SymmetricMatrix.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="PS_AGONY2D\Interactivity\BodyHolder.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Constants.h">
+    <ClInclude Include="Common\Constants.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\FastCosSin.h">
+    <ClInclude Include="Common\FastCosSin.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Solving\SolvingPlanner.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ContainerUtilities.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Solving\SolverBase.h">
+    <ClInclude Include="Common\ContainerUtilities.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Solving\CollisionSolver.h">
@@ -302,16 +287,10 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BvhNode.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\FixedClock.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="PS_AGONY2D\Constraints\SoA\PrismaticJointSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Solving\PrismaticJointSolver.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Types\ExecutionPolicy.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\Math.h">
@@ -321,9 +300,6 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BvhPairTraversal.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Solving\ConstraintSolverBase.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Constraints\SoA\SliderJointSoA.h">
@@ -353,12 +329,6 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BvhTreeView.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Solving\WaveRunner.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Solving\ConstraintScheduler.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="PS_AGONY2D\Geometry\PolygonBuild.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
@@ -366,9 +336,6 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\CapsuleSoA.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="PS_AGONY2D\SimulationImpl\MaterialManager.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Types\CollisionEvent.h">
@@ -389,10 +356,7 @@
     <ClInclude Include="PS_AGONY2D\SimulationImpl\ColliderAABBBuilder.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Profiling\TracyProfiler.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="PS_AGONY2D\HandleTable.h">
+    <ClInclude Include="Common\HandleTable.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\ContactCache.h">
@@ -407,7 +371,7 @@
     <ClInclude Include="PS_AGONY2D\Objects\ObjectCreateParams.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\IslandBuilder.h">
+    <ClInclude Include="Common\IslandBuilder.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\ConstraintSystemBase.h">
@@ -434,7 +398,7 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\MemoryUsageTracking.h">
+    <ClInclude Include="Common\MemoryUsageTracking.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Raycast\Raycast.h">
@@ -461,7 +425,7 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Simd.h">
+    <ClInclude Include="Common\Simd.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Constraints\ConstraintGroup.h">
@@ -479,7 +443,7 @@
     <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Macros\EnumOperators.h">
+    <ClInclude Include="Common\Macros\EnumOperators.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Updaters\RangeUpdaterBase.h">
@@ -491,25 +455,22 @@
     <ClInclude Include="PS_AGONY2D\Updaters\UpdaterBase.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchBuffer.h">
+    <ClInclude Include="Common\ScratchStorage\ScratchBuffer.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchPool.h">
+    <ClInclude Include="Common\ScratchStorage\ScratchPool.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Types\Ptr.h">
+    <ClInclude Include="Common\ScratchStorage\DynamicScratch.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ScratchStorage\DynamicScratch.h">
+    <ClInclude Include="Common\ScratchStorage\ScratchBlocks.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchBlocks.h">
+    <ClInclude Include="Common\ScratchStorage\ScratchSpan.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ScratchStorage\ScratchSpan.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="PS_AGONY2D\ScratchStorage\AppendBuffer.h">
+    <ClInclude Include="Common\ScratchStorage\AppendBuffer.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\SimulationAPIs\AllAPIs.h">
@@ -521,10 +482,10 @@
     <ClInclude Include="PS_AGONY2D\Constraints\ConstraintStorage.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Objects\BodyGroup.h">
+    <ClInclude Include="Common\Objects\BodyGroup.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Types\GroupRanges.h">
+    <ClInclude Include="Common\Types\GroupRanges.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Objects\ObjectStorage.h">
@@ -539,16 +500,67 @@
     <ClInclude Include="PS_AGONY2D\Scene\SceneEditor.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Scene\StaticEditTracker.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="PS_AGONY2D\Sleep\SleepDetector.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Sleep\SleepIslands.h">
+    <ClInclude Include="PS_AGONY2D\Sleep\SleepManager.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Sleep\SleepManager.h">
+    <ClInclude Include="Common\Types\Dense.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Types\FloatingPoint.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Profiling\TracyProfiler.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Scene\StaticEditTracker.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\SimulationAPIs\MaterialAPI.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\SimulationImpl\FixedClock.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\SimulationImpl\MaterialManager.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Sleep\SleepIslands.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Solving\ConstraintScheduler.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Solving\ConstraintSolverBase.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Solving\SolverBase.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Solving\SolvingPlanner.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Solving\WaveRunner.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Types\ExecutionPolicy.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Types\Material.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Types\Ptr.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Types\Types.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\SymmetricMatrix.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\Threading.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

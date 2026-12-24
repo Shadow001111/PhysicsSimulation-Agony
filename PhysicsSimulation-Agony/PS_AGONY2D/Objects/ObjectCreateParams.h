@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Types/Types.h"
 
-#include "PS_AGONY2D/HandleTable.h"
+#include "Common/HandleTable.h"
 
 #include <optional>
 #include <span>

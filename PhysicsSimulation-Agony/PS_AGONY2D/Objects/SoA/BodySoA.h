@@ -1,10 +1,10 @@
 #pragma once
-#include "PS_AGONY2D/ContainerUtilities.h"
-#include "PS_AGONY2D/HandleTable.h"
-#include "PS_AGONY2D/Objects/BodyGroup.h"
-#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
+#include "Common/ContainerUtilities.h"
+#include "Common/HandleTable.h"
+#include "Common/Objects/BodyGroup.h"
+#include "Common/ScratchStorage/ScratchPool.h"
 #include "PS_AGONY2D/Types/Types.h"
-#include "PS_AGONY2D/Types/Ptr.h"
+#include "Common/Types/Ptr.h"
 
 #include <cstdint>
 #include <vector>
@@ -43,7 +43,7 @@
 
 namespace PS_AGONY2D
 {
-	inline constexpr uint32_t FIRST_SLEEP_ISLAND_ID = 2;
+	using namespace PS_AGONY_COMMON;
 
 	struct BodyData
 	{

@@ -1,8 +1,9 @@
 #pragma once
-#include "PS_AGONY2D/Types/GroupRanges.h"
-#include <cstdint>
+#include "Common/Types/GroupRanges.h"
 
-#include "PS_AGONY2D/Macros/EnumOperators.h"
+#include "Common/Macros/EnumOperators.h"
+
+#include <cstdint>
 
 namespace PS_AGONY2D
 {

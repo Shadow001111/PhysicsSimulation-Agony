@@ -1,7 +1,7 @@
 #pragma once
 #include "BvhNode.h"
 
-#include "PS_AGONY2D/ScratchStorage/DynamicScratch.h"
+#include "Common/ScratchStorage/DynamicScratch.h"
 
 #include "Ecstasy/Core/Portability.h"
 

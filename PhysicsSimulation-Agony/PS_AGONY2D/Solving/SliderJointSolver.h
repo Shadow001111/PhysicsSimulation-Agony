@@ -1,10 +1,13 @@
 #pragma once
-#include "ConstraintSolverBase.h"
+#include "Common/Solving/ConstraintSolverBase.h"
+#include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 
 #include "PS_AGONY2D/Constraints/SoA/SliderJointSoA.h"
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	struct SliderJointConstraintData
 	{
 		DenseIndex bodyIndexA, bodyIndexB;
@@ -31,9 +34,9 @@ namespace PS_AGONY2D
 	// travel limit along the axis. The perpendicular translation is a soft scalar row
 	// (stiffness/damping), same soft-constraint technique as SpringSolver.
 	// The axis limit is a separate hard, one-sided, impulse-clamped stop.
-	class SliderJointSolver final : public PairConstraintSolverBase<SliderJointSolver, SliderJointSoAViewer, SliderJointConstraintData>
+	class SliderJointSolver final : public PairConstraintSolverBase<SliderJointSolver, BodySoA, SliderJointSoAViewer, SliderJointConstraintData>
 	{
-		using Base = PairConstraintSolverBase<SliderJointSolver, SliderJointSoAViewer, SliderJointConstraintData>;
+		using Base = PairConstraintSolverBase<SliderJointSolver, BodySoA, SliderJointSoAViewer, SliderJointConstraintData>;
 	public:
 		SliderJointSolver() : Base(ConstraintSolverTuning{ 7'000, 3 }) {}
 

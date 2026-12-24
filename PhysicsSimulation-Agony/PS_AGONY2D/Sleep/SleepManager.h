@@ -1,8 +1,8 @@
 #pragma once
 #include "PS_AGONY2D/Objects/ObjectStorage.h"
-#include "SleepIslands.h"
+#include "Common/Sleep/SleepIslands.h"
 
-#include "PS_AGONY2D/MemoryUsageTracking.h"
+#include "Common/MemoryUsageTracking.h"
 #include "PS_AGONY2D/Interactivity/BodyHolder.h"
 
 #include <cstdint>
@@ -11,6 +11,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	// Puts islands to sleep and wakes them, moving their bodies, colliders and constraints between groups.
 	class SleepManager
 	{

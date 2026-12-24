@@ -1,8 +1,8 @@
 #pragma once
 #include "PS_AGONY2D/Constraints/ConstraintGroup.h"
-#include "PS_AGONY2D/ContainerUtilities.h"
+#include "Common/ContainerUtilities.h"
 #include "PS_AGONY2D/Types/Types.h"
-#include "PS_AGONY2D/HandleTable.h"
+#include "Common/HandleTable.h"
 
 // Define all scalar SoA fields.
 #define PS_AGONY_REVOLUTE_JOINT_SOA_SCALAR_FIELDS(F) \

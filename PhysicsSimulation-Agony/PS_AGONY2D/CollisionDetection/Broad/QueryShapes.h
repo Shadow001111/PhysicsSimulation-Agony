@@ -1,7 +1,7 @@
 #pragma once
 #include "BvhNode.h"
 
-#include "PS_AGONY2D/Simd.h"
+#include "Common/Simd.h"
 
 namespace PS_AGONY2D::BroadPhaseInternal
 {

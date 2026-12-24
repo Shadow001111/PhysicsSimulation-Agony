@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 
-#include "PS_AGONY2D/Solving/ConstraintSolverBase.h"
+#include "Common/Solving/ConstraintSolverBase.h"
 
 #include <array>
 #include <cmath>
@@ -14,6 +14,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	// 'type' is the per-system Cmd enum.
 	struct ConstraintCommand
 	{

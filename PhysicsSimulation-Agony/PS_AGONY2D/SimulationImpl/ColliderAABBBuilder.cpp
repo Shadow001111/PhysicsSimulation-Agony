@@ -1,6 +1,6 @@
 #include "ColliderAABBBuilder.h"
 
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "Common/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -11,7 +11,7 @@ namespace PS_AGONY2D
     {
         if (shapeRange.empty()) return;
 
-        TRACY_SCOPE_NC("Build circle AABBs", PS_AGONY2D::Profiling::Color::DarkGreen);
+        TRACY_SCOPE_NC("Build circle AABBs", Profiling::Color::DarkGreen);
 
         const Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
         const Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
@@ -44,7 +44,7 @@ namespace PS_AGONY2D
     {
         if (shapeRange.empty()) return;
 
-        TRACY_SCOPE_NC("Build box AABBs", PS_AGONY2D::Profiling::Color::DarkGreen);
+        TRACY_SCOPE_NC("Build box AABBs", Profiling::Color::DarkGreen);
 
         const Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
         const Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
@@ -89,7 +89,7 @@ namespace PS_AGONY2D
     {
         if (shapeRange.empty()) return;
 
-        TRACY_SCOPE_NC("Build polygon AABBs", PS_AGONY2D::Profiling::Color::DarkGreen);
+        TRACY_SCOPE_NC("Build polygon AABBs", Profiling::Color::DarkGreen);
 
         const Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
         const Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
@@ -144,7 +144,7 @@ namespace PS_AGONY2D
     {
         if (shapeRange.empty()) return;
 
-        TRACY_SCOPE_NC("Build capsule AABBs", PS_AGONY2D::Profiling::Color::DarkGreen);
+        TRACY_SCOPE_NC("Build capsule AABBs", Profiling::Color::DarkGreen);
 
         const Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
         const Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();

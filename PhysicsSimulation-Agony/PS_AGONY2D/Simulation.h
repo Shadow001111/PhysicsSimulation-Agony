@@ -1,9 +1,9 @@
 #pragma once
-#include "Constants.h"
-#include "MemoryUsageTracking.h"
-#include "ScratchStorage/ScratchPool.h"
+#include "Common/Constants.h"
+#include "Common/MemoryUsageTracking.h"
+#include "Common/ScratchStorage/ScratchPool.h"
 
-#include "Types/Material.h"
+#include "Common/Types/Material.h"
 #include "Types/Types.h"
 
 #include "CollisionDetection/Broad/BroadPhaseCollisionDetector.h"
@@ -12,7 +12,7 @@
 
 #include "Raycast/Raycast.h"
 
-#include "Solving/ConstraintScheduler.h"
+#include "Common/Solving/ConstraintScheduler.h"
 #include "Solving/CollisionSolver.h"
 
 #include "Interactivity/BodyHolder.h"
@@ -20,7 +20,7 @@
 #include "Integration/Integrator.h"
 #include "SimulationImpl/CollisionCallbackManager.h"
 #include "SimulationImpl/UpdaterManager.h"
-#include "SimulationImpl/FixedClock.h"
+#include "Common/SimulationImpl/FixedClock.h"
 
 #include "Constraints/ConstraintStorage.h"
 
@@ -35,6 +35,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	class Simulation
 	{
 	public:
@@ -215,6 +217,8 @@ namespace PS_AGONY2D
 		void setDataViewers();
 
 		void integrateAndApplyConstraints(Real deltaTime);
+
+		void solveConstraints(Real deltaTime);
 
 		void collisionStep();
 

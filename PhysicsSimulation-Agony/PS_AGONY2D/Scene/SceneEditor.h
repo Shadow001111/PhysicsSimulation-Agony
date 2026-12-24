@@ -3,10 +3,10 @@
 #include "SceneCommandQueue.h"
 #include "PS_AGONY2D/Objects/ObjectStorage.h"
 #include "PS_AGONY2D/Sleep/SleepManager.h"
-#include "StaticEditTracker.h"
+#include "Common/Scene/StaticEditTracker.h"
 
 #include "PS_AGONY2D/Types/Types.h"
-#include "PS_AGONY2D/SimulationImpl/MaterialManager.h"
+#include "Common/SimulationImpl/MaterialManager.h"
 #include "PS_AGONY2D/Constraints/ConstraintStorage.h"
 
 #include <cstdint>
@@ -15,6 +15,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	// Instant snapshot of a collider and its shape. Only the fields of its shapeType are meaningful.
 	// 'polygon' points into SoA storage: valid only until the next create/destroy/flush.
 	struct ColliderData
@@ -55,6 +57,11 @@ namespace PS_AGONY2D
 
 		SceneCommandQueue commandQueue;
 		StaticEditTracker staticEdits;
+
+		StaticEditTracker::BodyContext getStaticEditContext() const noexcept
+		{
+			return { bodies.range(BodyGroup::Static), bodies.colliderIndices.data(), colliders.bodyIndex.data(), colliders.handles };
+		}
 
 		std::vector<Handle> constraintWakeScratch;
 	public:

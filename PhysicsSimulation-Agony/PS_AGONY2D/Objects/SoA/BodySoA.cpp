@@ -1,6 +1,6 @@
 #include "BodySoA.h"
 
-#include "PS_AGONY2D/FastCosSin.h"
+#include "Common/FastCosSin.h"
 
 namespace PS_AGONY2D
 {

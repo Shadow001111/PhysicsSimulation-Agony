@@ -1,7 +1,7 @@
 #include "ColliderSoA.h"
 
-#include "PS_AGONY2D/Constants.h"
-#include "PS_AGONY2D/FastCosSin.h"
+#include "Common/Constants.h"
+#include "Common/FastCosSin.h"
 
 #include <cmath>
 

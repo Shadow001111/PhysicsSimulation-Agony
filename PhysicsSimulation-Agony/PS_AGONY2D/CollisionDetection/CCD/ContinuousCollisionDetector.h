@@ -1,5 +1,5 @@
 #pragma once
-#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
+#include "Common/ScratchStorage/ScratchPool.h"
 
 #include "PS_AGONY2D/CollisionDetection/Broad/BvhTree.h"
 #include "PS_AGONY2D/Objects/AllObjectSoA.h"

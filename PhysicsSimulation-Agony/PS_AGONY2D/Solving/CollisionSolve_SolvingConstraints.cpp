@@ -1,6 +1,6 @@
 #include "CollisionSolver.h"
 
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "Common/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -319,7 +319,7 @@ namespace PS_AGONY2D
 
 	void CollisionSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Solve collision velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
+		TRACY_SCOPE_NC("Solve collision velocity constraints", Profiling::Color::Violet);
 
 		VelocityHotData* ECSTASY_RESTRICT collisionDataPtr = velocityHotContainer.data();
 		const VelocityConstraintData* ECSTASY_RESTRICT constraintDataPtr = velocityConstraintContainer.data();
@@ -428,7 +428,7 @@ namespace PS_AGONY2D
 
 	//void CollisionSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	//{
-	//	TRACY_SCOPE_NC("Solve collision velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
+	//	TRACY_SCOPE_NC("Solve collision velocity constraints", Profiling::Color::Violet);
 	//
 	//	VelocityHotData* ECSTASY_RESTRICT collisionDataPtr = velocityHotContainer.data();
 	//	const VelocityConstraintData* ECSTASY_RESTRICT constraintDataPtr = velocityConstraintContainer.data();
@@ -859,7 +859,7 @@ namespace PS_AGONY2D
 
 	void CollisionSolver::solvePositionConstraints(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Solve collision position constraints", PS_AGONY2D::Profiling::Color::Indigo);
+		TRACY_SCOPE_NC("Solve collision position constraints", Profiling::Color::Indigo);
 
 		const PositionHotData* ECSTASY_RESTRICT collisionDataPtr = positionHotContainer.data();
 

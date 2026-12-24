@@ -1,9 +1,12 @@
 #pragma once
-#include "PS_AGONY2D/Threading.h"
+#include "Common/Threading.h"
+
 #include "Ecstasy/Threading/ThreadPool.h"
 
 namespace PS_AGONY2D::Threading
 {
+	using namespace PS_AGONY_COMMON::Threading;
+
 	class EcstasyThreadingBackend final : public IThreadingBackend
 	{
 		Ecstasy::Threading::ThreadPool& pool;

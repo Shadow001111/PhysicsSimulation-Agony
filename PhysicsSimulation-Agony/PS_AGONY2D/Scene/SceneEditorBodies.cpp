@@ -4,7 +4,7 @@
 #include "PS_AGONY2D/Geometry/PhysicsGeometry.h"
 #include "PS_AGONY2D/Geometry/PolygonBuild.h"
 
-#include "PS_AGONY2D/FastCosSin.h"
+#include "Common/FastCosSin.h"
 
 #include <cmath>
 #include <iostream>

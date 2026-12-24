@@ -3,7 +3,7 @@
 #include "Scenes.h"
 #include "Threading.h"
 
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "Common/Profiling/TracyProfiler.h"
 
 #include "Editor/Editor.h"
 

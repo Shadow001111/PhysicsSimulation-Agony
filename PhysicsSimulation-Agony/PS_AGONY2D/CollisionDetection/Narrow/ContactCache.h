@@ -1,7 +1,8 @@
 #pragma once
 #include "PS_AGONY2D/Types/Types.h"
-#include "PS_AGONY2D/ContainerUtilities.h"
-#include "PS_AGONY2D/ScratchStorage/DynamicScratch.h"
+
+#include "Common/ContainerUtilities.h"
+#include "Common/ScratchStorage/DynamicScratch.h"
 
 #include <algorithm>
 #include <bit>

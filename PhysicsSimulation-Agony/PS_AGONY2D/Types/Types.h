@@ -1,34 +1,13 @@
 #pragma once
-#include <cstdint>
+#include "Common/Types/Dense.h"
+#include "Common/Types/FloatingPoint.h"
+#include "Common/Types/Types.h"
 
-#define GLM_ENABLE_EXPERIMENTAL
-#include <glm/glm.hpp>
-#include <glm/gtx/structured_bindings.hpp>
+#include <cstdint>
 
 namespace PS_AGONY2D
 {
-	// Can be changed.
-
-	using Real = float;
-
-	// Can't be changed.
-
-	using DenseIndex = uint32_t;
-	using MaterialIndex = uint32_t;
-
-	struct DensePair
-	{
-		DenseIndex a, b;
-	};
-
-	struct IndexRange
-	{
-		DenseIndex begin = 0;
-		DenseIndex end = 0;
-
-		DenseIndex size() const noexcept { return end - begin; }
-		bool empty() const noexcept { return begin == end; }
-	};
+	using namespace PS_AGONY_COMMON;
 
 	enum class ColliderShapeType : uint8_t
 	{
@@ -59,12 +38,4 @@ namespace PS_AGONY2D
 		ConstraintType type;
 		DenseIndex objectIndex;
 	};
-
-	// Glm.
-	using Vec2 = glm::vec<2, Real>;
-	using Vec3 = glm::vec<3, Real>;
-	using Vec4 = glm::vec<4, Real>;
-
-	using Mat3 = glm::mat<3, 3, Real>;
-	using Mat4 = glm::mat<4, 4, Real>;
 }

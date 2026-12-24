@@ -1,10 +1,13 @@
 #pragma once
-#include "ConstraintSolverBase.h"
+#include "Common/Solving/ConstraintSolverBase.h"
+#include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 
 #include "PS_AGONY2D/Constraints/SoA/RevoluteJointSoA.h"
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	struct RevoluteJointConstraintData
 	{
 		DenseIndex bodyIndexA, bodyIndexB;
@@ -19,9 +22,9 @@ namespace PS_AGONY2D
 	// leaving rotation free. Same soft-constraint (gamma/beta) derivation as SpringSolver,
 	// just with a 2x2 effective mass matrix instead of a scalar since the constraint has
 	// two degrees of freedom instead of one.
-	class RevoluteJointSolver final : public PairConstraintSolverBase<RevoluteJointSolver, RevoluteJointSoAViewer, RevoluteJointConstraintData>
+	class RevoluteJointSolver final : public PairConstraintSolverBase<RevoluteJointSolver, BodySoA, RevoluteJointSoAViewer, RevoluteJointConstraintData>
 	{
-		using Base = PairConstraintSolverBase<RevoluteJointSolver, RevoluteJointSoAViewer, RevoluteJointConstraintData>;
+		using Base = PairConstraintSolverBase<RevoluteJointSolver, BodySoA, RevoluteJointSoAViewer, RevoluteJointConstraintData>;
 	public:
 		RevoluteJointSolver() : Base(ConstraintSolverTuning{ 7'000, 3 }) {}
 

@@ -1,10 +1,13 @@
 #pragma once
-#include "ConstraintSolverBase.h"
+#include "Common/Solving/ConstraintSolverBase.h"
+#include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 
 #include "PS_AGONY2D/Constraints/SoA/PrismaticJointSoA.h"
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	struct PrismaticJointConstraintData
 	{
 		DenseIndex bodyIndexA, bodyIndexB;
@@ -34,9 +37,9 @@ namespace PS_AGONY2D
 	// along the axis. The (perpendicular translation, relative angle) pair is solved as
 	// a soft 2x2 block (stiffness/damping), same soft-constraint technique as SpringSolver.
 	// The axis limit is a separate hard, one-sided, impulse-clamped stop.
-	class PrismaticJointSolver final : public PairConstraintSolverBase<PrismaticJointSolver, PrismaticJointSoAViewer, PrismaticJointConstraintData>
+	class PrismaticJointSolver final : public PairConstraintSolverBase<PrismaticJointSolver, BodySoA, PrismaticJointSoAViewer, PrismaticJointConstraintData>
 	{
-		using Base = PairConstraintSolverBase<PrismaticJointSolver, PrismaticJointSoAViewer, PrismaticJointConstraintData>;
+		using Base = PairConstraintSolverBase<PrismaticJointSolver, BodySoA, PrismaticJointSoAViewer, PrismaticJointConstraintData>;
 	public:
 		PrismaticJointSolver() : Base(ConstraintSolverTuning{ 7'000, 3 }) {}
 

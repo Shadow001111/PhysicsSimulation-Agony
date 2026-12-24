@@ -1,6 +1,6 @@
 #include "RevoluteJointSolver.h"
 
-#include "PS_AGONY2D/Profiling/TracyProfiler.h"
+#include "Common/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -8,7 +8,7 @@ namespace PS_AGONY2D
 {
 	void RevoluteJointSolver::computeConstraintData(Real deltaTime, std::span<const size_t> jointIndices, size_t outOffset)
 	{
-		TRACY_SCOPE_NC("Compute joint constraint data", PS_AGONY2D::Profiling::Color::Chocolate);
+		TRACY_SCOPE_NC("Compute joint constraint data", Profiling::Color::Chocolate);
 
 		auto rotate = [](const Vec2& v, Real cos, Real sin) -> Vec2
 			{
@@ -103,7 +103,7 @@ namespace PS_AGONY2D
 
 	void RevoluteJointSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Solve joint velocity constraints", PS_AGONY2D::Profiling::Color::Violet);
+		TRACY_SCOPE_NC("Solve joint velocity constraints", Profiling::Color::Violet);
 
 		// Get pointers.
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();

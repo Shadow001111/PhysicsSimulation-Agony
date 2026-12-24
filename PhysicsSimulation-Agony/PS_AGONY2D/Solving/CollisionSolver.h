@@ -1,13 +1,14 @@
 #pragma once
-#include "SolverBase.h"
+#include "Common/Solving/SolverBase.h"
 
-#include "PS_AGONY2D/ScratchStorage/ScratchPool.h"
+#include "Common/ScratchStorage/ScratchPool.h"
 
+#include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 #include "PS_AGONY2D/Objects/SoA/ColliderSoA.h"
 
 #include "PS_AGONY2D/CollisionDetection/Narrow/NarrowPhaseCollisionDetector.h"
 
-#include "PS_AGONY2D/Types/Material.h"
+#include "Common/Types/Material.h"
 #include "PS_AGONY2D/Types/CollisionEvent.h"
 
 #include <array>
@@ -15,6 +16,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	class CollisionSolver : public SolverBase
 	{
 		// Structures / classes.
@@ -88,6 +91,7 @@ namespace PS_AGONY2D
 
 		// Member fields.
 
+		BodySoA* bodies = nullptr;
 		const Material* materials = nullptr;
 		ColliderSoAViewer colliders;
 

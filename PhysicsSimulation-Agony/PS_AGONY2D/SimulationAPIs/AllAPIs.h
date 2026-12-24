@@ -3,10 +3,12 @@
 #include "ConstraintAPI.h"
 #include "QueryAPI.h"
 #include "UpdaterAPI.h"
-#include "MaterialAPI.h"
+#include "Common/SimulationAPIs/MaterialAPI.h"
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	// Non-owning bundle of the public sub-APIs.
 	struct SimulationAPIs
 	{

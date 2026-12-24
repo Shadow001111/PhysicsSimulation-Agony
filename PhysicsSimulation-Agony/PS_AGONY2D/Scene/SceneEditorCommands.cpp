@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Geometry/PhysicsGeometry.h"
 
-#include "PS_AGONY2D/Constants.h"
+#include "Common/Constants.h"
 
 #include <cmath>
 
@@ -185,7 +185,7 @@ namespace PS_AGONY2D
         case Type::SetBodyMass:
         case Type::SetBodyLocalCenterOfMass:
         case Type::SetBodyMassFromDensity:
-            staticEdits.markBody(bodies, colliders, bodyIndex);
+            staticEdits.markBody(getStaticEditContext(), bodyIndex);
             // Static bodies belong to no island, so their constraint partners are woken directly.
             if (bodies.inGroup(bodyIndex, BodyGroup::Static)) wakeConstraintPartners(bodyIndex);
             break;
@@ -291,7 +291,7 @@ namespace PS_AGONY2D
         DenseIndex colliderIndex = colliders.indexOf(command.handle);
         if (colliderIndex == Handle::NULL_DENSE_INDEX) return;
 
-        staticEdits.markCollider(bodies, colliders, colliderIndex);
+        staticEdits.markCollider(getStaticEditContext(), colliderIndex);
         sleepManager.wakeBody(colliders.bodyIndex[colliderIndex]);
         colliderIndex = colliders.indexOfUnchecked(command.handle);
         const DenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];

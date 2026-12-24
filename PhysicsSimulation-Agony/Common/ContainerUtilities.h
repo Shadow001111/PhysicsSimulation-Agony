@@ -1,0 +1,21 @@
+#pragma once
+#include "Ecstasy/Core/MemoryAllocation/AlignedAllocator.h"
+
+#include <vector>
+
+namespace PS_AGONY_COMMON
+{
+	using namespace Ecstasy::Core::MemoryAllocation;
+
+	template<typename T, size_t aligment>
+	using AlignedVector = std::vector<T, AlignedAllocator<T, aligment>>;
+
+	template<typename T>
+	using CacheLineAlignedVector = AlignedVector<T, std::hardware_destructive_interference_size>;
+
+	template<typename Container>
+	inline size_t getVectorMemoryUsage(const Container& container)
+	{
+		return container.capacity() * sizeof(container[0]);
+	}
+}
