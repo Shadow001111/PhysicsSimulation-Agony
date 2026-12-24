@@ -4,25 +4,18 @@
 
 #include "Ecstasy/Core/Portability.h"
 
-#include <iostream>
-
 namespace PS_AGONY2D::Integrator
 {
-    void semiImplicit_Velocities(BodySoA& bodies, IndexRange range, Real deltaTime)
+    void semiImplicit_Velocities(const Context& context)
     {
         TRACY_SCOPE_NC("Integrate velocities (semi-implicit)", PS_AGONY2D::Profiling::Color::Red);
 
-        auto accelerationOpt = bodies.getAccelerationPtr();
-        if (!accelerationOpt) [[unlikely]]
-        {
-            std::cerr << "[Integrator][semiImplicit_Velocities]: 'accelerationOpt' is null.\n";
-            return;
-        }
-        const Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();
+        const IndexRange range = context.range;
+        const Real deltaTime = context.deltaTime;
+        const Vec2* ECSTASY_RESTRICT accelerationPtr = context.accelerationPtr;
 
-        // Get pointers.
-        Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
-        const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
+        Vec2* ECSTASY_RESTRICT velocityPtr = context.bodies.velocity.data();
+        const Real* ECSTASY_RESTRICT invMassPtr = context.bodies.invMass.data();
 
         // Integrate.
         for (size_t i = range.begin; i < range.end; i++)
@@ -34,15 +27,17 @@ namespace PS_AGONY2D::Integrator
         }
     }
 
-    void semiImplicit_Kinematics(BodySoA& bodies, IndexRange range, Real deltaTime)
+    void semiImplicit_Kinematics(const Context& context)
     {
         TRACY_SCOPE_NC("Integrate kinematics (semi-implicit)", PS_AGONY2D::Profiling::Color::Blue);
 
-        // Get pointers.
-        Vec2* ECSTASY_RESTRICT positionPtr = bodies.com.data();
-        Real* ECSTASY_RESTRICT rotationPtr = bodies.rotation.data();
-        const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
-        const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
+        const IndexRange range = context.range;
+        const Real deltaTime = context.deltaTime;
+
+        Vec2* ECSTASY_RESTRICT positionPtr = context.bodies.com.data();
+        Real* ECSTASY_RESTRICT rotationPtr = context.bodies.rotation.data();
+        const Vec2* ECSTASY_RESTRICT velocityPtr = context.bodies.velocity.data();
+        const Real* ECSTASY_RESTRICT angularVelocityPtr = context.bodies.angularVelocity.data();
 
         // Integrate.
         for (size_t i = range.begin; i < range.end; i++)
@@ -52,21 +47,17 @@ namespace PS_AGONY2D::Integrator
         }
     }
 
-    void velocityVerlet_Phase1(BodySoA& bodies, IndexRange range, Real deltaTime)
+    void velocityVerlet_Phase1(const Context& context)
     {
         TRACY_SCOPE_NC("Integrate phase1 (velocity-verlet)", PS_AGONY2D::Profiling::Color::Red);
 
-        auto accelerationOpt = bodies.getAccelerationPtr();
-        if (!accelerationOpt) [[unlikely]]
-        {
-            std::cerr << "[Integrator][semiImplicit_Velocities]: 'accelerationOpt' is null.\n";
-            return;
-        }
-        const Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();
+        const IndexRange range = context.range;
+        const Real deltaTime = context.deltaTime;
+        const Vec2* ECSTASY_RESTRICT accelerationPtr = context.accelerationPtr;
 
         // Get pointers.
-        Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
-        const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
+        Vec2* ECSTASY_RESTRICT velocityPtr = context.bodies.velocity.data();
+        const Real* ECSTASY_RESTRICT invMassPtr = context.bodies.invMass.data();
 
         // Precompute.
         const Real halfDeltaTime = deltaTime * Real(0.5);
@@ -81,25 +72,21 @@ namespace PS_AGONY2D::Integrator
         }
     }
 
-    void velocityVerlet_Phase2(BodySoA& bodies, IndexRange range, Real deltaTime)
+    void velocityVerlet_Phase2(const Context& context)
     {
         TRACY_SCOPE_NC("Integrate phase2 (velocity-verlet)", PS_AGONY2D::Profiling::Color::Red);
 
-        auto accelerationOpt = bodies.getAccelerationPtr();
-        if (!accelerationOpt) [[unlikely]]
-        {
-            std::cerr << "[Integrator][semiImplicit_Velocities]: 'accelerationOpt' is null.\n";
-            return;
-        }
-        const Vec2* ECSTASY_RESTRICT accelerationPtr = accelerationOpt.get();
+        const IndexRange range = context.range;
+        const Real deltaTime = context.deltaTime;
+        const Vec2* ECSTASY_RESTRICT accelerationPtr = context.accelerationPtr;
 
         // Get pointers.
-        Vec2* ECSTASY_RESTRICT positionPtr = bodies.com.data();
-        Real* ECSTASY_RESTRICT rotationPtr = bodies.rotation.data();
-        Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
+        Vec2* ECSTASY_RESTRICT positionPtr = context.bodies.com.data();
+        Real* ECSTASY_RESTRICT rotationPtr = context.bodies.rotation.data();
+        Vec2* ECSTASY_RESTRICT velocityPtr = context.bodies.velocity.data();
 
-        const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
-        const Real* ECSTASY_RESTRICT invMassPtr = bodies.invMass.data();
+        const Real* ECSTASY_RESTRICT angularVelocityPtr = context.bodies.angularVelocity.data();
+        const Real* ECSTASY_RESTRICT invMassPtr = context.bodies.invMass.data();
 
         // Precompute.
         const Real halfDeltaTime = deltaTime * Real(0.5);

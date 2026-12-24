@@ -21,10 +21,31 @@ namespace PS_AGONY2D::Integrator
 		}
 	}
 
-	void semiImplicit_Velocities(BodySoA& bodies, IndexRange range, Real deltaTime);
-	void semiImplicit_Kinematics(BodySoA& bodies, IndexRange range, Real deltaTime);
 
-	void velocityVerlet_Phase1(BodySoA& bodies, IndexRange range, Real deltaTime);
-	void velocityVerlet_Phase2(BodySoA& bodies, IndexRange range, Real deltaTime);
+	struct Context
+	{
+		BodySoA& bodies;
+		IndexRange range;
+		Real deltaTime;
+		const Vec2* accelerationPtr;
+
+		Context(
+			BodySoA& bodies,
+			IndexRange range,
+			Real deltaTime,
+			const Vec2* accelerationPtr
+		) :
+			bodies(bodies),
+			range(range),
+			deltaTime(deltaTime),
+			accelerationPtr(accelerationPtr)
+		{}
+	};
+
+	void semiImplicit_Velocities(const Context& context);
+	void semiImplicit_Kinematics(const Context& context);
+
+	void velocityVerlet_Phase1(const Context& context);
+	void velocityVerlet_Phase2(const Context& context);
 }
 

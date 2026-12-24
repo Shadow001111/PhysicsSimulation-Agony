@@ -12,6 +12,7 @@
 #include "Ecstasy/Core/Portability.h"
 
 #include <cmath>
+#include <iostream>
 
 namespace PS_AGONY2D
 {
@@ -404,14 +405,24 @@ namespace PS_AGONY2D
 	{
 		const IndexRange dynamicRange = objectStorage.bodies.range(BodyGroup::Dynamic);
 
+		// Get memory for acceleration array.
 		objectStorage.bodies.acquireAccelerationScratchField(scratchPool);
+
+		Vec2* accelerationPtr;
+		{
+			accelerationPtr = objectStorage.bodies.getAccelerationPtr().get();
+			if (accelerationPtr == nullptr)
+			{
+				std::cerr << "[Simulation][integrateAndApplyConstraints]: Failed to acquire memory for acceleration array. Integration, constraints and updaters won't run.\n";
+				return;
+			}
+		}
 
 		// Reset acceleration.
 		{
-			auto ptr = objectStorage.bodies.getAccelerationPtr().get();
 			std::fill(
-				ptr + dynamicRange.begin,
-				ptr + dynamicRange.end,
+				accelerationPtr + dynamicRange.begin,
+				accelerationPtr + dynamicRange.end,
 				Vec2()
 			);
 		}
@@ -420,10 +431,18 @@ namespace PS_AGONY2D
 		updaterManager.run(UpdaterPhase::Acceleration, *this, objectStorage.bodies, deltaTime);
 
 		// Integrate and apply constraints.
+		Integrator::Context integratorContext
+		{
+			objectStorage.bodies,
+			dynamicRange,
+			deltaTime,
+			accelerationPtr
+		};
+
 		if (simulationSettings.integratorType == Integrator::IntegratorType::SemiImplicit)
 		{
 			// Integration first phase.
-			Integrator::semiImplicit_Velocities(objectStorage.bodies, dynamicRange, deltaTime);
+			Integrator::semiImplicit_Velocities(integratorContext);
 			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectStorage.bodies, deltaTime);
 			objectStorage.bodies.giveBackAccelerationScratchField(scratchPool);
 
@@ -432,12 +451,12 @@ namespace PS_AGONY2D
 			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectStorage.bodies, scratchPool);
 
 			// Integration second phase.
-			Integrator::semiImplicit_Kinematics(objectStorage.bodies, dynamicRange, deltaTime);
+			Integrator::semiImplicit_Kinematics(integratorContext);
 		}
 		else if (simulationSettings.integratorType == Integrator::IntegratorType::VelocityVerlet)
 		{
 			// Integration first phase.
-			Integrator::velocityVerlet_Phase1(objectStorage.bodies, dynamicRange, deltaTime);
+			Integrator::velocityVerlet_Phase1(integratorContext);
 			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectStorage.bodies, deltaTime);
 
 			// Solve constraints.
@@ -445,7 +464,7 @@ namespace PS_AGONY2D
 			constraintScheduler.solve(constraintStorage.getSystems(), deltaTime, objectStorage.bodies, scratchPool);
 
 			// Integration second phase.
-			Integrator::velocityVerlet_Phase2(objectStorage.bodies, dynamicRange, deltaTime);
+			Integrator::velocityVerlet_Phase2(integratorContext);
 
 			objectStorage.bodies.giveBackAccelerationScratchField(scratchPool);
 		}
