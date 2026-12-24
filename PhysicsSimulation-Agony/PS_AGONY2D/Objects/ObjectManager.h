@@ -104,16 +104,9 @@ namespace PS_AGONY2D
 		std::optional<Handle> createSliderJoint(const SliderJointConstraintSystem::CreateParams& params);
 		std::optional<Handle> createMotor(const MotorConstraintSystem::CreateParams& params);
 
-		// Sleeping: moves the body to the Sleeping group and its colliders to the sleeping list. Body data is kept.
-		// Any modification of a sleeping body or its colliders (commands, collider create/destroy) wakes it first.
-		// Both return the NEW dense index (group moves change body indices). No-op if the body is in the wrong group.
+		// Wakes the body's whole sleeping island, which changes body and collider indices.
+		// Returns the new body index. No-op if the body is not sleeping.
 		// Not safe for callbacks or during solving.
-		//
-		// Sleeping islands: bodies put to sleep together share a sleepIslandId (>= 2); pass it as sleepIslandId, or 0
-		// for a standalone body (fresh id). wakeBody wakes the body's WHOLE island, so other bodies change index too:
-		// only the returned index is valid afterwards. Single calls only: batches go through updateSleeping and
-		// wakeSleepIslands, which order the moves by SLEEPING_AFTER_DYNAMIC.
-		ObjectDenseIndex sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId = 0);
 		ObjectDenseIndex wakeBody(ObjectDenseIndex bodyIndex);
 
 		// Wakes every sleeping body. Woken island ids are queued for takeWokenIslandIds.
@@ -312,6 +305,11 @@ namespace PS_AGONY2D
 		void refreshBodyConstraintGroups(ObjectDenseIndex bodyIndex);
 
 		// Sleeping.
+		// Moves one member of an island to sleep. Every member of the island must be moved.
+		void sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId);
+		void wakeBodies(std::span<const Handle> bodyHandles);
+		// Wakes the other body of every constraint attached to the body.
+		void wakeConstraintPartners(ObjectDenseIndex bodyIndex);
 		// Wakes exactly one body (no island logic). Returns its new index.
 		ObjectDenseIndex wakeOne(ObjectDenseIndex bodyIndex);
 		// Wakes the islands in wakeIdScratch (duplicates are skipped).

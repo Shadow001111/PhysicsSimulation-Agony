@@ -131,11 +131,33 @@ namespace PS_AGONY2D
             if (system) system->flushCommands(bodies, constraintWakeScratch);
         }
 
-        for (const Handle handle : constraintWakeScratch)
+        wakeBodies(constraintWakeScratch);
+    }
+
+    void ObjectManager::wakeBodies(std::span<const Handle> bodyHandles)
+    {
+        for (const Handle handle : bodyHandles)
         {
             const ObjectDenseIndex bodyIndex = bodies.indexOf(handle);
             if (bodyIndex != Handle::NULL_DENSE_INDEX) wakeBody(bodyIndex);
         }
+    }
+
+    void ObjectManager::wakeConstraintPartners(ObjectDenseIndex bodyIndex)
+    {
+        constraintWakeScratch.clear();
+        for (const BodyAttachment& attachment : bodies.attachments[bodyIndex])
+        {
+            ObjectDenseIndex bodyIndexA, bodyIndexB;
+            constraintSystems[size_t(attachment.type)]->getBodyIndices(attachment.objectIndex, bodyIndexA, bodyIndexB);
+
+            const ObjectDenseIndex partnerIndex = bodyIndexA == bodyIndex ? bodyIndexB : bodyIndexA;
+            if (partnerIndex != Handle::NULL_DENSE_INDEX)
+            {
+                constraintWakeScratch.push_back(bodies.handleAtUnchecked(partnerIndex));
+            }
+        }
+        wakeBodies(constraintWakeScratch);
     }
 
     void ObjectManager::applyCommand(const ObjectCommand& command)
@@ -177,6 +199,8 @@ namespace PS_AGONY2D
         case Type::SetBodyLocalCenterOfMass:
         case Type::SetBodyMassFromDensity:
             staticEdits.markBody(bodies, colliders, bodyIndex);
+            // Static bodies belong to no island, so their constraint partners are woken directly.
+            if (bodies.inGroup(bodyIndex, BodyGroup::Static)) wakeConstraintPartners(bodyIndex);
             break;
         default:
             break;

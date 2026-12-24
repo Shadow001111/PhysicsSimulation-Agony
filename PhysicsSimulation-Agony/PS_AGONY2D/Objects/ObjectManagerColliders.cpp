@@ -226,8 +226,10 @@ namespace PS_AGONY2D
     {
         if (colliderIndex >= colliders.getCount()) return;
 
+        // Waking reorders colliders, so the collider is tracked by handle.
+        const Handle colliderHandle = colliders.handleAtUnchecked(colliderIndex);
         const ObjectDenseIndex bodyIndex = wakeBody(colliders.bodyIndex[colliderIndex]);
-        destroyColliderInternal(bodyIndex, colliderIndex);
+        destroyColliderInternal(bodyIndex, colliders.indexOfUnchecked(colliderHandle));
         ObjectManagerInternal::refreshBoundRadius(bodies, colliders, bodyIndex);
     }
 

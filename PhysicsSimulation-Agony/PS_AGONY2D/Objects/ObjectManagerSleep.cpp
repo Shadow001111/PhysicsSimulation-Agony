@@ -49,7 +49,7 @@ namespace PS_AGONY2D
         return target;
     }
 
-    ObjectDenseIndex ObjectManager::sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId)
+    void ObjectManager::sleepBody(ObjectDenseIndex bodyIndex, uint32_t sleepIslandId)
     {
         bodies.sleepIslandId[bodyIndex] = sleepIslandId;
 
@@ -69,7 +69,6 @@ namespace PS_AGONY2D
 
         sleepIslands.addMember(sleepIslandId, bodies.handleAtUnchecked(bodyIndex));
         sleptSincePass = true;
-        return bodyIndex;
     }
 
     ObjectDenseIndex ObjectManager::wakeOne(ObjectDenseIndex bodyIndex)

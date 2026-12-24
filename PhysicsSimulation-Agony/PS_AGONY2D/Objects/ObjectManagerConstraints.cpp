@@ -108,8 +108,12 @@ namespace PS_AGONY2D
         moveConstraintToGroup(type, constraintIndex, ConstraintGroup::Unused);
         system.popBack();
 
+        // Waking reorders bodies, so the second body is tracked by handle.
+        const bool hasBodyB = bodyIndexB != Handle::NULL_DENSE_INDEX;
+        const Handle bodyHandleB = hasBodyB ? bodies.handleAtUnchecked(bodyIndexB) : Handle{};
+
         wakeBody(bodyIndexA);
-        if (bodyIndexB != Handle::NULL_DENSE_INDEX) wakeBody(bodyIndexB);
+        if (hasBodyB) wakeBody(bodies.indexOfUnchecked(bodyHandleB));
     }
 
     void ObjectManager::swapConstraints(ConstraintType type, ObjectDenseIndex indexA, ObjectDenseIndex indexB)
