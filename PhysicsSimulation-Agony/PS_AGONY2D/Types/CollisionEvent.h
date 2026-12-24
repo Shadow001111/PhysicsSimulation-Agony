@@ -2,18 +2,10 @@
 #include "Types.h"
 
 #include "Common/HandleTable.h"
-
-#include <cstdint>
-#include <limits>
+#include "Common/Types/CollisionCallback.h"
 
 namespace PS_AGONY2D
 {
-	// 0 is reserved: "no collision callback".
-	using CollisionCallbackIndex = uint16_t;
-
-	// Collider default: never fires.
-	inline constexpr Real NO_COLLISION_EVENT_THRESHOLD = std::numeric_limits<Real>::max();
-
 	// One event per opted-in collider side, from that side's perspective.
 	struct CollisionEvent
 	{

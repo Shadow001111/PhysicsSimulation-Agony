@@ -215,7 +215,7 @@ namespace PS_AGONY2D::CcdDetail
 		const Vec2 deltaLocal = { rotationCos * delta.x + rotationSin * delta.y, rotationCos * delta.y - rotationSin * delta.x };
 
 		const DenseIndex shapeIndex = shapes.shapeIndex[colliderIndex];
-		const ColliderShapeType type = shapes.type[colliderIndex];
+		const ColliderShapeType type = ColliderShapeType(shapes.type[colliderIndex]);
 		Real result = NO_HIT;
 		switch (type)
 		{

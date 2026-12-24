@@ -28,7 +28,7 @@ namespace PS_AGONY2D::CcdDetail
 		const Real* cosR;
 		const Real* sinR;
 		const Real* maxExtent;
-		const ColliderShapeType* type;
+		const ColliderShapeTypeId* type;
 		const DenseIndex* shapeIndex;
 		const Real* circleRadius;
 		const Real* boxHalfWidth;

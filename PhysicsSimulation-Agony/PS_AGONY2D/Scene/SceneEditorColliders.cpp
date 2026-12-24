@@ -208,7 +208,7 @@ namespace PS_AGONY2D
         spatialDirty = true;
 
         // Move to the Unused tail (collider and shape both become the last element), then pop. No swap-remove fixups needed.
-        const ColliderShapeType shapeType = colliders.shapeType[colliderIndex];
+        const ColliderShapeType shapeType = ColliderShapeType(colliders.shapeType[colliderIndex]);
         colliderIndex = objectStorage.moveColliderToGroup(colliderIndex, BodyGroup::Unused);
 
         bodies.removeCollider(bodyIndex, colliderIndex);
@@ -227,7 +227,7 @@ namespace PS_AGONY2D
         data.worldPosition = Vec2(colliders.worldPosX[colliderIndex], colliders.worldPosY[colliderIndex]);
         data.worldRotation = colliders.worldRotation[colliderIndex];
         data.materialIndex = colliders.materialIndex[colliderIndex];
-        data.shapeType = colliders.shapeType[colliderIndex];
+        data.shapeType = ColliderShapeType(colliders.shapeType[colliderIndex]);
         data.callbackId = colliders.callbackId[colliderIndex];
         data.eventThreshold = colliders.eventThreshold[colliderIndex];
 

@@ -18,7 +18,7 @@ namespace PS_AGONY2D
 	{
 		const DenseIndex newIndex = getCount();
 
-		this->bodyIndex.push_back(bodyIndexIn);
+		appendBase(bodyIndexIn, materialIndexIn, ColliderShapeTypeId(shapeTypeIn), shapeIndexIn);
 
 		this->localOffset.push_back(localOffset);
 		this->comOffset.emplace_back();
@@ -35,22 +35,10 @@ namespace PS_AGONY2D
 		this->worldRotationCos.push_back(cos);
 		this->worldRotationSin.push_back(sin);
 
-		this->materialIndex.push_back(materialIndexIn);
-		this->shapeType.push_back(shapeTypeIn);
-		this->shapeIndex.push_back(shapeIndexIn);
-
 		this->aabbMinX.push_back(0);
 		this->aabbMinY.push_back(0);
 		this->aabbMaxX.push_back(0);
 		this->aabbMaxY.push_back(0);
-
-		this->minExtent.push_back(0);
-		this->maxExtent.push_back(0);
-
-		this->callbackId.push_back(0);
-		this->eventThreshold.push_back(NO_COLLISION_EVENT_THRESHOLD);
-
-		this->handles.push();
 
 		return newIndex;
 	}
@@ -62,7 +50,7 @@ namespace PS_AGONY2D
 			return;
 		}
 
-		handles.swap(a, b);
+		swapBase(a, b);
 
 		#define SWAP_FIELD_AB(name, type) std::swap(name[a], name[b]);
 		PS_AGONY_COLLIDER_SOA_SCALAR_FIELDS(SWAP_FIELD_AB)
@@ -75,7 +63,7 @@ namespace PS_AGONY2D
 		{
 			return;
 		}
-		handles.popBack();
+		popBackBase();
 
 		#define POP_FIELD(name, type) name.pop_back();
 		PS_AGONY_COLLIDER_SOA_SCALAR_FIELDS(POP_FIELD)
@@ -84,7 +72,7 @@ namespace PS_AGONY2D
 
 	size_t ColliderSoA::getMemoryUsage() const noexcept
 	{
-		size_t total = handles.getMemoryUsage();
+		size_t total = getBaseMemoryUsage();
 
 		#define MEM_FIELD(name, type) total += getVectorMemoryUsage(name);
 		PS_AGONY_COLLIDER_SOA_SCALAR_FIELDS(MEM_FIELD)
@@ -94,8 +82,7 @@ namespace PS_AGONY2D
 	}
 
 	ColliderSoAViewer::ColliderSoAViewer(const ColliderSoA& data) noexcept :
-		count(data.getCount()),
-		handles(&data.handles)
+		ColliderSoABaseViewer(data)
 	{
 		#define INIT_VIEWER_FIELD(name, type) name = data.name.data();
 		PS_AGONY_COLLIDER_SOA_SCALAR_FIELDS(INIT_VIEWER_FIELD)

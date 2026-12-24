@@ -25,7 +25,7 @@ namespace PS_AGONY2D
             const DenseIndex shapeIdx = colliders.shapeIndex[colliderIndex];
 
             Real sdf;
-            switch (colliders.shapeType[colliderIndex])
+            switch (ColliderShapeType(colliders.shapeType[colliderIndex]))
             {
             case ColliderShapeType::Circle: sdf = sdfCircle(colliderIndex, shapeIdx, pos, radius); break;
             case ColliderShapeType::Box: sdf = sdfBox(colliderIndex, shapeIdx, pos, radius); break;

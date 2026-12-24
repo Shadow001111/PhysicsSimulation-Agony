@@ -159,7 +159,7 @@ namespace PS_AGONY_EDITOR::Bridge
 		for (const BodyAttachment& attachment : objects.getBodies().attachments[bodyIndex])
 		{
 			Handle handle{};
-			switch (attachment.type)
+			switch (ConstraintType(attachment.type))
 			{
 			case ConstraintType::Spring: handle = constraints.getSpringHandle(attachment.objectIndex); break;
 			case ConstraintType::RevoluteJoint: handle = constraints.getRevoluteJointHandle(attachment.objectIndex); break;
@@ -168,7 +168,7 @@ namespace PS_AGONY_EDITOR::Bridge
 			case ConstraintType::Motor: handle = constraints.getMotorHandle(attachment.objectIndex); break;
 			default: continue;
 			}
-			out.push_back({ attachment.type, handle });
+			out.push_back(ConstraintRef{ ConstraintType(attachment.type), handle });
 		}
 
 		std::sort(out.begin(), out.end(), [](const ConstraintRef& first, const ConstraintRef& second)

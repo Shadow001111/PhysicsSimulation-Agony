@@ -16,7 +16,7 @@ namespace PS_AGONY2D
         Real colliderArea(const ObjectStorage& objects, DenseIndex colliderIndex)
         {
             const DenseIndex shapeIndex = objects.colliders.shapeIndex[colliderIndex];
-            switch (objects.colliders.shapeType[colliderIndex])
+            switch (ColliderShapeType(objects.colliders.shapeType[colliderIndex]))
             {
             case ColliderShapeType::Circle:
                 return PhysicsGeometry::calculateCircleArea(objects.circles.radius[shapeIndex]);
@@ -43,7 +43,7 @@ namespace PS_AGONY2D
         Real colliderInertia(const ObjectStorage& objects, DenseIndex colliderIndex, Real colliderMass)
         {
             const DenseIndex shapeIndex = objects.colliders.shapeIndex[colliderIndex];
-            switch (objects.colliders.shapeType[colliderIndex])
+            switch (ColliderShapeType(objects.colliders.shapeType[colliderIndex]))
             {
             case ColliderShapeType::Circle:
                 return PhysicsGeometry::calculateCircleInertia(
@@ -291,7 +291,7 @@ namespace PS_AGONY2D
             if (attachments.empty()) break;
 
             const BodyAttachment attachment = attachments.back();
-            destroyConstraintInternal(attachment.type, attachment.objectIndex);
+            destroyConstraintInternal(ConstraintType(attachment.type), attachment.objectIndex);
         }
         bodyIndex = bodies.indexOfUnchecked(bodyHandle);
 

@@ -233,7 +233,7 @@ namespace PS_AGONY2D
 		const Vec2 dl = { cs * dir.x + sn * dir.y, cs * dir.y - sn * dir.x };
 
 		const DenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
-		switch (colliders.shapeType[colliderIndex])
+		switch (ColliderShapeType(colliders.shapeType[colliderIndex]))
 		{
 		case ColliderShapeType::Circle:
 			return rayCircle(shapeIndex, q0, dl, best);

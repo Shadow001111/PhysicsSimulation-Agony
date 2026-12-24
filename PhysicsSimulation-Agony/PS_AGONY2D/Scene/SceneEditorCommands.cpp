@@ -295,7 +295,7 @@ namespace PS_AGONY2D
         sleepManager.wakeBody(colliders.bodyIndex[colliderIndex]);
         colliderIndex = colliders.indexOfUnchecked(command.handle);
         const DenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
-        const ColliderShapeType shapeType = colliders.shapeType[colliderIndex];
+        const ColliderShapeType shapeType = ColliderShapeType(colliders.shapeType[colliderIndex]);
 
         switch (command.type)
         {

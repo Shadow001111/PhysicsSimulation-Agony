@@ -21,8 +21,8 @@ namespace PS_AGONY2D
 		DenseIndex bodyIndexA, bodyIndexB;
 		system.getBodyIndices(constraintIndex, bodyIndexA, bodyIndexB);
 
-		bodies.removeAttachment(bodyIndexA, type, constraintIndex);
-		bodies.removeAttachment(bodyIndexB, type, constraintIndex);
+		bodies.removeAttachment(bodyIndexA, ConstraintTypeId(type), constraintIndex);
+		bodies.removeAttachment(bodyIndexB, ConstraintTypeId(type), constraintIndex);
 
 		moveToGroup(bodies, type, constraintIndex, ConstraintGroup::Unused);
 		system.popBack();
@@ -34,7 +34,7 @@ namespace PS_AGONY2D
 		for (size_t i = 0; i < bodies.attachments[bodyIndex].size(); i++)
 		{
 			const BodyAttachment attachment = bodies.attachments[bodyIndex][i];
-			moveToGroup(bodies, attachment.type, attachment.objectIndex, targetGroup);
+			moveToGroup(bodies, ConstraintType(attachment.type), attachment.objectIndex, targetGroup);
 		}
 	}
 
@@ -43,7 +43,7 @@ namespace PS_AGONY2D
 		for (size_t i = 0; i < bodies.attachments[bodyIndex].size(); i++)
 		{
 			const BodyAttachment attachment = bodies.attachments[bodyIndex][i];
-			refreshGroup(bodies, attachment.type, attachment.objectIndex);
+			refreshGroup(bodies, ConstraintType(attachment.type), attachment.objectIndex);
 		}
 	}
 
@@ -58,7 +58,7 @@ namespace PS_AGONY2D
 			{
 				for (const BodyAttachment& attachment : attachments)
 				{
-					getSystem(attachment.type).remapBodyIndex(attachment.objectIndex, from, to);
+					getSystem(ConstraintType(attachment.type)).remapBodyIndex(attachment.objectIndex, from, to);
 				}
 			};
 
@@ -74,7 +74,7 @@ namespace PS_AGONY2D
 		for (const BodyAttachment& attachment : bodies.attachments[bodyIndex])
 		{
 			DenseIndex bodyIndexA, bodyIndexB;
-			getSystem(attachment.type).getBodyIndices(attachment.objectIndex, bodyIndexA, bodyIndexB);
+			getSystem(ConstraintType(attachment.type)).getBodyIndices(attachment.objectIndex, bodyIndexA, bodyIndexB);
 
 			const DenseIndex partnerIndex = bodyIndexA == bodyIndex ? bodyIndexB : bodyIndexA;
 			if (partnerIndex != Handle::NULL_DENSE_INDEX)
@@ -106,8 +106,8 @@ namespace PS_AGONY2D
 		// Sentinel pass so constraints sharing a body are not relinked twice.
 		const auto relink = [&](DenseIndex firstBody, DenseIndex secondBody, DenseIndex from, DenseIndex to)
 			{
-				bodies.replaceAttachment(firstBody, type, from, to);
-				if (secondBody != Handle::NULL_DENSE_INDEX) bodies.replaceAttachment(secondBody, type, from, to);
+				bodies.replaceAttachment(firstBody, ConstraintTypeId(type), from, to);
+				if (secondBody != Handle::NULL_DENSE_INDEX) bodies.replaceAttachment(secondBody, ConstraintTypeId(type), from, to);
 			};
 		relink(firstBodyOfA, secondBodyOfA, indexA, Handle::NULL_DENSE_INDEX);
 		relink(firstBodyOfB, secondBodyOfB, indexB, indexA);

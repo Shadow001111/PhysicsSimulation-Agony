@@ -1,7 +1,5 @@
 #pragma once
-#include "Common/ContainerUtilities.h"
-#include "Common/HandleTable.h"
-#include "Common/Objects/BodyGroup.h"
+#include "Common/Objects/BodySoABase.h"
 #include "Common/ScratchStorage/ScratchPool.h"
 #include "PS_AGONY2D/Types/Types.h"
 #include "Common/Types/Ptr.h"
@@ -21,21 +19,10 @@
     F(velocity, Vec2) \
     F(rotation, Real) \
     F(angularVelocity, Real) \
-    F(mass, Real) \
-    F(invMass, Real) \
     F(inertia, Real) \
     F(invInertia, Real) \
     F(rotationCos, Real) \
-    F(rotationSin, Real) \
-    F(boundRadius, Real) \
-    F(sleepingTimer, float) \
-    F(islandId, uint32_t) \
-    F(sleepIslandId, uint32_t)
-
-// Define complex vector-of-vector fields.
-#define PS_AGONY_BODY_SOA_VECTOR_FIELDS(F) \
-    F(attachments, BodyAttachment) \
-    F(colliderIndices, DenseIndex)
+    F(rotationSin, Real)
 
 // Define scratch scalar fields.
 #define PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(F) \
@@ -59,7 +46,7 @@ namespace PS_AGONY2D
 		Handle handle;
 	};
 
-	class BodySoA
+	class BodySoA : public BodySoABase
 	{
 		#define DECLARE_VECTOR_FIELD(name, type) DynamicScratch<type> name;
 		PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(DECLARE_VECTOR_FIELD)
@@ -69,30 +56,11 @@ namespace PS_AGONY2D
 		PS_AGONY_BODY_SOA_SCALAR_FIELDS(DECLARE_FIELD)
 		#undef DECLARE_FIELD
 
-		#define DECLARE_VECTOR_FIELD(name, innerType) CacheLineAlignedVector<std::vector<innerType>> name;
-		PS_AGONY_BODY_SOA_VECTOR_FIELDS(DECLARE_VECTOR_FIELD)
-		#undef DECLARE_VECTOR_FIELD
-
-		HandleTable handles;
-
-		// Changed by ObjectStorage only.
-		GroupRanges<BodyGroup> groups;
-	public:
 		void acquireAccelerationScratchField(ScratchPool& scratchPool);
 		void giveBackAccelerationScratchField(ScratchPool& scratchPool);
 
 		auto getAccelerationPtr() noexcept { return NullablePtr(acceleration.data()); }
 		auto getAccelerationPtr() const noexcept { return NullablePtr(acceleration.data()); }
-
-		IndexRange range(BodyGroup group) const noexcept { return groups.range(group, getCount()); }
-		IndexRange liveRange() const noexcept { return groups.liveRange(); }
-		BodyGroup groupOf(DenseIndex index) const noexcept { return groups.groupOf(index); }
-
-		bool inGroup(DenseIndex index, BodyGroup group) const noexcept
-		{
-			const IndexRange groupRange = range(group);
-			return index - groupRange.begin < groupRange.size();
-		}
 
 		// Swaps two bodies in every field (handles included). Does not touch groups or external references.
 		void swap(DenseIndex a, DenseIndex b);
@@ -105,40 +73,19 @@ namespace PS_AGONY2D
 
 		void popBack();
 
-		void addAttachment(DenseIndex bodyIndex, ConstraintType type, DenseIndex objectIndex);
-		void removeAttachment(DenseIndex bodyIndex, ConstraintType type, DenseIndex objectIndex);
-		// In place (position in the list is kept). No-op if not found.
-		void replaceAttachment(DenseIndex bodyIndex, ConstraintType type, DenseIndex oldObjectIndex, DenseIndex newObjectIndex);
-
-		void addCollider(DenseIndex bodyIndex, DenseIndex colliderIndex);
-		void removeCollider(DenseIndex bodyIndex, DenseIndex colliderIndex);
-
-		bool isValid(Handle h) const noexcept { return handles.isValid(h); }
-		DenseIndex indexOf(Handle h) const noexcept { return handles.indexOf(h); }
-		DenseIndex indexOfUnchecked(Handle h) const noexcept { return handles.indexOfUnchecked(h); }
-		Handle handleAtUnchecked(DenseIndex index) const noexcept { return handles.handleAtUnchecked(index); }
-
 		std::optional<BodyData> getBodyData(DenseIndex index) const noexcept;
 
-		size_t getCount() const noexcept { return com.size(); }
 		size_t getMemoryUsage() const noexcept;
 	};
 
-	class BodySoAViewer
+	class BodySoAViewer : public BodySoABaseViewer
 	{
-		size_t count = 0;
 	public:
 		#define DECLARE_VIEWER_FIELD(name, type) const type* name = nullptr;
 		PS_AGONY_BODY_SOA_SCALAR_FIELDS(DECLARE_VIEWER_FIELD)
 		#undef DECLARE_VIEWER_FIELD
 
-		#define DECLARE_VIEWER_VECTOR_FIELD(name, innerType) const std::vector<innerType>* name = nullptr;
-		PS_AGONY_BODY_SOA_VECTOR_FIELDS(DECLARE_VIEWER_VECTOR_FIELD)
-		#undef DECLARE_VIEWER_VECTOR_FIELD
-
 		BodySoAViewer() = default;
 		explicit BodySoAViewer(const BodySoA& data) noexcept;
-
-		size_t getCount() const noexcept { return count; }
 	};
 }

@@ -370,7 +370,7 @@ namespace PS_AGONY2D
 		const size_t firstResult = outCollisionData.size();
 		const size_t pairCount = pairs.size();
 
-		const ColliderShapeType* ECSTASY_RESTRICT shapeTypePtr = colliders.shapeType;
+		const ColliderShapeTypeId* ECSTASY_RESTRICT shapeTypePtr = colliders.shapeType;
 		DensePair* ECSTASY_RESTRICT canonicalPairs = partition.canonicalPairs;
 		DensePair* ECSTASY_RESTRICT groupedPairs = partition.groupedPairs;
 		uint8_t* ECSTASY_RESTRICT groupIndices = partition.groupIndices;

@@ -353,6 +353,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\..\tracy\public\TracyClient.cpp" />
+    <ClCompile Include="Common\Objects\BodySoABase.cpp" />
+    <ClCompile Include="Common\Objects\ColliderSoABase.cpp" />
     <ClCompile Include="Common\Scene\StaticEditTracker.cpp" />
     <ClCompile Include="Common\Sleep\SleepIslands.cpp" />
     <ClCompile Include="Common\Solving\ConstraintScheduler.cpp" />
@@ -419,6 +421,8 @@
     <ClCompile Include="PS_AGONY2D\Solving\SpringSolver.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Common\Objects\BodySoABase.h" />
+    <ClInclude Include="Common\Objects\ColliderSoABase.h" />
     <ClInclude Include="Common\Profiling\TracyProfiler.h" />
     <ClInclude Include="Common\Scene\StaticEditTracker.h" />
     <ClInclude Include="Common\SimulationAPIs\MaterialAPI.h" />
@@ -432,6 +436,8 @@
     <ClInclude Include="Common\Solving\WaveRunner.h" />
     <ClInclude Include="Common\SymmetricMatrix.h" />
     <ClInclude Include="Common\Threading.h" />
+    <ClInclude Include="Common\Types\BodyAttachment.h" />
+    <ClInclude Include="Common\Types\CollisionCallback.h" />
     <ClInclude Include="Common\Types\Dense.h" />
     <ClInclude Include="Common\Types\ExecutionPolicy.h" />
     <ClInclude Include="Common\Types\FloatingPoint.h" />

@@ -1,4 +1,6 @@
 #pragma once
+#include "Common/Types/BodyAttachment.h"
+#include "Common/Types/ColliderShapeTypeId.h"
 #include "Common/Types/Dense.h"
 #include "Common/Types/FloatingPoint.h"
 
@@ -8,7 +10,7 @@ namespace PS_AGONY2D
 {
 	using namespace PS_AGONY_COMMON;
 
-	enum class ColliderShapeType : uint8_t
+	enum class ColliderShapeType : ColliderShapeTypeId
 	{
 		Circle,
 		Box,
@@ -22,7 +24,7 @@ namespace PS_AGONY2D
 		Real minX, maxX, minY, maxY;
 	};
 
-	enum class ConstraintType : uint16_t
+	enum class ConstraintType : ConstraintTypeId
 	{
 		Spring,
 		RevoluteJoint,
@@ -30,11 +32,5 @@ namespace PS_AGONY2D
 		SliderJoint,
 		Motor,
 		COUNT
-	};
-
-	struct BodyAttachment
-	{
-		ConstraintType type;
-		DenseIndex objectIndex;
 	};
 }

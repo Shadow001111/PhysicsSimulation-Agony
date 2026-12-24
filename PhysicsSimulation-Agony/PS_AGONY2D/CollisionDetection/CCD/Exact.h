@@ -167,7 +167,7 @@ namespace PS_AGONY2D::CcdDetail
 		const Vec2* staticNormals = localNormals;
 		size_t staticCount = 0;
 		Real staticRadius = Real(0);
-		switch (shapes.type[colliderIndex])
+		switch (ColliderShapeType(shapes.type[colliderIndex]))
 		{
 		case ColliderShapeType::Circle:
 			staticRadius = shapes.circleRadius[shapeIndex];

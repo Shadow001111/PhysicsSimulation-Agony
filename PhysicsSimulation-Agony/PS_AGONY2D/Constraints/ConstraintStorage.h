@@ -51,10 +51,10 @@ namespace PS_AGONY2D
 				constraintIndex = system.createAt(bodyIndexA, bodyIndexB, params);
 			}
 
-			bodies.addAttachment(bodyIndexA, System::TYPE, constraintIndex);
+			bodies.addAttachment(bodyIndexA, ConstraintTypeId(System::TYPE), constraintIndex);
 			if constexpr (!System::IsSingleBody)
 			{
-				bodies.addAttachment(bodyIndexB, System::TYPE, constraintIndex);
+				bodies.addAttachment(bodyIndexB, ConstraintTypeId(System::TYPE), constraintIndex);
 			}
 
 			const Handle constraintHandle = system.handleAtUnchecked(constraintIndex);

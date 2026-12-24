@@ -60,7 +60,7 @@ namespace PS_AGONY2D
         const auto fixShape = [this](DenseIndex colliderIndex)
             {
                 const DenseIndex shapeIndex = colliders.shapeIndex[colliderIndex];
-                switch (colliders.shapeType[colliderIndex])
+                switch (ColliderShapeType(colliders.shapeType[colliderIndex]))
                 {
                 case ColliderShapeType::Circle:
                     circles.colliderIndices[shapeIndex] = colliderIndex;
@@ -153,7 +153,7 @@ namespace PS_AGONY2D
         colliderIndex = moveInGroups(colliders.groups, colliderIndex, target,
             [this](DenseIndex a, DenseIndex b) { swapColliders(a, b); });
 
-        const ColliderShapeType type = colliders.shapeType[colliderIndex];
+        const ColliderShapeType type = ColliderShapeType(colliders.shapeType[colliderIndex]);
         moveInGroups(shapeGroups(type), colliders.shapeIndex[colliderIndex], target,
             [this, type](DenseIndex a, DenseIndex b) { swapShapes(type, a, b); });
 
