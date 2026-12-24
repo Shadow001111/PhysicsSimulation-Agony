@@ -75,7 +75,7 @@ namespace PS_AGONY2D
 				Block
 			};
 
-			static constexpr Real RESTITUTION_VELOCITY_THRESHOLD = 0.0;
+			static constexpr Real RESTITUTION_VELOCITY_THRESHOLD = 0.5;
 			static constexpr Real MAX_CONDITION_NUMBER = 1000.0f;
 			static constexpr SolverType NORMAL_SOLVER_TYPE = SolverType::Block;
 
