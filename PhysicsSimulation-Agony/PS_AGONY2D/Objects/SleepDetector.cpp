@@ -6,9 +6,10 @@
 
 #include <cmath>
 
-namespace PS_AGONY2D
+namespace PS_AGONY2D::SleepDetector
 {
-    std::span<const ObjectDenseIndex> SleepDetector::findSleepyBodies(
+    Result findSleepyBodies(
+        ScratchPool& scratchPool,
         BodySoA& bodies,
         float deltaTime,
         Real speedThreshold,
@@ -31,10 +32,15 @@ namespace PS_AGONY2D
 
         // Flag slot = islandId + 1. NO_ISLAND (bodies woken after the islands were built) wraps to slot 0, which stays 0.
 
-        islandSleepFlags.assign(size_t(islandCount) + 1, 1u);
-        islandSleepFlags[0] = 0;
+        Result result{};
 
-        uint32_t* const ECSTASY_RESTRICT shiftedIslandFlags = islandSleepFlags.data() + 1;
+        result.sleepyBodies = scratchPool.acquireDynamic<ObjectDenseIndex>(dynamic.size() / 4);
+        result.islandSleepFlags = scratchPool.acquireSpan<uint32_t>(size_t(islandCount) + 1);
+
+        std::ranges::fill(result.islandSleepFlags.view(), 1u);
+        result.islandSleepFlags[0] = 0;
+
+        uint32_t* ECSTASY_RESTRICT shiftedIslandFlags = result.islandSleepFlags.data() + 1;
 
         // Zero timer (not quiet) never passes, so a zero threshold needs a strict compare.
         const float timerGate = std::fmax(sleepTimeThreshold, 0.0f);
@@ -64,23 +70,22 @@ namespace PS_AGONY2D
             }
         }
 
-        sleepyBodies.clear();
         for (ObjectDenseIndex bodyIndex = dynamic.begin; bodyIndex < dynamic.end; bodyIndex++)
         {
             uint32_t& flag = shiftedIslandFlags[islandIndexPtr[bodyIndex]];
             if (flag == 0) continue;
             if (flag == 1) flag = sleepIslands.newIslandId();
-            sleepyBodies.push_back(bodyIndex);
+            result.sleepyBodies.push_back(bodyIndex);
         }
 
-        return sleepyBodies;
+        return result;
     }
 
-    void SleepDetector::getQuietMask(
+    void getQuietMask(
         std::vector<uint8_t>& outMask,
         const BodySoA& bodies,
         Real speedThreshold
-    )  const
+    )
     {
         const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);
         outMask.resize(dynamic.size());
@@ -100,15 +105,5 @@ namespace PS_AGONY2D
 
             outMask[i] = (quietLimit >= Real(0)) && (speedSquared <= quietLimit * quietLimit);
         }
-    }
-
-    uint32_t SleepDetector::getSleepIslandId(ObjectDenseIndex islandIndex) const noexcept
-    {
-        return islandSleepFlags[islandIndex + 1];
-    }
-
-    size_t SleepDetector::getMemoryUsage() const noexcept
-    {
-        return getVectorMemoryUsage(sleepyBodies) + getVectorMemoryUsage(islandSleepFlags);
     }
 }

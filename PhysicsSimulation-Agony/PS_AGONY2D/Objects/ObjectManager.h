@@ -47,8 +47,6 @@ namespace PS_AGONY2D
 		PolygonSoA polygons;
 		CapsuleSoA capsules;
 
-		SleepDetector sleepDetector;
-
 		const MaterialManager& materialManager;
 
 		// Set by sleepBody, cleared by consumeSleptFlag.
@@ -157,6 +155,7 @@ namespace PS_AGONY2D
 		// Advances sleep timers of Dynamic bodies and sleeps every island whose bodies are all quiet long enough.
 		// Islands containing held bodies stay awake.
 		void updateSleeping(
+			ScratchPool& scratchPool,
 			float deltaTime, Real speedThreshold, float sleepTimeThreshold,
 			uint32_t islandCount, const Interactivity::BodyHolder& holder
 		);

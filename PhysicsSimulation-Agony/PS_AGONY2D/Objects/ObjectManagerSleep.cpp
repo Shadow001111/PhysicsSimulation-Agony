@@ -142,19 +142,22 @@ namespace PS_AGONY2D
     }
 
     void ObjectManager::updateSleeping(
+        ScratchPool& scratchPool,
         float deltaTime, Real speedThreshold, float sleepTimeThreshold,
         uint32_t islandCount, const Interactivity::BodyHolder& holder
     )
     {
         TRACY_SCOPE_N("Update sleeping");
 
-        const std::span<const ObjectDenseIndex> sleepyBodies = sleepDetector.findSleepyBodies(
-            bodies, deltaTime, speedThreshold, sleepTimeThreshold, islandCount, holder, sleepIslands
+        auto result = SleepDetector::findSleepyBodies(
+            scratchPool, bodies, deltaTime, speedThreshold, sleepTimeThreshold, islandCount, holder, sleepIslands
         );
 
-        forEachNearestBoundaryFirst<true>(sleepyBodies, [this](ObjectDenseIndex index)
+        if (result.sleepyBodies.data() == nullptr || result.sleepyBodies.empty()) return;
+
+        forEachNearestBoundaryFirst<true>(result.sleepyBodies, [this, &result](ObjectDenseIndex index)
             {
-                sleepBody(index, sleepDetector.getSleepIslandId(bodies.islandId[index]));
+                sleepBody(index, result.getSleepIslandId(bodies.islandId[index]));
             });
     }
 
@@ -181,7 +184,6 @@ namespace PS_AGONY2D
 
         memoryTracking.createNode("Wake scratch", getVectorMemoryUsage(wakeScratch), root);
         memoryTracking.createNode("Wake id scratch", getVectorMemoryUsage(wakeIdScratch), root);
-        memoryTracking.createNode("Sleep detector", sleepDetector.getMemoryUsage(), root);
         memoryTracking.createNode("Sleep islands", sleepIslands.getMemoryUsage(), root);
     }
 }

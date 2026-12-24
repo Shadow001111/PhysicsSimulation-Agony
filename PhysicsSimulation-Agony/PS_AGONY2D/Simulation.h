@@ -194,7 +194,7 @@ namespace PS_AGONY2D
 			std::vector<uint8_t>& outMask
 		) const
 		{
-			objectManager.sleepDetector.getQuietMask(outMask, objectManager.bodies, simulationSettings.sleepSpeedThreshold);
+			SleepDetector::getQuietMask(outMask, objectManager.bodies, simulationSettings.sleepSpeedThreshold);
 		}
 
 		ObjectAPI& objects() noexcept { return objectAPI; }

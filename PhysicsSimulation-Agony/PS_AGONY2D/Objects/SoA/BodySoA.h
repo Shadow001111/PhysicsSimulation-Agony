@@ -145,7 +145,7 @@ namespace PS_AGONY2D
 
 		std::optional<BodyData> getBodyData(ObjectDenseIndex index) const noexcept;
 
-		size_t getCount() const noexcept { return liveRange().size(); }
+		size_t getCount() const noexcept { return com.size(); }
 		size_t getMemoryUsage() const noexcept;
 	};
 

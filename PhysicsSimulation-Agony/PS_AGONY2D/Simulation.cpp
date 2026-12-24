@@ -356,6 +356,7 @@ namespace PS_AGONY2D
 		if (sleepingEnabled)
 		{
 			objectManager.updateSleeping(
+				scratchPool,
 				static_cast<float>(deltaTime),
 				simulationSettings.sleepSpeedThreshold,
 				simulationSettings.sleepTimeThreshold,
