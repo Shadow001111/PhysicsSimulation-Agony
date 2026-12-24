@@ -124,7 +124,7 @@ namespace PS_AGONY2D
 		{
 			if (node.leftChildIndex == BvhNode::INVALID_INDEX)
 			{
-				outAABBs.emplace_back(node.minX, node.minY, node.maxX, node.maxY);
+				outAABBs.emplace_back(node.minX, node.maxX, node.minY, node.maxY);
 			}
 		}
 	}
