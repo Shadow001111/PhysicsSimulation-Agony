@@ -2,7 +2,6 @@
 #include "BvhNode.h"
 #include "BvhTree.h"
 #include "QueryShapes.h"
-#include "Math.h"
 
 #include "Common/MemoryUsageTracking.h"
 #include "Common/Types/ExecutionPolicy.h"

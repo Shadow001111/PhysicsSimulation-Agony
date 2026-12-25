@@ -7,7 +7,6 @@ namespace PS_AGONY2D
     constexpr Real ZERO_DIVISION_BOUNDARY = 1e-4;
     constexpr Real ZERO_DIVISION_BOUNDARY_SQUARED = 1e-8; // ZERO_DIVISION_BOUNDARY* ZERO_DIVISION_BOUNDARY;
     constexpr Real SAT_EPSILON = 1e-4;
-    constexpr Real HALF = Real(0.5);
 
     // Fallback normal for coincident circle centers.
     constexpr Vec2 DEFAULT_NORMAL = { 1, 0 };

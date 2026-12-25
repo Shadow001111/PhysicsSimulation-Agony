@@ -449,7 +449,7 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Core.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSoA.h" />
-    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintGroup.h" />
+    <ClInclude Include="Common\Constraints\ConstraintGroup.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\ConstraintStorage.h" />
     <ClInclude Include="Common\Macros\EnumOperators.h" />
     <ClInclude Include="PS_AGONY2D\Objects\AllObjectSoA.h" />
@@ -459,7 +459,7 @@
     <ClInclude Include="PS_AGONY2D\Objects\SoA\AllShapeSoA.h" />
     <ClInclude Include="PS_AGONY2D\Raycast\Raycast.h" />
     <ClInclude Include="Common\MemoryUsageTracking.h" />
-    <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\ContactCache.h" />
+    <ClInclude Include="Common\CollisionDetection\Narrow\ContactCache.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.h" />
     <ClInclude Include="PS_AGONY2D\GroupRanges.h" />
     <ClInclude Include="Common\IslandBuilder.h" />
@@ -503,7 +503,7 @@
     <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\CapsuleSoA.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BvhPairTraversal.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\LeafPairTesting.h" />
-    <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\Math.h" />
+    <ClInclude Include="Common\Math.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\SoA\SliderJointSoA.h" />
     <ClInclude Include="PS_AGONY2D\Solving\MotorSolver.h" />
     <ClInclude Include="PS_AGONY2D\Solving\RevoluteJointSolver.h" />

@@ -235,7 +235,7 @@ namespace PS_AGONY2D
 
                     refEdgeStartLocal = localVertsB[i0];
                     refEdgeEndLocal = localVertsB[i1];
-                    refFaceCenterLocal = (refEdgeStartLocal + refEdgeEndLocal) * HALF;
+                    refFaceCenterLocal = (refEdgeStartLocal + refEdgeEndLocal) * Real(0.5);
 
                     const Vec2 edge = refEdgeEndLocal - refEdgeStartLocal;
                     const Real edgeLenSquared = glm::dot(edge, edge);

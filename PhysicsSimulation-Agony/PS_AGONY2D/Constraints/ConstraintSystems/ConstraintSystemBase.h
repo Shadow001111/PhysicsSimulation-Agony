@@ -1,5 +1,5 @@
 #pragma once
-#include "../ConstraintGroup.h"
+#include "Common/Constraints/ConstraintGroup.h"
 
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 

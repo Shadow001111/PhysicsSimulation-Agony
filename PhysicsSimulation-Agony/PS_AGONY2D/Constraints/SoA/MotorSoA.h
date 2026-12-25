@@ -2,7 +2,7 @@
 #include "Common/ContainerUtilities.h"
 #include "PS_AGONY2D/Types/Types.h"
 #include "Common/HandleTable.h"
-#include "PS_AGONY2D/Constraints/ConstraintGroup.h"
+#include "Common/Constraints/ConstraintGroup.h"
 
 // Define all scalar SoA fields.
 #define PS_AGONY_MOTOR_SOA_SCALAR_FIELDS(F) \

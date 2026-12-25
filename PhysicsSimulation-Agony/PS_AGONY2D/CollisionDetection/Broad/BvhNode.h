@@ -2,8 +2,7 @@
 #include "PS_AGONY2D/Types/Types.h"
 
 #include "Common/Simd.h"
-
-#include "Math.h"
+#include "Common/Math.h"
 
 namespace PS_AGONY2D
 {
@@ -51,6 +50,6 @@ namespace PS_AGONY2D
 		// Upper bound on traversal stack depth for a tree over up to UINT32_MAX
 		// colliders with leaves of size BvhNode::KD_LEAF_SIZE.
 		static constexpr uint64_t MAX_STACK_CAPACITY =
-			2ull * (32ull + BroadPhaseInternal::ceilLog2(UINT32_MAX, BvhNode::KD_LEAF_SIZE)) + 1ull;
+			2ull * (32ull + Math::ceilLog2(UINT32_MAX, BvhNode::KD_LEAF_SIZE)) + 1ull;
 	}
 }

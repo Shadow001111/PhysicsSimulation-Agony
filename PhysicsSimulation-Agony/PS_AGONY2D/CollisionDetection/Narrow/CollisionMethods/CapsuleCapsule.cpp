@@ -62,7 +62,7 @@ namespace PS_AGONY2D
             Real s, t;
             if (hasOverlap)
             {
-                s = HALF * (overlapLo + overlapHi);
+                s = Real(0.5) * (overlapLo + overlapHi);
                 t = clampValue(b * s + f, -halfLengthB, halfLengthB);
             }
             else

@@ -1,6 +1,4 @@
 #pragma once
-#include "PS_AGONY2D/Types/Types.h"
-
 #include "Common/ContainerUtilities.h"
 #include "Common/ScratchStorage/DynamicScratch.h"
 
@@ -10,7 +8,7 @@
 #include <utility>
 #include <xmmintrin.h>
 
-namespace PS_AGONY2D
+namespace PS_AGONY_COMMON
 {
 	struct ContactCacheSlot
 	{

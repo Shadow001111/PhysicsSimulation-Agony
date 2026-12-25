@@ -5,7 +5,7 @@
 
 #include <cstdint>
 
-namespace PS_AGONY2D
+namespace PS_AGONY_COMMON
 {
 	// Dense order [Inactive][Sleeping][Active][Unused], ascending by change frequency like BodyGroup.
 	// Inactive: every body of the constraint is static. Sleeping: attached to a sleeping body.

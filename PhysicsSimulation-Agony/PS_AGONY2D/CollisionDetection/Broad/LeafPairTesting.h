@@ -1,7 +1,6 @@
 #pragma once
 #include "BvhNode.h"
 #include "BvhTreeView.h"
-#include "Math.h"
 
 #include "Common/Simd.h"
 #include "Common/ScratchStorage/DynamicScratch.h"
@@ -33,7 +32,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	{
 		constexpr uint32_t LANES = RealV::lanes;
 		constexpr uint32_t ALL_LANES_MASK = (1u << LANES) - 1u;
-		constexpr uint32_t LANES_LOG2 = ceilLog2(LANES);
+		constexpr uint32_t LANES_LOG2 = Math::ceilLog2(LANES);
 
 		std::array<std::array<uint32_t, Height>, Width> masks{};
 		for (uint32_t i = 0; i < Width; i++)
@@ -47,7 +46,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	}
 
 	inline constexpr uint32_t LEAF_TEST_LANES = RealV::lanes;
-	inline constexpr uint32_t LEAF_TEST_LANES_LOG2 = ceilLog2(LEAF_TEST_LANES);
+	inline constexpr uint32_t LEAF_TEST_LANES_LOG2 = Math::ceilLog2(LEAF_TEST_LANES);
 	inline constexpr auto leafSelfCrossMaskArray = makeMaskArray<BvhNode::KD_LEAF_SIZE, BvhNode::KD_LEAF_SIZE / LEAF_TEST_LANES>();
 	inline constexpr size_t PAIR_PUSH_BUFFER_CAPACITY = 256;
 
