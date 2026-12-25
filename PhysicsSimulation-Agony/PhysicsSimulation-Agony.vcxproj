@@ -353,6 +353,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\..\tracy\public\TracyClient.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Broad\MortonCodes.cpp" />
     <ClCompile Include="Common\Objects\BodySoABase.cpp" />
     <ClCompile Include="Common\Objects\ColliderSoABase.cpp" />
     <ClCompile Include="Common\Scene\StaticEditTracker.cpp" />
@@ -421,6 +422,7 @@
     <ClCompile Include="PS_AGONY2D\Solving\SpringSolver.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\MortonCodes.h" />
     <ClInclude Include="Common\Objects\BodySoABase.h" />
     <ClInclude Include="Common\Objects\ColliderSoABase.h" />
     <ClInclude Include="Common\Profiling\TracyProfiler.h" />

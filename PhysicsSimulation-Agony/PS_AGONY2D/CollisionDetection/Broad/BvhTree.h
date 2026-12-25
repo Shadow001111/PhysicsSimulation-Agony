@@ -110,7 +110,6 @@ namespace PS_AGONY2D
 	private:
 		static AABB gatherCentroids(const AABBSoAViewer& aabbs, IndexRange colliderRange, Real* centroidXPtr, Real* centroidYPtr);
 		static void transformCentroids(uint32_t count, const AABB& bounds, Real* centroidXPtr, Real* centroidYPtr);
-		static void computeMortonCodes(uint32_t count, const Real* centroidXPtr, const Real* centroidYPtr, uint32_t* mortonCodePtr);
 		void sortByMortonCodes(IndexRange colliderRange, uint32_t* mortonCodePtr, PackedIndex* packedSource, PackedIndex* packedTarget);
 		uint32_t buildNodes(uint32_t count, const uint32_t* mortonCodePtr); // Returns leaf count.
 		void fitNodes(const AABBSoAViewer& aabbs, bool isRebuild);

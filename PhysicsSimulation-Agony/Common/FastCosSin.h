@@ -1,7 +1,7 @@
 #pragma once
-#include "Types/FloatingPoint.h"
-
 #include "Simd.h"
+
+#include "Types/FloatingPoint.h"
 
 #include "Ecstasy/Core/Portability.h"
 

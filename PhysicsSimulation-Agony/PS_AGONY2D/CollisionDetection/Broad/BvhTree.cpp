@@ -1,4 +1,5 @@
 #include "BvhTree.h"
+#include "MortonCodes.h"
 
 #include "Common/Simd.h"
 #include "Common/Profiling/TracyProfiler.h"
@@ -8,42 +9,6 @@
 
 namespace PS_AGONY2D
 {
-	namespace
-	{
-		using MortonU32Simd = SimdReg<uint32_t, Simd::REG_MAX_BYTES / sizeof(Real) * sizeof(uint32_t) * 8>;
-		using MortonI32Simd = SimdReg< int32_t, Simd::REG_MAX_BYTES / sizeof(Real) * sizeof(int32_t) * 8>;
-
-		inline uint32_t part1By1(uint32_t x)
-		{
-			x &= 0x0000ffffu;
-			x = (x | (x << 8)) & 0x00FF00FFu;
-			x = (x | (x << 4)) & 0x0F0F0F0Fu;
-			x = (x | (x << 2)) & 0x33333333u;
-			x = (x | (x << 1)) & 0x55555555u;
-			return x;
-		}
-
-		inline uint32_t morton2D(uint32_t x, uint32_t y)
-		{
-			return (part1By1(y) << 1) | part1By1(x);
-		}
-
-		inline MortonU32Simd part1By1Simd(MortonU32Simd x)
-		{
-			x &= MortonU32Simd(0x0000ffffu);
-			x = (x | (x << 8)) & MortonU32Simd(0x00FF00FFu);
-			x = (x | (x << 4)) & MortonU32Simd(0x0F0F0F0Fu);
-			x = (x | (x << 2)) & MortonU32Simd(0x33333333u);
-			x = (x | (x << 1)) & MortonU32Simd(0x55555555u);
-			return x;
-		}
-
-		inline MortonU32Simd morton2DSimd(const MortonU32Simd& x, const MortonU32Simd& y)
-		{
-			return (part1By1Simd(y) << 1) | part1By1Simd(x);
-		}
-	}
-
 	void BvhTree::clear()
 	{
 		nodes.clear();
@@ -87,7 +52,10 @@ namespace PS_AGONY2D
 
 			const AABB bounds = gatherCentroids(aabbs, colliderRange, centroidX.data(), centroidY.data());
 			transformCentroids(count, bounds, centroidX.data(), centroidY.data());
-			computeMortonCodes(count, centroidX.data(), centroidY.data(), mortonCodes.data());
+			{
+				TRACY_SCOPE_N("Compute morton codes");
+				MortonCodes::encode2D<uint32_t, Real>(count, centroidX.data(), centroidY.data(), mortonCodes.data());
+			}
 		}
 
 		// Centroid buffers are reused for sorting.
@@ -243,48 +211,6 @@ namespace PS_AGONY2D
 
 			xPtr[i] = tx;
 			yPtr[i] = ty;
-		}
-	}
-
-	void BvhTree::computeMortonCodes(uint32_t count, const Real* centroidXPtr, const Real* centroidYPtr, uint32_t* mortonCodePtr)
-	{
-		TRACY_SCOPE_N("Compute morton codes");
-
-		const Real* ECSTASY_RESTRICT xPtr = centroidXPtr;
-		const Real* ECSTASY_RESTRICT yPtr = centroidYPtr;
-		uint32_t* ECSTASY_RESTRICT codePtr = mortonCodePtr;
-
-		size_t i = 0;
-
-		// Requires matching lane counts.
-		if constexpr (MortonU32Simd::lanes == RealV::lanes)
-		{
-			// Centroids are in [0, 2^16), so the cheaper signed conversion is safe.
-			for (; i + RealV::lanes <= count; i += RealV::lanes)
-			{
-				const RealV xV = Simd::load(xPtr + i);
-				const MortonU32Simd intX = Simd::as<MortonU32Simd>(
-					Simd::to<MortonI32Simd>(xV)
-				);
-
-				const RealV yV = Simd::load(yPtr + i);
-				const MortonU32Simd intY = Simd::as<MortonU32Simd>(
-					Simd::to<MortonI32Simd>(yV)
-				);
-
-				Simd::store(codePtr + i, morton2DSimd(intX, intY));
-			}
-		}
-
-		for (; i < count; i++)
-		{
-			const int32_t intX = static_cast<int32_t>(xPtr[i]);
-			const int32_t intY = static_cast<int32_t>(yPtr[i]);
-
-			codePtr[i] = morton2D(
-				static_cast<uint32_t>(intX),
-				static_cast<uint32_t>(intY)
-			);
 		}
 	}
 
