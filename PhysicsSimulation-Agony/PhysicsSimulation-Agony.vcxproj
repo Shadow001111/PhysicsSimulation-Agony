@@ -591,7 +591,6 @@
     <ClInclude Include="PS_AGONY3D\CollisionDetection\CCD\ContinuousCollisionDetector.h" />
     <ClInclude Include="PS_AGONY3D\CollisionDetection\CCD\Core.h" />
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\Constants.h" />
-    <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\HelperMethods.h" />
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\AllConstraintSoA.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\AllConstraintSystem.h" />
