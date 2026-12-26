@@ -5,6 +5,9 @@
 #include "Common/Simd.h"
 #include "Common/ContainerUtilities.h"
 #include "Common/ScratchStorage/ScratchPool.h"
+#include "Common/CollisionDetection/Broad/TreeTypes.h"
+
+#include "PS_AGONY2D/Types/AABB.h"
 #include "PS_AGONY2D/Objects/SoA/ColliderSoA.h"
 
 #include "Ecstasy/Core/Portability.h"
@@ -16,48 +19,15 @@
 
 namespace PS_AGONY2D
 {
-	enum class BvhTreeType : uint8_t
-	{
-		Dynamic,
-		Static,
-		Sleeping,
-		COUNT
-	};
-
-	enum class BvhTreeTypeFlag : uint8_t
-	{
-		None = 0,
-		Dynamic = 1 << size_t(BvhTreeType::Dynamic),
-		Static = 1 << size_t(BvhTreeType::Static),
-		Sleeping = 1 << size_t(BvhTreeType::Sleeping),
-		All = (1 << size_t(BvhTreeType::COUNT)) - 1
-	};
-
-	constexpr BvhTreeTypeFlag operator|(BvhTreeTypeFlag a, BvhTreeTypeFlag b) noexcept
-	{
-		return static_cast<BvhTreeTypeFlag>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b));
-	}
-
-	// With 'tree' at the end. Because used for memory collection.
-	constexpr const char* treeTypeToString(BvhTreeType type) noexcept
-	{
-		switch (type)
-		{
-		case BvhTreeType::Dynamic: return "Dynamic tree";
-		case BvhTreeType::Static: return "Static tree";
-		case BvhTreeType::Sleeping: return "Sleeping tree";
-		default: [[unlikely]] return "Unknown tree";
-		}
-	}
+	using namespace PS_AGONY_COMMON;
 
 	// Morton-ordered BVH over a subset of collider AABBs.
 	class BvhTree
 	{
-		struct PackedIndex
-		{
-			uint32_t key;
-			uint32_t colliderIndex;
-		};
+		using MortonCode = uint32_t;
+
+		static constexpr size_t BITS_PER_AXIS = (sizeof(MortonCode) * 8) / 2;
+		static constexpr size_t AXIS_MAX_VALUE = (1ull << BITS_PER_AXIS) - 1;
 
 		struct LeafData
 		{
@@ -67,8 +37,8 @@ namespace PS_AGONY2D
 		struct LeafAABBSoA
 		{
 			CacheLineAlignedVector<LeafData> minX;
-			CacheLineAlignedVector<LeafData> minY;
 			CacheLineAlignedVector<LeafData> maxX;
+			CacheLineAlignedVector<LeafData> minY;
 			CacheLineAlignedVector<LeafData> maxY;
 		};
 
@@ -108,9 +78,20 @@ namespace PS_AGONY2D
 
 		size_t getMemoryUsage() const;
 	private:
-		static AABB gatherCentroids(const AABBSoAViewer& aabbs, IndexRange colliderRange, Real* centroidXPtr, Real* centroidYPtr);
-		static void transformCentroids(uint32_t count, const AABB& bounds, Real* centroidXPtr, Real* centroidYPtr);
-		void sortByMortonCodes(IndexRange colliderRange, uint32_t* mortonCodePtr, PackedIndex* packedSource, PackedIndex* packedTarget);
+		static AABB gatherCentroids(
+			const AABBSoAViewer& aabbs,
+			IndexRange colliderRange,
+			Real* centroidXPtr,
+			Real* centroidYPtr
+		);
+
+		static void transformCentroids(
+			uint32_t count,
+			const AABB& bounds,
+			Real* centroidXPtr,
+			Real* centroidYPtr
+		);
+
 		uint32_t buildNodes(uint32_t count, const uint32_t* mortonCodePtr); // Returns leaf count.
 		void fitNodes(const AABBSoAViewer& aabbs, bool isRebuild);
 	};

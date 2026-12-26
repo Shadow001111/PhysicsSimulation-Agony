@@ -1,7 +1,8 @@
 #pragma once
 #include "BvhNode.h"
 
-#include "PS_AGONY2D/Types/Types.h"
+#include "Common/Types/FloatingPoint.h"
+#include "Common/Types/Dense.h"
 
 namespace PS_AGONY2D
 {

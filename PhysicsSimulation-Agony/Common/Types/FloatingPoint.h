@@ -15,4 +15,6 @@ namespace PS_AGONY_COMMON
 
 	using Mat3 = glm::mat<3, 3, Real>;
 	using Mat4 = glm::mat<4, 4, Real>;
+
+	using Quat = glm::qua<Real>;
 }

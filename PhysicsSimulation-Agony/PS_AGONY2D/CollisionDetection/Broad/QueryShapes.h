@@ -3,6 +3,8 @@
 
 #include "Common/Simd.h"
 
+#include "PS_AGONY2D/Types/AABB.h"
+
 namespace PS_AGONY2D::BroadPhaseInternal
 {
 	struct AABBQuery
@@ -24,19 +26,22 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 		[[nodiscard]] bool overlaps(const BvhNode& node) const noexcept
 		{
-			return node.minX < aabb.maxX && node.maxX > aabb.minX &&
+			return
+				node.minX < aabb.maxX && node.maxX > aabb.minX &&
 				node.minY < aabb.maxY && node.maxY > aabb.minY;
 		}
 
 		[[nodiscard]] bool contains(const BvhNode& node) const noexcept
 		{
-			return node.minX >= aabb.minX && node.maxX <= aabb.maxX &&
+			return
+				node.minX >= aabb.minX && node.maxX <= aabb.maxX &&
 				node.minY >= aabb.minY && node.maxY <= aabb.maxY;
 		}
 
 		[[nodiscard]] auto simdOverlap(RealV minXV, RealV maxXV, RealV minYV, RealV maxYV) const noexcept
 		{
-			return (minXV < aabbMaxXV) & (maxXV > aabbMinXV) &
+			return
+				(minXV < aabbMaxXV) & (maxXV > aabbMinXV) &
 				(minYV < aabbMaxYV) & (maxYV > aabbMinYV);
 		}
 	};

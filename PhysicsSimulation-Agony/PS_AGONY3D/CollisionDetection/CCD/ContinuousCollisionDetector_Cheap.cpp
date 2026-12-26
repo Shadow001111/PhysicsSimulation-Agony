@@ -1,0 +1,43 @@
+#include "ContinuousCollisionDetector.h"
+
+#include "Core.h"
+
+/*
+ * Cheap mode: the mover is a core sphere (radius rc), the static shape is inflated by rc.
+ * The core is smaller than the real shape, so the body stops overlapping and the solver sees a contact.
+ */
+
+namespace PS_AGONY3D
+{
+	void ContinuousCollisionDetector::processCheap(
+		IndexRange shapeRange,
+		const DenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
+		const BodySoA& bodies,
+		const ColliderSoA& colliders,
+		const CcdDetail::StaticSweepData& sweepData
+	)
+	{
+		using namespace CcdDetail;
+
+		const MoverData movers = makeMoverData(
+			bodies, colliders,
+			prevComSB.data(), prevColliderXSB.data(), prevColliderYSB.data(), prevColliderZSB.data(),
+			bodyHitTimeSB.data(), bodyHitShiftSB.data(), settings.fastFactor, MIN_DISPLACEMENT_SQUARED
+		);
+		const Real coreFraction = settings.coreFraction;
+
+		for (size_t shapeIndex = shapeRange.begin; shapeIndex < shapeRange.end; shapeIndex++)
+		{
+			Mover mover;
+			if (!selectMover(movers, colliderIndexPtr[shapeIndex], mover)) continue;
+
+			const Real coreRadius = coreFraction * mover.minExtent;
+			const Real bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, coreRadius), [&](DenseIndex collider, Real bestSoFar)
+				{
+					return castCore(sweepData.shapes, collider, mover.begin, mover.delta, mover.deltaSquaredLength, coreRadius, bestSoFar);
+				});
+
+			if (bestTime < Real(1)) recordHit(movers, hitBodies, mover.body, mover.delta, bestTime);
+		}
+	}
+}

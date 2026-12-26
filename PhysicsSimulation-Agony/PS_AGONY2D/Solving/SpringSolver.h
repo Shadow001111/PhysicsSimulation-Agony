@@ -15,6 +15,8 @@ namespace PS_AGONY2D
 		Vec2 rotatedAnchorA, rotatedAnchorB;
 		Real invEffectiveMass; // 1 / (effectiveMass + gamma).
 		Real bias; // beta * C.
+		Real softness; // gamma.
+		Real accumulatedImpulse;
 	};
 
 	class SpringSolver final : public PairConstraintSolverBase<SpringSolver, BodySoA, SpringSoAViewer, SpringConstraintData>

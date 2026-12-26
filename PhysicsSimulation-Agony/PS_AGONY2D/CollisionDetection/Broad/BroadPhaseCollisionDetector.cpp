@@ -1,6 +1,7 @@
 #include "BroadPhaseCollisionDetector.h"
 #include "LeafPairTesting.h"
-#include "BvhPairTraversal.h"
+
+#include "Common/CollisionDetection/Broad/BvhPairTraversal.h"
 
 #include "Common/Threading.h"
 
@@ -14,6 +15,9 @@
 namespace PS_AGONY2D
 {
 	namespace BPI = BroadPhaseInternal;
+	namespace Traversal = PS_AGONY_COMMON::BroadPhaseInternal::Traversal;
+	namespace LeafPairTesting = BroadPhaseInternal::LeafPairTesting;
+	namespace Detector = PS_AGONY_COMMON::BroadPhaseInternal::Detector;
 
 	namespace
 	{
@@ -39,7 +43,7 @@ namespace PS_AGONY2D
 			const BvhTreeView& dynamicView;
 			const DenseIndex* owner;
 			std::array<uint32_t, BvhNode::KD_LEAF_SIZE> masks;
-			BPI::PairPushBuffer pushBuffer;
+			LeafPairTesting::PairPushBuffer pushBuffer;
 
 			LeafTester(
 				const BvhTreeView& dynamicViewIn,
@@ -51,12 +55,12 @@ namespace PS_AGONY2D
 
 			void self(uint32_t leaf)
 			{
-				BPI::testLeafSelfCross(dynamicView.nodes[leaf], dynamicView, owner, masks.data(), pushBuffer);
+				LeafPairTesting::selfCross(dynamicView.nodes[leaf], dynamicView, owner, masks.data(), pushBuffer);
 			}
 
 			void selfPair(const BvhNodePair& pair)
 			{
-				BPI::testLeafPairCross<true>(
+				LeafPairTesting::pairCross<true>(
 					dynamicView.nodes[pair.a], dynamicView,
 					dynamicView.nodes[pair.b], dynamicView,
 					owner, masks.data(), pushBuffer);
@@ -64,7 +68,7 @@ namespace PS_AGONY2D
 
 			void crossPair(const BvhTreeView& viewA, const BvhTreeView& viewB, const BvhNodePair& pair)
 			{
-				BPI::testLeafPairCross<false>(viewA.nodes[pair.a], viewA, viewB.nodes[pair.b], viewB, nullptr, masks.data(), pushBuffer);
+				LeafPairTesting::pairCross<false>(viewA.nodes[pair.a], viewA, viewB.nodes[pair.b], viewB, nullptr, masks.data(), pushBuffer);
 			}
 
 			void flush()
@@ -77,10 +81,10 @@ namespace PS_AGONY2D
 		};
 	}
 
-	void BroadPhaseCollisionDetector::setDataViewers(const AABBSoAViewer& aabbs, const DenseIndex* colliderBodyIndexIn)
+	void BroadPhaseCollisionDetector::setDataViewers(const AABBSoAViewer& colliderAABBs, const DenseIndex* colliderBodyIndex)
 	{
-		collidersAABB = aabbs;
-		colliderBodyIndex = colliderBodyIndexIn;
+		this->collidersAABB = colliderAABBs;
+		this->colliderBodyIndex = colliderBodyIndex;
 	}
 
 	void BroadPhaseCollisionDetector::resetCollisionData()
@@ -218,8 +222,8 @@ namespace PS_AGONY2D
 		auto selfLeafPairs = scratchPool.acquireDynamic<BvhNodePair>(std::max(internalCount, capacityHints.selfLeafPairs));
 		auto selfLeaves = scratchPool.acquireDynamic<uint32_t>(leafCount);
 
-		std::array<DynamicScratch<BvhNodePair>, CROSS_PAIR_COUNT> crossLeafPairs;
-		for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+		std::array<DynamicScratch<BvhNodePair>, Detector::CROSS_PAIR_COUNT> crossLeafPairs;
+		for (size_t crossIndex = 0; crossIndex < Detector::CROSS_PAIR_COUNT; crossIndex++)
 		{
 			crossLeafPairs[crossIndex] = scratchPool.acquireDynamic<BvhNodePair>(capacityHints.crossLeafPairs[crossIndex]);
 		}
@@ -227,22 +231,22 @@ namespace PS_AGONY2D
 		{
 			TRACY_SCOPE_N("Traverse");
 
-			BPI::traverseRootForInitialPairs(dynamicView.nodes, selfNodePairs, selfLeafPairs, selfLeaves);
+			Traversal::traverseRootForInitialPairs<BvhNode, BPI::MAX_STACK_CAPACITY>(dynamicView.nodes, selfNodePairs, selfLeafPairs, selfLeaves);
 			for (size_t i = selfNodePairs.size(); i-- > 0; )
 			{
-				BPI::traverseNodePairStack(dynamicView.nodes, dynamicView.nodes, selfNodePairs[i], selfLeafPairs);
+				Traversal::traverseNodePairStack<BvhNode, BPI::MAX_STACK_CAPACITY>(dynamicView.nodes, dynamicView.nodes, selfNodePairs[i], selfLeafPairs);
 			}
 
-			for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+			for (size_t crossIndex = 0; crossIndex < Detector::CROSS_PAIR_COUNT; crossIndex++)
 			{
-				const size_t indexA = size_t(CROSS_TREE_PAIRS[crossIndex].first);
-				const size_t indexB = size_t(CROSS_TREE_PAIRS[crossIndex].second);
+				const size_t indexA = size_t(Detector::CROSS_TREE_PAIRS[crossIndex].first);
+				const size_t indexB = size_t(Detector::CROSS_TREE_PAIRS[crossIndex].second);
 				if (trees[indexA].empty() || trees[indexB].empty() || !views[indexA].nodes[0].overlaps(views[indexB].nodes[0]))
 				{
 					continue;
 				}
 
-				BPI::traverseNodePairStack(views[indexA].nodes, views[indexB].nodes, { 0, 0 }, crossLeafPairs[crossIndex]);
+				Traversal::traverseNodePairStack<BvhNode, BPI::MAX_STACK_CAPACITY>(views[indexA].nodes, views[indexB].nodes, { 0, 0 }, crossLeafPairs[crossIndex]);
 			}
 		}
 
@@ -259,10 +263,10 @@ namespace PS_AGONY2D
 			{
 				tester.selfPair(pair);
 			}
-			for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+			for (size_t crossIndex = 0; crossIndex < Detector::CROSS_PAIR_COUNT; crossIndex++)
 			{
-				const auto& viewA = views[size_t(CROSS_TREE_PAIRS[crossIndex].first)];
-				const auto& viewB = views[size_t(CROSS_TREE_PAIRS[crossIndex].second)];
+				const auto& viewA = views[size_t(Detector::CROSS_TREE_PAIRS[crossIndex].first)];
+				const auto& viewB = views[size_t(Detector::CROSS_TREE_PAIRS[crossIndex].second)];
 				for (const BvhNodePair& pair : crossLeafPairs[crossIndex])
 				{
 					tester.crossPair(viewA, viewB, pair);
@@ -273,7 +277,7 @@ namespace PS_AGONY2D
 		}
 
 		capacityHints.selfLeafPairs = selfLeafPairs.size();
-		for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+		for (size_t crossIndex = 0; crossIndex < Detector::CROSS_PAIR_COUNT; crossIndex++)
 		{
 			capacityHints.crossLeafPairs[crossIndex] = crossLeafPairs[crossIndex].size();
 			crossLeafPairs[crossIndex].release();
@@ -293,7 +297,7 @@ namespace PS_AGONY2D
 		}
 		const size_t participants = poolWorkers + 1; // Pool workers + main thread.
 
-		using TaskKind = QueryPairsThreadedResources::TaskKind;
+		using TaskKind = Detector::QueryPairsThreadedResources::TaskKind;
 		auto& resources = queryPairsThreadedResources;
 
 		const auto views = makeViews(trees);
@@ -306,28 +310,28 @@ namespace PS_AGONY2D
 		auto selfNodePairs = scratchPool.acquireDynamic<BvhNodePair>(internalCount);
 		auto selfLeafPairs = scratchPool.acquireDynamic<BvhNodePair>(internalCount);
 		auto selfLeaves = scratchPool.acquireDynamic<uint32_t>(leafCount);
-		std::array<DynamicScratch<BvhNodePair>, CROSS_PAIR_COUNT> crossNodePairs;
+		std::array<DynamicScratch<BvhNodePair>, Detector::CROSS_PAIR_COUNT> crossNodePairs;
 
 		// Initial frontiers (same as single-threaded, so ordering is shared).
 		{
 			TRACY_SCOPE_N("Initial traverse");
 
-			BPI::traverseRootForInitialPairs(dynamicView.nodes, selfNodePairs, selfLeafPairs, selfLeaves);
+			Traversal::traverseRootForInitialPairs<BvhNode, BPI::MAX_STACK_CAPACITY>(dynamicView.nodes, selfNodePairs, selfLeafPairs, selfLeaves);
 
 			const size_t minCrossTasks = participants * CROSS_TASKS_PER_WORKER;
-			for (size_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+			for (size_t crossIndex = 0; crossIndex < Detector::CROSS_PAIR_COUNT; crossIndex++)
 			{
 				crossNodePairs[crossIndex] = scratchPool.acquireDynamic<BvhNodePair>(2 * minCrossTasks);
 
-				const size_t indexA = size_t(CROSS_TREE_PAIRS[crossIndex].first);
-				const size_t indexB = size_t(CROSS_TREE_PAIRS[crossIndex].second);
+				const size_t indexA = size_t(Detector::CROSS_TREE_PAIRS[crossIndex].first);
+				const size_t indexB = size_t(Detector::CROSS_TREE_PAIRS[crossIndex].second);
 				if (trees[indexA].empty() || trees[indexB].empty())
 				{
 					continue;
 				}
 
 				auto expandScratch = scratchPool.acquireDynamic<BvhNodePair>(2 * minCrossTasks);
-				BPI::expandCrossRootPairsOrdered(
+				Traversal::expandCrossRootPairsOrdered(
 					views[indexA].nodes, views[indexB].nodes, minCrossTasks,
 					crossNodePairs[crossIndex], expandScratch);
 				expandScratch.release();
@@ -358,7 +362,7 @@ namespace PS_AGONY2D
 		addRanges(TaskKind::SelfLeaves, 0, selfLeaves.size(), false);
 		addRanges(TaskKind::SelfLeafPairs, 0, selfLeafPairs.size(), false);
 		addRanges(TaskKind::SelfNodes, 0, selfNodePairs.size(), true);
-		for (uint32_t crossIndex = 0; crossIndex < CROSS_PAIR_COUNT; crossIndex++)
+		for (uint32_t crossIndex = 0; crossIndex < Detector::CROSS_PAIR_COUNT; crossIndex++)
 		{
 			addRanges(TaskKind::CrossNodes, crossIndex, crossNodePairs[crossIndex].size(), false);
 		}
@@ -417,7 +421,7 @@ namespace PS_AGONY2D
 						for (uint32_t i = task.end; i-- > task.begin; )
 						{
 							worker.leafPairs.clear();
-							BPI::traverseNodePairStack(dynamicView.nodes, dynamicView.nodes, selfNodePairs[i], worker.leafPairs);
+							Traversal::traverseNodePairStack<BvhNode, BPI::MAX_STACK_CAPACITY>(dynamicView.nodes, dynamicView.nodes, selfNodePairs[i], worker.leafPairs);
 							worker.peakLeafPairCount = std::max(worker.peakLeafPairCount, worker.leafPairs.size());
 							for (const BvhNodePair& pair : worker.leafPairs)
 							{
@@ -428,13 +432,13 @@ namespace PS_AGONY2D
 
 					case TaskKind::CrossNodes:
 					{
-						const auto& viewA = views[size_t(CROSS_TREE_PAIRS[task.pair].first)];
-						const auto& viewB = views[size_t(CROSS_TREE_PAIRS[task.pair].second)];
+						const auto& viewA = views[size_t(Detector::CROSS_TREE_PAIRS[task.pair].first)];
+						const auto& viewB = views[size_t(Detector::CROSS_TREE_PAIRS[task.pair].second)];
 						const auto& nodePairs = crossNodePairs[task.pair];
 						for (uint32_t i = task.begin; i < task.end; i++)
 						{
 							worker.leafPairs.clear();
-							BPI::traverseNodePairStack(viewA.nodes, viewB.nodes, nodePairs[i], worker.leafPairs);
+							Traversal::traverseNodePairStack<BvhNode, BPI::MAX_STACK_CAPACITY>(viewA.nodes, viewB.nodes, nodePairs[i], worker.leafPairs);
 							worker.peakLeafPairCount = std::max(worker.peakLeafPairCount, worker.leafPairs.size());
 							for (const BvhNodePair& pair : worker.leafPairs)
 							{
@@ -474,7 +478,7 @@ namespace PS_AGONY2D
 
 			if (launchCount > 0)
 			{
-				std::vector<uint32_t> threadIndices(launchCount); // TODO: Small allocation on every query.
+				std::vector<uint32_t> threadIndices(launchCount);
 				for (uint32_t i = 0; i < launchCount; i++)
 				{
 					threadIndices[i] = i;

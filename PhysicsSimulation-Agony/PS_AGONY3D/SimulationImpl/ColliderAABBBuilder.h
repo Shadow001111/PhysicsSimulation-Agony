@@ -1,0 +1,7 @@
+#pragma once
+#include "PS_AGONY3D/Objects/AllObjectSoA.h"
+
+namespace PS_AGONY3D
+{
+	void buildSphereAABBs(ColliderSoA& colliders, const SphereSoA& spheres, IndexRange shapeRange);
+}

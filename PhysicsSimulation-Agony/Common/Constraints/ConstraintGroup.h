@@ -11,5 +11,5 @@ namespace PS_AGONY_COMMON
 	// Inactive: every body of the constraint is static. Sleeping: attached to a sleeping body.
 	enum class ConstraintGroup : uint8_t { Inactive, Sleeping, Active, Unused };
 
-    ENUM_CLASS_STEP_OPERATORS(ConstraintGroup)
+	ENUM_CLASS_STEP_OPERATORS(ConstraintGroup)
 }

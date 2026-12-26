@@ -11,16 +11,16 @@
 #include <vector>
 
 #define PS_AGONY_BODY_SOA_BASE_SCALAR_FIELDS(F) \
-    F(mass, Real) \
-    F(invMass, Real) \
-    F(boundRadius, Real) \
-    F(sleepingTimer, float) \
-    F(islandId, uint32_t) \
-    F(sleepIslandId, uint32_t)
+	F(mass, Real) \
+	F(invMass, Real) \
+	F(boundRadius, Real) \
+	F(sleepingTimer, float) \
+	F(islandId, uint32_t) \
+	F(sleepIslandId, uint32_t)
 
 #define PS_AGONY_BODY_SOA_BASE_VECTOR_FIELDS(F) \
-    F(attachments, BodyAttachment) \
-    F(colliderIndices, DenseIndex)
+	F(attachments, BodyAttachment) \
+	F(colliderIndices, DenseIndex)
 
 namespace PS_AGONY_COMMON
 {

@@ -194,7 +194,7 @@ static void renderBroadPhaseSettings(PS_AGONY2D::Simulation::SimulationSettings&
     if (settings.adaptiveTreeRefit)
     {
         ImGui::SameLine(160.0f);
-        sliderReal("Ratio", settings.adpativeTreeRebuildRatio, 1.0f, 2.0f, "%.2f");
+        sliderReal("Ratio", settings.adaptiveTreeRebuildRatio, 1.0f, 2.0f, "%.2f");
     }
 }
 

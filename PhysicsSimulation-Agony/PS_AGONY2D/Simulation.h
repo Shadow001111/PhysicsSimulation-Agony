@@ -74,7 +74,7 @@ namespace PS_AGONY2D
 
 			// BVH.
 			bool adaptiveTreeRefit = true;
-			Real adpativeTreeRebuildRatio = Real(1.5);
+			Real adaptiveTreeRebuildRatio = Real(1.5);
 		};
 	private:
 		// Materials. Declared before sceneEditor, which references it.
@@ -117,9 +117,9 @@ namespace PS_AGONY2D
 		Real simulationRunTimer = 0;
 
 		// Debug data.
-		Real debugDataResetTimeAccumulator = 0;
-		mutable DebugData runtimeDebugData;
-		mutable DebugData debugDataSnaphot;
+		Real debugDataTimeAccumulator = 0;
+		uint32_t debugDataStepCount = 0;
+		DebugData debugDataSnapshot;
 
 		// Interactivity.
 		Interactivity::BodyHolder mainBodyHolder;
@@ -175,7 +175,7 @@ namespace PS_AGONY2D
 		auto getBodyCollisionData() const noexcept { return narrowPhaseCollisionDetector.getBodyCollisionData(); }
 
 		SimulationSettings& getSimulationSettings() noexcept { return simulationSettings; }
-		DebugData getDebugData() const noexcept { return debugDataSnaphot; }
+		DebugData getDebugData() const noexcept { return debugDataSnapshot; }
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const;
 
 		IConstraintSystem& getConstraintSystem(ConstraintType type) noexcept { return constraintStorage.getSystem(type); }

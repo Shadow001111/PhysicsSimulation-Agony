@@ -56,13 +56,13 @@ namespace PS_AGONY2D
 			postUpdate(enableRenderInterpolation);
 
 			scratchPool.giveBackAll();
-
-			updateDebugData(deltaTime, stepCount);
 		}
 		else
 		{
 			refreshSpatialData();
 		}
+
+		updateDebugData(deltaTime, stepCount);
 
 		renderAlpha = clock.getRenderAlpha();
 
@@ -153,7 +153,7 @@ namespace PS_AGONY2D
 		bool anyRotated = false;
 		for (Interactivity::BodyHolder::HeldBody& held : mainBodyHolder.heldBodies)
 		{
-			DenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
+			DenseIndex bodyIndex = objectStorage.bodies.indexOf(held.body);
 			if (bodyIndex >= objectStorage.bodies.getCount()) continue;
 
 			if (objectStorage.bodies.invMass[bodyIndex] == Real(0)) continue;
@@ -278,6 +278,14 @@ namespace PS_AGONY2D
 		if (!simulationSettings.sleepingEnabled) sleepManager.wakeAllBodies();
 		wakeHeldBodies();
 		setDataViewers();
+
+		// Edits don't update collider poses, and continuous collision reads them before integration.
+		if (objectStorage.spatialDirty)
+		{
+			computeRotationCosSin(objectStorage.bodies, objectStorage.bodies.liveRange());
+			computeColliderWorldPositions(objectStorage.colliders.liveRange());
+			computeColliderWorldRotations(objectStorage.colliders.liveRange());
+		}
 
 		// Continuous collision: remember the pre-integration pose (after wakes, they reorder bodies).
 		const bool continuousCollision = simulationSettings.continuousCollisionEnabled;
@@ -623,18 +631,15 @@ namespace PS_AGONY2D
 	{
 		constexpr Real DEBUG_DATA_SWITCH_INTERVAL = 0.25;
 
-		debugDataResetTimeAccumulator += deltaTime;
-		if (debugDataResetTimeAccumulator > DEBUG_DATA_SWITCH_INTERVAL)
-		{
-			debugDataSnaphot = runtimeDebugData;
+		debugDataTimeAccumulator += deltaTime;
+		debugDataStepCount += stepCount;
+		if (debugDataTimeAccumulator < DEBUG_DATA_SWITCH_INTERVAL) return;
 
-			debugDataResetTimeAccumulator = 0.0;
+		debugDataSnapshot.updatesHappened = static_cast<uint32_t>(std::round(debugDataStepCount / debugDataTimeAccumulator));
+		debugDataSnapshot.updatesSupposedToHappen = static_cast<uint32_t>(std::round(Real(1) / simulationSettings.clockSettings.updateInterval));
 
-			runtimeDebugData.updatesHappened = 0;
-		}
-
-		runtimeDebugData.updatesHappened += stepCount / DEBUG_DATA_SWITCH_INTERVAL;
-		runtimeDebugData.updatesSupposedToHappen = std::floor(Real(1.0) / simulationSettings.clockSettings.updateInterval);
+		debugDataTimeAccumulator = 0;
+		debugDataStepCount = 0;
 	}
 
 	void Simulation::rebuildSpatialData()
@@ -670,7 +675,7 @@ namespace PS_AGONY2D
 
 		params.types[size_t(BvhTreeType::Dynamic)] =
 			simulationSettings.adaptiveTreeRefit ? TreeUpdate::RefitAdaptive : TreeUpdate::Rebuild;
-		params.adaptiveRebuildRatio = simulationSettings.adpativeTreeRebuildRatio;
+		params.adaptiveRebuildRatio = simulationSettings.adaptiveTreeRebuildRatio;
 		params.types[size_t(BvhTreeType::Static)] = TreeUpdate::None;
 		params.types[size_t(BvhTreeType::Sleeping)] = TreeUpdate::None;
 
@@ -686,7 +691,7 @@ namespace PS_AGONY2D
 		float* ECSTASY_RESTRICT sleepTimerPtr = objectStorage.bodies.sleepingTimer.data();
 		for (const Interactivity::BodyHolder::HeldBody& held : mainBodyHolder.heldBodies)
 		{
-			const DenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
+			const DenseIndex bodyIndex = objectStorage.bodies.indexOf(held.body);
 			if (bodyIndex >= objectStorage.bodies.getCount()) continue;
 
 			sleepTimerPtr[bodyIndex] = 0.0f;
@@ -866,7 +871,7 @@ namespace PS_AGONY2D
 
 		for (const Interactivity::BodyHolder::HeldBody& held : holder.heldBodies)
 		{
-			const DenseIndex bodyIndex = objectStorage.bodies.indexOfUnchecked(held.body);
+			const DenseIndex bodyIndex = objectStorage.bodies.indexOf(held.body);
 			if (bodyIndex >= objectStorage.bodies.getCount()) continue;
 
 			const Real invMass = objectStorage.bodies.invMass[bodyIndex];

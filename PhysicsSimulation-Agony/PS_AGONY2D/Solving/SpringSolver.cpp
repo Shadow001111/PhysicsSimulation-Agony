@@ -105,6 +105,8 @@ namespace PS_AGONY2D
 			constraintData.rotatedAnchorB = rotatedAnchorB;
 			constraintData.invEffectiveMass = Real(1) / (effectiveMass + gamma);
 			constraintData.bias = beta * lengthError;
+			constraintData.softness = gamma;
+			constraintData.accumulatedImpulse = Real(0);
 		}
 	}
 
@@ -117,13 +119,13 @@ namespace PS_AGONY2D
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
 		const Real* ECSTASY_RESTRICT invInertiaPtr = bodies->invInertia.data();
-		const SpringConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + pass.begin;
+		SpringConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + pass.begin;
 
 		// Main loop.
 		const size_t springCount = pass.size;
 		for (size_t c = 0; c < springCount; c++)
 		{
-			const SpringConstraintData& constraintData = constraintDataPtr[c];
+			SpringConstraintData& constraintData = constraintDataPtr[c];
 			if (constraintData.invEffectiveMass == Real(0)) continue;
 
 			// Get body indices.
@@ -156,7 +158,8 @@ namespace PS_AGONY2D
 			const Real velocityError = glm::dot(relativeVelocity, dir);
 
 			// Compute impulse.
-			const Real impulseMag = (velocityError + constraintData.bias) * constraintData.invEffectiveMass;
+			const Real impulseMag = (velocityError + constraintData.bias - constraintData.softness * constraintData.accumulatedImpulse) * constraintData.invEffectiveMass;
+			constraintData.accumulatedImpulse += impulseMag;
 			const Vec2 impulse = dir * impulseMag;
 
 			// Apply impulse.

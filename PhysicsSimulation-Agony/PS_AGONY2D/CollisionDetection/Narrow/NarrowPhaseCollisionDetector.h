@@ -1,6 +1,5 @@
 #pragma once
 #include "PS_AGONY2D/Objects/AllObjectSoA.h"
-#include "PS_AGONY2D/Types/Types.h"
 
 #include "Common/CollisionDetection/Narrow/ContactCache.h"
 #include "Common/SymmetricMatrix.h"

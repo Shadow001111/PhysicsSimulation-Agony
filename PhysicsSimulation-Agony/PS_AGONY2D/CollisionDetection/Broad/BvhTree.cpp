@@ -3,12 +3,15 @@
 
 #include "Common/Simd.h"
 #include "Common/Profiling/TracyProfiler.h"
+#include "Common/CollisionDetection/Broad/SortByMorton.h"
 
 #include <algorithm>
 #include <limits>
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON::BroadPhaseInternal;
+
 	void BvhTree::clear()
 	{
 		nodes.clear();
@@ -45,7 +48,7 @@ namespace PS_AGONY2D
 		nodes.reserve(count / 4 + 1);
 		colliderIndices.resize(count);
 
-		ScratchSpan<uint32_t> mortonCodes = scratchPool.acquireSpan<uint32_t>(count);
+		ScratchSpan<MortonCode> mortonCodes = scratchPool.acquireSpan<MortonCode>(count);
 		{
 			ScratchSpan<Real> centroidX = scratchPool.acquireSpan<Real>(count);
 			ScratchSpan<Real> centroidY = scratchPool.acquireSpan<Real>(count);
@@ -54,16 +57,13 @@ namespace PS_AGONY2D
 			transformCentroids(count, bounds, centroidX.data(), centroidY.data());
 			{
 				TRACY_SCOPE_N("Compute morton codes");
-				MortonCodes::encode2D<uint32_t, Real>(count, centroidX.data(), centroidY.data(), mortonCodes.data());
+				MortonCodes::encode2D<MortonCode, Real>(count, centroidX.data(), centroidY.data(), mortonCodes.data());
 			}
 		}
-
-		// Centroid buffers are reused for sorting.
 		{
-			ScratchSpan<PackedIndex> packedSource = scratchPool.acquireSpan<PackedIndex>(count);
-			ScratchSpan<PackedIndex> packedTarget = scratchPool.acquireSpan<PackedIndex>(count);
-
-			sortByMortonCodes(colliderRange, mortonCodes.data(), packedSource.data(), packedTarget.data());
+			TRACY_SCOPE_N("Sort indices by morton codes");
+			// Profiling also touches scratch memory allocation :(.
+			SortByMorton::packedRadix8(scratchPool, colliderRange, mortonCodes.data(), colliderIndices.data());
 		}
 
 		const uint32_t leafCount = buildNodes(count, mortonCodes.data());
@@ -114,13 +114,18 @@ namespace PS_AGONY2D
 
 	// Gathers 2*centroid (min + max) and returns the
 	// bounds of the gathered AABBs.
-	AABB BvhTree::gatherCentroids(const AABBSoAViewer& aabbs, IndexRange colliderRange, Real* centroidXPtr, Real* centroidYPtr)
+	AABB BvhTree::gatherCentroids(
+		const AABBSoAViewer& aabbs,
+		IndexRange colliderRange,
+		Real* centroidXPtr,
+		Real* centroidYPtr
+	)
 	{
 		TRACY_SCOPE_N("Gather centroids");
 
 		const Real* ECSTASY_RESTRICT minXPtr = aabbs.minX + colliderRange.begin;
-		const Real* ECSTASY_RESTRICT minYPtr = aabbs.minY + colliderRange.begin;
 		const Real* ECSTASY_RESTRICT maxXPtr = aabbs.maxX + colliderRange.begin;
+		const Real* ECSTASY_RESTRICT minYPtr = aabbs.minY + colliderRange.begin;
 		const Real* ECSTASY_RESTRICT maxYPtr = aabbs.maxY + colliderRange.begin;
 
 		Real* ECSTASY_RESTRICT sumXPtr = centroidXPtr;
@@ -128,8 +133,8 @@ namespace PS_AGONY2D
 
 		AABB bounds{
 			.minX = std::numeric_limits<Real>::max(),
-			.minY = std::numeric_limits<Real>::max(),
 			.maxX = -std::numeric_limits<Real>::max(),
+			.minY = std::numeric_limits<Real>::max(),
 			.maxY = -std::numeric_limits<Real>::max()
 		};
 
@@ -137,23 +142,28 @@ namespace PS_AGONY2D
 		for (size_t i = 0; i < colliderRange.size(); i++)
 		{
 			const Real minX = minXPtr[i];
-			const Real minY = minYPtr[i];
 			const Real maxX = maxXPtr[i];
+			const Real minY = minYPtr[i];
 			const Real maxY = maxYPtr[i];
 
 			sumXPtr[i] = minX + maxX;
 			sumYPtr[i] = minY + maxY;
 
 			bounds.minX = std::fmin(bounds.minX, minX);
-			bounds.minY = std::fmin(bounds.minY, minY);
 			bounds.maxX = std::fmax(bounds.maxX, maxX);
+			bounds.minY = std::fmin(bounds.minY, minY);
 			bounds.maxY = std::fmax(bounds.maxY, maxY);
 		}
 		return bounds;
 	}
 
-	// In place: 2*centroid -> centroid scaled to [0, 0xFFFF].
-	void BvhTree::transformCentroids(uint32_t count, const AABB& bounds, Real* centroidXPtr, Real* centroidYPtr)
+	// In place: 2*centroid -> centroid scaled to [0, AXIS_MAX_VALUE].
+	void BvhTree::transformCentroids(
+		uint32_t count,
+		const AABB& bounds,
+		Real* centroidXPtr,
+		Real* centroidYPtr
+	)
 	{
 		TRACY_SCOPE_N("Transform centroids");
 
@@ -162,7 +172,7 @@ namespace PS_AGONY2D
 		const Real maxX = std::fmax(bounds.maxX, bounds.minX + MIN_EXTENT);
 		const Real maxY = std::fmax(bounds.maxY, bounds.minY + MIN_EXTENT);
 
-		constexpr Real MAX_COORDINATE = Real(0xFFFFu);
+		constexpr Real MAX_COORDINATE = Real(AXIS_MAX_VALUE);
 		const Real scaleX = MAX_COORDINATE / (maxX - bounds.minX);
 		const Real scaleY = MAX_COORDINATE / (maxY - bounds.minY);
 
@@ -211,77 +221,6 @@ namespace PS_AGONY2D
 
 			xPtr[i] = tx;
 			yPtr[i] = ty;
-		}
-	}
-
-	void BvhTree::sortByMortonCodes(IndexRange colliderRange, uint32_t* mortonCodePtr, PackedIndex* packedSource, PackedIndex* packedTarget)
-	{
-		TRACY_SCOPE_N("Sort indices by morton codes");
-
-		constexpr uint32_t RADIX_BITS = 8;
-		constexpr uint32_t RADIX_SIZE = 1u << RADIX_BITS;
-		constexpr uint32_t RADIX_MASK = RADIX_SIZE - 1u;
-
-		const uint32_t count = static_cast<uint32_t>(colliderRange.size());
-
-		uint32_t* ECSTASY_RESTRICT codePtr = mortonCodePtr;
-
-		PackedIndex* ECSTASY_RESTRICT source = packedSource;
-		PackedIndex* ECSTASY_RESTRICT target = packedTarget;
-
-		for (uint32_t i = 0; i < count; i++)
-		{
-			source[i].key = codePtr[i];
-			source[i].colliderIndex = colliderRange.begin + i;
-		}
-
-		alignas(64) uint32_t counts[4][RADIX_SIZE] = {};
-
-		// Separate from the packing pass for performance.
-		for (uint32_t i = 0; i < count; i++)
-		{
-			const uint32_t key = source[i].key;
-			counts[0][key & 0xFF]++;
-			counts[1][(key >> 8) & 0xFF]++;
-			counts[2][(key >> 16) & 0xFF]++;
-			counts[3][(key >> 24) & 0xFF]++;
-		}
-
-		auto radixPass = [&](
-			uint32_t shift,
-			const PackedIndex* ECSTASY_RESTRICT src,
-			PackedIndex* ECSTASY_RESTRICT dst,
-			uint32_t* ECSTASY_RESTRICT countSegment)
-			{
-				// Exclusive prefix sum.
-				uint32_t sum = 0;
-				for (uint32_t i = 0; i < RADIX_SIZE; i++)
-				{
-					const uint32_t bucketCount = countSegment[i];
-					countSegment[i] = sum;
-					sum += bucketCount;
-				}
-
-				// Stable scatter.
-				for (uint32_t i = 0; i < count; i++)
-				{
-					const PackedIndex item = src[i];
-					dst[countSegment[(item.key >> shift) & RADIX_MASK]++] = item;
-				}
-			};
-
-		radixPass(0, source, target, counts[0]);
-		radixPass(8, target, source, counts[1]);
-		radixPass(16, source, target, counts[2]);
-		radixPass(24, target, source, counts[3]);
-
-		// Separate from the last radix pass for performance.
-		DenseIndex* ECSTASY_RESTRICT outIndexPtr = colliderIndices.data();
-		for (uint32_t i = 0; i < count; i++)
-		{
-			const PackedIndex item = source[i];
-			outIndexPtr[i] = item.colliderIndex;
-			codePtr[i] = item.key;
 		}
 	}
 
@@ -416,7 +355,7 @@ namespace PS_AGONY2D
 				const auto maxV = Simd::max(leftV, rightV);
 				const auto result = Simd::blendv(minV, maxV, minMaxBlendMask);
 				Simd::storeu(&node.minX, result);
-				sum += (node.maxX - node.minX) + (node.maxY - node.minY);
+				sum += node.measure();
 				continue;
 			}
 
@@ -509,7 +448,7 @@ namespace PS_AGONY2D
 				}
 			}
 
-			sum += (node.maxX - node.minX) + (node.maxY - node.minY);
+			sum += node.measure();
 		}
 
 		perimeterSum = sum;

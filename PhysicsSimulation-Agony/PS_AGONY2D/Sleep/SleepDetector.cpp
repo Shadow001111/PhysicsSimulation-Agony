@@ -8,102 +8,113 @@
 
 namespace PS_AGONY2D
 {
-    SleepDetector::Result SleepDetector::findSleepyBodies(
-        ScratchPool& scratchPool,
-        BodySoA& bodies,
-        float deltaTime,
-        Real speedThreshold,
-        float sleepTimeThreshold,
-        uint32_t islandCount,
-        const Interactivity::BodyHolder& holder,
-        SleepIslands& sleepIslands
-    )
-    {
-        const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);
-        if (dynamic.empty()) return {};
+	namespace
+	{
+		// Fastest point of the body must not exceed the threshold.
+		inline bool isQuiet(const Vec2& velocity, const Real& angularVelocity, Real boundRadius, Real speedThreshold) noexcept
+		{
+			const Real quietLimit = speedThreshold - glm::length(angularVelocity) * boundRadius;
+			return (quietLimit >= Real(0)) && (glm::dot(velocity, velocity) <= quietLimit * quietLimit);
+		}
+	}
 
-        TRACY_SCOPE_N("Find sleepy bodies");
+	SleepDetector::Result SleepDetector::findSleepyBodies(
+		ScratchPool& scratchPool,
+		BodySoA& bodies,
+		float deltaTime,
+		Real speedThreshold,
+		float sleepTimeThreshold,
+		uint32_t islandCount,
+		const Interactivity::BodyHolder& holder,
+		SleepIslands& sleepIslands
+	)
+	{
+		const IndexRange dynamicRange = bodies.range(BodyGroup::Dynamic);
+		if (dynamicRange.empty()) return {};
 
-        float* ECSTASY_RESTRICT sleepingTimerPtr = bodies.sleepingTimer.data();
-        const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
-        const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
-        const Real* ECSTASY_RESTRICT boundRadiusPtr = bodies.boundRadius.data();
-        const uint32_t* ECSTASY_RESTRICT islandIndexPtr = bodies.islandId.data();
+		TRACY_SCOPE_N("Find sleepy bodies");
 
-        // Flag slot = islandId + 1. NO_ISLAND (bodies woken after the islands were built) wraps to slot 0, which stays 0.
+		float* ECSTASY_RESTRICT sleepingTimerPtr = bodies.sleepingTimer.data();
+		const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
+		const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data();
+		const Real* ECSTASY_RESTRICT boundRadiusPtr = bodies.boundRadius.data();
+		const uint32_t* ECSTASY_RESTRICT islandIndexPtr = bodies.islandId.data();
 
-        Result result{};
+		Result result{};
 
-        result.sleepyBodies = scratchPool.acquireDynamic<DenseIndex>(dynamic.size() / 4);
-        result.islandSleepFlags = scratchPool.acquireSpan<uint32_t>(size_t(islandCount) + 1);
+		result.sleepyBodies = scratchPool.acquireDynamic<DenseIndex>(dynamicRange.size() / 4);
+		result.islandSleepFlags = scratchPool.acquireSpan<uint32_t>(size_t(islandCount) + 1);
 
-        std::ranges::fill(result.islandSleepFlags.view(), 1u);
-        result.islandSleepFlags[0] = 0;
+		std::ranges::fill(result.islandSleepFlags.view(), 1u);
+		result.islandSleepFlags[0] = 0;
 
-        uint32_t* ECSTASY_RESTRICT shiftedIslandFlags = result.islandSleepFlags.data() + 1;
+		// Flag slot = islandId + 1, in 32 bits: NO_ISLAND wraps to slot 0, which stays 0.
+		uint32_t* ECSTASY_RESTRICT islandFlagPtr = result.islandSleepFlags.data();
 
-        // Zero timer (not quiet) never passes, so a zero threshold needs a strict compare.
-        const float timerGate = std::fmax(sleepTimeThreshold, 0.0f);
+		// Zero timer (not quiet) never passes, so a zero threshold needs a strict compare.
+		const float timerGate = std::fmax(sleepTimeThreshold, 0.0f);
 
-        // Timers, and AND-reduce readiness per island.
-        // Note: Slower with SIMD.
-        for (DenseIndex bodyIndex = dynamic.begin; bodyIndex < dynamic.end; bodyIndex++)
-        {
-            const Vec2 velocity = velocityPtr[bodyIndex];
-            const Real speedSquared = velocity.x * velocity.x + velocity.y * velocity.y;
-            const Real quietLimit = speedThreshold - std::fabs(angularVelocityPtr[bodyIndex]) * boundRadiusPtr[bodyIndex];
+		// Timers, and AND-reduce readiness per island.
+		// Note: Slower with SIMD.
+		for (DenseIndex bodyIndex = dynamicRange.begin; bodyIndex < dynamicRange.end; bodyIndex++)
+		{
+			const bool quietMask = isQuiet(
+				velocityPtr[bodyIndex], angularVelocityPtr[bodyIndex], boundRadiusPtr[bodyIndex], speedThreshold
+			);
 
-            const bool quietMask = (quietLimit >= Real(0)) && (speedSquared <= quietLimit * quietLimit);
+			const float timer = (sleepingTimerPtr[bodyIndex] + deltaTime) * float(quietMask);
+			sleepingTimerPtr[bodyIndex] = timer;
 
-            const float timer = (sleepingTimerPtr[bodyIndex] + deltaTime) * float(quietMask);
-            sleepingTimerPtr[bodyIndex] = timer;
+			islandFlagPtr[islandIndexPtr[bodyIndex] + 1] &= uint32_t(timer > timerGate);
+		}
 
-            shiftedIslandFlags[islandIndexPtr[bodyIndex]] &= uint32_t(timer > timerGate);
-        }
+		for (const Interactivity::BodyHolder::HeldBody& held : holder.heldBodies)
+		{
+			const DenseIndex bodyIndex = bodies.indexOf(held.body);
+			if (bodyIndex - dynamicRange.begin < dynamicRange.size())
+			{
+				islandFlagPtr[islandIndexPtr[bodyIndex] + 1] = 0;
+			}
+		}
 
-        for (const Interactivity::BodyHolder::HeldBody& held : holder.heldBodies)
-        {
-            const DenseIndex bodyIndex = bodies.indexOfUnchecked(held.body);
-            if (bodyIndex - dynamic.begin < dynamic.size())
-            {
-                shiftedIslandFlags[islandIndexPtr[bodyIndex]] = 0;
-            }
-        }
+		for (DenseIndex bodyIndex = dynamicRange.begin; bodyIndex < dynamicRange.end; bodyIndex++)
+		{
+			uint32_t& islandFlag = islandFlagPtr[islandIndexPtr[bodyIndex] + 1];
+			if (islandFlag == 0)
+			{
+				continue;
+			}
+			if (islandFlag == 1)
+			{
+				islandFlag = sleepIslands.newIslandId();
+			}
+			result.sleepyBodies.push_back(bodyIndex);
+		}
 
-        for (DenseIndex bodyIndex = dynamic.begin; bodyIndex < dynamic.end; bodyIndex++)
-        {
-            uint32_t& flag = shiftedIslandFlags[islandIndexPtr[bodyIndex]];
-            if (flag == 0) continue;
-            if (flag == 1) flag = sleepIslands.newIslandId();
-            result.sleepyBodies.push_back(bodyIndex);
-        }
+		return result;
+	}
 
-        return result;
-    }
+	void SleepDetector::getQuietMask(
+		std::vector<uint8_t>& outMask,
+		const BodySoA& bodies,
+		Real speedThreshold
+	)
+	{
+		const IndexRange dynamicRange = bodies.range(BodyGroup::Dynamic);
+		outMask.resize(dynamicRange.size());
+		if (dynamicRange.empty()) return;
 
-    void SleepDetector::getQuietMask(
-        std::vector<uint8_t>& outMask,
-        const BodySoA& bodies,
-        Real speedThreshold
-    )
-    {
-        const IndexRange dynamic = bodies.range(BodyGroup::Dynamic);
-        outMask.resize(dynamic.size());
-        if (dynamic.empty()) return;
+		TRACY_SCOPE_N("Get quiet mask");
 
-        TRACY_SCOPE_N("Get quiet mask");
+		const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data() + dynamicRange.begin;
+		const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data() + dynamicRange.begin;
+		const Real* ECSTASY_RESTRICT boundRadiusPtr = bodies.boundRadius.data() + dynamicRange.begin;
 
-        const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data() + dynamic.begin;
-        const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data() + dynamic.begin;
-        const Real* ECSTASY_RESTRICT boundRadiusPtr = bodies.boundRadius.data() + dynamic.begin;
-
-        for (DenseIndex i = 0; i < dynamic.size(); i++)
-        {
-            const Vec2 velocity = velocityPtr[i];
-            const Real speedSquared = velocity.x * velocity.x + velocity.y * velocity.y;
-            const Real quietLimit = speedThreshold - std::fabs(angularVelocityPtr[i]) * boundRadiusPtr[i];
-
-            outMask[i] = (quietLimit >= Real(0)) && (speedSquared <= quietLimit * quietLimit);
-        }
-    }
+		for (DenseIndex maskIndex = 0; maskIndex < dynamicRange.size(); maskIndex++)
+		{
+			outMask[maskIndex] = isQuiet(
+				velocityPtr[maskIndex], angularVelocityPtr[maskIndex], boundRadiusPtr[maskIndex], speedThreshold
+			);
+		}
+	}
 }

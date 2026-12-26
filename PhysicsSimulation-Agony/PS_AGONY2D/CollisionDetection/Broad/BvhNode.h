@@ -1,11 +1,12 @@
 #pragma once
-#include "PS_AGONY2D/Types/Types.h"
-
 #include "Common/Simd.h"
 #include "Common/Math.h"
+#include "Common/Types/FloatingPoint.h"
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	// Note: Splitting on cold and hot didn't help.
 	struct BvhNode
 	{
@@ -36,13 +37,11 @@ namespace PS_AGONY2D
 				minX < other.maxX && maxX > other.minX &&
 				minY < other.maxY && maxY > other.minY;
 		}
-	};
 
-	struct BvhNodePair
-	{
-		uint32_t a, b;
-
-		BvhNodePair swap() const noexcept { return { b, a }; }
+		inline Real measure() const noexcept
+		{
+			return (maxX - minX) * (maxY - minY);
+		}
 	};
 
 	namespace BroadPhaseInternal

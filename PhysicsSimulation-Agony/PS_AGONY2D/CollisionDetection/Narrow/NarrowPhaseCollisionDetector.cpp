@@ -3,8 +3,8 @@
 #include "Constants.h"
 
 #include "Common/Threading.h"
-
 #include "Common/Profiling/TracyProfiler.h"
+
 #include "Ecstasy/Core/Portability.h"
 
 #include <algorithm>

@@ -1,0 +1,184 @@
+#pragma once
+#include "Common/Solving/SolverBase.h"
+
+#include "Common/ScratchStorage/ScratchPool.h"
+
+#include "PS_AGONY3D/Objects/SoA/BodySoA.h"
+#include "PS_AGONY3D/Objects/SoA/ColliderSoA.h"
+
+#include "PS_AGONY3D/CollisionDetection/Narrow/NarrowPhaseCollisionDetector.h"
+
+#include "Common/Types/Material.h"
+#include "PS_AGONY3D/Types/CollisionEvent.h"
+
+#include <array>
+#include <span>
+
+namespace PS_AGONY3D
+{
+	using namespace PS_AGONY_COMMON;
+
+	class CollisionSolver : public SolverBase
+	{
+		// Structures / classes.
+
+		struct VelocityConstraintData
+		{
+			struct ContactData
+			{
+				Vec3 rA, rB; // Contact point relative to the centers of mass.
+				Real normalMass;
+				Real tangentMass1, tangentMass2;
+				Real velocityBias;
+			};
+
+			std::array<ContactData, 4> points;
+		};
+
+		struct FrictionData
+		{
+			Real staticFriction;
+			Real dynamicFriction;
+		};
+
+		// Lean per-constraint streams: the solver loops never touch the full BodyCollisionData
+		// (colliders, contact points, ids, penetration). Built once in computeConstraintData.
+		struct VelocityHotData
+		{
+			DenseIndex bodyA, bodyB;
+			Vec3 normal;
+			Vec3 tangent1, tangent2;
+			uint32_t contactCount;
+			std::array<PersistentImpulses, 4> impulses; // Working copy; scattered back to the detector's data at the end.
+			Real invMassA, invMassB;
+			SymmetricMat3 invInertiaA, invInertiaB; // World space.
+		};
+
+		struct PositionHotData
+		{
+			DenseIndex bodyA, bodyB;
+			Vec3 normal;
+			Real penetrationBase;
+		};
+
+		struct BodyVelocities
+		{
+			Vec3 linearA, linearB;
+			Vec3 angularA, angularB;
+		};
+
+		struct Settings
+		{
+			static constexpr Real RESTITUTION_VELOCITY_THRESHOLD = 0.5;
+
+			// Baumgarte stabilization.
+			const Real positionCorrectionPercent = 0.5;
+			const Real positionCorrectionSlop = 0.001;
+		};
+
+		struct alignas(64) WorkerEventBuffer
+		{
+			CacheLineAlignedVector<CollisionEvent> events;
+		};
+
+		// Member fields.
+
+		BodySoA* bodies = nullptr;
+		const Material* materials = nullptr;
+		ColliderSoAViewer colliders;
+
+		CacheLineAlignedVector<DensePair> collidingBodyPairs;
+
+		std::span<VelocityHotData> velocityHotContainer;
+		std::span<PositionHotData> positionHotContainer;
+		std::span<VelocityConstraintData> velocityConstraintContainer;
+		std::span<FrictionData> frictionDataContainer;
+
+		// Collision events, recorded in computeConstraintData in solving order (deterministic). Cleared every solve.
+		CacheLineAlignedVector<CollisionEvent> collisionEvents;
+		bool recordCollisionEvents = false;
+
+		Settings simulationSettings;
+	public:
+		CollisionSolver() = default;
+		~CollisionSolver() override = default;
+		CollisionSolver(const CollisionSolver&) = delete;
+		CollisionSolver& operator=(const CollisionSolver&) = delete;
+		CollisionSolver(CollisionSolver&&) = delete;
+		CollisionSolver& operator=(CollisionSolver&&) = delete;
+
+		void setDataViewers(
+			BodySoA& bodies,
+			const ColliderSoAViewer& colliders,
+			const Material* materials
+		);
+
+		// Fills internal array with colliders' owners.
+		// Must be called before solving.
+		std::span<const DensePair> fillCollidingBodyPairs(std::span<const CollisionData> collisionData);
+
+		void solveCollisions(
+			ScratchPool& scratchPool,
+			std::span<CollisionData> collisionData,
+			uint32_t velocityIterations,
+			uint32_t positionIterations
+		);
+
+		void resetCollisionData();
+
+		// Runtime gate. When false, the solver does no event work at all.
+		void setCollisionEventRecording(bool enabled);
+
+		// Valid until the next solveCollisions/reportNoCollisions.
+		std::span<const CollisionEvent> getCollisionEvents() const noexcept { return collisionEvents; }
+
+		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const override;
+	private:
+		// Collision constraint solving.
+
+		size_t planWorkerCount(size_t collisionCount) const;
+
+		// Builds all constraint streams. If 'order' is not null, constraint c is built from source[order[c]].
+		void computeConstraintData(
+			std::span<CollisionData> source,
+			const size_t* order,
+			size_t workerCount = 1
+		);
+
+		// Writes the solved impulses back to the detector's persistent contact data.
+		void scatterImpulses(std::span<CollisionData> target, const size_t* order) const;
+
+		void applyWarmStarting(SolvingPlan::Pass pass);
+
+		void solveVelocityConstraints(SolvingPlan::Pass pass);
+
+		void solvePositionConstraints(SolvingPlan::Pass pass);
+
+		void solveConstraintsThreaded(
+			uint32_t velocityIterations,
+			uint32_t positionIterations
+		);
+	private:
+		static void solveNormal(
+			const VelocityConstraintData::ContactData& contactData,
+			const VelocityHotData& collisionData,
+			PersistentImpulses& impulses,
+			BodyVelocities& velocities
+		);
+
+		static void solveFriction(
+			const VelocityConstraintData::ContactData& contactData,
+			const VelocityHotData& collisionData,
+			PersistentImpulses& impulses,
+			BodyVelocities& velocities,
+			const FrictionData& frictionData
+		);
+
+		static void applyImpulse(
+			const VelocityConstraintData::ContactData& contactData,
+			const VelocityHotData& collisionData,
+			BodyVelocities& velocities,
+			const Vec3& impulse
+		);
+	};
+}

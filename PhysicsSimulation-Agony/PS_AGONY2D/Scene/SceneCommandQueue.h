@@ -8,7 +8,6 @@
 
 namespace PS_AGONY2D
 {
-	// Body commands must stay before SetColliderLocalOffset (used to route resolution).
 	enum class SceneCommandType : uint8_t
 	{
 		DestroyBody,

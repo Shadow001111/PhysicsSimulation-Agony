@@ -1,0 +1,63 @@
+#include "ContinuousCollisionDetector.h"
+
+#include "Core.h"
+
+/*
+ * Exact mode: the mover is its real shape.
+ *   sphere mover -> core cast with the sphere radius.
+ * The hit time is moved slightly later, so the body keeps a small overlap and the solver sees a contact.
+ * A start already overlapping and moving inward (more than the overlap left at impact) is a hit at time 0.
+ */
+
+namespace PS_AGONY3D
+{
+	template<ColliderShapeType Type>
+	void ContinuousCollisionDetector::processExact(
+		IndexRange shapeRange,
+		const DenseIndex* ECSTASY_RESTRICT colliderIndexPtr,
+		const BodySoA& bodies,
+		const ColliderSoA& colliders,
+		const CcdDetail::StaticSweepData& sweepData
+	)
+	{
+		using namespace CcdDetail;
+
+		const MoverData movers = makeMoverData(
+			bodies, colliders,
+			prevComSB.data(), prevColliderXSB.data(), prevColliderYSB.data(), prevColliderZSB.data(),
+			bodyHitTimeSB.data(), bodyHitShiftSB.data(), settings.fastFactor, MIN_DISPLACEMENT_SQUARED
+		);
+		const Real penetrationFraction = settings.penetrationFraction;
+
+		for (size_t shapeIndex = shapeRange.begin; shapeIndex < shapeRange.end; shapeIndex++)
+		{
+			const DenseIndex colliderIndex = colliderIndexPtr[shapeIndex];
+			Mover mover;
+			if (!selectMover(movers, colliderIndex, mover)) continue;
+
+			const Real skin = penetrationFraction * mover.minExtent;
+			Real bestTime;
+			if constexpr (Type == ColliderShapeType::Sphere)
+			{
+				const Real radius = sweepData.shapes.sphereRadius[sweepData.shapes.shapeIndex[colliderIndex]];
+				bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, radius), [&](DenseIndex collider, Real bestSoFar)
+					{
+						return castCore(sweepData.shapes, collider, mover.begin, mover.delta, mover.deltaSquaredLength, radius, bestSoFar, skin);
+					});
+			}
+
+			if (bestTime >= Real(1)) continue;
+
+			if (bestTime > Real(0)) bestTime = std::fmin(bestTime + skin / std::sqrt(mover.deltaSquaredLength), Real(1));
+			if (bestTime < Real(1)) recordHit(movers, hitBodies, mover.body, mover.delta, bestTime);
+		}
+	}
+
+	#define INSTANTIATE(type) \
+	template void ContinuousCollisionDetector::processExact<type>( \
+		IndexRange, const DenseIndex*, const BodySoA&, const ColliderSoA&, const CcdDetail::StaticSweepData&)
+
+	INSTANTIATE(ColliderShapeType::Sphere);
+
+	#undef INSTANTIATE
+}

@@ -1,5 +1,4 @@
 #pragma once
-#include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 
 namespace PS_AGONY2D::Integrator

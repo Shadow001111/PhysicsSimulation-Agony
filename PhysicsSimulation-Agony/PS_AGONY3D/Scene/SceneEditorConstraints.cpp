@@ -1,0 +1,35 @@
+#include "SceneEditor.h"
+
+namespace PS_AGONY3D
+{
+	std::optional<Handle> SceneEditor::createSpring(const SpringConstraintSystem::CreateParams& params)
+	{
+		if (!bodies.isValid(params.bodyHandleA) || !bodies.isValid(params.bodyHandleB)) return std::nullopt;
+
+		// Waking reorders bodies, so indices are read afterwards.
+		sleepManager.wakeBody(bodies.indexOfUnchecked(params.bodyHandleA));
+		sleepManager.wakeBody(bodies.indexOfUnchecked(params.bodyHandleB));
+
+		return constraintStorage.create<SpringConstraintSystem>(
+			bodies, bodies.indexOfUnchecked(params.bodyHandleA), bodies.indexOfUnchecked(params.bodyHandleB), params
+		);
+	}
+
+	void SceneEditor::destroyConstraintInternal(ConstraintType type, DenseIndex constraintIndex)
+	{
+		const IConstraintSystem& system = constraintStorage.getSystem(type);
+		if (constraintIndex >= system.getCount()) return;
+
+		DenseIndex bodyIndexA, bodyIndexB;
+		system.getBodyIndices(constraintIndex, bodyIndexA, bodyIndexB);
+
+		// Waking reorders bodies, so they are tracked by handle.
+		const Handle bodyHandleA = bodies.handleAtUnchecked(bodyIndexA);
+		const Handle bodyHandleB = bodies.handleAtUnchecked(bodyIndexB);
+
+		constraintStorage.destroy(bodies, type, constraintIndex);
+
+		sleepManager.wakeBody(bodies.indexOfUnchecked(bodyHandleA));
+		sleepManager.wakeBody(bodies.indexOfUnchecked(bodyHandleB));
+	}
+}

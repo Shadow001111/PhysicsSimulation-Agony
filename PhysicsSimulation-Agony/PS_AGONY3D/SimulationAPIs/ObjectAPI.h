@@ -1,0 +1,112 @@
+#pragma once
+#include "PS_AGONY3D/Scene/SceneEditor.h"
+#include "PS_AGONY3D/Types/Types.h"
+
+#include <optional>
+#include <span>
+
+namespace PS_AGONY3D
+{
+	class ObjectAPI
+	{
+		SceneEditor& sceneEditor;
+		const ObjectStorage& objectStorage;
+	public:
+		ObjectAPI(SceneEditor& sceneEditor, const ObjectStorage& objectStorage) noexcept :
+			sceneEditor(sceneEditor),
+			objectStorage(objectStorage)
+		{
+		}
+
+		ObjectAPI(const ObjectAPI&) = delete;
+		ObjectAPI& operator=(const ObjectAPI&) = delete;
+
+		// Creation (dense indices).
+		std::optional<DenseIndex> createBody(const CreateParams::Body& params) { return sceneEditor.createBody(params); }
+		std::optional<DenseIndex> createSphereCollider(const CreateParams::SphereCollider& params) { return sceneEditor.createSphereCollider(params); }
+		std::optional<DenseIndex> createSphere(const CreateParams::Sphere& params) { return sceneEditor.createSphere(params); }
+
+		// Persistent handles. Valid across swap-and-pop; stale after destroy (generation bump).
+		// Dense indices are only stable until the next create/destroy; handles survive it.
+		Handle getBodyHandle(DenseIndex bodyIndex) const noexcept
+		{
+			return bodyIndex < objectStorage.bodies.getCount() ? objectStorage.bodies.handleAtUnchecked(bodyIndex) : Handle{};
+		}
+		Handle getColliderHandle(DenseIndex colliderIndex) const noexcept
+		{
+			return colliderIndex < objectStorage.colliders.getCount() ? objectStorage.colliders.handleAtUnchecked(colliderIndex) : Handle{};
+		}
+
+		bool isBodyValid(Handle handle) const noexcept { return objectStorage.bodies.isValid(handle); }
+		bool isColliderValid(Handle handle) const noexcept { return objectStorage.colliders.isValid(handle); }
+
+		DenseIndex getBodyIndex(Handle handle) const noexcept { return objectStorage.bodies.indexOf(handle); }
+		DenseIndex getColliderIndex(Handle handle) const noexcept { return objectStorage.colliders.indexOf(handle); }
+
+		// Hot path: no validation. Handle must be alive.
+		DenseIndex getBodyIndexUnchecked(Handle handle) const noexcept { return objectStorage.bodies.indexOfUnchecked(handle); }
+		DenseIndex getColliderIndexUnchecked(Handle handle) const noexcept { return objectStorage.colliders.indexOfUnchecked(handle); }
+
+		// Handle-returning creators.
+		std::optional<Handle> createBodyH(const CreateParams::Body& params) { return toBodyHandle(sceneEditor.createBody(params)); }
+		std::optional<Handle> createSphereH(const CreateParams::Sphere& params) { return toBodyHandle(sceneEditor.createSphere(params)); }
+		std::optional<Handle> createSphereColliderH(const CreateParams::SphereCollider& params) { return toColliderHandle(sceneEditor.createSphereCollider(params)); }
+
+		// Stale handle: no-op.
+		void destroyBody(Handle handle) { sceneEditor.destroyBody(handle); }
+		void destroyCollider(Handle handle) { sceneEditor.destroyCollider(handle); }
+
+		// Deferred modifications.
+		void setBodyPosition(Handle body, const Vec3& position) { sceneEditor.queueBodyPosition(body, position); }
+		void setBodyRotation(Handle body, const Quat& rotation) { sceneEditor.queueBodyRotation(body, rotation); }
+		void setBodyVelocity(Handle body, const Vec3& velocity) { sceneEditor.queueBodyVelocity(body, velocity); }
+		void setBodyAngularVelocity(Handle body, const Vec3& angularVelocity) { sceneEditor.queueBodyAngularVelocity(body, angularVelocity); }
+		void setBodyMass(Handle body, Real mass) { sceneEditor.queueBodyMass(body, mass); }
+		void setBodyInertia(Handle body, const SymmetricMat3& inertia) { sceneEditor.queueBodyInertia(body, inertia); }
+		void setBodyLocalCenterOfMass(Handle body, const Vec3& localCenterOfMass) { sceneEditor.queueBodyLocalCenterOfMass(body, localCenterOfMass); }
+		void recomputeBodyInertia(Handle body) { sceneEditor.queueRecomputeBodyInertia(body); }
+		void setBodyMassFromDensity(Handle body, Real density) { sceneEditor.queueBodyMassFromDensity(body, density); }
+
+		void setColliderLocalOffset(Handle collider, const Vec3& localOffset) { sceneEditor.queueColliderLocalOffset(collider, localOffset); }
+		void setColliderLocalRotation(Handle collider, const Quat& localRotation) { sceneEditor.queueColliderLocalRotation(collider, localRotation); }
+		void setColliderMaterial(Handle collider, MaterialIndex materialIndex) { sceneEditor.queueColliderMaterial(collider, materialIndex); }
+		void setSphereRadius(Handle collider, Real radius) { sceneEditor.queueSphereRadius(collider, radius); }
+
+		// Viewers.
+		BodySoAViewer getBodies() const noexcept { return BodySoAViewer(objectStorage.bodies); }
+		ColliderSoAViewer getColliders() const noexcept { return ColliderSoAViewer(objectStorage.colliders); }
+		SphereSoAViewer getSpheres() const noexcept { return SphereSoAViewer(objectStorage.spheres); }
+
+		std::optional<BodyData> getBodyData(DenseIndex index) const noexcept
+		{
+			return objectStorage.bodies.getBodyData(index);
+		}
+
+		// Instant reads of current stored state (not the queue); nullopt if the handle is stale.
+		std::optional<BodyData> getBodyDataH(Handle body) const noexcept { return sceneEditor.getBodyData(body); }
+		std::optional<ColliderData> getColliderDataH(Handle collider) const noexcept { return sceneEditor.getColliderData(collider); }
+
+		std::span<const DenseIndex> getBodyColliders(DenseIndex bodyIndex) const
+		{
+			if (bodyIndex >= objectStorage.bodies.getCount())
+			{
+				return {};
+			}
+			return objectStorage.bodies.colliderIndices[bodyIndex];
+		}
+
+		IndexRange getBodyRange(BodyGroup group) const noexcept
+		{
+			return objectStorage.bodies.range(group);
+		}
+	private:
+		std::optional<Handle> toBodyHandle(std::optional<DenseIndex> index) const noexcept
+		{
+			return index ? std::optional<Handle>(objectStorage.bodies.handleAtUnchecked(*index)) : std::nullopt;
+		}
+		std::optional<Handle> toColliderHandle(std::optional<DenseIndex> index) const noexcept
+		{
+			return index ? std::optional<Handle>(objectStorage.colliders.handleAtUnchecked(*index)) : std::nullopt;
+		}
+	};
+}

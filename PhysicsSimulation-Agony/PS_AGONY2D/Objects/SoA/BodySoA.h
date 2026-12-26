@@ -1,32 +1,31 @@
 #pragma once
+#include "PS_AGONY2D/Types/Types.h"
+
 #include "Common/Objects/BodySoABase.h"
 #include "Common/ScratchStorage/ScratchPool.h"
-#include "PS_AGONY2D/Types/Types.h"
 #include "Common/Types/Ptr.h"
 
-#include <cstdint>
-#include <vector>
 #include <optional>
 
 // Define all scalar SoA fields.
 // 'com' is the world center of mass; bodies rotate around it. Body origin = com - R * localCenterOfMass.
 #define PS_AGONY_BODY_SOA_SCALAR_FIELDS(F) \
-    F(renderOldCom, Vec2) \
-    F(renderOldRotation, Real) \
-    F(renderRotationWrapCount, Real) \
-    F(com, Vec2) \
-    F(localCenterOfMass, Vec2) \
-    F(velocity, Vec2) \
-    F(rotation, Real) \
-    F(angularVelocity, Real) \
-    F(inertia, Real) \
-    F(invInertia, Real) \
-    F(rotationCos, Real) \
-    F(rotationSin, Real)
+	F(renderOldCom, Vec2) \
+	F(renderOldRotation, Real) \
+	F(renderRotationWrapCount, Real) \
+	F(com, Vec2) \
+	F(localCenterOfMass, Vec2) \
+	F(velocity, Vec2) \
+	F(rotation, Real) \
+	F(angularVelocity, Real) \
+	F(inertia, Real) \
+	F(invInertia, Real) \
+	F(rotationCos, Real) \
+	F(rotationSin, Real)
 
 // Define scratch scalar fields.
 #define PS_AGONY_BODY_SOA_SCRATCH_SCALAR_FIELDS(F) \
-    F(acceleration, Vec2)
+	F(acceleration, Vec2)
 
 namespace PS_AGONY2D
 {

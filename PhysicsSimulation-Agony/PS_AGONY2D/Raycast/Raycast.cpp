@@ -369,6 +369,9 @@ namespace PS_AGONY2D
 				mask |= Simd::movemask(hitMask) << j;
 			}
 
+			// Mask out padded elements past count.
+			mask &= static_cast<uint32_t>((1ULL << (node.end - node.begin)) - 1ULL);
+
 			while (mask)
 			{
 				const uint32_t lane = std::countr_zero(mask);

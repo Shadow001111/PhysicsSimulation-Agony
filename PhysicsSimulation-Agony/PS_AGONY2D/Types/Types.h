@@ -4,8 +4,6 @@
 #include "Common/Types/Dense.h"
 #include "Common/Types/FloatingPoint.h"
 
-#include <cstdint>
-
 namespace PS_AGONY2D
 {
 	using namespace PS_AGONY_COMMON;
@@ -17,11 +15,6 @@ namespace PS_AGONY2D
 		Polygon,
 		Capsule,
 		COUNT
-	};
-
-	struct AABB
-	{
-		Real minX, maxX, minY, maxY;
 	};
 
 	enum class ConstraintType : ConstraintTypeId

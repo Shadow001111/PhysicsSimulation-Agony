@@ -11,392 +11,392 @@
 
 namespace PS_AGONY2D
 {
-    namespace
-    {
-        Real colliderArea(const ObjectStorage& objects, DenseIndex colliderIndex)
-        {
-            const DenseIndex shapeIndex = objects.colliders.shapeIndex[colliderIndex];
-            switch (ColliderShapeType(objects.colliders.shapeType[colliderIndex]))
-            {
-            case ColliderShapeType::Circle:
-                return PhysicsGeometry::calculateCircleArea(objects.circles.radius[shapeIndex]);
-            case ColliderShapeType::Box:
-                return PhysicsGeometry::calculateBoxArea(
-                    objects.boxes.halfWidth[shapeIndex] * Real(2),
-                    objects.boxes.halfHeight[shapeIndex] * Real(2)
-                );
-            case ColliderShapeType::Capsule:
-                return PhysicsGeometry::calculateCapsuleArea(
-                    objects.capsules.halfLength[shapeIndex] * Real(2),
-                    objects.capsules.radius[shapeIndex]
-                );
-            case ColliderShapeType::Polygon:
-            {
-                const PolygonGeometry& geometry = objects.polygons.geometry[shapeIndex];
-                return PhysicsGeometry::calculatePolygonArea({ geometry.vertices(), geometry.size() });
-            }
-            default:
-                return Real(0);
-            }
-        }
+	namespace
+	{
+		Real colliderArea(const ObjectStorage& objects, DenseIndex colliderIndex)
+		{
+			const DenseIndex shapeIndex = objects.colliders.shapeIndex[colliderIndex];
+			switch (ColliderShapeType(objects.colliders.shapeType[colliderIndex]))
+			{
+			case ColliderShapeType::Circle:
+				return PhysicsGeometry::calculateCircleArea(objects.circles.radius[shapeIndex]);
+			case ColliderShapeType::Box:
+				return PhysicsGeometry::calculateBoxArea(
+					objects.boxes.halfWidth[shapeIndex] * Real(2),
+					objects.boxes.halfHeight[shapeIndex] * Real(2)
+				);
+			case ColliderShapeType::Capsule:
+				return PhysicsGeometry::calculateCapsuleArea(
+					objects.capsules.halfLength[shapeIndex] * Real(2),
+					objects.capsules.radius[shapeIndex]
+				);
+			case ColliderShapeType::Polygon:
+			{
+				const PolygonGeometry& geometry = objects.polygons.geometry[shapeIndex];
+				return PhysicsGeometry::calculatePolygonArea({ geometry.vertices(), geometry.size() });
+			}
+			default:
+				return Real(0);
+			}
+		}
 
-        Real colliderInertia(const ObjectStorage& objects, DenseIndex colliderIndex, Real colliderMass)
-        {
-            const DenseIndex shapeIndex = objects.colliders.shapeIndex[colliderIndex];
-            switch (ColliderShapeType(objects.colliders.shapeType[colliderIndex]))
-            {
-            case ColliderShapeType::Circle:
-                return PhysicsGeometry::calculateCircleInertia(
-                    colliderMass,
-                    objects.circles.radius[shapeIndex],
-                    Vec2(0)
-                );
-            case ColliderShapeType::Box:
-                return PhysicsGeometry::calculateBoxInertia(
-                    colliderMass,
-                    objects.boxes.halfWidth[shapeIndex] * Real(2),
-                    objects.boxes.halfHeight[shapeIndex] * Real(2),
-                    Vec2(0)
-                );
-            case ColliderShapeType::Capsule:
-                return PhysicsGeometry::calculateCapsuleInertia(
-                    colliderMass,
-                    objects.capsules.halfLength[shapeIndex] * Real(2),
-                    objects.capsules.radius[shapeIndex],
-                    Vec2(0)
-                );
-            case ColliderShapeType::Polygon:
-            {
-                // Polygons are centroid-centered, so the collider origin is their centroid.
-                const PolygonGeometry& geometry = objects.polygons.geometry[shapeIndex];
-                return PhysicsGeometry::calculatePolygonInertia(
-                    colliderMass, geometry.verticesSpan(), std::nullopt
-                ).first;
-            }
-            default:
-                return 0;
-            }
-        }
-    }
+		Real colliderInertia(const ObjectStorage& objects, DenseIndex colliderIndex, Real colliderMass)
+		{
+			const DenseIndex shapeIndex = objects.colliders.shapeIndex[colliderIndex];
+			switch (ColliderShapeType(objects.colliders.shapeType[colliderIndex]))
+			{
+			case ColliderShapeType::Circle:
+				return PhysicsGeometry::calculateCircleInertia(
+					colliderMass,
+					objects.circles.radius[shapeIndex],
+					Vec2(0)
+				);
+			case ColliderShapeType::Box:
+				return PhysicsGeometry::calculateBoxInertia(
+					colliderMass,
+					objects.boxes.halfWidth[shapeIndex] * Real(2),
+					objects.boxes.halfHeight[shapeIndex] * Real(2),
+					Vec2(0)
+				);
+			case ColliderShapeType::Capsule:
+				return PhysicsGeometry::calculateCapsuleInertia(
+					colliderMass,
+					objects.capsules.halfLength[shapeIndex] * Real(2),
+					objects.capsules.radius[shapeIndex],
+					Vec2(0)
+				);
+			case ColliderShapeType::Polygon:
+			{
+				// Polygons are centroid-centered, so the collider origin is their centroid.
+				const PolygonGeometry& geometry = objects.polygons.geometry[shapeIndex];
+				return PhysicsGeometry::calculatePolygonInertia(
+					colliderMass, geometry.verticesSpan(), std::nullopt
+				).first;
+			}
+			default:
+				return 0;
+			}
+		}
+	}
 
-    std::optional<DenseIndex> SceneEditor::createBody(const CreateParams::Body& params)
-    {
-        const Vec2 centerOfMass = params.centerOfMass.value_or(Vec2(0));
+	std::optional<DenseIndex> SceneEditor::createBody(const CreateParams::Body& params)
+	{
+		const Vec2 centerOfMass = params.centerOfMass.value_or(Vec2(0));
 
-        const Real mass = std::fmax(Real(0), params.mass);
-        const Real inertia = std::fmax(Real(0), params.inertia);
+		const Real mass = std::fmax(Real(0), params.mass);
+		const Real inertia = mass > Real(0) ? std::fmax(Real(0), params.inertia) : Real(0);
 
-        const Real invMass = ObjectHelpers::inverseOrZero(mass);
-        const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
+		const Real invMass = ObjectHelpers::inverseOrZero(mass);
+		const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
 
-        // No shape yet, so inertia starts at zero: no angular response until a collider/inertia is set.
-        const DenseIndex newBodyIndex = appendBody(
-            params.position, params.velocity, params.rotation, params.angularVelocity,
-            mass, invMass, inertia, invInertia, centerOfMass
-        );
+		// No shape yet, so inertia starts at zero: no angular response until a collider/inertia is set.
+		const DenseIndex newBodyIndex = appendBody(
+			params.position, params.velocity, params.rotation, params.angularVelocity,
+			mass, invMass, inertia, invInertia, centerOfMass
+		);
 
-        return newBodyIndex;
-    }
+		return newBodyIndex;
+	}
 
-    std::optional<DenseIndex> SceneEditor::createCircle(const CreateParams::Circle& params)
-    {
-        const Real mass = std::fmax(Real(0), params.base.mass);
-        const Real radius = std::fmax(Real(0), params.radius);
-        const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
+	std::optional<DenseIndex> SceneEditor::createCircle(const CreateParams::Circle& params)
+	{
+		const Real mass = std::fmax(Real(0), params.base.mass);
+		const Real radius = std::fmax(Real(0), params.radius);
+		const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
 
-        const Real inertia = PhysicsGeometry::calculateCircleInertia(mass, radius, centerOfMass);
-        const Real invMass = ObjectHelpers::inverseOrZero(mass);
-        const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
+		const Real inertia = PhysicsGeometry::calculateCircleInertia(mass, radius, centerOfMass);
+		const Real invMass = ObjectHelpers::inverseOrZero(mass);
+		const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
 
-        const DenseIndex newBodyIndex = appendBody(
-            params.base.position, params.base.velocity, params.base.rotation, params.base.angularVelocity,
-            mass, invMass, inertia, invInertia, centerOfMass
-        );
+		const DenseIndex newBodyIndex = appendBody(
+			params.base.position, params.base.velocity, params.base.rotation, params.base.angularVelocity,
+			mass, invMass, inertia, invInertia, centerOfMass
+		);
 
-        createCircleCollider({
-            .base.bodyHandle = bodies.handleAtUnchecked(newBodyIndex),
-            .base.localOffset = Vec2(0),
-            .base.localRotation = Real(0),
-            .base.materialIndex = params.base.materialIndex,
-            .radius = radius
-            });
+		createCircleCollider({
+			.base.bodyHandle = bodies.handleAtUnchecked(newBodyIndex),
+			.base.localOffset = Vec2(0),
+			.base.localRotation = Real(0),
+			.base.materialIndex = params.base.materialIndex,
+			.radius = radius
+			});
 
-        return newBodyIndex;
-    }
+		return newBodyIndex;
+	}
 
-    std::optional<DenseIndex> SceneEditor::createBox(const CreateParams::Box& params)
-    {
-        const Real mass = std::fmax(Real(0), params.base.mass);
-        const Real width = std::fmax(Real(0), params.size.x);
-        const Real height = std::fmax(Real(0), params.size.y);
-        const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
+	std::optional<DenseIndex> SceneEditor::createBox(const CreateParams::Box& params)
+	{
+		const Real mass = std::fmax(Real(0), params.base.mass);
+		const Real width = std::fmax(Real(0), params.size.x);
+		const Real height = std::fmax(Real(0), params.size.y);
+		const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
 
-        const Real inertia = PhysicsGeometry::calculateBoxInertia(mass, width, height, centerOfMass);
-        const Real invMass = ObjectHelpers::inverseOrZero(mass);
-        const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
+		const Real inertia = PhysicsGeometry::calculateBoxInertia(mass, width, height, centerOfMass);
+		const Real invMass = ObjectHelpers::inverseOrZero(mass);
+		const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
 
-        const DenseIndex newBodyIndex = appendBody(
-            params.base.position, params.base.velocity, params.base.rotation, params.base.angularVelocity,
-            mass, invMass, inertia, invInertia, centerOfMass
-        );
+		const DenseIndex newBodyIndex = appendBody(
+			params.base.position, params.base.velocity, params.base.rotation, params.base.angularVelocity,
+			mass, invMass, inertia, invInertia, centerOfMass
+		);
 
-        createBoxCollider({
-            .base.bodyHandle = bodies.handleAtUnchecked(newBodyIndex),
-            .base.localOffset = Vec2(0),
-            .base.localRotation = Real(0),
-            .base.materialIndex = params.base.materialIndex,
-            .size = Vec2(width, height)
-            });
+		createBoxCollider({
+			.base.bodyHandle = bodies.handleAtUnchecked(newBodyIndex),
+			.base.localOffset = Vec2(0),
+			.base.localRotation = Real(0),
+			.base.materialIndex = params.base.materialIndex,
+			.size = Vec2(width, height)
+			});
 
-        return newBodyIndex;
-    }
+		return newBodyIndex;
+	}
 
-    std::optional<DenseIndex> SceneEditor::createPolygon(const CreateParams::Polygon& params)
-    {
-        if (params.localVertices.data() == nullptr)
-        {
-            std::cerr << "[AGONY][Simulation::createPolygon]: Failed to create a polygon: Vertices container is nullptr.\n";
-            return std::nullopt;
-        }
-        if (params.localVertices.size() < 3)
-        {
-            std::cerr << "[AGONY][Simulation::createPolygon]: Failed to create a polygon: Vertices count is less than three.\n";
-            return std::nullopt;
-        }
+	std::optional<DenseIndex> SceneEditor::createPolygon(const CreateParams::Polygon& params)
+	{
+		if (params.localVertices.data() == nullptr)
+		{
+			std::cerr << "[AGONY][Simulation::createPolygon]: Failed to create a polygon: Vertices container is nullptr.\n";
+			return std::nullopt;
+		}
+		if (params.localVertices.size() < 3)
+		{
+			std::cerr << "[AGONY][Simulation::createPolygon]: Failed to create a polygon: Vertices count is less than three.\n";
+			return std::nullopt;
+		}
 
-        const Real mass = std::fmax(Real(0), params.base.mass);
+		const Real mass = std::fmax(Real(0), params.base.mass);
 
-        // Decompose BEFORE touching storage so a failure leaves no orphan body.
-        PhysicsGeometry::PolygonBuild build = PhysicsGeometry::buildPolygon(
-            params.localVertices,
-            params.concaveDecompositionMethod, mass, params.base.centerOfMass, params.convexDecompositionMethod
-        );
-        if (!build.ok())
-        {
-            std::cerr << "[AGONY][Simulation::createPolygon]: Failed to create a polygon: "
-                << PhysicsGeometry::polygonBuildErrorMessage(build.error) << "\n";
-            return std::nullopt;
-        }
+		// Decompose BEFORE touching storage so a failure leaves no orphan body.
+		PhysicsGeometry::PolygonBuild build = PhysicsGeometry::buildPolygon(
+			params.localVertices,
+			params.concaveDecompositionMethod, mass, params.base.centerOfMass, params.convexDecompositionMethod
+		);
+		if (!build.ok())
+		{
+			std::cerr << "[AGONY][Simulation::createPolygon]: Failed to create a polygon: "
+				<< PhysicsGeometry::polygonBuildErrorMessage(build.error) << "\n";
+			return std::nullopt;
+		}
 
-        const Real inertia = build.inertia;
-        const Vec2 trueCenterOfMass = build.trueCenterOfMass;
-        const Vec2 neededCenterOfMass = build.neededCenterOfMass;
-        std::span<std::vector<Vec2>> convexPieces = build.pieces;
+		const Real inertia = build.inertia;
+		const Vec2 trueCenterOfMass = build.trueCenterOfMass;
+		const Vec2 neededCenterOfMass = build.neededCenterOfMass;
+		std::span<std::vector<Vec2>> convexPieces = build.pieces;
 
-        // The outline is centered on the true COM, so the body origin sits there.
-        const Real cosR = std::cos(params.base.rotation);
-        const Real sinR = std::sin(params.base.rotation);
-        const Vec2 origin = params.base.position + Vec2(
-            cosR * trueCenterOfMass.x - sinR * trueCenterOfMass.y,
-            sinR * trueCenterOfMass.x + cosR * trueCenterOfMass.y
-        );
+		// The outline is centered on the true COM, so the body origin sits there.
+		const Real cosR = std::cos(params.base.rotation);
+		const Real sinR = std::sin(params.base.rotation);
+		const Vec2 origin = params.base.position + Vec2(
+			cosR * trueCenterOfMass.x - sinR * trueCenterOfMass.y,
+			sinR * trueCenterOfMass.x + cosR * trueCenterOfMass.y
+		);
 
-        const Real invMass = ObjectHelpers::inverseOrZero(mass);
-        const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
+		const Real invMass = ObjectHelpers::inverseOrZero(mass);
+		const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
 
-        const DenseIndex newBodyIndex = appendBody(
-            origin,
-            params.base.velocity,
-            params.base.rotation,
-            params.base.angularVelocity,
-            mass, invMass,
-            inertia, invInertia,
-            neededCenterOfMass
-        );
+		const DenseIndex newBodyIndex = appendBody(
+			origin,
+			params.base.velocity,
+			params.base.rotation,
+			params.base.angularVelocity,
+			mass, invMass,
+			inertia, invInertia,
+			neededCenterOfMass
+		);
 
-        const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
+		const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
 
-        for (std::vector<Vec2>& piece : convexPieces)
-        {
-            createConvexPolygonColliderInternal(
-                newBodyIndex, Vec2(0), Real(0), materialIndex, std::move(piece)
-            );
-        }
+		for (std::vector<Vec2>& piece : convexPieces)
+		{
+			createConvexPolygonColliderInternal(
+				newBodyIndex, Vec2(0), Real(0), materialIndex, std::move(piece)
+			);
+		}
 
-        return newBodyIndex;
-    }
+		return newBodyIndex;
+	}
 
-    std::optional<DenseIndex> SceneEditor::createCapsule(const CreateParams::Capsule& params)
-    {
-        Vec2 position = params.base.position;
-        Real rotation = params.base.rotation;
-        Real length = std::fmax(Real(0), params.length);
-        if (params.begin && params.end)
-        {
-            // World-space endpoints dominate length/position/rotation. Axis is local +X at rotation 0.
-            const Vec2 axis = *params.end - *params.begin;
-            length = std::sqrt(axis.x * axis.x + axis.y * axis.y);
-            position = (*params.begin + *params.end) * Real(0.5);
-            rotation = std::atan2(axis.y, axis.x); // 0 when degenerate.
-        }
+	std::optional<DenseIndex> SceneEditor::createCapsule(const CreateParams::Capsule& params)
+	{
+		Vec2 position = params.base.position;
+		Real rotation = params.base.rotation;
+		Real length = std::fmax(Real(0), params.length);
+		if (params.begin && params.end)
+		{
+			// World-space endpoints dominate length/position/rotation. Axis is local +X at rotation 0.
+			const Vec2 axis = *params.end - *params.begin;
+			length = std::sqrt(axis.x * axis.x + axis.y * axis.y);
+			position = (*params.begin + *params.end) * Real(0.5);
+			rotation = std::atan2(axis.y, axis.x); // 0 when degenerate.
+		}
 
-        const Real mass = std::fmax(Real(0), params.base.mass);
-        const Real radius = std::fmax(Real(0), params.radius);
-        const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
+		const Real mass = std::fmax(Real(0), params.base.mass);
+		const Real radius = std::fmax(Real(0), params.radius);
+		const Vec2 centerOfMass = params.base.centerOfMass.value_or(Vec2(0));
 
-        const Real inertia = PhysicsGeometry::calculateCapsuleInertia(mass, length, radius, centerOfMass);
-        const Real invMass = ObjectHelpers::inverseOrZero(mass);
-        const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
+		const Real inertia = PhysicsGeometry::calculateCapsuleInertia(mass, length, radius, centerOfMass);
+		const Real invMass = ObjectHelpers::inverseOrZero(mass);
+		const Real invInertia = ObjectHelpers::inverseOrZero(inertia);
 
-        const DenseIndex newBodyIndex = appendBody(
-            position, params.base.velocity, rotation, params.base.angularVelocity,
-            mass, invMass, inertia, invInertia, centerOfMass
-        );
+		const DenseIndex newBodyIndex = appendBody(
+			position, params.base.velocity, rotation, params.base.angularVelocity,
+			mass, invMass, inertia, invInertia, centerOfMass
+		);
 
-        createCapsuleCollider({
-            .base.bodyHandle = bodies.handleAtUnchecked(newBodyIndex),
-            .base.localOffset = Vec2(0),
-            .base.localRotation = Real(0),
-            .base.materialIndex = params.base.materialIndex,
-            .length = length,
-            .radius = radius,
-            });
+		createCapsuleCollider({
+			.base.bodyHandle = bodies.handleAtUnchecked(newBodyIndex),
+			.base.localOffset = Vec2(0),
+			.base.localRotation = Real(0),
+			.base.materialIndex = params.base.materialIndex,
+			.length = length,
+			.radius = radius,
+			});
 
-        return newBodyIndex;
-    }
+		return newBodyIndex;
+	}
 
-    DenseIndex SceneEditor::appendBody(
-        Vec2 position, Vec2 velocity, Real rotation, Real angularVelocity,
-        Real mass, Real invMass, Real inertia, Real invInertia,
-        Vec2 localCenterOfMass
-    )
-    {
-        const Real cosR = std::cos(rotation);
-        const Real sinR = std::sin(rotation);
-        const Vec2 centerOfMass = position + Vec2(
-            cosR * localCenterOfMass.x - sinR * localCenterOfMass.y,
-            sinR * localCenterOfMass.x + cosR * localCenterOfMass.y
-        );
+	DenseIndex SceneEditor::appendBody(
+		Vec2 position, Vec2 velocity, Real rotation, Real angularVelocity,
+		Real mass, Real invMass, Real inertia, Real invInertia,
+		Vec2 localCenterOfMass
+	)
+	{
+		const Real cosR = std::cos(rotation);
+		const Real sinR = std::sin(rotation);
+		const Vec2 centerOfMass = position + Vec2(
+			cosR * localCenterOfMass.x - sinR * localCenterOfMass.y,
+			sinR * localCenterOfMass.x + cosR * localCenterOfMass.y
+		);
 
-        const DenseIndex index = bodies.append(
-            centerOfMass, velocity, rotation, angularVelocity, mass, invMass, inertia, invInertia, localCenterOfMass
-        );
-        return objectStorage.moveBodyToGroup(index, invMass == Real(0) ? BodyGroup::Static : BodyGroup::Dynamic);
-    }
+		const DenseIndex index = bodies.append(
+			centerOfMass, velocity, rotation, angularVelocity, mass, invMass, inertia, invInertia, localCenterOfMass
+		);
+		return objectStorage.moveBodyToGroup(index, invMass == Real(0) ? BodyGroup::Static : BodyGroup::Dynamic);
+	}
 
-    void SceneEditor::destroyBodyImmediate(DenseIndex bodyIndex)
-    {
-        const size_t bodyCount = bodies.getCount();
-        if (bodyIndex >= bodyCount) return;
+	void SceneEditor::destroyBodyImmediate(DenseIndex bodyIndex)
+	{
+		const size_t bodyCount = bodies.getCount();
+		if (bodyIndex >= bodyCount) return;
 
-        // Removing a body from a sleeping island invalidates its rest state: wake the island.
-        bodyIndex = sleepManager.wakeBody(bodyIndex);
+		// Removing a body from a sleeping island invalidates its rest state: wake the island.
+		bodyIndex = sleepManager.wakeBody(bodyIndex);
 
-        // Cascade-delete constraints. Waking the other bodies moves indices (possibly ours), so track by handle.
-        const Handle bodyHandle = bodies.handleAtUnchecked(bodyIndex);
-        for (;;)
-        {
-            bodyIndex = bodies.indexOfUnchecked(bodyHandle);
-            const auto& attachments = bodies.attachments[bodyIndex];
-            if (attachments.empty()) break;
+		// Cascade-delete constraints. Waking the other bodies moves indices (possibly ours), so track by handle.
+		const Handle bodyHandle = bodies.handleAtUnchecked(bodyIndex);
+		for (;;)
+		{
+			bodyIndex = bodies.indexOfUnchecked(bodyHandle);
+			const auto& attachments = bodies.attachments[bodyIndex];
+			if (attachments.empty()) break;
 
-            const BodyAttachment attachment = attachments.back();
-            destroyConstraintInternal(ConstraintType(attachment.type), attachment.objectIndex);
-        }
-        bodyIndex = bodies.indexOfUnchecked(bodyHandle);
+			const BodyAttachment attachment = attachments.back();
+			destroyConstraintInternal(ConstraintType(attachment.type), attachment.objectIndex);
+		}
+		bodyIndex = bodies.indexOfUnchecked(bodyHandle);
 
-        while (!bodies.colliderIndices[bodyIndex].empty())
-        {
-            const DenseIndex colliderIndex = bodies.colliderIndices[bodyIndex].back();
-            destroyColliderInternal(bodyIndex, colliderIndex);
-        }
+		while (!bodies.colliderIndices[bodyIndex].empty())
+		{
+			const DenseIndex colliderIndex = bodies.colliderIndices[bodyIndex].back();
+			destroyColliderInternal(bodyIndex, colliderIndex);
+		}
 
-        objectStorage.moveBodyToGroup(bodyIndex, BodyGroup::Unused);
-        bodies.popBack();
-    }
+		objectStorage.moveBodyToGroup(bodyIndex, BodyGroup::Unused);
+		bodies.popBack();
+	}
 
-    void SceneEditor::applyBodyMass(DenseIndex bodyIndex, Real newMass)
-    {
-        newMass = std::fmax(Real(0), newMass);
-        const Real oldMass = bodies.mass[bodyIndex];
+	void SceneEditor::applyBodyMass(DenseIndex bodyIndex, Real newMass)
+	{
+		newMass = std::fmax(Real(0), newMass);
+		const Real oldMass = bodies.mass[bodyIndex];
 
-        BodyGroup target;
-        if (newMass > Real(0))
-        {
-            Real inertia = bodies.inertia[bodyIndex];
-            if (oldMass > Real(0)) inertia *= newMass / oldMass;
+		BodyGroup target;
+		if (newMass > Real(0))
+		{
+			Real inertia = bodies.inertia[bodyIndex];
+			if (oldMass > Real(0)) inertia *= newMass / oldMass;
 
-            bodies.mass[bodyIndex] = newMass;
-            bodies.invMass[bodyIndex] = Real(1) / newMass;
-            bodies.inertia[bodyIndex] = inertia;
-            bodies.invInertia[bodyIndex] = ObjectHelpers::inverseOrZero(inertia);
+			bodies.mass[bodyIndex] = newMass;
+			bodies.invMass[bodyIndex] = Real(1) / newMass;
+			bodies.inertia[bodyIndex] = inertia;
+			bodies.invInertia[bodyIndex] = ObjectHelpers::inverseOrZero(inertia);
 
-            target = BodyGroup::Dynamic;
-        }
-        else
-        {
-            bodies.mass[bodyIndex] = Real(0);
-            bodies.invMass[bodyIndex] = Real(0);
-            bodies.inertia[bodyIndex] = Real(0);
-            bodies.invInertia[bodyIndex] = Real(0);
-            bodies.velocity[bodyIndex] = Vec2();
-            bodies.angularVelocity[bodyIndex] = Real(0);
+			target = BodyGroup::Dynamic;
+		}
+		else
+		{
+			bodies.mass[bodyIndex] = Real(0);
+			bodies.invMass[bodyIndex] = Real(0);
+			bodies.inertia[bodyIndex] = Real(0);
+			bodies.invInertia[bodyIndex] = Real(0);
+			bodies.velocity[bodyIndex] = Vec2();
+			bodies.angularVelocity[bodyIndex] = Real(0);
 
-            bodies.renderOldCom[bodyIndex] = bodies.com[bodyIndex];
-            bodies.renderOldRotation[bodyIndex] = bodies.rotation[bodyIndex];
-            bodies.renderRotationWrapCount[bodyIndex] = 0;
+			bodies.renderOldCom[bodyIndex] = bodies.com[bodyIndex];
+			bodies.renderOldRotation[bodyIndex] = bodies.rotation[bodyIndex];
+			bodies.renderRotationWrapCount[bodyIndex] = 0;
 
-            target = BodyGroup::Static;
-        }
+			target = BodyGroup::Static;
+		}
 
-        const BodyGroup current = bodies.groupOf(bodyIndex);
-        if (current != target)
-        {
-            bodyIndex = objectStorage.moveBodyToGroup(bodyIndex, target);
-            objectStorage.moveBodyColliders(bodyIndex, target);
-            constraintStorage.refreshBodyGroups(bodies, bodyIndex);
-        }
-    }
+		const BodyGroup current = bodies.groupOf(bodyIndex);
+		if (current != target)
+		{
+			bodyIndex = objectStorage.moveBodyToGroup(bodyIndex, target);
+			objectStorage.moveBodyColliders(bodyIndex, target);
+			constraintStorage.refreshBodyGroups(bodies, bodyIndex);
+		}
+	}
 
-    void SceneEditor::applyBodyMassFromDensity(DenseIndex bodyIndex, Real density)
-    {
-        Real totalArea = Real(0);
-        for (const DenseIndex colliderIndex : bodies.colliderIndices[bodyIndex])
-        {
-            totalArea += colliderArea(objectStorage, colliderIndex);
-        }
-        if (totalArea <= Real(0)) return;
+	void SceneEditor::applyBodyMassFromDensity(DenseIndex bodyIndex, Real density)
+	{
+		Real totalArea = Real(0);
+		for (const DenseIndex colliderIndex : bodies.colliderIndices[bodyIndex])
+		{
+			totalArea += colliderArea(objectStorage, colliderIndex);
+		}
+		if (totalArea <= Real(0)) return;
 
-        applyBodyMass(bodyIndex, std::fmax(Real(0), density) * totalArea);
-    }
+		applyBodyMass(bodyIndex, std::fmax(Real(0), density) * totalArea);
+	}
 
-    void SceneEditor::recomputeBodyInertia(DenseIndex bodyIndex)
-    {
-        const Real mass = bodies.mass[bodyIndex];
-        if (mass <= Real(0)) return;
+	void SceneEditor::recomputeBodyInertia(DenseIndex bodyIndex)
+	{
+		const Real mass = bodies.mass[bodyIndex];
+		if (mass <= Real(0)) return;
 
-        const std::span<const DenseIndex> colliderList = bodies.colliderIndices[bodyIndex];
+		const std::span<const DenseIndex> colliderList = bodies.colliderIndices[bodyIndex];
 
-        Real totalArea = Real(0);
-        for (const DenseIndex colliderIndex : colliderList)
-        {
-            totalArea += colliderArea(objectStorage, colliderIndex);
-        }
-        if (totalArea <= Real(0)) return;
+		Real totalArea = Real(0);
+		for (const DenseIndex colliderIndex : colliderList)
+		{
+			totalArea += colliderArea(objectStorage, colliderIndex);
+		}
+		if (totalArea <= Real(0)) return;
 
-        const Real massPerArea = mass / totalArea;
+		const Real massPerArea = mass / totalArea;
 
-        // Sum of each collider's inertia about its own centroid plus parallel-axis shift to the body COM.
-        Real inertia = Real(0);
-        for (const DenseIndex colliderIndex : colliderList)
-        {
-            const Real area = colliderArea(objectStorage, colliderIndex);
-            if (area <= Real(0)) continue;
+		// Sum of each collider's inertia about its own centroid plus parallel-axis shift to the body COM.
+		Real inertia = Real(0);
+		for (const DenseIndex colliderIndex : colliderList)
+		{
+			const Real area = colliderArea(objectStorage, colliderIndex);
+			if (area <= Real(0)) continue;
 
-            const Real colliderMass = massPerArea * area;
-            const Vec2 offset = colliders.comOffset[colliderIndex];
+			const Real colliderMass = massPerArea * area;
+			const Vec2 offset = colliders.comOffset[colliderIndex];
 
-            const Real ownInertia = colliderInertia(objectStorage, colliderIndex, colliderMass);
-            
-            inertia += ownInertia + colliderMass * (offset.x * offset.x + offset.y * offset.y);
-        }
+			const Real ownInertia = colliderInertia(objectStorage, colliderIndex, colliderMass);
+			
+			inertia += ownInertia + colliderMass * (offset.x * offset.x + offset.y * offset.y);
+		}
 
-        bodies.inertia[bodyIndex] = inertia;
-        bodies.invInertia[bodyIndex] = ObjectHelpers::inverseOrZero(inertia);
-    }
+		bodies.inertia[bodyIndex] = inertia;
+		bodies.invInertia[bodyIndex] = ObjectHelpers::inverseOrZero(inertia);
+	}
 
-    std::optional<BodyData> SceneEditor::getBodyData(Handle body) const noexcept
-    {
-        return bodies.getBodyData(bodies.indexOf(body));
-    }
+	std::optional<BodyData> SceneEditor::getBodyData(Handle body) const noexcept
+	{
+		return bodies.getBodyData(bodies.indexOf(body));
+	}
 }

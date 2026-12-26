@@ -1,5 +1,5 @@
 #pragma once
-#include "BvhNode.h"
+#include "BvhNodePair.h"
 
 #include "Common/ScratchStorage/DynamicScratch.h"
 
@@ -8,11 +8,12 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace PS_AGONY2D::BroadPhaseInternal
+namespace PS_AGONY_COMMON::BroadPhaseInternal::Traversal
 {
 	// Self-tree only. Walks down from the root to build the initial frontier:
 	// leaves for self-cross testing, leaf/leaf pairs for AxB testing, and
 	// node/node pairs that still need splitting (independent sub-traversals).
+	template<typename BvhNode, size_t MAX_STACK_CAPACITY>
 	inline void traverseRootForInitialPairs(
 		const BvhNode* ECSTASY_RESTRICT nodesPtr,
 		DynamicScratch<BvhNodePair>& outNodePairsToTraverse,
@@ -77,6 +78,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 	// Splits the larger node of 'pair' (a in nodesA, b in nodesB) and appends the
 	// overlapping child pairs to 'out'. The pair must not be leaf/leaf.
+	template<typename BvhNode>
 	inline void splitLargerNode(
 		const BvhNode* nodesA,
 		const BvhNode* nodesB,
@@ -89,10 +91,10 @@ namespace PS_AGONY2D::BroadPhaseInternal
 		const bool isLeafA = nodeA.leftChildIndex == BvhNode::INVALID_INDEX;
 		const bool isLeafB = nodeB.leftChildIndex == BvhNode::INVALID_INDEX;
 
-		const Real areaA = (nodeA.maxX - nodeA.minX) * (nodeA.maxY - nodeA.minY);
-		const Real areaB = (nodeB.maxX - nodeB.minX) * (nodeB.maxY - nodeB.minY);
+		const Real measureA = nodeA.measure();
+		const Real measureB = nodeB.measure();
 
-		const bool splitB = isLeafA || (!isLeafB && (areaB > areaA));
+		const bool splitB = isLeafA || (!isLeafB && (measureB > measureA));
 		if (splitB)
 		{
 			const uint32_t leftChildB = nodeB.leftChildIndex;
@@ -125,6 +127,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 
 	// Drains 'rootPair' down to leaf/leaf pairs (appended to 'outLeafPairs').
 	// Pairs are (node in nodesA, node in nodesB); pass the same array twice for self-tree traversal.
+	template<typename BvhNode, size_t MAX_STACK_CAPACITY>
 	inline void traverseNodePairStack(
 		const BvhNode* nodesA,
 		const BvhNode* nodesB,
@@ -185,10 +188,10 @@ namespace PS_AGONY2D::BroadPhaseInternal
 				continue;
 			}
 
-			const Real areaA = (nodeA.maxX - nodeA.minX) * (nodeA.maxY - nodeA.minY);
-			const Real areaB = (nodeB.maxX - nodeB.minX) * (nodeB.maxY - nodeB.minY);
+			const Real measureA = nodeA.measure();
+			const Real measureB = nodeB.measure();
 
-			const bool splitB = isLeafA || (!isLeafB && (areaB > areaA));
+			const bool splitB = isLeafA || (!isLeafB && (measureB > measureA));
 			if (splitB)
 			{
 				const uint32_t leftIndex = nodeB.leftChildIndex;
@@ -225,6 +228,7 @@ namespace PS_AGONY2D::BroadPhaseInternal
 	// entries; draining each entry in sequence reproduces the single-threaded leaf-pair order.
 	// 'outPairs' must be empty on entry; 'scratch' is temporary storage.
 	// Both end up holding fewer than 2 * minTasks pairs.
+	template<typename BvhNode>
 	inline void expandCrossRootPairsOrdered(
 		const BvhNode* nodesA,
 		const BvhNode* nodesB,

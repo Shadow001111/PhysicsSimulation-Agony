@@ -142,7 +142,7 @@ namespace PS_AGONY_RENDER
 		};
 
 		const auto& detector = simulation.getBroadPhaseCollisionDetector();
-		const BroadPhaseInternal::AABBQuery query(cameraAABB);
+		const PS_AGONY2D::BroadPhaseInternal::AABBQuery query(cameraAABB);
 
 		for (const auto& [type, flag] : trees)
 		{
@@ -303,7 +303,7 @@ namespace PS_AGONY_RENDER
 			TRACY_SCOPE_N("Find colliders for render");
 
 			const auto& collisionDetector = simulation.getBroadPhaseCollisionDetector();
-			const BroadPhaseInternal::AABBQuery query(cameraAABB);
+			const PS_AGONY2D::BroadPhaseInternal::AABBQuery query(cameraAABB);
 
 			BvhTreeTypeFlag groupTree[FoundColliders::groupCount];
 			groupTree[size_t(BodyGroup::Dynamic)] = BvhTreeTypeFlag::Dynamic;
