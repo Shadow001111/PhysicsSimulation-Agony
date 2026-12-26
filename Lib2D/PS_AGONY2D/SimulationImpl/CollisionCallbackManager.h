@@ -1,5 +1,6 @@
 #pragma once
 #include "PS_AGONY2D/Types/CollisionEvent.h"
+
 #include "Common/ContainerUtilities.h"
 
 #include <cstdint>
@@ -80,7 +81,7 @@ namespace PS_AGONY2D
 		}
 
 		// Skips slot 0 and dead slots. Entry is copied first, so a handler may safely create/destroy callbacks.
-		void invoke(const CollisionEvent& event, Simulation& sim) const
+		void invoke(const CollisionEvent& event, SimulationAPIs& sim) const
 		{
 			const CollisionCallbackIndex index = event.callbackId;
 			if (index == 0 || !isAlive(index))
@@ -90,7 +91,7 @@ namespace PS_AGONY2D
 			entry.function(event, sim, entry.userData);
 		}
 
-		void invoke(std::span<const CollisionEvent> events, Simulation& sim) const
+		void invoke(std::span<const CollisionEvent> events, SimulationAPIs& sim) const
 		{
 			for (const CollisionEvent& event : events)
 			{

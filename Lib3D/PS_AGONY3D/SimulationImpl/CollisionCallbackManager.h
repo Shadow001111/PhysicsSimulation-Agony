@@ -86,7 +86,7 @@ namespace PS_AGONY3D
 		}
 
 		// Skips slot 0 and dead slots. Entry is copied first, so a handler may safely create/destroy callbacks.
-		void invoke(const CollisionEvent& event, Simulation& simulation) const
+		void invoke(const CollisionEvent& event, SimulationAPIs& simulation) const
 		{
 			const CollisionCallbackIndex index = event.callbackId;
 			if (index == 0 || !isAlive(index))
@@ -98,7 +98,7 @@ namespace PS_AGONY3D
 			entry.function(event, simulation, entry.userData);
 		}
 
-		void invoke(std::span<const CollisionEvent> events, Simulation& simulation) const
+		void invoke(std::span<const CollisionEvent> events, SimulationAPIs& simulation) const
 		{
 			for (const CollisionEvent& event : events)
 			{

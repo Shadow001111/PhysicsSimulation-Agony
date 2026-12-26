@@ -139,7 +139,8 @@ namespace PS_AGONY3D
 		TRACY_SCOPE_N("Dispatch collision events");
 
 		std::span<const CollisionEvent> events = collisionSolver.getCollisionEvents();
-		collisionCallbackManager.invoke(events, *this);
+		auto apis_ = apis();
+		collisionCallbackManager.invoke(events, apis_);
 	}
 
 	void Simulation::mainBodyHolderRotateAroundPivot(const Quat& deltaRotation)
