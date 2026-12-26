@@ -1,0 +1,205 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="ReleaseTracy|x64">
+      <Configuration>ReleaseTracy</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{ae746ff7-5fd7-40a4-a4bb-29663c29a830}</ProjectGuid>
+    <RootNamespace>Lib2D</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>ClangCL</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>ClangCL</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseTracy|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>ClangCL</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+    <Import Project="..\CommonProj\CommonProj.vcxitems" Label="Shared" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\Common.props" />
+    <Import Project="..\Dim2D.props" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\Common.props" />
+    <Import Project="..\Dim2D.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseTracy|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\Common.props" />
+    <Import Project="..\Dim2D.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemGroup>
+    <ClCompile Include="..\..\..\tracy\public\TracyClient.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Broad\BroadPhaseCollisionDetector.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Broad\BvhTree.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Broad\MortonCodes.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector_Cheap.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector_Exact.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\BoxBox.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\BoxCapsule.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\BoxPolygon.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\CapsuleCapsule.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\CircleBox.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\CircleCapsule.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\CircleCircle.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\CirclePolygon.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\PolygonCapsule.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\PolygonPolygon.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_CircleQuery.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\ConstraintStorage.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\SoA\MotorSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\SoA\PrismaticJointSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\SoA\RevoluteJointSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\SoA\SliderJointSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\SoA\SpringSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Geometry\PhysicsGeometry.cpp" />
+    <ClCompile Include="PS_AGONY2D\Geometry\PolygonDecomposition.cpp" />
+    <ClCompile Include="PS_AGONY2D\Integration\Integrator.cpp" />
+    <ClCompile Include="PS_AGONY2D\Objects\ObjectStorage.cpp" />
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\BodySoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\ColliderSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\BoxSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\CapsuleSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\CircleSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Objects\SoA\Shapes\PolygonSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Raycast\Raycast.cpp" />
+    <ClCompile Include="PS_AGONY2D\Scene\SceneCommandQueue.cpp" />
+    <ClCompile Include="PS_AGONY2D\Scene\SceneEditor.cpp" />
+    <ClCompile Include="PS_AGONY2D\Scene\SceneEditorBodies.cpp" />
+    <ClCompile Include="PS_AGONY2D\Scene\SceneEditorColliders.cpp" />
+    <ClCompile Include="PS_AGONY2D\Scene\SceneEditorCommands.cpp" />
+    <ClCompile Include="PS_AGONY2D\Scene\SceneEditorConstraints.cpp" />
+    <ClCompile Include="PS_AGONY2D\Simulation.cpp" />
+    <ClCompile Include="PS_AGONY2D\SimulationImpl\ColliderAABBBuilder.cpp" />
+    <ClCompile Include="PS_AGONY2D\SimulationImpl\LeftOutFunctions.cpp" />
+    <ClCompile Include="PS_AGONY2D\SimulationImpl\UpdaterManager.cpp" />
+    <ClCompile Include="PS_AGONY2D\Sleep\SleepDetector.cpp" />
+    <ClCompile Include="PS_AGONY2D\Sleep\SleepManager.cpp" />
+    <ClCompile Include="PS_AGONY2D\Solving\CollisionSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\Solving\CollisionSolve_SolvingConstraints.cpp" />
+    <ClCompile Include="PS_AGONY2D\Solving\MotorSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\Solving\PrismaticJointSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\Solving\RevoluteJointSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\Solving\SliderJointSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\Solving\SpringSolver.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BroadPhaseCollisionDetector.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BvhNode.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BvhTree.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BvhTreeView.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\LeafPairTesting.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\MortonCodes.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\QueryShapes.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Common.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\ContinuousCollisionDetector.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Core.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\CCD\Exact.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\Constants.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\HelperMethods.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSystem.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintStorage.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\ConstraintSystemBase.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\MotorConstraintSystem.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\PrismaticJointConstraintSystem.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\RevoluteJointConstraintSystem.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\SliderJointConstraintSystem.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintSystems\SpringConstraintSystem.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\SoA\MotorSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\SoA\PrismaticJointSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\SoA\RevoluteJointSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\SoA\SliderJointSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\SoA\SpringSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Geometry\PhysicsGeometry.h" />
+    <ClInclude Include="PS_AGONY2D\Geometry\PolygonBuild.h" />
+    <ClInclude Include="PS_AGONY2D\Geometry\PolygonDecomposition.h" />
+    <ClInclude Include="PS_AGONY2D\Integration\Integrator.h" />
+    <ClInclude Include="PS_AGONY2D\Interactivity\BodyHolder.h" />
+    <ClInclude Include="PS_AGONY2D\Limits.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\AllObjectSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\ObjectCreateParams.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\ObjectHelpers.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\ObjectStorage.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\AllShapeSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\BodySoA.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\ColliderSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\BoxSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\CapsuleSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\CircleSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Objects\SoA\Shapes\PolygonSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Raycast\Raycast.h" />
+    <ClInclude Include="PS_AGONY2D\Scene\SceneCommandQueue.h" />
+    <ClInclude Include="PS_AGONY2D\Scene\SceneEditor.h" />
+    <ClInclude Include="PS_AGONY2D\Simulation.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\AllAPIs.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\ConstraintAPI.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\ObjectAPI.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\QueryAPI.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationAPIs\UpdaterAPI.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationImpl\ColliderAABBBuilder.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationImpl\CollisionCallbackManager.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationImpl\LeftOutFunctions.h" />
+    <ClInclude Include="PS_AGONY2D\SimulationImpl\UpdaterManager.h" />
+    <ClInclude Include="PS_AGONY2D\Sleep\SleepDetector.h" />
+    <ClInclude Include="PS_AGONY2D\Sleep\SleepManager.h" />
+    <ClInclude Include="PS_AGONY2D\Solving\CollisionSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Solving\MotorSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Solving\PrismaticJointSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Solving\RevoluteJointSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Solving\SliderJointSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Solving\SpringSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Types\AABB.h" />
+    <ClInclude Include="PS_AGONY2D\Types\Camera2D.h" />
+    <ClInclude Include="PS_AGONY2D\Types\CollisionEvent.h" />
+    <ClInclude Include="PS_AGONY2D\Types\Types.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\AccelerationUpdater.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\RangeUpdaterBase.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\TargetUpdaterBase.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\UpdaterBase.h" />
+    <ClInclude Include="PS_AGONY2D\Updaters\WallFrictionUpdater.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

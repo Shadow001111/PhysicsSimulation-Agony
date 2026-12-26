@@ -1,10 +1,16 @@
 <Project>
-	<Target Name="SetObjectFilePaths" BeforeTargets="ClCompile">
-		<ItemGroup>
-			<ClCompile>
-				<ObjectFileName>$(IntDir)$([MSBuild]::MakeRelative('$(SolutionDir)', '%(RootDir)%(Directory)'))</ObjectFileName>
-			</ClCompile>
-		</ItemGroup>
-		<MakeDir Directories="@(ClCompile->'%(ObjectFileName)')" />
-	</Target>
+  <Target Name="SetObjectFilePaths" BeforeTargets="PrepareForBuild">
+    <ItemGroup>
+      <ClCompile>
+        <RelativeSourceDirectory>$([MSBuild]::MakeRelative('$(SolutionDir)', '%(RootDir)%(Directory)'))</RelativeSourceDirectory>
+      </ClCompile>
+      <ClCompile>
+        <ObjectFileName>$(IntDir)%(RelativeSourceDirectory)</ObjectFileName>
+      </ClCompile>
+      <ClCompile Condition="$([System.String]::Copy('%(RelativeSourceDirectory)').StartsWith('..'))">
+        <ObjectFileName>$(IntDir)External\</ObjectFileName>
+      </ClCompile>
+    </ItemGroup>
+    <MakeDir Directories="@(ClCompile->'%(ObjectFileName)')" />
+  </Target>
 </Project>

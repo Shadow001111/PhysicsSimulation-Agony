@@ -1,0 +1,148 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="ReleaseTracy|x64">
+      <Configuration>ReleaseTracy</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{bd3acdf7-15a4-4230-af2b-bdaaec1eb442}</ProjectGuid>
+    <RootNamespace>App2D</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <CharacterSet>Unicode</CharacterSet>
+    <PlatformToolset>ClangCL</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+    <PlatformToolset>ClangCL</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseTracy|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+    <PlatformToolset>ClangCL</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\Common.props" />
+    <Import Project="..\App.props" />
+    <Import Project="..\Dim2D.props" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\Common.props" />
+    <Import Project="..\App.props" />
+    <Import Project="..\Dim2D.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseTracy|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\Common.props" />
+    <Import Project="..\App.props" />
+    <Import Project="..\Dim2D.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemGroup>
+    <ClInclude Include="..\thirdparty\imgui\backends\imgui_impl_glfw.h" />
+    <ClInclude Include="..\thirdparty\imgui\backends\imgui_impl_opengl3.h" />
+    <ClInclude Include="..\thirdparty\imgui\backends\imgui_impl_opengl3_loader.h" />
+    <ClInclude Include="..\thirdparty\imgui\imconfig.h" />
+    <ClInclude Include="..\thirdparty\imgui\imgui.h" />
+    <ClInclude Include="..\thirdparty\imgui\imgui_internal.h" />
+    <ClInclude Include="..\thirdparty\imgui\imstb_rectpack.h" />
+    <ClInclude Include="..\thirdparty\imgui\imstb_textedit.h" />
+    <ClInclude Include="..\thirdparty\imgui\imstb_truetype.h" />
+    <ClInclude Include="EcstasyThreadingBackend.h" />
+    <ClInclude Include="Editor\Editor.h" />
+    <ClInclude Include="Editor\EditorBridge.h" />
+    <ClInclude Include="Editor\Editor_Internal.h" />
+    <ClInclude Include="Editor\Editor_Widgets.h" />
+    <ClInclude Include="Gui.h" />
+    <ClInclude Include="Headless.h" />
+    <ClInclude Include="LaunchConfig.h" />
+    <ClInclude Include="Render\ShapeRenderer.h" />
+    <ClInclude Include="Render\SimulationRenderer.h" />
+    <ClInclude Include="Render\SimulationRenderer_Internal.h" />
+    <ClInclude Include="Scenes.h" />
+    <ClInclude Include="Scenes\CarRamp.h" />
+    <ClInclude Include="Scenes\CCDPerfTest.h" />
+    <ClInclude Include="Scenes\ConstraintBridges.h" />
+    <ClInclude Include="Scenes\ConstraintHell.h" />
+    <ClInclude Include="Scenes\GranularPatterns.h" />
+    <ClInclude Include="Scenes\LargeWorld.h" />
+    <ClInclude Include="Scenes\NonOverlappingCircles.h" />
+    <ClInclude Include="Scenes\Prefabs\Car.h" />
+    <ClInclude Include="Scenes\Prefabs\Tank.h" />
+    <ClInclude Include="Scenes\ProfilingWorld.h" />
+    <ClInclude Include="Scenes\Shared.h" />
+    <ClInclude Include="Scenes\StackedPyramid.h" />
+    <ClInclude Include="Scenes\Tank.h" />
+    <ClInclude Include="Threading.h" />
+    <ClInclude Include="Windowed.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\thirdparty\imgui\backends\imgui_impl_glfw.cpp" />
+    <ClCompile Include="..\thirdparty\imgui\backends\imgui_impl_opengl3.cpp" />
+    <ClCompile Include="..\thirdparty\imgui\imgui.cpp" />
+    <ClCompile Include="..\thirdparty\imgui\imgui_draw.cpp" />
+    <ClCompile Include="..\thirdparty\imgui\imgui_tables.cpp" />
+    <ClCompile Include="..\thirdparty\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Bodies.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Colliders.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Constraints.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Materials.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Picking.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Simulation.cpp" />
+    <ClCompile Include="Editor\Editor_Constraint.cpp" />
+    <ClCompile Include="Editor\Editor_Core.cpp" />
+    <ClCompile Include="Editor\Editor_Create.cpp" />
+    <ClCompile Include="Editor\Editor_Inspector.cpp" />
+    <ClCompile Include="Editor\Editor_Materials.cpp" />
+    <ClCompile Include="Editor\Editor_Overlay.cpp" />
+    <ClCompile Include="Editor\Editor_Select.cpp" />
+    <ClCompile Include="Editor\Editor_UI.cpp" />
+    <ClCompile Include="Gui.cpp" />
+    <ClCompile Include="Headless.cpp" />
+    <ClCompile Include="LaunchConfig.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="Render\ShapeRenderer.cpp" />
+    <ClCompile Include="Render\SimulationRenderer.cpp" />
+    <ClCompile Include="Render\SimulationRenderer_Colliders.cpp" />
+    <ClCompile Include="Render\SimulationRenderer_Constraints.cpp" />
+    <ClCompile Include="Scenes.cpp" />
+    <ClCompile Include="Threading.cpp" />
+    <ClCompile Include="Windowed.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lib2D\Lib2D.vcxproj">
+      <Project>{ae746ff7-5fd7-40a4-a4bb-29663c29a830}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

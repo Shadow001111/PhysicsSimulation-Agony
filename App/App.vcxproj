@@ -98,9 +98,7 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings">
   </ImportGroup>
-  <ImportGroup Label="Shared">
-    <Import Project="..\CommonProj\CommonProj.vcxitems" Label="Shared" />
-  </ImportGroup>
+  <ImportGroup Label="Shared" />
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
@@ -327,73 +325,12 @@
   <ItemGroup>
     <ClCompile Include="..\thirdparty\imgui\backends\imgui_impl_glfw.cpp" />
     <ClCompile Include="..\thirdparty\imgui\backends\imgui_impl_opengl3.cpp" />
-    <ClCompile Include="..\thirdparty\imgui\imgui.cpp" />
-    <ClCompile Include="..\thirdparty\imgui\imgui_draw.cpp" />
-    <ClCompile Include="..\thirdparty\imgui\imgui_tables.cpp" />
-    <ClCompile Include="..\thirdparty\imgui\imgui_widgets.cpp" />
-    <ClCompile Include="Editor\EditorBridge_Bodies.cpp" />
-    <ClCompile Include="Editor\EditorBridge_Colliders.cpp" />
-    <ClCompile Include="Editor\EditorBridge_Constraints.cpp" />
-    <ClCompile Include="Editor\EditorBridge_Materials.cpp" />
-    <ClCompile Include="Editor\EditorBridge_Picking.cpp" />
-    <ClCompile Include="Editor\EditorBridge_Simulation.cpp" />
-    <ClCompile Include="Editor\Editor_Constraint.cpp" />
-    <ClCompile Include="Editor\Editor_Core.cpp" />
-    <ClCompile Include="Editor\Editor_Create.cpp" />
-    <ClCompile Include="Editor\Editor_Inspector.cpp" />
-    <ClCompile Include="Editor\Editor_Materials.cpp" />
-    <ClCompile Include="Editor\Editor_Overlay.cpp" />
-    <ClCompile Include="Editor\Editor_Select.cpp" />
-    <ClCompile Include="Editor\Editor_UI.cpp" />
-    <ClCompile Include="Gui.cpp" />
-    <ClCompile Include="Headless.cpp" />
-    <ClCompile Include="LaunchConfig.cpp" />
-    <ClCompile Include="main.cpp" />
-    <ClCompile Include="Render\ShapeRenderer.cpp" />
-    <ClCompile Include="Render\SimulationRenderer.cpp" />
-    <ClCompile Include="Render\SimulationRenderer_Colliders.cpp" />
-    <ClCompile Include="Render\SimulationRenderer_Constraints.cpp" />
-    <ClCompile Include="Scenes.cpp" />
-    <ClCompile Include="Threading.cpp" />
-    <ClCompile Include="Windowed.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\thirdparty\imgui\backends\imgui_impl_glfw.h" />
     <ClInclude Include="..\thirdparty\imgui\backends\imgui_impl_opengl3.h" />
     <ClInclude Include="..\thirdparty\imgui\backends\imgui_impl_opengl3_loader.h" />
     <ClInclude Include="..\thirdparty\imgui\imconfig.h" />
-    <ClInclude Include="..\thirdparty\imgui\imgui.h" />
-    <ClInclude Include="..\thirdparty\imgui\imgui_internal.h" />
-    <ClInclude Include="..\thirdparty\imgui\imstb_rectpack.h" />
-    <ClInclude Include="..\thirdparty\imgui\imstb_textedit.h" />
-    <ClInclude Include="..\thirdparty\imgui\imstb_truetype.h" />
-    <ClInclude Include="EcstasyThreadingBackend.h" />
-    <ClInclude Include="Editor\Editor.h" />
-    <ClInclude Include="Editor\EditorBridge.h" />
-    <ClInclude Include="Editor\Editor_Internal.h" />
-    <ClInclude Include="Editor\Editor_Widgets.h" />
-    <ClInclude Include="Gui.h" />
-    <ClInclude Include="Headless.h" />
-    <ClInclude Include="LaunchConfig.h" />
-    <ClInclude Include="Render\ShapeRenderer.h" />
-    <ClInclude Include="Render\SimulationRenderer.h" />
-    <ClInclude Include="Render\SimulationRenderer_Internal.h" />
-    <ClInclude Include="Scenes.h" />
-    <ClInclude Include="Scenes\CarRamp.h" />
-    <ClInclude Include="Scenes\CCDPerfTest.h" />
-    <ClInclude Include="Scenes\ConstraintBridges.h" />
-    <ClInclude Include="Scenes\ConstraintHell.h" />
-    <ClInclude Include="Scenes\GranularPatterns.h" />
-    <ClInclude Include="Scenes\LargeWorld.h" />
-    <ClInclude Include="Scenes\NonOverlappingCircles.h" />
-    <ClInclude Include="Scenes\Prefabs\Car.h" />
-    <ClInclude Include="Scenes\Prefabs\Tank.h" />
-    <ClInclude Include="Scenes\ProfilingWorld.h" />
-    <ClInclude Include="Scenes\Shared.h" />
-    <ClInclude Include="Scenes\StackedPyramid.h" />
-    <ClInclude Include="Scenes\Tank.h" />
-    <ClInclude Include="Threading.h" />
-    <ClInclude Include="Windowed.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PhysicsSimulation-Agony\PhysicsSimulation-Agony.vcxproj">
