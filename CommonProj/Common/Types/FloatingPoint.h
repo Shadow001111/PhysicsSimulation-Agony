@@ -6,8 +6,11 @@
 
 namespace PS_AGONY_COMMON
 {
-	// Can be changed. Should actually be setting per project.
+	#ifdef PS_AGONY_REAL_DOUBLE
+	using Real = double;
+	#else
 	using Real = float;
+	#endif
 
 	using Vec2 = glm::vec<2, Real>;
 	using Vec3 = glm::vec<3, Real>;
