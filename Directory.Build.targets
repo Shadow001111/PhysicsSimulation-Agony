@@ -1,0 +1,10 @@
+<Project>
+	<Target Name="SetObjectFilePaths" BeforeTargets="ClCompile">
+		<ItemGroup>
+			<ClCompile>
+				<ObjectFileName>$(IntDir)$([MSBuild]::MakeRelative('$(SolutionDir)', '%(RootDir)%(Directory)'))</ObjectFileName>
+			</ClCompile>
+		</ItemGroup>
+		<MakeDir Directories="@(ClCompile->'%(ObjectFileName)')" />
+	</Target>
+</Project>

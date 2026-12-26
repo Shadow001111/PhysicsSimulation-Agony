@@ -2,8 +2,8 @@
 #include "Common/Constants.h"
 #include "Common/MemoryUsageTracking.h"
 #include "Common/ScratchStorage/ScratchPool.h"
-
 #include "Common/Types/Material.h"
+
 #include "Types/Types.h"
 
 #include "CollisionDetection/Broad/BroadPhaseCollisionDetector.h"

@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <ItemsProjectGuid>{9f24fa33-4e03-47ca-a08b-b924d86f91c8}</ItemsProjectGuid>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(MSBuildThisFileDirectory)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ProjectCapability Include="SourceItemsFromImports" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\BvhNodePair.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\BvhPairTraversal.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\Detector.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\LeafPairTesting.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\SortByMorton.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\TreeTypes.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Narrow\ContactCache.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Constants.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Constraints\ConstraintGroup.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\ContainerUtilities.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\FastCosSin.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\HandleTable.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\IslandBuilder.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Macros\EnumOperators.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Math.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\MemoryUsageTracking.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Objects\BodyGroup.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Objects\BodySoABase.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Objects\ColliderSoABase.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Profiling\TracyProfiler.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Scene\StaticEditTracker.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\AppendBuffer.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\DynamicScratch.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\ScratchBlocks.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\ScratchBuffer.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\ScratchPool.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\ScratchSpan.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Simd.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\SimulationAPIs\MaterialAPI.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\SimulationImpl\FixedClock.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\SimulationImpl\MaterialManager.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Sleep\SleepIslands.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Solving\ConstraintScheduler.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Solving\ConstraintSolverBase.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Solving\SolverBase.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Solving\SolvingPlanner.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Solving\WaveRunner.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\SymmetricMatrix.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Threading.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\BodyAttachment.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\ColliderShapeTypeId.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\CollisionCallback.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\Dense.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\ExecutionPolicy.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\FloatingPoint.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\GroupRanges.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\Material.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\Ptr.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\FastCosSin.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\IslandBuilder.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\MemoryUsageTracking.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Objects\BodySoABase.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Objects\ColliderSoABase.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Scene\StaticEditTracker.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Sleep\SleepIslands.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Solving\ConstraintScheduler.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Solving\SolverBase.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Solving\SolvingPlanner.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Solving\WaveRunner.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Threading.cpp" />
+  </ItemGroup>
+</Project>

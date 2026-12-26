@@ -10,6 +10,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "App", "App\App.vcxproj", "{
 		{C96162C3-46FC-4C94-BDA6-FBDAEA93D27D} = {C96162C3-46FC-4C94-BDA6-FBDAEA93D27D}
 	EndProjectSection
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CommonProj", "CommonProj\CommonProj.vcxitems", "{9F24FA33-4E03-47CA-A08B-B924D86F91C8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -50,5 +52,10 @@ Global
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {E0B8EF71-14E6-4780-BA83-860830C9D5C2}
+	EndGlobalSection
+	GlobalSection(SharedMSBuildProjectFiles) = preSolution
+		CommonProj\CommonProj.vcxitems*{9f24fa33-4e03-47ca-a08b-b924d86f91c8}*SharedItemsImports = 9
+		CommonProj\CommonProj.vcxitems*{a62b704c-d8bf-4d7f-b3c6-e6815e5f7f6f}*SharedItemsImports = 4
+		CommonProj\CommonProj.vcxitems*{c96162c3-46fc-4c94-bda6-fbdaea93d27d}*SharedItemsImports = 4
 	EndGlobalSection
 EndGlobal
