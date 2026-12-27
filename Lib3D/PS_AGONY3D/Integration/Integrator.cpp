@@ -71,13 +71,10 @@ namespace PS_AGONY3D::Integrator
 
 		for (size_t bodyIndex = range.begin; bodyIndex < range.end; bodyIndex++)
 		{
-			if (invMassPtr[bodyIndex] != Real(0))
-			{
-				velocityPtr[bodyIndex] += accelerationPtr[bodyIndex] * deltaTime;
-				angularVelocityPtr[bodyIndex] = applyGyroscopicTerm(
-					rotationPtr[bodyIndex], invInertiaPtr[bodyIndex], angularVelocityPtr[bodyIndex], deltaTime
-				);
-			}
+			velocityPtr[bodyIndex] += accelerationPtr[bodyIndex] * deltaTime;
+			angularVelocityPtr[bodyIndex] = applyGyroscopicTerm(
+				rotationPtr[bodyIndex], invInertiaPtr[bodyIndex], angularVelocityPtr[bodyIndex], deltaTime
+			);
 		}
 	}
 
@@ -114,17 +111,13 @@ namespace PS_AGONY3D::Integrator
 		Vec3* ECSTASY_RESTRICT angularVelocityPtr = context.bodies.angularVelocity.data();
 		const Quat* ECSTASY_RESTRICT rotationPtr = context.bodies.rotation.data();
 		const SymmetricMat3* ECSTASY_RESTRICT invInertiaPtr = context.bodies.invInertia.data();
-		const Real* ECSTASY_RESTRICT invMassPtr = context.bodies.invMass.data();
 
 		for (size_t bodyIndex = range.begin; bodyIndex < range.end; bodyIndex++)
 		{
-			if (invMassPtr[bodyIndex] != Real(0))
-			{
-				velocityPtr[bodyIndex] += accelerationPtr[bodyIndex] * halfDeltaTime;
-				angularVelocityPtr[bodyIndex] = applyGyroscopicTerm(
-					rotationPtr[bodyIndex], invInertiaPtr[bodyIndex], angularVelocityPtr[bodyIndex], deltaTime
-				);
-			}
+			velocityPtr[bodyIndex] += accelerationPtr[bodyIndex] * halfDeltaTime;
+			angularVelocityPtr[bodyIndex] = applyGyroscopicTerm(
+				rotationPtr[bodyIndex], invInertiaPtr[bodyIndex], angularVelocityPtr[bodyIndex], deltaTime
+			);
 		}
 	}
 
