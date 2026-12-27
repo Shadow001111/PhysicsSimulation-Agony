@@ -29,6 +29,7 @@ namespace PS_AGONY3D
 		SetColliderLocalRotation,
 		SetColliderMaterial,
 		SetSphereRadius,
+		SetBoxSize,
 
 		DestroyConstraint,
 

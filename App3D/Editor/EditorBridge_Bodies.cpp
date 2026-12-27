@@ -74,4 +74,9 @@ namespace PS_AGONY_EDITOR::Bridge
 	{
 		return simulation.objects().createSphereH(params);
 	}
+
+	std::optional<Handle> createBox(Simulation& simulation, const CreateParams::Box& params)
+	{
+		return simulation.objects().createBoxH(params);
+	}
 }

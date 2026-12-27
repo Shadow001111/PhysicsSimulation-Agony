@@ -72,9 +72,10 @@
     <ClCompile Include="PS_AGONY3D\CollisionDetection\CCD\ContinuousCollisionDetector.cpp" />
     <ClCompile Include="PS_AGONY3D\CollisionDetection\CCD\ContinuousCollisionDetector_Cheap.cpp" />
     <ClCompile Include="PS_AGONY3D\CollisionDetection\CCD\ContinuousCollisionDetector_Exact.cpp" />
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\BoxBox.cpp" />
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\SphereBox.cpp" />
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\SphereSphere.cpp" />
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.cpp" />
-    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_CircleQuery.cpp" />
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp" />
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_SphereQuery.cpp" />
     <ClCompile Include="PS_AGONY3D\Constraints\ConstraintStorage.cpp" />
@@ -84,6 +85,7 @@
     <ClCompile Include="PS_AGONY3D\Objects\ObjectStorage.cpp" />
     <ClCompile Include="PS_AGONY3D\Objects\SoA\BodySoA.cpp" />
     <ClCompile Include="PS_AGONY3D\Objects\SoA\ColliderSoA.cpp" />
+    <ClCompile Include="PS_AGONY3D\Objects\SoA\Shapes\BoxSoA.cpp" />
     <ClCompile Include="PS_AGONY3D\Objects\SoA\Shapes\SphereSoA.cpp" />
     <ClCompile Include="PS_AGONY3D\Raycast\Raycast.cpp" />
     <ClCompile Include="PS_AGONY3D\Scene\SceneCommandQueue.cpp" />
@@ -112,7 +114,9 @@
     <ClInclude Include="PS_AGONY3D\CollisionDetection\CCD\Common.h" />
     <ClInclude Include="PS_AGONY3D\CollisionDetection\CCD\ContinuousCollisionDetector.h" />
     <ClInclude Include="PS_AGONY3D\CollisionDetection\CCD\Core.h" />
+    <ClInclude Include="PS_AGONY3D\CollisionDetection\CCD\Exact.h" />
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\Constants.h" />
+    <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\HelperMethods.h" />
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\AllConstraintSoA.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\AllConstraintSystem.h" />
@@ -131,6 +135,7 @@
     <ClInclude Include="PS_AGONY3D\Objects\SoA\AllShapeSoA.h" />
     <ClInclude Include="PS_AGONY3D\Objects\SoA\BodySoA.h" />
     <ClInclude Include="PS_AGONY3D\Objects\SoA\ColliderSoA.h" />
+    <ClInclude Include="PS_AGONY3D\Objects\SoA\Shapes\BoxSoA.h" />
     <ClInclude Include="PS_AGONY3D\Objects\SoA\Shapes\SphereSoA.h" />
     <ClInclude Include="PS_AGONY3D\Raycast\Raycast.h" />
     <ClInclude Include="PS_AGONY3D\Scene\SceneCommandQueue.h" />

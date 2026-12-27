@@ -27,6 +27,7 @@ namespace PS_AGONY3D
 			switch (ColliderShapeType(colliders.shapeType[colliderIndex]))
 			{
 			case ColliderShapeType::Sphere: signedDistance = sdfSphere(colliderIndex, shapeIndex, position, radius); break;
+			case ColliderShapeType::Box: signedDistance = sdfBox(colliderIndex, shapeIndex, position, radius); break;
 			default: continue;
 			}
 
@@ -52,5 +53,23 @@ namespace PS_AGONY3D
 		}
 
 		return std::sqrt(distSquared) - otherRadius;
+	}
+
+	__forceinline Real NarrowPhaseCollisionDetector::sdfBox(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const
+	{
+		const Vec3 colliderPos = { colliders.worldPosX[collider], colliders.worldPosY[collider], colliders.worldPosZ[collider] };
+		const Vec3 halfExtents = { boxes.halfWidth[shape], boxes.halfHeight[shape], boxes.halfDepth[shape] };
+
+		const Vec3 localPosition = glm::conjugate(colliders.worldRotation[collider]) * (position - colliderPos);
+		const Vec3 distance = glm::abs(localPosition) - halfExtents;
+
+		// Outside along one axis by at least 'radius': the distance cannot be smaller. Skips the sqrt.
+		const Real maxD = std::fmax(distance.x, std::fmax(distance.y, distance.z));
+		if (maxD > Real(0) && maxD >= radius) return NO_HIT;
+
+		const Real distOutside = glm::length(glm::max(distance, Vec3(0)));
+		const Real distInside = std::fmin(Real(0), maxD);
+
+		return distInside + distOutside;
 	}
 }

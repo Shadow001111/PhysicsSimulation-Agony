@@ -1,10 +1,11 @@
 #include "ContinuousCollisionDetector.h"
 
-#include "Core.h"
+#include "Exact.h"
 
 /*
  * Exact mode: the mover is its real shape.
  *   sphere mover -> core cast with the sphere radius.
+ *   box mover -> ray vs rounded box (static sphere), swept separating axis test (static box).
  * The hit time is moved slightly later, so the body keeps a small overlap and the solver sees a contact.
  * A start already overlapping and moving inward (more than the overlap left at impact) is a hit at time 0.
  */
@@ -39,13 +40,26 @@ namespace PS_AGONY3D
 			}
 
 			const Real skin = penetrationFraction * mover.minExtent;
-			Real bestTime;
+			Real bestTime = Real(1);
 			if constexpr (Type == ColliderShapeType::Sphere)
 			{
 				const Real radius = sweepData.shapes.sphereRadius[sweepData.shapes.shapeIndex[colliderIndex]];
 				bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, radius), [&](DenseIndex collider, Real bestSoFar)
 					{
 						return castCore(sweepData.shapes, collider, mover.begin, mover.delta, mover.deltaSquaredLength, radius, bestSoFar, skin);
+					});
+			}
+			else if constexpr (Type == ColliderShapeType::Box)
+			{
+				const DenseIndex boxIndex = sweepData.shapes.shapeIndex[colliderIndex];
+				const MovingBox moving{
+					Vec3(sweepData.shapes.boxHalfWidth[boxIndex], sweepData.shapes.boxHalfHeight[boxIndex], sweepData.shapes.boxHalfDepth[boxIndex]),
+					sweepData.shapes.rotation[colliderIndex],
+					sweepData.shapes.maxExtent[colliderIndex]
+				};
+				bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, moving.maxExtent), [&](DenseIndex collider, Real bestSoFar)
+					{
+						return castMovingBox(sweepData.shapes, collider, moving, mover.begin, mover.delta, mover.deltaSquaredLength, bestSoFar, skin);
 					});
 			}
 
@@ -70,6 +84,7 @@ namespace PS_AGONY3D
 		IndexRange, const DenseIndex*, const BodySoA&, const ColliderSoA&, const CcdDetail::StaticSweepData&)
 
 	INSTANTIATE(ColliderShapeType::Sphere);
+	INSTANTIATE(ColliderShapeType::Box);
 
 	#undef INSTANTIATE
 }

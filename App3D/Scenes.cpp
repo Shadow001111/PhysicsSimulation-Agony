@@ -13,7 +13,7 @@ void loadScene(PS_AGONY3D::SimulationAPIs simulation, int scene)
 
     if (scene == 0)
     {
-        Scenes::load_LargeWorld(simulation, randomGenerator, {}, 2500 * 4);
+        Scenes::load_LargeWorld(simulation, randomGenerator, {}, 2500);
     }
     else if (scene == 1)
     {

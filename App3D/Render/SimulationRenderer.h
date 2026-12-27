@@ -127,8 +127,33 @@ namespace PS_AGONY_RENDER
 		{
 			static constexpr size_t groupCount = size_t(BodyGroup::Unused);
 
-			std::vector<DenseIndex> raw;
-			std::array<uint32_t, groupCount + 1> groupBegin{};
+			static constexpr size_t shapeCount = size_t(ColliderShapeType::COUNT);
+			static constexpr size_t binCount = shapeCount * groupCount;
+
+			std::vector<DenseIndex> raw;     // Query output, contiguous per group.
+			std::vector<DenseIndex> sorted;  // Ordered by shape, then group.
+			std::vector<uint8_t> shapes;           // Scratch: shape per raw entry.
+			std::array<uint32_t, binCount + 1> offsets{};     // Bin = shape * groupCount + group.
+			std::array<uint32_t, groupCount + 1> groupBegin{}; // Group ranges in raw.
+
+			void build(const ColliderSoAViewer& colliders);
+
+			// All colliders of a shape plus per-group boundaries relative to that span.
+			struct ShapeRange
+			{
+				std::span<const DenseIndex> colliders;
+				std::array<uint32_t, groupCount + 1> groupBegin;
+			};
+
+			ShapeRange getRange(ColliderShapeType shape) const noexcept
+			{
+				const size_t b = size_t(shape) * groupCount;
+				ShapeRange r;
+				r.colliders = { sorted.data() + offsets[b], offsets[b + groupCount] - offsets[b] };
+				for (size_t g = 0; g <= groupCount; g++)
+					r.groupBegin[g] = offsets[b + g] - offsets[b];
+				return r;
+			}
 		};
 
 		using GroupColors = std::array<uint32_t, FoundColliders::groupCount>; // Packed 0xRRGGBB per BodyGroup.
@@ -149,6 +174,7 @@ namespace PS_AGONY_RENDER
 
 		// CPU-side per-frame draw data, owned here; ShapeRenderer only owns GPU resources.
 		std::vector<ShapeRenderer::SphereInstanceData> sphereInstanceData;
+		std::vector<ShapeRenderer::BoxInstanceData> boxInstanceData;
 		std::vector<ShapeRenderer::SimplePointInstanceData> simplePointInstanceData;
 		std::vector<ShapeRenderer::FloatAABB> aabbInstanceData;
 		std::vector<ShapeRenderer::LineVertex> lineVertexData;
@@ -165,6 +191,7 @@ namespace PS_AGONY_RENDER
 		BodySoAViewer bodies;
 		ColliderSoAViewer colliders;
 		SphereSoAViewer spheres;
+		BoxSoAViewer boxes;
 	public:
 		SimulationRenderer() = default;
 		~SimulationRenderer() = default;
@@ -183,6 +210,7 @@ namespace PS_AGONY_RENDER
 		);
 
 		void renderObjectPreview(const CreateParams::Sphere& params);
+		void renderObjectPreview(const CreateParams::Box& params);
 
 		Camera3D& getCamera() noexcept { return camera; }
 
@@ -194,6 +222,12 @@ namespace PS_AGONY_RENDER
 		// Collect data and render.
 
 		void renderColliders(const BodyTransformContext& transformContext, const GroupColors& groupColors);
+
+		template<class Fn>
+		void forEachColliderByGroup(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, Fn&& fn) const;
+
+		void renderSphereColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext);
+		void renderBoxColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext);
 
 		void renderColliderAABBs(std::span<const DenseIndex> givenColliders);
 		void renderLeafAABBs(std::span<const AABB> aabbs, const glm::vec3& color);

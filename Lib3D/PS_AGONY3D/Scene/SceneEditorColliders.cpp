@@ -28,6 +28,32 @@ namespace PS_AGONY3D
 		return objectStorage.placeNewCollider(newCollider);
 	}
 
+	std::optional<DenseIndex> SceneEditor::createBoxCollider(const CreateParams::BoxCollider& params)
+	{
+		DenseIndex bodyIndex = findBody(params.base.bodyHandle, "createBoxCollider");
+		if (bodyIndex == Handle::NULL_DENSE_INDEX)
+		{
+			return std::nullopt;
+		}
+
+		bodyIndex = sleepManager.wakeBody(bodyIndex);
+
+		const Vec3 halfExtents = glm::max(params.size, Vec3(0)) * Real(0.5);
+		const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
+		const DenseIndex newShapeIndex = static_cast<DenseIndex>(boxes.getCount());
+
+		const DenseIndex newCollider = createColliderInternal(
+			bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, ColliderShapeType::Box, newShapeIndex
+		);
+		boxes.append(newCollider, halfExtents.x, halfExtents.y, halfExtents.z);
+
+		const Real minExtent = std::fmin(halfExtents.x, std::fmin(halfExtents.y, halfExtents.z));
+		const Real maxExtent = glm::length(halfExtents);
+		ObjectHelpers::setColliderExtents(colliders, newCollider, minExtent, maxExtent);
+
+		return objectStorage.placeNewCollider(newCollider);
+	}
+
 	DenseIndex SceneEditor::createColliderInternal(
 		DenseIndex bodyIndex, const Vec3& localOffset, const Quat& localRotation,
 		MaterialIndex materialIndex, ColliderShapeType shapeType, DenseIndex shapeIndex
@@ -95,6 +121,9 @@ namespace PS_AGONY3D
 		{
 		case ColliderShapeType::Sphere:
 			data.radius = spheres.radius[shapeIndex];
+			break;
+		case ColliderShapeType::Box:
+			data.halfExtents = Vec3(boxes.halfWidth[shapeIndex], boxes.halfHeight[shapeIndex], boxes.halfDepth[shapeIndex]);
 			break;
 		default:
 			break;

@@ -26,9 +26,13 @@ namespace PS_AGONY3D::CcdDetail
 		const Real* posY;
 		const Real* posZ;
 		const Quat* rotation;
+		const Real* maxExtent;
 		const ColliderShapeTypeId* type;
 		const DenseIndex* shapeIndex;
 		const Real* sphereRadius;
+		const Real* boxHalfWidth;
+		const Real* boxHalfHeight;
+		const Real* boxHalfDepth;
 	};
 
 	struct StaticSweepData

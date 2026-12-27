@@ -131,6 +131,7 @@ namespace PS_AGONY3D
 		BodySoAViewer bodies;
 		ColliderSoAViewer colliders;
 		SphereSoAViewer spheres;
+		BoxSoAViewer boxes;
 	public:
 		// When true, output order is identical for single/multi-threaded runs (and any thread count).
 		// Both paths use the same fixed-size chunking, merged in chunk order.
@@ -148,7 +149,8 @@ namespace PS_AGONY3D
 		void setDataViewers(
 			const BodySoAViewer& bodies,
 			const ColliderSoAViewer& colliders,
-			const SphereSoAViewer& spheres
+			const SphereSoAViewer& spheres,
+			const BoxSoAViewer& boxes
 		);
 
 		std::span<CollisionData> findCollisions(
@@ -241,7 +243,10 @@ namespace PS_AGONY3D
 
 		// Signed distance from the collider surface to the query circle center, or the max Real if the circle is rejected early.
 		Real sdfSphere(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const;
+		Real sdfBox(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const;
 
 		void collisionSphereSphere(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionSphereBox(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionBoxBox(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 	};
 }

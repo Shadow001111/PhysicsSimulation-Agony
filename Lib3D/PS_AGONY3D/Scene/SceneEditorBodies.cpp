@@ -21,6 +21,12 @@ namespace PS_AGONY3D
 				const Real radius = objects.spheres.radius[shapeIndex];
 				return Real(4) / Real(3) * Constants::PI * radius * radius * radius;
 			}
+			case ColliderShapeType::Box:
+				return PhysicsGeometry::calculateBoxVolume(
+					objects.boxes.halfWidth[shapeIndex] * Real(2),
+					objects.boxes.halfHeight[shapeIndex] * Real(2),
+					objects.boxes.halfDepth[shapeIndex] * Real(2)
+				);
 			default:
 				return Real(0);
 			}
@@ -38,6 +44,20 @@ namespace PS_AGONY3D
 					objects.spheres.radius[shapeIndex],
 					objects.colliders.comOffset[colliderIndex]
 				);
+			case ColliderShapeType::Box:
+			{
+				// The box tensor is collider-local: rotate it into body space, then shift to the body COM.
+				const SymmetricMat3 localInertia = PhysicsGeometry::calculateBoxInertia(
+					colliderMass,
+					objects.boxes.halfWidth[shapeIndex] * Real(2),
+					objects.boxes.halfHeight[shapeIndex] * Real(2),
+					objects.boxes.halfDepth[shapeIndex] * Real(2),
+					Vec3(0)
+				);
+				SymmetricMat3 inertia = rotateTensor(glm::mat3_cast(objects.colliders.localRotation[colliderIndex]), localInertia);
+				inertia += pointMassInertia(colliderMass, objects.colliders.comOffset[colliderIndex]);
+				return inertia;
+			}
 			default:
 				return SymmetricMat3{};
 			}
@@ -68,6 +88,25 @@ namespace PS_AGONY3D
 		createSphereCollider({
 			.base = { .bodyHandle = bodies.handleAtUnchecked(newBodyIndex), .materialIndex = params.base.materialIndex },
 			.radius = radius
+			});
+
+		return newBodyIndex;
+	}
+
+	std::optional<DenseIndex> SceneEditor::createBox(const CreateParams::Box& params)
+	{
+		const Real mass = std::fmax(Real(0), params.base.mass);
+		const Vec3 size = glm::max(params.size, Vec3(0));
+		const Vec3 centerOfMass = params.base.centerOfMass.value_or(Vec3(0));
+
+		const DenseIndex newBodyIndex = appendBody(
+			params.base.position, params.base.velocity, params.base.rotation, params.base.angularVelocity,
+			mass, PhysicsGeometry::calculateBoxInertia(mass, size.x, size.y, size.z, centerOfMass), centerOfMass
+		);
+
+		createBoxCollider({
+			.base = { .bodyHandle = bodies.handleAtUnchecked(newBodyIndex), .materialIndex = params.base.materialIndex },
+			.size = size
 			});
 
 		return newBodyIndex;

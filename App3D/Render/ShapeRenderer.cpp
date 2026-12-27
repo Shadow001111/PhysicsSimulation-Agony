@@ -38,6 +38,7 @@ namespace PS_AGONY_RENDER
 	void ShapeRenderer::initShaders()
 	{
 		createShader(sphereResources.shader, "res/Shaders/Bodies/sphere.vert", "res/Shaders/Bodies/sphere.frag");
+		createShader(boxResources.shader, "res/Shaders/Bodies/box.vert", "res/Shaders/Bodies/box.frag");
 		createShader(simplePointCircleResources.shader, "res/Shaders/Bodies/circle_simple.vert", "res/Shaders/Bodies/circle.frag");
 		createShader(hollowCircleResources.shader, "res/Shaders/Bodies/hollow_circle.vert", "res/Shaders/Bodies/hollow_circle.frag");
 		createShader(aabbResources.shader, "res/Shaders/aabb.vert", "res/Shaders/aabb.frag");
@@ -56,6 +57,7 @@ namespace PS_AGONY_RENDER
 	void ShapeRenderer::initBuffers()
 	{
 		sphereResources.vao.create();
+		boxResources.vao.create();
 		simplePointCircleResources.vao.create();
 		hollowCircleResources.vao.create();
 		lineResources.vao.create();
@@ -129,6 +131,32 @@ namespace PS_AGONY_RENDER
 
 		sphereResources.vao.bind();
 		glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(instances.size()));
+	}
+
+	void ShapeRenderer::renderBoxShapes(std::span<const BoxInstanceData> instances, const FrameUniforms& frame)
+	{
+		TRACY_SCOPE_N("Render box shapes");
+
+		if (instances.empty())
+		{
+			return;
+		}
+
+		upload(boxResources, instances.data(), instances.size(), sizeof(BoxInstanceData), 1, {
+			{ 3, offsetof(BoxInstanceData, positionX), false },
+			{ 3, offsetof(BoxInstanceData, halfWidth), false },
+			{ 4, offsetof(BoxInstanceData, rotationX), false },
+			{ 1, offsetof(BoxInstanceData, color), true },
+			{ 1, offsetof(BoxInstanceData, id), true }
+			});
+
+		Shader& shader = boxResources.shader;
+		shader.use();
+		shader.setMat4("viewProjectionMatrix", frame.viewProjection);
+		shader.setVec3("lightDirection", frame.lightDirection.x, frame.lightDirection.y, frame.lightDirection.z);
+
+		boxResources.vao.bind();
+		glDrawArraysInstanced(GL_TRIANGLES, 0, 36, static_cast<GLsizei>(instances.size()));
 	}
 
 	void ShapeRenderer::renderSimplePointCircles(std::span<const SimplePointInstanceData> instances, const FrameUniforms& frame)

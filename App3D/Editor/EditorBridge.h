@@ -60,10 +60,13 @@ namespace PS_AGONY_EDITOR::Bridge
 		Vec3 normal{ 0 };
 	};
 
-	struct SphereBounds
+	struct ColliderBounds
 	{
+		ColliderShapeType shapeType{};
 		Vec3 center{ 0 };
-		Real radius = 0;
+		Quat rotation{ 1, 0, 0, 0 };
+		Real radius = 0;          // Sphere.
+		Vec3 halfExtents{ 0 };    // Box.
 	};
 
 	// Bodies.
@@ -79,17 +82,21 @@ namespace PS_AGONY_EDITOR::Bridge
 	void recomputeBodyInertia(Simulation& simulation, Handle body);
 	void destroyBody(Simulation& simulation, Handle body);
 	std::optional<Handle> createSphere(Simulation& simulation, const CreateParams::Sphere& params);
+	std::optional<Handle> createBox(Simulation& simulation, const CreateParams::Box& params);
 
 	// Colliders. Lists are sorted by slot.
 	bool isColliderValid(Simulation& simulation, Handle collider);
 	std::optional<ColliderInfo> getColliderInfo(Simulation& simulation, Handle collider);
 	void getBodyColliders(Simulation& simulation, Handle body, std::vector<Handle>& out);
-	void getBodyColliderBounds(Simulation& simulation, Handle body, std::vector<SphereBounds>& out);
+	void getBodyColliderBounds(Simulation& simulation, Handle body, std::vector<ColliderBounds>& out);
 	void setColliderLocalOffset(Simulation& simulation, Handle collider, Vec3 offset);
+	void setColliderLocalRotation(Simulation& simulation, Handle collider, Quat rotation);
 	void setColliderMaterial(Simulation& simulation, Handle collider, int materialIndex);
 	void setSphereRadius(Simulation& simulation, Handle collider, Real radius);
+	void setBoxSize(Simulation& simulation, Handle collider, Vec3 size);
 	bool setColliderCallback(Simulation& simulation, Handle collider, CollisionCallbackIndex callbackId, Real threshold);
 	bool addSphereCollider(Simulation& simulation, Handle body, Real radius);
+	bool addBoxCollider(Simulation& simulation, Handle body, Vec3 size);
 	void destroyCollider(Simulation& simulation, Handle collider);
 
 	// Picking. Closest ray hit.

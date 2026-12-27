@@ -53,6 +53,7 @@ namespace PS_AGONY3D
 			BodySoA& bodies,
 			ColliderSoA& colliders,
 			const SphereSoA& spheres,
+			const BoxSoA& boxes,
 			const BvhTree* staticTree = nullptr,
 			const BvhTree* sleepingTree = nullptr
 		);

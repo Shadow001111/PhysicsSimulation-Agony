@@ -11,8 +11,32 @@ namespace PS_AGONY_EDITOR
 		for (const Handle body : selected)
 		{
 			Bridge::getBodyColliderBounds(simulation, body, boundsScratch);
-			for (const Bridge::SphereBounds& bounds : boundsScratch)
+			for (const Bridge::ColliderBounds& bounds : boundsScratch)
 			{
+				if (bounds.shapeType == ColliderShapeType::Box)
+				{
+					// 12 edges: corners differing in one bit.
+					const auto corner = [&bounds](int bits)
+						{
+							const Vec3 signs((bits & 1) ? 1 : -1, (bits & 2) ? 1 : -1, (bits & 4) ? 1 : -1);
+							return bounds.center + bounds.rotation * (bounds.halfExtents * signs);
+						};
+					for (int bits = 0; bits < 8; bits++)
+					{
+						for (int bit = 1; bit < 8; bit <<= 1)
+						{
+							if (bits & bit) continue;
+							const auto start = toScreen(corner(bits));
+							const auto end = toScreen(corner(bits | bit));
+							if (start && end)
+							{
+								drawList->AddLine(*start, *end, SELECT_COLOR, 1.5f);
+							}
+						}
+					}
+					continue;
+				}
+
 				if (const auto center = toScreen(bounds.center))
 				{
 					const Real depth = glm::dot(bounds.center - viewCamera.position, forward);

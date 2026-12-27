@@ -24,18 +24,22 @@ namespace PS_AGONY3D
 				};
 
 			add(ColliderShapeType::Sphere, ColliderShapeType::Sphere, &NarrowPhaseCollisionDetector::collisionSphereSphere);
+			add(ColliderShapeType::Sphere, ColliderShapeType::Box, &NarrowPhaseCollisionDetector::collisionSphereBox);
+			add(ColliderShapeType::Box, ColliderShapeType::Box, &NarrowPhaseCollisionDetector::collisionBoxBox);
 			return matrix;
 		}();
 
 	void NarrowPhaseCollisionDetector::setDataViewers(
 		const BodySoAViewer& bodies,
 		const ColliderSoAViewer& colliders,
-		const SphereSoAViewer& spheres
+		const SphereSoAViewer& spheres,
+		const BoxSoAViewer& boxes
 	)
 	{
 		this->bodies = bodies;
 		this->colliders = colliders;
 		this->spheres = spheres;
+		this->boxes = boxes;
 	}
 
 	std::span<CollisionData> NarrowPhaseCollisionDetector::findCollisions(

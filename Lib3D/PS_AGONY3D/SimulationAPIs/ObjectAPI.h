@@ -24,7 +24,9 @@ namespace PS_AGONY3D
 		// Creation (dense indices).
 		std::optional<DenseIndex> createBody(const CreateParams::Body& params) { return sceneEditor.createBody(params); }
 		std::optional<DenseIndex> createSphereCollider(const CreateParams::SphereCollider& params) { return sceneEditor.createSphereCollider(params); }
+		std::optional<DenseIndex> createBoxCollider(const CreateParams::BoxCollider& params) { return sceneEditor.createBoxCollider(params); }
 		std::optional<DenseIndex> createSphere(const CreateParams::Sphere& params) { return sceneEditor.createSphere(params); }
+		std::optional<DenseIndex> createBox(const CreateParams::Box& params) { return sceneEditor.createBox(params); }
 
 		// Persistent handles. Valid across swap-and-pop; stale after destroy (generation bump).
 		// Dense indices are only stable until the next create/destroy; handles survive it.
@@ -50,7 +52,9 @@ namespace PS_AGONY3D
 		// Handle-returning creators.
 		std::optional<Handle> createBodyH(const CreateParams::Body& params) { return toBodyHandle(sceneEditor.createBody(params)); }
 		std::optional<Handle> createSphereH(const CreateParams::Sphere& params) { return toBodyHandle(sceneEditor.createSphere(params)); }
+		std::optional<Handle> createBoxH(const CreateParams::Box& params) { return toBodyHandle(sceneEditor.createBox(params)); }
 		std::optional<Handle> createSphereColliderH(const CreateParams::SphereCollider& params) { return toColliderHandle(sceneEditor.createSphereCollider(params)); }
+		std::optional<Handle> createBoxColliderH(const CreateParams::BoxCollider& params) { return toColliderHandle(sceneEditor.createBoxCollider(params)); }
 
 		// Stale handle: no-op.
 		void destroyBody(Handle handle) { sceneEditor.destroyBody(handle); }
@@ -71,11 +75,13 @@ namespace PS_AGONY3D
 		void setColliderLocalRotation(Handle collider, const Quat& localRotation) { sceneEditor.queueColliderLocalRotation(collider, localRotation); }
 		void setColliderMaterial(Handle collider, MaterialIndex materialIndex) { sceneEditor.queueColliderMaterial(collider, materialIndex); }
 		void setSphereRadius(Handle collider, Real radius) { sceneEditor.queueSphereRadius(collider, radius); }
+		void setBoxSize(Handle collider, const Vec3& size) { sceneEditor.queueBoxSize(collider, size); }
 
 		// Viewers.
 		BodySoAViewer getBodies() const noexcept { return BodySoAViewer(objectStorage.bodies); }
 		ColliderSoAViewer getColliders() const noexcept { return ColliderSoAViewer(objectStorage.colliders); }
 		SphereSoAViewer getSpheres() const noexcept { return SphereSoAViewer(objectStorage.spheres); }
+		BoxSoAViewer getBoxes() const noexcept { return BoxSoAViewer(objectStorage.boxes); }
 
 		std::optional<BodyData> getBodyData(DenseIndex index) const noexcept
 		{

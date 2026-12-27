@@ -34,9 +34,21 @@ namespace PS_AGONY3D::CreateParams
 		Real radius{ 0 };
 	};
 
+	struct BoxCollider
+	{
+		Collider base;
+		Vec3 size{ 0 };
+	};
+
 	struct Sphere
 	{
 		Body base;
 		Real radius{ 0 };
+	};
+
+	struct Box
+	{
+		Body base;
+		Vec3 size{ 0 };
 	};
 }

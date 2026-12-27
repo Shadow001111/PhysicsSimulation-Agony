@@ -30,7 +30,7 @@ namespace PS_AGONY_EDITOR::Bridge
 		std::sort(out.begin(), out.end(), slotLess);
 	}
 
-	void getBodyColliderBounds(Simulation& simulation, Handle body, std::vector<SphereBounds>& out)
+	void getBodyColliderBounds(Simulation& simulation, Handle body, std::vector<ColliderBounds>& out)
 	{
 		out.clear();
 		ObjectAPI& objects = simulation.objects();
@@ -44,7 +44,7 @@ namespace PS_AGONY_EDITOR::Bridge
 			const auto info = objects.getColliderDataH(objects.getColliderHandle(colliderIndex));
 			if (info)
 			{
-				out.push_back({ info->worldPosition, info->radius });
+				out.push_back({ info->shapeType, info->worldPosition, info->worldRotation, info->radius, info->halfExtents });
 			}
 		}
 	}
@@ -52,6 +52,11 @@ namespace PS_AGONY_EDITOR::Bridge
 	void setColliderLocalOffset(Simulation& simulation, Handle collider, Vec3 offset)
 	{
 		simulation.objects().setColliderLocalOffset(collider, offset);
+	}
+
+	void setColliderLocalRotation(Simulation& simulation, Handle collider, Quat rotation)
+	{
+		simulation.objects().setColliderLocalRotation(collider, rotation);
 	}
 
 	void setColliderMaterial(Simulation& simulation, Handle collider, int materialIndex)
@@ -62,6 +67,11 @@ namespace PS_AGONY_EDITOR::Bridge
 	void setSphereRadius(Simulation& simulation, Handle collider, Real radius)
 	{
 		simulation.objects().setSphereRadius(collider, radius);
+	}
+
+	void setBoxSize(Simulation& simulation, Handle collider, Vec3 size)
+	{
+		simulation.objects().setBoxSize(collider, size);
 	}
 
 	bool setColliderCallback(Simulation& simulation, Handle collider, CollisionCallbackIndex callbackId, Real threshold)
@@ -76,6 +86,14 @@ namespace PS_AGONY_EDITOR::Bridge
 		params.base.bodyHandle = body;
 		params.radius = radius;
 		return static_cast<bool>(simulation.objects().createSphereColliderH(params));
+	}
+
+	bool addBoxCollider(Simulation& simulation, Handle body, Vec3 size)
+	{
+		CreateParams::BoxCollider params{};
+		params.base.bodyHandle = body;
+		params.size = size;
+		return static_cast<bool>(simulation.objects().createBoxColliderH(params));
 	}
 
 	void destroyCollider(Simulation& simulation, Handle collider)

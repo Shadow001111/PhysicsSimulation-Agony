@@ -39,9 +39,6 @@
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_CircleQuery.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
@@ -118,6 +115,15 @@
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_SphereQuery.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\BoxBox.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\SphereBox.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Objects\SoA\Shapes\BoxSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
   </ItemGroup>
@@ -288,6 +294,15 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY3D\Types\Camera3D.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\CollisionDetection\CCD\Exact.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\HelperMethods.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Objects\SoA\Shapes\BoxSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

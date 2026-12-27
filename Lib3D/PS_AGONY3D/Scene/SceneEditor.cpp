@@ -13,6 +13,7 @@ namespace PS_AGONY3D
 		bodies(objectStorage.bodies),
 		colliders(objectStorage.colliders),
 		spheres(objectStorage.spheres),
+		boxes(objectStorage.boxes),
 		spatialDirty(objectStorage.spatialDirty),
 		materialManager(materialManager),
 		objectStorage(objectStorage),

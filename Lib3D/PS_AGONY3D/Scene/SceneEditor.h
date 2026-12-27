@@ -33,6 +33,7 @@ namespace PS_AGONY3D
 		CollisionCallbackIndex callbackId{ 0 };
 		Real eventThreshold{ 0 };
 		Real radius{ 0 }; // Sphere.
+		Vec3 halfExtents{ 0 }; // Box.
 	};
 
 	class SceneEditor
@@ -41,6 +42,7 @@ namespace PS_AGONY3D
 		BodySoA& bodies;
 		ColliderSoA& colliders;
 		SphereSoA& spheres;
+		BoxSoA& boxes;
 		bool& spatialDirty;
 
 		const MaterialManager& materialManager;
@@ -80,8 +82,10 @@ namespace PS_AGONY3D
 		// Attaches a new collider to an EXISTING body immediately. Wakes the body if it sleeps.
 		// Returns std::nullopt if the body handle is stale.
 		std::optional<DenseIndex> createSphereCollider(const CreateParams::SphereCollider& params);
+		std::optional<DenseIndex> createBoxCollider(const CreateParams::BoxCollider& params);
 
 		std::optional<DenseIndex> createSphere(const CreateParams::Sphere& params);
+		std::optional<DenseIndex> createBox(const CreateParams::Box& params);
 
 		// Destroys a body and cascade-deletes every collider/constraint attached to it.
 		// Not safe for callbacks.
@@ -132,6 +136,7 @@ namespace PS_AGONY3D
 
 		// Does nothing if the collider's shape type differs. Mass/inertia are NOT touched.
 		void queueSphereRadius(Handle collider, Real radius);
+		void queueBoxSize(Handle collider, const Vec3& size);
 
 		// Applies and clears the queue. Must not run during collision-event dispatch or solving.
 		void flushCommands();

@@ -22,6 +22,7 @@ namespace PS_AGONY_EDITOR
 	{
 	public:
 		enum class Tool : uint8_t { Select, Create, Constraint, Materials };
+		enum class CreateShape : uint8_t { Sphere, Box };
 		enum class DragMode : uint8_t { None, Holder };
 
 		void update(GLFWwindow* window, Simulation& simulation, PS_AGONY_RENDER::SimulationRenderer& renderer, Real deltaTime);
@@ -38,7 +39,7 @@ namespace PS_AGONY_EDITOR
 		Bridge::QueryScratch queryScratch;
 		std::vector<Handle> bodyScratch;
 		std::vector<Handle> colliderScratch;
-		std::vector<Bridge::SphereBounds> boundsScratch;
+		std::vector<Bridge::ColliderBounds> boundsScratch;
 		std::vector<Bridge::ConstraintRef> constraintScratch;
 
 		// Camera control. Free look hides the cursor and aims with the screen center.
@@ -64,7 +65,10 @@ namespace PS_AGONY_EDITOR
 		Vec2 boxStart{ 0, 0 };      // Pixels.
 
 		// Create tool.
+		CreateShape createShape = CreateShape::Sphere;
 		float shapeRadius = 0.5f;
+		float boxSize[3] = { 1.0f, 1.0f, 1.0f };
+		float createRotation[3] = { 0.0f, 0.0f, 0.0f }; // Euler angles, radians.
 		float createMass = 1.0f;
 		bool createStatic = false;
 		float createAngularVelocity[3] = { 0.0f, 0.0f, 0.0f };
@@ -75,6 +79,7 @@ namespace PS_AGONY_EDITOR
 		Vec3 ghostPosition{ 0, 0, 0 };
 		Vec3 ghostVelocity{ 0, 0, 0 };
 		CreateParams::Sphere sphereParams;
+		CreateParams::Box boxParams;
 
 		// Constraint tool.
 		bool hasFirstAnchor = false;

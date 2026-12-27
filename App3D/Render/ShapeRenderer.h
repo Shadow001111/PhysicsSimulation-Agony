@@ -36,6 +36,15 @@ namespace PS_AGONY_RENDER
 			uint32_t id;
 		};
 
+		struct BoxInstanceData
+		{
+			float positionX, positionY, positionZ;
+			float halfWidth, halfHeight, halfDepth;
+			float rotationX, rotationY, rotationZ, rotationW;
+			uint32_t color;
+			uint32_t id;
+		};
+
 		struct SimplePointInstanceData
 		{
 			float positionX, positionY, positionZ;
@@ -84,6 +93,7 @@ namespace PS_AGONY_RENDER
 	public:
 		// Render resources (GPU-side only; CPU-side instance data is owned by the caller).
 		ShapeRenderResources sphereResources;
+		ShapeRenderResources boxResources;
 		ShapeRenderResources simplePointCircleResources;
 		ShapeRenderResources hollowCircleResources;
 		ShapeRenderResources lineResources;
@@ -96,6 +106,7 @@ namespace PS_AGONY_RENDER
 		void initBuffers();
 
 		void renderSphereShapes(std::span<const SphereInstanceData> instances, const FrameUniforms& frame);
+		void renderBoxShapes(std::span<const BoxInstanceData> instances, const FrameUniforms& frame);
 		void renderSimplePointCircles(std::span<const SimplePointInstanceData> instances, const FrameUniforms& frame);
 		void renderHollowCircleShapes(std::span<const HollowCircleInstanceData> instances, const FrameUniforms& frame);
 		void renderAABBShapes(std::span<const FloatAABB> instances, const glm::vec3& color, const FrameUniforms& frame);

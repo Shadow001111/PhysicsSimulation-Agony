@@ -37,6 +37,7 @@ namespace PS_AGONY3D
 		BodySoA& bodies,
 		ColliderSoA& colliders,
 		const SphereSoA& spheres,
+		const BoxSoA& boxes,
 		const BvhTree* staticTree,
 		const BvhTree* sleepingTree
 	)
@@ -59,8 +60,10 @@ namespace PS_AGONY3D
 		const CcdDetail::StaticShapes shapes = {
 			colliders.worldPosX.data(), colliders.worldPosY.data(), colliders.worldPosZ.data(),
 			colliders.worldRotation.data(),
+			colliders.maxExtent.data(),
 			colliders.shapeType.data(), colliders.shapeIndex.data(),
-			spheres.radius.data()
+			spheres.radius.data(),
+			boxes.halfWidth.data(), boxes.halfHeight.data(), boxes.halfDepth.data()
 		};
 
 		const CcdDetail::StaticSweepData sweepData = {
@@ -91,13 +94,25 @@ namespace PS_AGONY3D
 		#define PASS(shapeSoA) shapeSoA.range(BodyGroup::Dynamic), shapeSoA.colliderIndices.data(), bodies, colliders, sweepData
 		if (settings.cheapMode)
 		{
-			TRACY_SCOPE_N("CCD: Spheres");
-			processCheap(PASS(spheres));
+			{
+				TRACY_SCOPE_N("CCD: Spheres");
+				processCheap(PASS(spheres));
+			}
+			{
+				TRACY_SCOPE_N("CCD: Boxes");
+				processCheap(PASS(boxes));
+			}
 		}
 		else
 		{
-			TRACY_SCOPE_N("CCD: Spheres");
-			processExact<ColliderShapeType::Sphere>(PASS(spheres));
+			{
+				TRACY_SCOPE_N("CCD: Spheres");
+				processExact<ColliderShapeType::Sphere>(PASS(spheres));
+			}
+			{
+				TRACY_SCOPE_N("CCD: Boxes");
+				processExact<ColliderShapeType::Box>(PASS(boxes));
+			}
 		}
 		#undef PASS
 

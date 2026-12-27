@@ -118,6 +118,11 @@ namespace PS_AGONY3D
 		commandQueue.push(SceneCommandType::SetSphereRadius, collider, { radius });
 	}
 
+	void SceneEditor::queueBoxSize(Handle collider, const Vec3& size)
+	{
+		commandQueue.push(SceneCommandType::SetBoxSize, collider, toValues(size));
+	}
+
 	void SceneEditor::flushCommands()
 	{
 		if (!commandQueue.empty())
@@ -333,6 +338,23 @@ namespace PS_AGONY3D
 			const Real radius = std::fmax(Real(0), command.values[0]);
 			spheres.radius[shapeIndex] = radius;
 			ObjectHelpers::setColliderExtents(colliders, colliderIndex, radius, radius);
+			spatialDirty = true;
+			break;
+		}
+
+		case Type::SetBoxSize:
+		{
+			if (shapeType != ColliderShapeType::Box)
+			{
+				break;
+			}
+			const Vec3 halfExtents = glm::max(toVec3(command.values), Vec3(0)) * Real(0.5);
+			boxes.halfWidth[shapeIndex] = halfExtents.x;
+			boxes.halfHeight[shapeIndex] = halfExtents.y;
+			boxes.halfDepth[shapeIndex] = halfExtents.z;
+			const Real minExtent = std::fmin(halfExtents.x, std::fmin(halfExtents.y, halfExtents.z));
+			const Real maxExtent = glm::length(halfExtents);
+			ObjectHelpers::setColliderExtents(colliders, colliderIndex, minExtent, maxExtent);
 			spatialDirty = true;
 			break;
 		}

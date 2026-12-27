@@ -72,17 +72,57 @@ namespace PS_AGONY3D
 
 	void Raycaster::setDataViewers(
 		const ColliderSoAViewer& colliders,
-		const SphereSoAViewer& spheres
+		const SphereSoAViewer& spheres,
+		const BoxSoAViewer& boxes
 	)
 	{
 		this->colliders = colliders;
 		this->spheres = spheres;
+		this->boxes = boxes;
 	}
 
 	Raycaster::LocalHit Raycaster::raySphere(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const
 	{
 		LocalHit hit{};
 		hitSphereLocal(localOrigin, localDirection, spheres.radius[shapeIndex], best, hit.distance, hit.localNormal);
+		return hit;
+	}
+
+	Raycaster::LocalHit Raycaster::rayBox(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const
+	{
+		const Vec3 halfExtents{ boxes.halfWidth[shapeIndex], boxes.halfHeight[shapeIndex], boxes.halfDepth[shapeIndex] };
+
+		// Mirror into the positive octant.
+		const Vec3 sign{ std::copysign(Real(1), localOrigin.x), std::copysign(Real(1), localOrigin.y), std::copysign(Real(1), localOrigin.z) };
+		const Vec3 origin = localOrigin * sign;
+		const Vec3 direction = localDirection * sign;
+
+		const Vec3 gap = origin - halfExtents;
+		if (gap.x <= Real(0) && gap.y <= Real(0) && gap.z <= Real(0)) return {}; // Starts inside.
+
+		Real enter = Real(0);
+		int enterAxis = 0;
+		for (int axis = 0; axis < 3; axis++)
+		{
+			if (gap[axis] <= Real(0)) continue;
+			if (direction[axis] >= Real(0) || gap[axis] >= best * -direction[axis]) return {};
+
+			const Real time = gap[axis] / -direction[axis];
+			if (time >= enter)
+			{
+				enter = time;
+				enterAxis = axis;
+			}
+		}
+
+		for (int axis = 0; axis < 3; axis++)
+		{
+			if (axis != enterAxis && std::fabs(origin[axis] + direction[axis] * enter) > halfExtents[axis]) return {};
+		}
+
+		LocalHit hit{};
+		hit.distance = enter;
+		hit.localNormal[enterAxis] = sign[enterAxis];
 		return hit;
 	}
 
@@ -104,6 +144,8 @@ namespace PS_AGONY3D
 		{
 		case ColliderShapeType::Sphere:
 			return raySphere(shapeIndex, localOrigin, localDirection, best);
+		case ColliderShapeType::Box:
+			return rayBox(shapeIndex, localOrigin, localDirection, best);
 		default: [[unlikely]]
 			return {};
 		}

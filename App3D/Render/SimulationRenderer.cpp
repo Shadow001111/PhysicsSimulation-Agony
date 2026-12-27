@@ -43,6 +43,7 @@ namespace PS_AGONY_RENDER
 		bodies = simulation.objects().getBodies();
 		colliders = simulation.objects().getColliders();
 		spheres = simulation.objects().getSpheres();
+		boxes = simulation.objects().getBoxes();
 
 		updateFrameUniforms();
 
@@ -177,6 +178,62 @@ namespace PS_AGONY_RENDER
 		glDisable(GL_DEPTH_TEST);
 	}
 
+	void SimulationRenderer::renderObjectPreview(const CreateParams::Box& params)
+	{
+		updateFrameUniforms();
+
+		const Vec3 position = params.base.position;
+		const Quat rotation = params.base.rotation;
+		const Vec3 halfExtents = params.size * Real(0.5);
+
+		boxInstanceData.assign(1, ShapeRenderer::BoxInstanceData{
+			static_cast<float>(position.x), static_cast<float>(position.y), static_cast<float>(position.z),
+			static_cast<float>(halfExtents.x), static_cast<float>(halfExtents.y), static_cast<float>(halfExtents.z),
+			static_cast<float>(rotation.x), static_cast<float>(rotation.y), static_cast<float>(rotation.z), static_cast<float>(rotation.w),
+			previewColor, 0
+			});
+
+		glEnable(GL_DEPTH_TEST);
+		shapeRenderer.renderBoxShapes(boxInstanceData, frameUniforms);
+		glDisable(GL_DEPTH_TEST);
+	}
+
+	void SimulationRenderer::FoundColliders::build(const ColliderSoAViewer& colliders)
+	{
+		const size_t n = raw.size();
+		shapes.resize(n);
+		sorted.resize(n);
+		offsets.fill(0);
+
+		// Count per bin and cache shape.
+		for (size_t g = 0; g < groupCount; g++)
+		{
+			for (size_t i = groupBegin[g]; i < groupBegin[g + 1]; i++)
+			{
+				const size_t shape = size_t(colliders.shapeType[raw[i]]);
+				shapes[i] = static_cast<uint8_t>(shape);
+				offsets[shape * groupCount + g + 1]++;
+			}
+		}
+
+		for (size_t b = 0; b < binCount; b++)
+		{
+			offsets[b + 1] += offsets[b];
+		}
+
+		// Scatter.
+		std::array<uint32_t, binCount> cursor;
+		std::copy_n(offsets.begin(), binCount, cursor.begin());
+
+		for (size_t g = 0; g < groupCount; g++)
+		{
+			for (size_t i = groupBegin[g]; i < groupBegin[g + 1]; i++)
+			{
+				sorted[cursor[size_t(shapes[i]) * groupCount + g]++] = raw[i];
+			}
+		}
+	}
+
 	void SimulationRenderer::queryCollidersForRender(const Simulation& simulation)
 	{
 		TRACY_SCOPE_N("Find colliders for render");
@@ -196,6 +253,8 @@ namespace PS_AGONY_RENDER
 			collisionDetector.queryCollidersInShape(query, groupTree[group], foundColliders.raw);
 		}
 		foundColliders.groupBegin[FoundColliders::groupCount] = static_cast<uint32_t>(foundColliders.raw.size());
+
+		foundColliders.build(colliders);
 	}
 
 	size_t SimulationRenderer::getMemoryUsage() const noexcept
@@ -203,11 +262,14 @@ namespace PS_AGONY_RENDER
 		size_t total = 0;
 
 		total += getVectorMemoryUsage(foundColliders.raw);
+		total += getVectorMemoryUsage(foundColliders.sorted);
+		total += getVectorMemoryUsage(foundColliders.shapes);
 		total += getVectorMemoryUsage(foundBodies);
 		total += getVectorMemoryUsage(queriedAABBs);
 		total += getVectorMemoryUsage(quietMask);
 
 		total += getVectorMemoryUsage(sphereInstanceData);
+		total += getVectorMemoryUsage(boxInstanceData);
 		total += getVectorMemoryUsage(simplePointInstanceData);
 		total += getVectorMemoryUsage(aabbInstanceData);
 		total += getVectorMemoryUsage(lineVertexData);

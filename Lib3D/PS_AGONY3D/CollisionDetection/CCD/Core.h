@@ -30,6 +30,100 @@ namespace PS_AGONY3D::CcdDetail
 		return excessSquared / (std::sqrt(discriminant) - startDotDelta);
 	}
 
+	// Ray against the box segment along 'axis' through 'corner', inflated by 'radius'. The start must be outside.
+	__forceinline Real castBoxEdge(Vec3 start, Vec3 delta, Real deltaSquaredLength, Vec3 corner, int axis, Real halfLength, Real radius, Real bestTime)
+	{
+		const int u = (axis + 1) % 3;
+		const int v = (axis + 2) % 3;
+		const Real startU = start[u] - corner[u];
+		const Real startV = start[v] - corner[v];
+
+		// Side of the cylinder.
+		Real result = NO_HIT;
+		const Real a = delta[u] * delta[u] + delta[v] * delta[v];
+		const Real b = startU * delta[u] + startV * delta[v];
+		const Real c = startU * startU + startV * startV - radius * radius;
+		if (c > Real(0) && b < Real(0))
+		{
+			const Real discriminant = b * b - a * c;
+			if (discriminant >= Real(0))
+			{
+				const Real time = c / (std::sqrt(discriminant) - b);
+				if (time < bestTime && std::fabs(start[axis] + delta[axis] * time) <= halfLength)
+				{
+					result = time;
+				}
+			}
+		}
+
+		// Rounded ends.
+		for (const Real end : { -halfLength, halfLength })
+		{
+			Vec3 center = corner;
+			center[axis] = end;
+			result = std::fmin(result, castSphere(start - center, delta, deltaSquaredLength, radius, bestTime, NO_INSIDE_HIT));
+		}
+		return result;
+	}
+
+	// Ray against the box grown by 'radius' (rounded box).
+	inline Real castBox(Vec3 start, Vec3 delta, Real deltaSquaredLength, Vec3 halfExtents, Real radius, Real bestTime, Real skin)
+	{
+		// Start inside: the direction out of the box (nearest face when the start is in the box itself) decides.
+		const Vec3 offset = start - glm::clamp(start, -halfExtents, halfExtents);
+		const Real squaredDistance = glm::dot(offset, offset);
+		if (squaredDistance <= radius * radius)
+		{
+			if (squaredDistance > Real(0))
+			{
+				return glm::dot(offset, delta) < -skin * std::sqrt(squaredDistance) ? Real(0) : NO_HIT;
+			}
+			const Vec3 gap = glm::abs(start) - halfExtents;
+			int face = gap.x >= gap.y ? 0 : 1;
+			if (gap.z > gap[face]) face = 2;
+			return delta[face] * std::copysign(Real(1), start[face]) < -skin ? Real(0) : NO_HIT;
+		}
+
+		// Slab entry time of the inflated box.
+		Real entryTime = Real(0);
+		for (int axis = 0; axis < 3; axis++)
+		{
+			const Real gap = std::fabs(start[axis]) - (halfExtents[axis] + radius);
+			if (gap <= Real(0)) continue;
+
+			const Real approach = -delta[axis] * std::copysign(Real(1), start[axis]);
+			if (approach <= Real(0) || gap >= bestTime * approach) return NO_HIT;
+			entryTime = std::fmax(entryTime, gap / approach);
+		}
+
+		const Vec3 entry = start + delta * entryTime;
+		Vec3 corner{ 0 };
+		int outsideCount = 0;
+		int insideAxis = 0;
+		for (int axis = 0; axis < 3; axis++)
+		{
+			// Outside the inflated box (with rounding slack): the slabs never overlap.
+			if (std::fabs(entry[axis]) > (halfExtents[axis] + radius) * Real(1.0001)) return NO_HIT;
+			corner[axis] = std::copysign(halfExtents[axis], entry[axis]);
+			if (std::fabs(entry[axis]) > halfExtents[axis]) outsideCount++;
+			else insideAxis = axis;
+		}
+
+		if (outsideCount <= 1) return entryTime; // Face region.
+
+		// Edge region: that edge decides. Corner region: the three edges of the corner.
+		if (outsideCount == 2)
+		{
+			return castBoxEdge(start, delta, deltaSquaredLength, corner, insideAxis, halfExtents[insideAxis], radius, bestTime);
+		}
+		Real result = NO_HIT;
+		for (int axis = 0; axis < 3; axis++)
+		{
+			result = std::fmin(result, castBoxEdge(start, delta, deltaSquaredLength, corner, axis, halfExtents[axis], radius, bestTime));
+		}
+		return result;
+	}
+
 	// Earliest hit time of the core against static or sleeping collider 'colliderIndex'. Only hits earlier than 'bestTime' matter.
 	inline Real castCore(
 		const StaticShapes& shapes, DenseIndex colliderIndex,
@@ -52,6 +146,12 @@ namespace PS_AGONY3D::CcdDetail
 		case ColliderShapeType::Sphere:
 			result = castSphere(startLocal, deltaLocal, deltaSquaredLength, shapes.sphereRadius[shapeIndex] + coreRadius, bestTime, skin);
 			break;
+		case ColliderShapeType::Box:
+		{
+			const Vec3 halfExtents{ shapes.boxHalfWidth[shapeIndex], shapes.boxHalfHeight[shapeIndex], shapes.boxHalfDepth[shapeIndex] };
+			result = castBox(startLocal, deltaLocal, deltaSquaredLength, halfExtents, coreRadius, bestTime, skin);
+			break;
+		}
 		}
 		return result;
 	}

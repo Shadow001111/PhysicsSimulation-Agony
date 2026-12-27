@@ -116,10 +116,34 @@ namespace PS_AGONY_EDITOR
 		{
 			Bridge::setColliderMaterial(simulation, collider, colliderMaterial);
 		}
-		if (dragReal("Radius", info.radius, editedValue, 0.01f, 0.001f, 1000.0f))
+		switch (info.shapeType)
 		{
-			Bridge::setSphereRadius(simulation, collider, editedValue);
-			isShapeChanged = true;
+		case ColliderShapeType::Sphere:
+		{
+			if (dragReal("Radius", info.radius, editedValue, 0.01f, 0.001f, 1000.0f))
+			{
+				Bridge::setSphereRadius(simulation, collider, editedValue);
+				isShapeChanged = true;
+			}
+			break;
+		}
+		case ColliderShapeType::Box:
+		{
+			if (dragVec3("Size", info.halfExtents * Real(2), editedVector, 0.01f, 0.001f, 1000.0f))
+			{
+				Bridge::setBoxSize(simulation, collider, editedVector);
+				isShapeChanged = true;
+			}
+			// Incremental: turns the collider around its own axes by the dragged amount.
+			if (dragVec3("Local rotation", Vec3(0), editedVector))
+			{
+				Bridge::setColliderLocalRotation(simulation, collider, info.localRotation * Quat(editedVector));
+				isShapeChanged = true;
+			}
+			break;
+		}
+		default:
+			break;
 		}
 
 		int callbackId = static_cast<int>(info.callbackId);
@@ -168,7 +192,7 @@ namespace PS_AGONY_EDITOR
 			}
 
 			ImGui::PushID(static_cast<int>(collider.slot));
-			if (ImGui::TreeNodeEx("##collider", flags, "Sphere #%u", static_cast<unsigned>(collider.slot)))
+			if (ImGui::TreeNodeEx("##collider", flags, "%s #%u", info->shapeType == ColliderShapeType::Box ? "Box" : "Sphere", static_cast<unsigned>(collider.slot)))
 			{
 				isShapeChanged |= drawColliderEditor(simulation, collider, *info);
 				if (ImGui::Button("Delete collider"))
@@ -184,6 +208,19 @@ namespace PS_AGONY_EDITOR
 		if (ImGui::Button("+ Sphere"))
 		{
 			if (Bridge::addSphereCollider(simulation, body, NEW_SPHERE_RADIUS))
+			{
+				isShapeChanged = true;
+			}
+			else
+			{
+				setStatus("Collider creation failed.");
+			}
+		}
+
+		ImGui::SameLine();
+		if (ImGui::Button("+ Box"))
+		{
+			if (Bridge::addBoxCollider(simulation, body, Vec3(NEW_BOX_SIDE)))
 			{
 				isShapeChanged = true;
 			}

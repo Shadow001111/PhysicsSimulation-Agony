@@ -34,6 +34,7 @@ namespace PS_AGONY_EDITOR
 		constexpr Real MIN_MASS = Real(0.001);
 
 		constexpr Real NEW_SPHERE_RADIUS = Real(0.5);
+		constexpr Real NEW_BOX_SIDE = Real(1);
 	}
 
 	using namespace Internal;

@@ -11,6 +11,7 @@ namespace PS_AGONY3D
 	enum class ColliderShapeType : ColliderShapeTypeId
 	{
 		Sphere,
+		Box,
 		COUNT
 	};
 

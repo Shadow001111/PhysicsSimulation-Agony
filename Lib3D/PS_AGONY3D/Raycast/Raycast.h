@@ -37,7 +37,8 @@ namespace PS_AGONY3D
 	public:
 		void setDataViewers(
 			const ColliderSoAViewer& colliders,
-			const SphereSoAViewer& spheres
+			const SphereSoAViewer& spheres,
+			const BoxSoAViewer& boxes
 		);
 
 		RaycastHit raycast(
@@ -73,8 +74,10 @@ namespace PS_AGONY3D
 		) const;
 
 		LocalHit raySphere(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const;
+		LocalHit rayBox(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const;
 
 		ColliderSoAViewer colliders{};
 		SphereSoAViewer spheres{};
+		BoxSoAViewer boxes{};
 	};
 }
