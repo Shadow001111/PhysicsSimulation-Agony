@@ -137,6 +137,11 @@ static void renderFrame(
     glClearDepth(0.0);
     glClear(GL_DEPTH_BUFFER_BIT);
 
+    // Back-face culling.
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+    glFrontFace(GL_CCW);
+
     // Build GUI window commands.
     memoryTracking.finalize();
     renderGUI(simulation, simulationRenderer, renderOptions, debugData, memoryTracking);

@@ -9,66 +9,131 @@ namespace Scenes
         PS_AGONY3D::SimulationAPIs simulation,
         Ecstasy::Random::Generator& randomGenerator,
         SceneOrientation sceneOrientation,
-        const int bodyCount
+        const int bodyCountPerType
     )
     {
+        auto& updaters = simulation.updaters;
         auto& objects = simulation.objects;
+        auto& materials = simulation.materials;
 
-        simulation.updaters.create<PS_AGONY3D::AccelerationUpdater>(PS_AGONY3D::UpdaterPhase::Acceleration, 0, PS_AGONY3D::Vec3(0.0, -9.81, 0.0));
+        // Gravity.
+        updaters.create<PS_AGONY3D::AccelerationUpdater>(PS_AGONY3D::UpdaterPhase::Acceleration, 0, PS_AGONY3D::Vec3(0.0, -9.81, 0.0));
 
-        const PS_AGONY3D::MaterialIndex materialIndex = simulation.materials.create({
+        constexpr float worldWidth = 125.0f;
+        constexpr float worldDepth = 125.0f;
+        constexpr float terrainSegmentWidth = 16.0f;
+        constexpr float wallThickness = 5.0f;
+        constexpr float wallHeight = 80.0f;
+        constexpr float terrainBaseY = -20.0f;
+
+        const PS_AGONY3D::Vec3 offset(sceneOrientation.offsetX, sceneOrientation.offsetY, sceneOrientation.offsetZ);
+
+        PS_AGONY3D::Material worldMaterial = {
             .elasticity = 0.5f,
             .staticFriction = 0.8f,
             .dynamicFriction = 0.6f
-            });
+        };
+        PS_AGONY3D::MaterialIndex materialIndex = materials.create(worldMaterial);
 
-        constexpr float worldHalfWidth = 30.0f;
-        constexpr float wallRadius = 4.0f;
-        constexpr float wallSpacing = 5.0f;
-        constexpr int floorSteps = 12;
-        constexpr int wallRows = 4;
+        const float wallCenter = worldWidth * 0.5f + wallThickness * 0.5f;
+        const float wallLength = worldWidth + wallThickness * 2.0f;
+        const float wallCenterY = terrainBaseY + wallHeight * 0.5f;
 
-        const PS_AGONY3D::Vec3 offset(sceneOrientation.offsetX, sceneOrientation.offsetY, sceneOrientation.offsetZ);
-        auto addStatic = [&](float x, float y, float z)
-            {
-                addSphere(objects, materialIndex, PS_AGONY3D::Vec3(x, y, z) + offset, wallRadius, 0.0f);
-            };
+        // Left wall.
+        addBox(objects, materialIndex,
+            offset + PS_AGONY3D::Vec3(-wallCenter, wallCenterY, 0.0f),
+            { wallThickness, wallHeight, wallLength }, 0);
 
-        // Uneven floor.
-        for (int stepX = 0; stepX <= floorSteps; stepX++)
-        {
-            for (int stepZ = 0; stepZ <= floorSteps; stepZ++)
-            {
-                const float height = randomGenerator.real<float>(-1.0f, 1.0f);
-                addStatic(-worldHalfWidth + stepX * wallSpacing, height - wallRadius, -worldHalfWidth + stepZ * wallSpacing);
-            }
+        // Right wall.
+        addBox(objects, materialIndex,
+            offset + PS_AGONY3D::Vec3(wallCenter, wallCenterY, 0.0f),
+            { wallThickness, wallHeight, wallLength }, 0);
+
+        // Front wall.
+        addBox(objects, materialIndex,
+            offset + PS_AGONY3D::Vec3(0.0f, wallCenterY, -wallCenter),
+            { wallLength, wallHeight, wallThickness }, 0);
+
+        // Back wall.
+        addBox(objects, materialIndex,
+            offset + PS_AGONY3D::Vec3(0.0f, wallCenterY, wallCenter),
+            { wallLength, wallHeight, wallThickness }, 0);
+
+        // Terrain heights come from a clamped random walk.
+        const int terrainSegments = static_cast<int>(std::ceil(worldWidth / terrainSegmentWidth));
+        std::vector<float> heights(terrainSegments + 1);
+        float currentHeight = 0.0f;
+
+        for (int i = 0; i <= terrainSegments; i++) {
+            heights[i] = currentHeight;
+            currentHeight += randomGenerator.real<float>(-2.0f, 2.0f);
+            currentHeight = std::fmax(-6.0f, std::fmin(currentHeight, 18.0f));
         }
 
-        // Walls.
-        const float wallCenter = worldHalfWidth + wallRadius;
-        for (int row = 0; row < wallRows; row++)
-        {
-            const float height = row * wallSpacing;
-            for (int step = 0; step <= floorSteps; step++)
-            {
-                const float along = -worldHalfWidth + step * wallSpacing;
-                addStatic(along, height, -wallCenter);
-                addStatic(along, height, wallCenter);
-                addStatic(-wallCenter, height, along);
-                addStatic(wallCenter, height, along);
-            }
+        // Terrain segments are boxes extending along the Z axis.
+        for (int i = 0; i < terrainSegments; i++) {
+            const float segmentStartX = -worldWidth * 0.5f + i * terrainSegmentWidth;
+            const float segmentWidth = std::fmin(terrainSegmentWidth, worldWidth - i * terrainSegmentWidth);
+
+            const float leftHeight = heights[i];
+            const float rightHeight = heights[i + 1];
+            const float topHeight = (leftHeight + rightHeight) * 0.5f;
+            const float segmentHeight = topHeight - terrainBaseY;
+
+            const float positionX = segmentStartX + segmentWidth * 0.5f;
+            const float positionY = terrainBaseY + segmentHeight * 0.5f;
+
+            addBox(objects, materialIndex,
+                offset + PS_AGONY3D::Vec3(positionX, positionY, 0.0f),
+                { segmentWidth, segmentHeight, worldDepth }, 0);
         }
 
-        constexpr float spawnHalfWidth = worldHalfWidth * 0.9f;
+        // Keep spawns slightly away from the side walls.
+        const float spawnBufferX = worldWidth * 0.45f;
+        const float spawnBufferZ = worldDepth * 0.45f;
+        constexpr float spawnMaxY = wallHeight + terrainBaseY;
+        constexpr float spawnMinY = terrainBaseY + 25.0f;
 
-        for (int bodyIndex = 0; bodyIndex < bodyCount; bodyIndex++)
-        {
-            const float x = randomGenerator.real<float>(-spawnHalfWidth, spawnHalfWidth);
-            const float y = randomGenerator.real<float>(5.0f, 50.0f);
-            const float z = randomGenerator.real<float>(-spawnHalfWidth, spawnHalfWidth);
-            const float radius = randomGenerator.real<float>(0.25f, 0.6f);
+        // Spheres.
+        for (int i = 0; i < bodyCountPerType; i++) {
+            const float x = randomGenerator.real<float>(-spawnBufferX, spawnBufferX);
+            const float y = randomGenerator.real<float>(spawnMinY, spawnMaxY);
+            const float z = randomGenerator.real<float>(-spawnBufferZ, spawnBufferZ);
+            const float velocityX = randomGenerator.real<float>(-1.5f, 1.5f);
+            const float velocityY = randomGenerator.real<float>(-1.0f, 0.0f);
+            const float velocityZ = randomGenerator.real<float>(-1.5f, 1.5f);
+            const float radius = randomGenerator.real<float>(0.15f, 0.5f);
+            const float mass = sphereMass(radius);
 
-            addSphere(objects, materialIndex, PS_AGONY3D::Vec3(x, y, z) + offset, radius, sphereMass(radius));
+            objects.createSphere({
+                .base.position = PS_AGONY3D::Vec3(x, y, z) + offset,
+                .base.velocity = PS_AGONY3D::Vec3(velocityX, velocityY, velocityZ),
+                .base.mass = mass,
+                .base.materialIndex = materialIndex,
+                .radius = radius
+                });
+        }
+
+        // Boxes.
+        for (int i = 0; i < bodyCountPerType; i++) {
+            const float x = randomGenerator.real<float>(-spawnBufferX, spawnBufferX);
+            const float y = randomGenerator.real<float>(spawnMinY, spawnMaxY);
+            const float z = randomGenerator.real<float>(-spawnBufferZ, spawnBufferZ);
+            const float velocityX = randomGenerator.real<float>(-1.5f, 1.5f);
+            const float velocityY = randomGenerator.real<float>(-1.0f, 0.0f);
+            const float velocityZ = randomGenerator.real<float>(-1.5f, 1.5f);
+            const float width = randomGenerator.real<float>(0.3f, 0.8f);
+            const float height = randomGenerator.real<float>(0.3f, 0.8f);
+            const float depth = randomGenerator.real<float>(0.3f, 0.8f);
+            const float mass = width * height * depth;
+
+            objects.createBox({
+                .base.position = PS_AGONY3D::Vec3(x, y, z) + offset,
+                .base.velocity = PS_AGONY3D::Vec3(velocityX, velocityY, velocityZ),
+                .base.mass = mass,
+                .base.materialIndex = materialIndex,
+                .size = { width, height, depth }
+                });
         }
     }
 }

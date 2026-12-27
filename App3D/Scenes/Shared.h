@@ -29,6 +29,20 @@ namespace Scenes
             });
     }
 
+    inline void addBox(
+        PS_AGONY3D::ObjectAPI& objects,
+        PS_AGONY3D::MaterialIndex materialIndex,
+        const PS_AGONY3D::Vec3& position,
+        const PS_AGONY3D::Vec3& size,
+        float mass,
+        const PS_AGONY3D::Vec3& velocity = PS_AGONY3D::Vec3(0))
+    {
+        objects.createBox({
+            .base = {.position = position, .velocity = velocity, .mass = mass, .materialIndex = materialIndex },
+            .size = size
+            });
+    }
+
     inline float sphereMass(float radius)
     {
         return 4.0f / 3.0f * std::numbers::pi_v<float> * radius * radius * radius;

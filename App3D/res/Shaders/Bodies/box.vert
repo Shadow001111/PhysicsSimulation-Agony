@@ -32,6 +32,10 @@ void main()
     localNormal = unit;
 
     vec2 corner = corners[gl_VertexID % 6];
+    if (side < 0.0)
+    {
+        corner.x = -corner.x;
+    }
     unit[(axis + 1) % 3] = corner.x;
     unit[(axis + 2) % 3] = corner.y;
 
