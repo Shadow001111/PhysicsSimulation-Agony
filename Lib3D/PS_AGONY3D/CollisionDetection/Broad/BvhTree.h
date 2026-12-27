@@ -27,7 +27,7 @@ namespace PS_AGONY3D
 		using MortonCode = uint32_t;
 
 		// TODO: Make it asymmetric to gain more precision.
-		static constexpr size_t BITS_PER_AXIS = (sizeof(MortonCode) * 8) / 2;
+		static constexpr size_t BITS_PER_AXIS = (sizeof(MortonCode) * 8) / 3;
 		static constexpr size_t AXIS_MAX_VALUE = (1ull << BITS_PER_AXIS) - 1;
 
 		struct LeafData
