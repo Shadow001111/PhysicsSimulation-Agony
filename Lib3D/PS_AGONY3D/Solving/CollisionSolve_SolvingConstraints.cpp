@@ -156,7 +156,10 @@ namespace PS_AGONY3D
 			// Penetration already resolved since measurement is the change of relative position along the normal.
 			const Real currentPenetration = data.penetrationBase - glm::dot(comB - comA, data.normal);
 
-			if (currentPenetration <= Real(0)) continue;
+			if (currentPenetration <= Real(0))
+			{
+				continue;
+			}
 
 			const Real invMassA = invMassPtr[bodyIndexA];
 			const Real invMassB = invMassPtr[bodyIndexB];

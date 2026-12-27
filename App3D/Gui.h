@@ -1,0 +1,21 @@
+#pragma once
+
+#include "PS_AGONY3D/Simulation.h"
+#include "Common/MemoryUsageTracking.h"
+#include "Render/SimulationRenderer.h"
+
+struct DebugData
+{
+    float smoothedDelta = 0.0f; // Seconds.
+    float deltaTime = 0.0f; // Seconds.
+
+    PS_AGONY3D::Simulation::DebugData simulationDebugData;
+};
+
+void renderGUI(
+    PS_AGONY3D::Simulation& simulation,
+    PS_AGONY_RENDER::SimulationRenderer& simulationRenderer,
+    PS_AGONY_RENDER::RenderOptions& renderOptions,
+    const DebugData& debugData,
+    const PS_AGONY3D::MemoryUsageTracking& memoryTracking
+);

@@ -91,7 +91,10 @@ namespace PS_AGONY3D
 
 	void SceneEditor::destroyBodyImmediate(DenseIndex bodyIndex)
 	{
-		if (bodyIndex >= bodies.getCount()) return;
+		if (bodyIndex >= bodies.getCount())
+		{
+			return;
+		}
 
 		// Removing a body from a sleeping island invalidates its rest state: wake the island.
 		bodyIndex = sleepManager.wakeBody(bodyIndex);
@@ -102,7 +105,10 @@ namespace PS_AGONY3D
 		{
 			bodyIndex = bodies.indexOfUnchecked(bodyHandle);
 			const auto& attachments = bodies.attachments[bodyIndex];
-			if (attachments.empty()) break;
+			if (attachments.empty())
+			{
+				break;
+			}
 
 			const BodyAttachment attachment = attachments.back();
 			destroyConstraintInternal(ConstraintType(attachment.type), attachment.objectIndex);
@@ -126,7 +132,10 @@ namespace PS_AGONY3D
 		BodyGroup target;
 		if (newMass > Real(0))
 		{
-			if (oldMass > Real(0)) bodies.invInertia[bodyIndex] *= oldMass / newMass;
+			if (oldMass > Real(0))
+			{
+				bodies.invInertia[bodyIndex] *= oldMass / newMass;
+			}
 
 			bodies.mass[bodyIndex] = newMass;
 			bodies.invMass[bodyIndex] = Real(1) / newMass;
@@ -162,7 +171,10 @@ namespace PS_AGONY3D
 		{
 			totalVolume += colliderVolume(objectStorage, colliderIndex);
 		}
-		if (totalVolume <= Real(0)) return;
+		if (totalVolume <= Real(0))
+		{
+			return;
+		}
 
 		applyBodyMass(bodyIndex, std::fmax(Real(0), density) * totalVolume);
 	}
@@ -170,7 +182,10 @@ namespace PS_AGONY3D
 	void SceneEditor::recomputeBodyInertia(DenseIndex bodyIndex)
 	{
 		const Real mass = bodies.mass[bodyIndex];
-		if (mass <= Real(0)) return;
+		if (mass <= Real(0))
+		{
+			return;
+		}
 
 		const std::span<const DenseIndex> colliderList = bodies.colliderIndices[bodyIndex];
 
@@ -179,7 +194,10 @@ namespace PS_AGONY3D
 		{
 			totalVolume += colliderVolume(objectStorage, colliderIndex);
 		}
-		if (totalVolume <= Real(0)) return;
+		if (totalVolume <= Real(0))
+		{
+			return;
+		}
 
 		const Real massPerVolume = mass / totalVolume;
 

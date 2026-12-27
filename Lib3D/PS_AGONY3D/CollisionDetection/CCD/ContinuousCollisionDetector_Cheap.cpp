@@ -29,7 +29,10 @@ namespace PS_AGONY3D
 		for (size_t shapeIndex = shapeRange.begin; shapeIndex < shapeRange.end; shapeIndex++)
 		{
 			Mover mover;
-			if (!selectMover(movers, colliderIndexPtr[shapeIndex], mover)) continue;
+			if (!selectMover(movers, colliderIndexPtr[shapeIndex], mover))
+			{
+				continue;
+			}
 
 			const Real coreRadius = coreFraction * mover.minExtent;
 			const Real bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, coreRadius), [&](DenseIndex collider, Real bestSoFar)
@@ -37,7 +40,10 @@ namespace PS_AGONY3D
 					return castCore(sweepData.shapes, collider, mover.begin, mover.delta, mover.deltaSquaredLength, coreRadius, bestSoFar);
 				});
 
-			if (bestTime < Real(1)) recordHit(movers, hitBodies, mover.body, mover.delta, bestTime);
+			if (bestTime < Real(1))
+			{
+				recordHit(movers, hitBodies, mover.body, mover.delta, bestTime);
+			}
 		}
 	}
 }

@@ -140,7 +140,10 @@ namespace PS_AGONY3D
 		for (const Handle handle : bodyHandles)
 		{
 			const DenseIndex bodyIndex = bodies.indexOf(handle);
-			if (bodyIndex != Handle::NULL_DENSE_INDEX) sleepManager.wakeBody(bodyIndex);
+			if (bodyIndex != Handle::NULL_DENSE_INDEX)
+			{
+				sleepManager.wakeBody(bodyIndex);
+			}
 		}
 	}
 
@@ -172,7 +175,10 @@ namespace PS_AGONY3D
 		// Destroy is the only constraint command.
 		const ConstraintType type = static_cast<ConstraintType>(command.index);
 		const DenseIndex constraintIndex = constraintStorage.getSystem(type).indexOf(command.handle);
-		if (constraintIndex != Handle::NULL_DENSE_INDEX) destroyConstraintInternal(type, constraintIndex);
+		if (constraintIndex != Handle::NULL_DENSE_INDEX)
+		{
+			destroyConstraintInternal(type, constraintIndex);
+		}
 	}
 
 	void SceneEditor::applyBodyCommand(const SceneCommand& command)
@@ -180,7 +186,10 @@ namespace PS_AGONY3D
 		using Type = SceneCommandType;
 
 		DenseIndex bodyIndex = bodies.indexOf(command.handle);
-		if (bodyIndex == Handle::NULL_DENSE_INDEX) return;
+		if (bodyIndex == Handle::NULL_DENSE_INDEX)
+		{
+			return;
+		}
 
 		switch (command.type)
 		{
@@ -191,7 +200,10 @@ namespace PS_AGONY3D
 		case Type::SetBodyMassFromDensity:
 			staticEdits.markBody(getStaticEditContext(), bodyIndex);
 			// Static bodies belong to no island, so their constraint partners are woken directly.
-			if (bodies.inGroup(bodyIndex, BodyGroup::Static)) wakeConstraintPartners(bodyIndex);
+			if (bodies.inGroup(bodyIndex, BodyGroup::Static))
+			{
+				wakeConstraintPartners(bodyIndex);
+			}
 			break;
 		default:
 			break;
@@ -239,7 +251,10 @@ namespace PS_AGONY3D
 			break;
 
 		case Type::SetBodyInertia:
-			if (bodies.invMass[bodyIndex] == Real(0)) break;
+			if (bodies.invMass[bodyIndex] == Real(0))
+			{
+				break;
+			}
 			bodies.invInertia[bodyIndex] = inverseOrZero(toSymmetricMat3(command.values));
 			break;
 
@@ -277,7 +292,10 @@ namespace PS_AGONY3D
 		using Type = SceneCommandType;
 
 		DenseIndex colliderIndex = colliders.indexOf(command.handle);
-		if (colliderIndex == Handle::NULL_DENSE_INDEX) return;
+		if (colliderIndex == Handle::NULL_DENSE_INDEX)
+		{
+			return;
+		}
 
 		staticEdits.markCollider(getStaticEditContext(), colliderIndex);
 		sleepManager.wakeBody(colliders.bodyIndex[colliderIndex]);
@@ -308,7 +326,10 @@ namespace PS_AGONY3D
 
 		case Type::SetSphereRadius:
 		{
-			if (shapeType != ColliderShapeType::Sphere) break;
+			if (shapeType != ColliderShapeType::Sphere)
+			{
+				break;
+			}
 			const Real radius = std::fmax(Real(0), command.values[0]);
 			spheres.radius[shapeIndex] = radius;
 			ObjectHelpers::setColliderExtents(colliders, colliderIndex, radius, radius);

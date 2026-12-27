@@ -4,7 +4,10 @@ namespace PS_AGONY3D
 {
 	std::optional<Handle> SceneEditor::createSpring(const SpringConstraintSystem::CreateParams& params)
 	{
-		if (!bodies.isValid(params.bodyHandleA) || !bodies.isValid(params.bodyHandleB)) return std::nullopt;
+		if (!bodies.isValid(params.bodyHandleA) || !bodies.isValid(params.bodyHandleB))
+		{
+			return std::nullopt;
+		}
 
 		// Waking reorders bodies, so indices are read afterwards.
 		sleepManager.wakeBody(bodies.indexOfUnchecked(params.bodyHandleA));
@@ -18,7 +21,10 @@ namespace PS_AGONY3D
 	void SceneEditor::destroyConstraintInternal(ConstraintType type, DenseIndex constraintIndex)
 	{
 		const IConstraintSystem& system = constraintStorage.getSystem(type);
-		if (constraintIndex >= system.getCount()) return;
+		if (constraintIndex >= system.getCount())
+		{
+			return;
+		}
 
 		DenseIndex bodyIndexA, bodyIndexB;
 		system.getBodyIndices(constraintIndex, bodyIndexA, bodyIndexB);

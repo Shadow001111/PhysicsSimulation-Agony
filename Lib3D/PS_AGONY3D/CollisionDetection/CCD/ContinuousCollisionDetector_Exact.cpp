@@ -33,7 +33,10 @@ namespace PS_AGONY3D
 		{
 			const DenseIndex colliderIndex = colliderIndexPtr[shapeIndex];
 			Mover mover;
-			if (!selectMover(movers, colliderIndex, mover)) continue;
+			if (!selectMover(movers, colliderIndex, mover))
+			{
+				continue;
+			}
 
 			const Real skin = penetrationFraction * mover.minExtent;
 			Real bestTime;
@@ -46,10 +49,19 @@ namespace PS_AGONY3D
 					});
 			}
 
-			if (bestTime >= Real(1)) continue;
+			if (bestTime >= Real(1))
+			{
+				continue;
+			}
 
-			if (bestTime > Real(0)) bestTime = std::fmin(bestTime + skin / std::sqrt(mover.deltaSquaredLength), Real(1));
-			if (bestTime < Real(1)) recordHit(movers, hitBodies, mover.body, mover.delta, bestTime);
+			if (bestTime > Real(0))
+			{
+				bestTime = std::fmin(bestTime + skin / std::sqrt(mover.deltaSquaredLength), Real(1));
+			}
+			if (bestTime < Real(1))
+			{
+				recordHit(movers, hitBodies, mover.body, mover.delta, bestTime);
+			}
 		}
 	}
 

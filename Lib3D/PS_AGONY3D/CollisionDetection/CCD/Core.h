@@ -10,13 +10,22 @@ namespace PS_AGONY3D::CcdDetail
 		if (startDotDelta >= Real(0)) return NO_HIT; // Moving away.
 
 		// Inside: moving inward by more than 'skin' is a hit at time 0.
-		if (excessSquared <= Real(0)) return startDotDelta * startDotDelta > skin * skin * (excessSquared + radius * radius) ? Real(0) : NO_HIT;
+		if (excessSquared <= Real(0))
+		{
+			return startDotDelta * startDotDelta > skin * skin * (excessSquared + radius * radius) ? Real(0) : NO_HIT;
+		}
 
 		// t >= excessSquared / (-2 * startDotDelta). Reject before sqrt.
-		if (excessSquared >= -Real(2) * startDotDelta * bestTime) return NO_HIT;
+		if (excessSquared >= -Real(2) * startDotDelta * bestTime)
+		{
+			return NO_HIT;
+		}
 
 		const Real discriminant = startDotDelta * startDotDelta - deltaSquaredLength * excessSquared;
-		if (discriminant < Real(0)) return NO_HIT;
+		if (discriminant < Real(0))
+		{
+			return NO_HIT;
+		}
 
 		return excessSquared / (std::sqrt(discriminant) - startDotDelta);
 	}

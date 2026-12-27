@@ -8,7 +8,10 @@ namespace PS_AGONY3D
 	std::optional<DenseIndex> SceneEditor::createSphereCollider(const CreateParams::SphereCollider& params)
 	{
 		DenseIndex bodyIndex = findBody(params.base.bodyHandle, "createSphereCollider");
-		if (bodyIndex == Handle::NULL_DENSE_INDEX) return std::nullopt;
+		if (bodyIndex == Handle::NULL_DENSE_INDEX)
+		{
+			return std::nullopt;
+		}
 
 		bodyIndex = sleepManager.wakeBody(bodyIndex);
 
@@ -43,7 +46,10 @@ namespace PS_AGONY3D
 
 	void SceneEditor::destroyColliderImmediate(DenseIndex colliderIndex)
 	{
-		if (colliderIndex >= colliders.getCount()) return;
+		if (colliderIndex >= colliders.getCount())
+		{
+			return;
+		}
 
 		// Waking reorders colliders, so the collider is tracked by handle.
 		const Handle colliderHandle = colliders.handleAtUnchecked(colliderIndex);
@@ -68,7 +74,10 @@ namespace PS_AGONY3D
 
 	std::optional<ColliderData> SceneEditor::getColliderData(DenseIndex colliderIndex) const noexcept
 	{
-		if (colliderIndex >= colliders.getCount()) return std::nullopt;
+		if (colliderIndex >= colliders.getCount())
+		{
+			return std::nullopt;
+		}
 
 		ColliderData data;
 		data.bodyHandle = bodies.handleAtUnchecked(colliders.bodyIndex[colliderIndex]);

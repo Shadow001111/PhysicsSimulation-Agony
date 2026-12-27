@@ -26,7 +26,10 @@ namespace PS_AGONY3D
 	{
 		TRACY_SCOPE_NC("Simulation update", Profiling::Color::Wheat);
 
-		if (deltaTime <= 0 && !stepRequested) return;
+		if (deltaTime <= 0 && !stepRequested)
+		{
+			return;
+		}
 
 		// Apply queued modifications before anything reads the data.
 		flushCommands();
@@ -79,10 +82,16 @@ namespace PS_AGONY3D
 		staticEditIslandIds.clear();
 		for (size_t i = 0; i < colliderCount; i++)
 		{
-			if (colliderMaterials[i] != materialIndex) continue;
+			if (colliderMaterials[i] != materialIndex)
+			{
+				continue;
+			}
 
 			const DenseIndex body = ownerPtr[i];
-			if (body - sleeping.begin < sleeping.size()) staticEditIslandIds.push_back(sleepIdPtr[body]);
+			if (body - sleeping.begin < sleeping.size())
+			{
+				staticEditIslandIds.push_back(sleepIdPtr[body]);
+			}
 			else sceneEditor.markColliderEdited(static_cast<DenseIndex>(i)); // No-op unless static.
 		}
 
@@ -98,7 +107,9 @@ namespace PS_AGONY3D
 	bool Simulation::destroyCollisionCallback(CollisionCallbackIndex callbackIndex)
 	{
 		if (!collisionCallbackManager.destroy(callbackIndex))
+		{
 			return false;
+		}
 
 		ColliderSoA& colliders = objectStorage.colliders;
 		const size_t colliderCount = colliders.getCount();
@@ -117,7 +128,9 @@ namespace PS_AGONY3D
 	{
 		ColliderSoA& colliders = objectStorage.colliders;
 		if (static_cast<size_t>(colliderIndex) >= colliders.getCount())
+		{
 			return false;
+		}
 
 		if (callbackIndex == 0)
 		{
@@ -127,7 +140,9 @@ namespace PS_AGONY3D
 		}
 
 		if (!collisionCallbackManager.isAlive(callbackIndex) || !(impulseThreshold >= Real(0)))
+		{
 			return false;
+		}
 
 		colliders.callbackId[colliderIndex] = callbackIndex;
 		colliders.eventThreshold[colliderIndex] = impulseThreshold;
@@ -254,12 +269,18 @@ namespace PS_AGONY3D
 			return;
 		}
 
-		if (!simulationSettings.sleepingEnabled) sleepManager.wakeAllBodies();
+		if (!simulationSettings.sleepingEnabled)
+		{
+			sleepManager.wakeAllBodies();
+		}
 		wakeHeldBodies();
 		setDataViewers();
 
 		// Edits don't update collider poses, and continuous collision reads them before integration.
-		if (objectStorage.spatialDirty) computeColliderWorldPoses(objectStorage.colliders.liveRange());
+		if (objectStorage.spatialDirty)
+		{
+			computeColliderWorldPoses(objectStorage.colliders.liveRange());
+		}
 
 		// Continuous collision: remember the pre-integration pose (after wakes, they reorder bodies).
 		const bool continuousCollision = simulationSettings.continuousCollisionEnabled;
@@ -272,8 +293,14 @@ namespace PS_AGONY3D
 		integrateAndApplyConstraints(deltaTime);
 
 		// Full pass only after structural changes (create/destroy/sleep/commands); otherwise dynamic bodies only.
-		if (objectStorage.spatialDirty) rebuildSpatialData();
-		else updateDynamicSpatialData();
+		if (objectStorage.spatialDirty)
+		{
+			rebuildSpatialData();
+		}
+		else
+		{
+			updateDynamicSpatialData();
+		}
 
 		// Fast dynamic vs static: move tunneling bodies back to their time of impact, then refresh their AABBs.
 		if (continuousCollision)
@@ -425,7 +452,10 @@ namespace PS_AGONY3D
 			objectStorage.bodies.giveBackAccelerationScratchField(scratchPool);
 
 			// Solve constraints.
-			if (mainBodyHolder.isHolding() || hasConstraints()) updateWorldInertia();
+			if (mainBodyHolder.isHolding() || hasConstraints())
+			{
+				updateWorldInertia();
+			}
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
 			solveConstraints(deltaTime);
 
@@ -439,7 +469,10 @@ namespace PS_AGONY3D
 			updaterManager.run(UpdaterPhase::BeforeConstraints, *this, objectStorage.bodies, deltaTime);
 
 			// Solve constraints.
-			if (mainBodyHolder.isHolding() || hasConstraints()) updateWorldInertia();
+			if (mainBodyHolder.isHolding() || hasConstraints())
+			{
+				updateWorldInertia();
+			}
 			applyBodyHolderConstraint(deltaTime, mainBodyHolder);
 			solveConstraints(deltaTime);
 
@@ -459,7 +492,10 @@ namespace PS_AGONY3D
 
 		for (IConstraintSystem* system : constraintStorage.getSystems())
 		{
-			if (system->getCount() == 0) continue;
+			if (system->getCount() == 0)
+			{
+				continue;
+			}
 
 			system->prepare(objectStorage.bodies, scratchPool);
 
@@ -575,7 +611,9 @@ namespace PS_AGONY3D
 				for (size_t i = 0; i < colliderCount; i++)
 				{
 					if (colliderMaterials[i] == materialIndex)
+					{
 						colliderMaterials[i] = 0;
+					}
 				}
 			}
 			materialManager.releaseDestroyedMaterials();
@@ -585,7 +623,10 @@ namespace PS_AGONY3D
 	void Simulation::wakeIslandsOfEditedStatics()
 	{
 		const std::span<const Handle> edited = sceneEditor.getEditedStaticColliders();
-		if (edited.empty()) return;
+		if (edited.empty())
+		{
+			return;
+		}
 
 		TRACY_SCOPE_N("Wake on static change");
 
@@ -601,10 +642,16 @@ namespace PS_AGONY3D
 		for (const Handle partner : staticEditPartners)
 		{
 			const DenseIndex colliderIndex = objectStorage.colliders.indexOf(partner);
-			if (colliderIndex == Handle::NULL_DENSE_INDEX) continue;
+			if (colliderIndex == Handle::NULL_DENSE_INDEX)
+			{
+				continue;
+			}
 
 			const DenseIndex bodyIndex = objectStorage.colliders.bodyIndex[colliderIndex];
-			if (bodies.inGroup(bodyIndex, BodyGroup::Dynamic)) bodies.sleepingTimer[bodyIndex] = 0.0f;
+			if (bodies.inGroup(bodyIndex, BodyGroup::Dynamic))
+			{
+				bodies.sleepingTimer[bodyIndex] = 0.0f;
+			}
 		}
 	}
 
@@ -614,7 +661,10 @@ namespace PS_AGONY3D
 
 		debugDataTimeAccumulator += deltaTime;
 		debugDataStepCount += stepCount;
-		if (debugDataTimeAccumulator < DEBUG_DATA_SWITCH_INTERVAL) return;
+		if (debugDataTimeAccumulator < DEBUG_DATA_SWITCH_INTERVAL)
+		{
+			return;
+		}
 
 		debugDataSnapshot.updatesHappened = static_cast<uint32_t>(std::round(debugDataStepCount / debugDataTimeAccumulator));
 		debugDataSnapshot.updatesSupposedToHappen = static_cast<uint32_t>(std::round(Real(1) / simulationSettings.clockSettings.updateInterval));
@@ -671,7 +721,10 @@ namespace PS_AGONY3D
 		for (const Interactivity::BodyHolder::HeldBody& held : mainBodyHolder.heldBodies)
 		{
 			const DenseIndex bodyIndex = objectStorage.bodies.indexOf(held.body);
-			if (bodyIndex == Handle::NULL_DENSE_INDEX) continue;
+			if (bodyIndex == Handle::NULL_DENSE_INDEX)
+			{
+				continue;
+			}
 
 			sleepTimerPtr[bodyIndex] = 0.0f;
 
@@ -681,19 +734,28 @@ namespace PS_AGONY3D
 
 	void Simulation::wakeSleepingContactData()
 	{
-		if (!sleepManager.hasWokenIslands()) return;
+		if (!sleepManager.hasWokenIslands())
+		{
+			return;
+		}
 		narrowPhaseCollisionDetector.wakeContactData(scratchPool, sleepManager.takeWokenIslandIds());
 	}
 
 	void Simulation::sleepContactData()
 	{
-		if (!sleepManager.consumeSleptFlag()) return;
+		if (!sleepManager.consumeSleptFlag())
+		{
+			return;
+		}
 		narrowPhaseCollisionDetector.sleepContactData(objectStorage.bodies.range(BodyGroup::Sleeping));
 	}
 
 	void Simulation::refreshSpatialData()
 	{
-		if (!objectStorage.spatialDirty) return;
+		if (!objectStorage.spatialDirty)
+		{
+			return;
+		}
 
 		if (objectStorage.bodies.getCount() == 0)
 		{
@@ -738,7 +800,10 @@ namespace PS_AGONY3D
 		}
 
 		// TODO: Maybe update anyway for raycasting? Yes, later.
-		if (!enableRenderInterpolation) return;
+		if (!enableRenderInterpolation)
+		{
+			return;
+		}
 
 		// That's for renderer to have actual information.
 		computeColliderWorldPoses(objectStorage.colliders.range(BodyGroup::Dynamic));
@@ -791,7 +856,10 @@ namespace PS_AGONY3D
 
 	void Simulation::applyBodyHolderConstraint(Real deltaTime, const Interactivity::BodyHolder& holder)
 	{
-		if (!holder.isHolding()) return;
+		if (!holder.isHolding())
+		{
+			return;
+		}
 
 		// Shared by all held bodies.
 		const Vec3 holderPosition = holder.getPosition();
@@ -811,7 +879,10 @@ namespace PS_AGONY3D
 		for (const Interactivity::BodyHolder::HeldBody& held : holder.heldBodies)
 		{
 			const DenseIndex bodyIndex = objectStorage.bodies.indexOf(held.body);
-			if (bodyIndex == Handle::NULL_DENSE_INDEX) continue;
+			if (bodyIndex == Handle::NULL_DENSE_INDEX)
+			{
+				continue;
+			}
 
 			const Real invMass = objectStorage.bodies.invMass[bodyIndex];
 			if (invMass == Real(0)) continue; // Static objects can't be dragged.

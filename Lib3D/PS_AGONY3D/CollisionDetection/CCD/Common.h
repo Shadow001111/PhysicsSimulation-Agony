@@ -100,21 +100,33 @@ namespace PS_AGONY3D::CcdDetail
 		// Cheap reject on the body origin displacement.
 		const Vec3 bodyDelta = moverData.com[body] - moverData.prevCom[body];
 		const Real bodyDeltaSquaredLength = glm::dot(bodyDelta, bodyDelta);
-		if (bodyDeltaSquaredLength <= moverData.minDisplacementSquared) return false;
+		if (bodyDeltaSquaredLength <= moverData.minDisplacementSquared)
+		{
+			return false;
+		}
 
 		const Real minExtent = moverData.minExtent[colliderIndex];
-		if (minExtent <= Real(0)) return false;
+		if (minExtent <= Real(0))
+		{
+			return false;
+		}
 
 		// This check removes most candidates.
 		const Real threshold = moverData.fastFactor * minExtent;
 		const Real thresholdSquared = threshold * threshold;
-		if (bodyDeltaSquaredLength <= thresholdSquared) return false;
+		if (bodyDeltaSquaredLength <= thresholdSquared)
+		{
+			return false;
+		}
 
 		const Vec3 begin = { moverData.prevColliderX[colliderIndex], moverData.prevColliderY[colliderIndex], moverData.prevColliderZ[colliderIndex] };
 		const Vec3 end = { moverData.worldPosX[colliderIndex], moverData.worldPosY[colliderIndex], moverData.worldPosZ[colliderIndex] };
 		const Vec3 delta = end - begin;
 		const Real deltaSquaredLength = glm::dot(delta, delta);
-		if (deltaSquaredLength <= thresholdSquared) return false;
+		if (deltaSquaredLength <= thresholdSquared)
+		{
+			return false;
+		}
 
 		outMover = { body, minExtent, begin, end, delta, deltaSquaredLength };
 		return true;
@@ -219,8 +231,14 @@ namespace PS_AGONY3D::CcdDetail
 	__forceinline Real sweepStatic(const StaticSweepData& sweepData, const AABB& bounds, const CastFn& castCollider)
 	{
 		Real bestTime = Real(1);
-		if (sweepData.hasStatic) bestTime = sweepTree(sweepData.staticView, bounds, bestTime, castCollider);
-		if (sweepData.hasSleeping) bestTime = sweepTree(sweepData.sleepingView, bounds, bestTime, castCollider);
+		if (sweepData.hasStatic)
+		{
+			bestTime = sweepTree(sweepData.staticView, bounds, bestTime, castCollider);
+		}
+		if (sweepData.hasSleeping)
+		{
+			bestTime = sweepTree(sweepData.sleepingView, bounds, bestTime, castCollider);
+		}
 		return bestTime;
 	}
 }

@@ -76,6 +76,7 @@
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.cpp" />
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_CircleQuery.cpp" />
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp" />
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_SphereQuery.cpp" />
     <ClCompile Include="PS_AGONY3D\Constraints\ConstraintStorage.cpp" />
     <ClCompile Include="PS_AGONY3D\Constraints\SoA\SpringSoA.cpp" />
     <ClCompile Include="PS_AGONY3D\Geometry\PhysicsGeometry.cpp" />
@@ -148,6 +149,7 @@
     <ClInclude Include="PS_AGONY3D\Solving\CollisionSolver.h" />
     <ClInclude Include="PS_AGONY3D\Solving\SpringSolver.h" />
     <ClInclude Include="PS_AGONY3D\Types\AABB.h" />
+    <ClInclude Include="PS_AGONY3D\Types\Camera3D.h" />
     <ClInclude Include="PS_AGONY3D\Types\CollisionEvent.h" />
     <ClInclude Include="PS_AGONY3D\Types\SymmetricMat3.h" />
     <ClInclude Include="PS_AGONY3D\Types\Types.h" />

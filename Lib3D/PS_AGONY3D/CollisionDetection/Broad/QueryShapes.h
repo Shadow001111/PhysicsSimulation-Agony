@@ -5,6 +5,9 @@
 
 #include "PS_AGONY3D/Types/AABB.h"
 
+#include <array>
+#include <glm/vec4.hpp>
+
 namespace PS_AGONY3D::BroadPhaseInternal
 {
 	struct AABBQuery
@@ -53,7 +56,7 @@ namespace PS_AGONY3D::BroadPhaseInternal
 		}
 	};
 
-	struct CircleQuery
+	struct SphereQuery
 	{
 		Vec3 pos;
 		Real radiusSq;
@@ -63,7 +66,7 @@ namespace PS_AGONY3D::BroadPhaseInternal
 		RealV zeroV;
 		RealV radiusSqV;
 
-		CircleQuery(Vec3 position, Real radius) noexcept :
+		SphereQuery(Vec3 position, Real radius) noexcept :
 			pos(position),
 			radiusSq(std::fmax(Real(0), radius)* std::fmax(Real(0), radius)),
 			posXV(position.x),
@@ -97,6 +100,78 @@ namespace PS_AGONY3D::BroadPhaseInternal
 			const RealV dz = Simd::max(minZV - posZV, Simd::max(zeroV, posZV - maxZV));
 			const RealV distSq = dx * dx + dy * dy + dz * dz;
 			return distSq <= radiusSqV;
+		}
+	};
+
+	using Plane = glm::vec<4, Real>; // Normal and offset.
+
+	// Volume bounded by inward planes (normal, offset).
+	struct FrustumQuery
+	{
+		std::array<Plane, 6> planes;
+
+		explicit FrustumQuery(const std::array<Plane, 6>& inPlanes) noexcept :
+			planes(inPlanes)
+		{
+		}
+
+		[[nodiscard]] bool overlaps(const BvhNode& node) const noexcept
+		{
+			for (const Plane& plane : planes)
+			{
+				// TODO: Use XOR and std::fmax. Profile.
+				const Real distance =
+					plane.x * (plane.x >= 0 ? node.maxX : node.minX) +
+					plane.y * (plane.y >= 0 ? node.maxY : node.minY) +
+					plane.z * (plane.z >= 0 ? node.maxZ : node.minZ) +
+					plane.w;
+				if (distance < 0)
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		[[nodiscard]] bool contains(const BvhNode& node) const noexcept
+		{
+			for (const Plane& plane : planes)
+			{
+				// TODO: Use XOR and std::fmax. Profile.
+				const Real distance =
+					plane.x * (plane.x >= 0 ? node.minX : node.maxX) +
+					plane.y * (plane.y >= 0 ? node.minY : node.maxY) +
+					plane.z * (plane.z >= 0 ? node.minZ : node.maxZ) +
+					plane.w;
+				if (distance < 0)
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		[[nodiscard]] auto simdOverlap(RealV minXV, RealV maxXV, RealV minYV, RealV maxYV, RealV minZV, RealV maxZV) const noexcept
+		{
+			const RealV zeroV(Real(0));
+
+			const auto inside = [&](const Plane& plane)
+			{
+				// TODO: Use XOR and std::fmax. Profile.
+				const RealV distance =
+					RealV(plane.x) * (plane.x >= 0 ? maxXV : minXV) +
+					RealV(plane.y) * (plane.y >= 0 ? maxYV : minYV) +
+					RealV(plane.z) * (plane.z >= 0 ? maxZV : minZV) +
+					RealV(plane.w);
+				return zeroV <= distance;
+			};
+
+			auto mask = inside(planes[0]);
+			for (size_t planeIndex = 1; planeIndex < planes.size(); planeIndex++)
+			{
+				mask = mask & inside(planes[planeIndex]);
+			}
+			return mask;
 		}
 	};
 }

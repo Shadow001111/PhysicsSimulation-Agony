@@ -1,0 +1,219 @@
+#include "SimulationRenderer.h"
+#include "SimulationRenderer_Internal.h"
+
+#include "Common/Profiling/TracyProfiler.h"
+
+#include <algorithm>
+#include <utility>
+
+namespace PS_AGONY_RENDER
+{
+	namespace
+	{
+		constexpr uint32_t previewColor = 0x00FF00;
+	}
+
+	void SimulationRenderer::init()
+	{
+		shapeRenderer.init();
+	}
+
+	void SimulationRenderer::updateFrameUniforms()
+	{
+		const Mat4 view = camera.getViewMatrix();
+		const Mat4 projection = camera.getProjectionMatrix();
+
+		frameUniforms.view = glm::mat4(view);
+		frameUniforms.viewProjection = glm::mat4(projection * view);
+		frameUniforms.projectionScale = glm::vec2(projection[0][0], projection[1][1]);
+		frameUniforms.cameraRight = glm::vec3(camera.getRight());
+		frameUniforms.cameraUp = glm::vec3(camera.getUp());
+		frameUniforms.nearPlane = static_cast<float>(camera.nearPlane);
+	}
+
+	void SimulationRenderer::renderSimulation(
+		const Simulation& simulation,
+		Real simRenderAlpha,
+		const RenderOptions& renderOptions,
+		GLuint idTextureID
+	)
+	{
+		TRACY_SCOPE_N("Render simulation");
+
+		bodies = simulation.objects().getBodies();
+		colliders = simulation.objects().getColliders();
+		spheres = simulation.objects().getSpheres();
+
+		updateFrameUniforms();
+
+		const glm::vec3 lightDirection = renderOptions.lighting.direction;
+		frameUniforms.lightDirection = glm::dot(lightDirection, lightDirection) > 0.0f ? glm::normalize(lightDirection) : glm::vec3(0.0f, 1.0f, 0.0f);
+
+		const BodyTransformContext transformContext = BodyTransformContext::make(bodies, simRenderAlpha, renderOptions.bodies.interpolation);
+		const CullFrustum cull{ camera.getFrustumPlanes(Vec2(-1), Vec2(1), RENDER_DISTANCE) };
+
+		queryCollidersForRender(simulation);
+
+		GroupColors groupColors;
+		for (size_t group = 0; group < FoundColliders::groupCount; group++)
+		{
+			groupColors[group] = packColor(renderOptions.bodies.groupColors[group]);
+		}
+
+		if (renderOptions.bodies.quietMask)
+		{
+			simulation.getQuietMask(quietMask);
+			dynamicBodyBegin = simulation.objects().getBodyRange(BodyGroup::Dynamic).begin;
+			quietColor = packColor(renderOptions.bodies.quietColor);
+		}
+		else
+		{
+			quietMask.clear();
+		}
+
+		renderColliders(transformContext, groupColors);
+
+		// Color-only from here: avoids a feedback loop when sampling the id texture.
+		glDrawBuffers(1, &RenderAttachments::COLOR_DRAW_BUFFER);
+
+		// AABBs are depth tested, everything after is an overlay.
+		if (renderOptions.colliders.aabbs)
+		{
+			renderColliderAABBs(foundColliders.raw);
+		}
+		renderBroadPhaseAABBs(simulation, renderOptions.broadphaseAABBs);
+
+		glDisable(GL_DEPTH_TEST);
+
+		if (renderOptions.colliders.outline)
+		{
+			shapeRenderer.renderOutlines(idTextureID, renderOptions.colliders.outlineColor);
+		}
+
+		ConstraintGroupColors constraintColors;
+		for (size_t group = 0; group < constraintColors.size(); group++)
+		{
+			constraintColors[group] = packColor(renderOptions.constraints.groupColors[group]);
+		}
+		renderConstraints(
+			simulation,
+			transformContext,
+			cull,
+			constraintColors,
+			renderOptions.constraints.icons ? renderOptions.constraints.iconSize : 0.0f
+		);
+
+		if (renderOptions.colliders.minExtent)
+		{
+			renderColliderExtents(foundColliders.raw, renderOptions.colliders.minExtentColor, colliders.minExtent, transformContext);
+		}
+		if (renderOptions.colliders.maxExtent)
+		{
+			renderColliderExtents(foundColliders.raw, renderOptions.colliders.maxExtentColor, colliders.maxExtent, transformContext);
+		}
+
+		if (renderOptions.bodies.boundRadius)
+		{
+			foundBodies.clear();
+			for (const DenseIndex colliderIndex : foundColliders.raw)
+			{
+				foundBodies.push_back(colliders.bodyIndex[colliderIndex]);
+			}
+
+			std::sort(foundBodies.begin(), foundBodies.end());
+			foundBodies.erase(std::unique(foundBodies.begin(), foundBodies.end()), foundBodies.end());
+
+			renderBodyBoundRadiuses(foundBodies, renderOptions.bodies.boundRadiusColor);
+		}
+
+		if (renderOptions.contactPoints)
+		{
+			renderContactPoints(simulation, cull);
+		}
+	}
+
+	void SimulationRenderer::renderBroadPhaseAABBs(const Simulation& simulation, const RenderOptions::BroadPhaseAABBs& options)
+	{
+		TRACY_SCOPE_N("Broad phase leaf AABBs");
+
+		constexpr std::pair<BvhTreeType, BvhTreeTypeFlag> trees[] = {
+			{ BvhTreeType::Dynamic,  BvhTreeTypeFlag::Dynamic },
+			{ BvhTreeType::Static,   BvhTreeTypeFlag::Static },
+			{ BvhTreeType::Sleeping, BvhTreeTypeFlag::Sleeping }
+		};
+
+		const auto& detector = simulation.getBroadPhaseCollisionDetector();
+		const PS_AGONY3D::BroadPhaseInternal::FrustumQuery query(camera.getFrustumPlanes(Vec2(-1), Vec2(1), RENDER_DISTANCE));
+
+		for (const auto& [type, flag] : trees)
+		{
+			if (!options.enabled[size_t(type)])
+			{
+				continue;
+			}
+
+			queriedAABBs.clear();
+			detector.queryLeafNodeAABBsInShape(query, flag, queriedAABBs);
+			renderLeafAABBs(queriedAABBs, options.colors[size_t(type)]);
+		}
+	}
+
+	void SimulationRenderer::renderObjectPreview(const CreateParams::Sphere& params)
+	{
+		updateFrameUniforms();
+
+		const Vec3 position = params.base.position;
+		const Quat rotation = params.base.rotation;
+
+		sphereInstanceData.assign(1, ShapeRenderer::SphereInstanceData{
+			static_cast<float>(position.x), static_cast<float>(position.y), static_cast<float>(position.z),
+			static_cast<float>(params.radius),
+			static_cast<float>(rotation.x), static_cast<float>(rotation.y), static_cast<float>(rotation.z), static_cast<float>(rotation.w),
+			previewColor, 0
+			});
+
+		glEnable(GL_DEPTH_TEST);
+		shapeRenderer.renderSphereShapes(sphereInstanceData, frameUniforms);
+		glDisable(GL_DEPTH_TEST);
+	}
+
+	void SimulationRenderer::queryCollidersForRender(const Simulation& simulation)
+	{
+		TRACY_SCOPE_N("Find colliders for render");
+
+		const auto& collisionDetector = simulation.getBroadPhaseCollisionDetector();
+		const PS_AGONY3D::BroadPhaseInternal::FrustumQuery query(camera.getFrustumPlanes(Vec2(-1), Vec2(1), RENDER_DISTANCE));
+
+		BvhTreeTypeFlag groupTree[FoundColliders::groupCount];
+		groupTree[size_t(BodyGroup::Dynamic)] = BvhTreeTypeFlag::Dynamic;
+		groupTree[size_t(BodyGroup::Static)] = BvhTreeTypeFlag::Static;
+		groupTree[size_t(BodyGroup::Sleeping)] = BvhTreeTypeFlag::Sleeping;
+
+		foundColliders.raw.clear();
+		for (size_t group = 0; group < FoundColliders::groupCount; group++)
+		{
+			foundColliders.groupBegin[group] = static_cast<uint32_t>(foundColliders.raw.size());
+			collisionDetector.queryCollidersInShape(query, groupTree[group], foundColliders.raw);
+		}
+		foundColliders.groupBegin[FoundColliders::groupCount] = static_cast<uint32_t>(foundColliders.raw.size());
+	}
+
+	size_t SimulationRenderer::getMemoryUsage() const noexcept
+	{
+		size_t total = 0;
+
+		total += getVectorMemoryUsage(foundColliders.raw);
+		total += getVectorMemoryUsage(foundBodies);
+		total += getVectorMemoryUsage(queriedAABBs);
+		total += getVectorMemoryUsage(quietMask);
+
+		total += getVectorMemoryUsage(sphereInstanceData);
+		total += getVectorMemoryUsage(simplePointInstanceData);
+		total += getVectorMemoryUsage(aabbInstanceData);
+		total += getVectorMemoryUsage(lineVertexData);
+		total += getVectorMemoryUsage(constraintIconData);
+		total += getVectorMemoryUsage(hollowCircleData);
+
+		return total;
+	}
+}

@@ -53,10 +53,16 @@ namespace PS_AGONY3D
 			if (excessSquared >= -Real(2) * originDotDirection * best) return false;     // Reject before sqrt.
 
 			const Real discriminant = originDotDirection * originDotDirection - excessSquared;
-			if (discriminant < Real(0)) return false;
+			if (discriminant < Real(0))
+			{
+				return false;
+			}
 
 			const Real hitDistance = excessSquared / (std::sqrt(discriminant) - originDotDirection);
-			if (hitDistance >= best) return false;
+			if (hitDistance >= best)
+			{
+				return false;
+			}
 
 			outT = hitDistance;
 			outNormal = (localOrigin + localDirection * hitDistance) * (Real(1) / radius);
@@ -111,10 +117,16 @@ namespace PS_AGONY3D
 	) const
 	{
 		RaycastHit result{};
-		if (tree.empty() || ray.maxDistance <= Real(0)) return result;
+		if (tree.empty() || ray.maxDistance <= Real(0))
+		{
+			return result;
+		}
 
 		const Real squaredLength = glm::dot(ray.direction, ray.direction);
-		if (squaredLength <= Real(0)) return result;
+		if (squaredLength <= Real(0))
+		{
+			return result;
+		}
 		const Vec3 direction = ray.direction / std::sqrt(squaredLength);
 
 		const Vec3 inverseDirection{ Real(1) / direction.x, Real(1) / direction.y, Real(1) / direction.z };
@@ -235,7 +247,10 @@ namespace PS_AGONY3D
 
 				const DenseIndex collider = treeColliders[node.begin + lane];
 				const DenseIndex body = colliders.bodyIndex[collider];
-				if (body == filter.ignoreBody) continue;
+				if (body == filter.ignoreBody)
+				{
+					continue;
+				}
 
 				const LocalHit hit = intersectCollider(collider, ray.origin, direction, bestDist);
 				if (hit.distance < bestDist)

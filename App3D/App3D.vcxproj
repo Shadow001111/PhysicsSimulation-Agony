@@ -67,12 +67,73 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <ItemGroup>
+    <ClCompile Include="..\thirdparty\imgui\backends\imgui_impl_glfw.cpp" />
+    <ClCompile Include="..\thirdparty\imgui\backends\imgui_impl_opengl3.cpp" />
+    <ClCompile Include="..\thirdparty\imgui\imgui.cpp" />
+    <ClCompile Include="..\thirdparty\imgui\imgui_draw.cpp" />
+    <ClCompile Include="..\thirdparty\imgui\imgui_tables.cpp" />
+    <ClCompile Include="..\thirdparty\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Bodies.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Colliders.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Constraints.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Materials.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Picking.cpp" />
+    <ClCompile Include="Editor\EditorBridge_Simulation.cpp" />
+    <ClCompile Include="Editor\Editor_Constraint.cpp" />
+    <ClCompile Include="Editor\Editor_Core.cpp" />
+    <ClCompile Include="Editor\Editor_Create.cpp" />
+    <ClCompile Include="Editor\Editor_Inspector.cpp" />
+    <ClCompile Include="Editor\Editor_Materials.cpp" />
+    <ClCompile Include="Editor\Editor_Overlay.cpp" />
+    <ClCompile Include="Editor\Editor_Select.cpp" />
+    <ClCompile Include="Editor\Editor_UI.cpp" />
+    <ClCompile Include="Gui.cpp" />
+    <ClCompile Include="Headless.cpp" />
+    <ClCompile Include="LaunchConfig.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="Render\ShapeRenderer.cpp" />
+    <ClCompile Include="Render\SimulationRenderer.cpp" />
+    <ClCompile Include="Render\SimulationRenderer_Colliders.cpp" />
+    <ClCompile Include="Render\SimulationRenderer_Constraints.cpp" />
+    <ClCompile Include="Scenes.cpp" />
+    <ClCompile Include="Threading.cpp" />
+    <ClCompile Include="Windowed.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Lib3D\Lib3D.vcxproj">
       <Project>{e326b663-a225-4269-b37f-1c7a34711c84}</Project>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\thirdparty\imgui\backends\imgui_impl_glfw.h" />
+    <ClInclude Include="..\thirdparty\imgui\backends\imgui_impl_opengl3.h" />
+    <ClInclude Include="..\thirdparty\imgui\backends\imgui_impl_opengl3_loader.h" />
+    <ClInclude Include="..\thirdparty\imgui\imconfig.h" />
+    <ClInclude Include="..\thirdparty\imgui\imgui.h" />
+    <ClInclude Include="..\thirdparty\imgui\imgui_internal.h" />
+    <ClInclude Include="..\thirdparty\imgui\imstb_rectpack.h" />
+    <ClInclude Include="..\thirdparty\imgui\imstb_textedit.h" />
+    <ClInclude Include="..\thirdparty\imgui\imstb_truetype.h" />
+    <ClInclude Include="EcstasyThreadingBackend.h" />
+    <ClInclude Include="Editor\Editor.h" />
+    <ClInclude Include="Editor\EditorBridge.h" />
+    <ClInclude Include="Editor\Editor_Internal.h" />
+    <ClInclude Include="Editor\Editor_Widgets.h" />
+    <ClInclude Include="Gui.h" />
+    <ClInclude Include="Headless.h" />
+    <ClInclude Include="LaunchConfig.h" />
+    <ClInclude Include="Render\ShapeRenderer.h" />
+    <ClInclude Include="Render\SimulationRenderer.h" />
+    <ClInclude Include="Render\SimulationRenderer_Internal.h" />
+    <ClInclude Include="Scenes.h" />
+    <ClInclude Include="Scenes\CCDPerfTest.h" />
+    <ClInclude Include="Scenes\ConstraintBridges.h" />
+    <ClInclude Include="Scenes\ConstraintHell.h" />
+    <ClInclude Include="Scenes\LargeWorld.h" />
+    <ClInclude Include="Scenes\NonOverlappingSpheres.h" />
+    <ClInclude Include="Scenes\Shared.h" />
+    <ClInclude Include="Threading.h" />
+    <ClInclude Include="Windowed.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

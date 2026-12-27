@@ -104,10 +104,16 @@ namespace PS_AGONY3D
 	template <typename ShapeQuery>
 	inline void BvhTree::queryCollidersInShape(const ShapeQuery& shape, std::vector<DenseIndex>& outColliders) const
 	{
-		if (nodes.empty()) return;
+		if (nodes.empty())
+		{
+			return;
+		}
 
 		// Quick escape if root node does not overlap shape.
-		if (!shape.overlaps(nodes[0])) return;
+		if (!shape.overlaps(nodes[0]))
+		{
+			return;
+		}
 
 		const Real* ECSTASY_RESTRICT leafMinXPtr = reinterpret_cast<const Real*>(leafAABBs.minX.data());
 		const Real* ECSTASY_RESTRICT leafMaxXPtr = reinterpret_cast<const Real*>(leafAABBs.maxX.data());
@@ -192,9 +198,15 @@ namespace PS_AGONY3D
 	template <typename ShapeQuery>
 	inline void BvhTree::queryLeafNodeAABBsInShape(const ShapeQuery& shape, std::vector<AABB>& outAABBs) const
 	{
-		if (nodes.empty()) return;
+		if (nodes.empty())
+		{
+			return;
+		}
 
-		if (!shape.overlaps(nodes[0])) return;
+		if (!shape.overlaps(nodes[0]))
+		{
+			return;
+		}
 
 		const BvhNode* ECSTASY_RESTRICT nodePtr = nodes.data();
 

@@ -1,0 +1,253 @@
+#include "ShapeRenderer.h"
+
+#include "Common/Profiling/TracyProfiler.h"
+
+#include <cstddef>
+#include <vector>
+
+namespace PS_AGONY_RENDER
+{
+	namespace
+	{
+		void createShader(Shader& shader, const char* vertexPath, const char* fragmentPath)
+		{
+			std::vector<Shader::ShaderSource> sources = {
+				{ GL_VERTEX_SHADER, vertexPath },
+				{ GL_FRAGMENT_SHADER, fragmentPath }
+			};
+			shader.create(sources);
+		}
+
+		void useBillboardShader(Shader& shader, const ShapeRenderer::FrameUniforms& frame)
+		{
+			shader.use();
+			shader.setMat4("viewProjectionMatrix", frame.viewProjection);
+			shader.setVec3("cameraRight", frame.cameraRight.x, frame.cameraRight.y, frame.cameraRight.z);
+			shader.setVec3("cameraUp", frame.cameraUp.x, frame.cameraUp.y, frame.cameraUp.z);
+		}
+	}
+
+	void ShapeRenderer::init()
+	{
+		TRACY_SCOPE_N("ShapeRenderer init");
+
+		initShaders();
+		initBuffers();
+	}
+
+	void ShapeRenderer::initShaders()
+	{
+		createShader(sphereResources.shader, "res/Shaders/Bodies/sphere.vert", "res/Shaders/Bodies/sphere.frag");
+		createShader(simplePointCircleResources.shader, "res/Shaders/Bodies/circle_simple.vert", "res/Shaders/Bodies/circle.frag");
+		createShader(hollowCircleResources.shader, "res/Shaders/Bodies/hollow_circle.vert", "res/Shaders/Bodies/hollow_circle.frag");
+		createShader(aabbResources.shader, "res/Shaders/aabb.vert", "res/Shaders/aabb.frag");
+		createShader(lineResources.shader, "res/Shaders/line.vert", "res/Shaders/line.frag");
+		createShader(outlineResources.shader, "res/Shaders/outline.vert", "res/Shaders/outline.frag");
+
+		std::vector<Shader::ShaderSource> iconSources = {
+			{ GL_VERTEX_SHADER, "res/Shaders/constraint_icon.vert" },
+			{ GL_FRAGMENT_SHADER, "res/Shaders/constraint_icon.frag" },
+			{ GL_FRAGMENT_SHADER, "res/Shaders/constraint_icon_shapes.frag" }
+		};
+		constraintIconResources.shader.create(iconSources);
+	}
+
+	// Quads are generated from gl_VertexID, instance buffers are grown on first use.
+	void ShapeRenderer::initBuffers()
+	{
+		sphereResources.vao.create();
+		simplePointCircleResources.vao.create();
+		hollowCircleResources.vao.create();
+		lineResources.vao.create();
+		constraintIconResources.vao.create();
+		aabbResources.vao.create();
+		outlineResources.vao.create();
+	}
+
+	void ShapeRenderer::upload(
+		ShapeRenderResources& resources,
+		const void* data,
+		size_t count,
+		size_t stride,
+		uint32_t divisor,
+		std::initializer_list<Attribute> attributes
+	)
+	{
+		auto& vao = resources.vao;
+		auto& instanceVbo = resources.instanceVbo;
+
+		const size_t neededCapacity = count * stride;
+		if (neededCapacity > instanceVbo.getCapacity())
+		{
+			instanceVbo.create();
+			instanceVbo.allocateStorage(neededCapacity + (neededCapacity >> 1), GL_DYNAMIC_STORAGE_BIT);
+
+			vao.bindVertexBuffer(1, instanceVbo.getID(), 0, stride);
+
+			uint32_t location = 1;
+			for (const Attribute& attribute : attributes)
+			{
+				vao.enableAttribute(location);
+				if (attribute.isInteger)
+				{
+					vao.setIntAttribute(location, attribute.components, attribute.offset, 1);
+				}
+				else
+				{
+					vao.setFloatAttribute(location, attribute.components, attribute.offset, 1);
+				}
+				vao.setAttributeDivisor(location, divisor);
+				location++;
+			}
+		}
+
+		instanceVbo.write(data, neededCapacity);
+	}
+
+	void ShapeRenderer::renderSphereShapes(std::span<const SphereInstanceData> instances, const FrameUniforms& frame)
+	{
+		TRACY_SCOPE_N("Render sphere shapes");
+
+		if (instances.empty())
+		{
+			return;
+		}
+
+		upload(sphereResources, instances.data(), instances.size(), sizeof(SphereInstanceData), 1, {
+			{ 4, offsetof(SphereInstanceData, positionX), false },
+			{ 4, offsetof(SphereInstanceData, rotationX), false },
+			{ 1, offsetof(SphereInstanceData, color), true },
+			{ 1, offsetof(SphereInstanceData, id), true }
+			});
+
+		Shader& shader = sphereResources.shader;
+		shader.use();
+		shader.setMat4("view", frame.view);
+		shader.setVec2("projectionScale", frame.projectionScale.x, frame.projectionScale.y);
+		shader.setFloat("nearPlane", frame.nearPlane);
+		shader.setVec3("lightDirection", frame.lightDirection.x, frame.lightDirection.y, frame.lightDirection.z);
+
+		sphereResources.vao.bind();
+		glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(instances.size()));
+	}
+
+	void ShapeRenderer::renderSimplePointCircles(std::span<const SimplePointInstanceData> instances, const FrameUniforms& frame)
+	{
+		TRACY_SCOPE_N("Render simple point circles");
+
+		if (instances.empty())
+		{
+			return;
+		}
+
+		upload(simplePointCircleResources, instances.data(), instances.size(), sizeof(SimplePointInstanceData), 1, {
+			{ 3, offsetof(SimplePointInstanceData, positionX), false },
+			{ 1, offsetof(SimplePointInstanceData, radius), false },
+			{ 1, offsetof(SimplePointInstanceData, color), true }
+			});
+
+		useBillboardShader(simplePointCircleResources.shader, frame);
+		simplePointCircleResources.vao.bind();
+		glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(instances.size()));
+	}
+
+	void ShapeRenderer::renderHollowCircleShapes(std::span<const HollowCircleInstanceData> instances, const FrameUniforms& frame)
+	{
+		TRACY_SCOPE_N("Render hollow circles");
+
+		if (instances.empty())
+		{
+			return;
+		}
+
+		upload(hollowCircleResources, instances.data(), instances.size(), sizeof(HollowCircleInstanceData), 1, {
+			{ 3, offsetof(HollowCircleInstanceData, positionX), false },
+			{ 2, offsetof(HollowCircleInstanceData, outerRadius), false },
+			{ 1, offsetof(HollowCircleInstanceData, color), true }
+			});
+
+		useBillboardShader(hollowCircleResources.shader, frame);
+		hollowCircleResources.vao.bind();
+		glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(instances.size()));
+	}
+
+	void ShapeRenderer::renderAABBShapes(std::span<const FloatAABB> instances, const glm::vec3& color, const FrameUniforms& frame)
+	{
+		TRACY_SCOPE_N("Render AABB shapes");
+
+		if (instances.empty())
+		{
+			return;
+		}
+
+		upload(aabbResources, instances.data(), instances.size(), sizeof(FloatAABB), 1, {
+			{ 3, offsetof(FloatAABB, minX), false },
+			{ 3, offsetof(FloatAABB, maxX), false }
+			});
+
+		aabbResources.shader.use();
+		aabbResources.shader.setMat4("viewProjectionMatrix", frame.viewProjection);
+		aabbResources.shader.setVec3("color", color.x, color.y, color.z);
+
+		aabbResources.vao.bind();
+		glDrawArraysInstanced(GL_LINES, 0, 24, static_cast<GLsizei>(instances.size()));
+	}
+
+	void ShapeRenderer::renderLines(std::span<const LineVertex> vertices, const FrameUniforms& frame)
+	{
+		TRACY_SCOPE_N("Render lines");
+
+		if (vertices.empty())
+		{
+			return;
+		}
+
+		upload(lineResources, vertices.data(), vertices.size(), sizeof(LineVertex), 0, {
+			{ 3, offsetof(LineVertex, x), false },
+			{ 1, offsetof(LineVertex, color), true }
+			});
+
+		lineResources.shader.use();
+		lineResources.shader.setMat4("viewProjectionMatrix", frame.viewProjection);
+
+		lineResources.vao.bind();
+		glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(vertices.size()));
+	}
+
+	void ShapeRenderer::renderConstraintIcons(std::span<const ConstraintIconInstanceData> instances, const FrameUniforms& frame, float iconHalfSize)
+	{
+		TRACY_SCOPE_N("Render constraint icons");
+
+		if (instances.empty())
+		{
+			return;
+		}
+
+		upload(constraintIconResources, instances.data(), instances.size(), sizeof(ConstraintIconInstanceData), 1, {
+			{ 3, offsetof(ConstraintIconInstanceData, x), false },
+			{ 1, offsetof(ConstraintIconInstanceData, color), true },
+			{ 1, offsetof(ConstraintIconInstanceData, iconIndex), true }
+			});
+
+		useBillboardShader(constraintIconResources.shader, frame);
+		constraintIconResources.shader.setFloat("iconHalfSize", iconHalfSize);
+
+		constraintIconResources.vao.bind();
+		glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(instances.size()));
+	}
+
+	void ShapeRenderer::renderOutlines(GLuint idTextureID, const glm::vec3& outlineColor)
+	{
+		TRACY_SCOPE_N("Render outlines");
+
+		outlineResources.shader.use();
+		outlineResources.shader.setVec3("outlineColor", outlineColor.x, outlineColor.y, outlineColor.z);
+		outlineResources.shader.setInt("idTexture", 0);
+
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, idTextureID);
+
+		outlineResources.vao.bind();
+		glDrawArrays(GL_TRIANGLES, 0, 3);
+	}
+}

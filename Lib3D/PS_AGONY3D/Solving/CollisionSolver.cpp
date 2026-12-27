@@ -171,7 +171,9 @@ namespace PS_AGONY3D
 	{
 		recordCollisionEvents = enabled;
 		if (enabled && collisionEvents.capacity() == 0)
+		{
 			collisionEvents.reserve(128);
+		}
 	}
 
 	void CollisionSolver::collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const
@@ -329,11 +331,16 @@ namespace PS_AGONY3D
 							point.velocityBias = (negVelocityAlongNormal > Settings::RESTITUTION_VELOCITY_THRESHOLD) ? elasticity * negVelocityAlongNormal : Real(0);
 
 							if (recordEvents)
+							{
 								impactImpulse = std::fmax(impactImpulse, negVelocityAlongNormal * point.normalMass);
+							}
 						}
 
 						// Collision event.
-						if (impactImpulse <= Real(0)) continue;
+						if (impactImpulse <= Real(0))
+						{
+							continue;
+						}
 
 						const CollisionCallbackIndex callbackA = colliderCallbackIdPtr[colliderA];
 						const CollisionCallbackIndex callbackB = colliderCallbackIdPtr[colliderB];
@@ -341,11 +348,16 @@ namespace PS_AGONY3D
 						const bool fireA = callbackA != 0 && impactImpulse >= colliderEventThresholdPtr[colliderA];
 						const bool fireB = callbackB != 0 && impactImpulse >= colliderEventThresholdPtr[colliderB];
 
-						if (!fireA && !fireB) continue;
+						if (!fireA && !fireB)
+						{
+							continue;
+						}
 
 						Vec3 eventPoint = data.contactPoints[0];
 						for (uint32_t i = 1; i < data.contactCount; i++)
+						{
 							eventPoint += data.contactPoints[i];
+						}
 						eventPoint /= static_cast<Real>(data.contactCount);
 
 						const Handle handleA = bodies->handles.handleAtUnchecked(bodyA);
@@ -395,7 +407,10 @@ namespace PS_AGONY3D
 		if (recordEvents)
 		{
 			size_t totalEvents = 0;
-			for (const auto& workerEvent : workerEvents) totalEvents += workerEvent.events.size();
+			for (const auto& workerEvent : workerEvents)
+			{
+				totalEvents += workerEvent.events.size();
+			}
 			collisionEvents.reserve(totalEvents);
 
 			for (auto& workerEvent : workerEvents)
@@ -509,7 +524,10 @@ namespace PS_AGONY3D
 			{
 				const size_t passGlobalIndex = waveIndex * workerCount + workerIndex;
 				const auto& passOffset = passOffsetsPtr[passGlobalIndex];
-				if (passOffset.size == 0) return;
+				if (passOffset.size == 0)
+				{
+					return;
+				}
 
 				applyWarmStarting(passOffset);
 			}
@@ -522,7 +540,10 @@ namespace PS_AGONY3D
 				const auto& passOffset = passOffsetsPtr[passGlobalIndex];
 
 				// Get work from current wave and execute it. If empty, skip.
-				if (passOffset.size == 0) [[unlikely]] return;
+				if (passOffset.size == 0)
+				{
+					[[unlikely]] return;
+				}
 
 				if (passTicket >= positionSolvingStartTick)
 				{

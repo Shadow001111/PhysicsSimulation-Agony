@@ -106,7 +106,10 @@ namespace PS_AGONY3D
 	{
 		const IndexRange dynamicRange = bodies.range(BodyGroup::Dynamic);
 		outMask.resize(dynamicRange.size());
-		if (dynamicRange.empty()) return;
+		if (dynamicRange.empty())
+		{
+			return;
+		}
 
 		TRACY_SCOPE_N("Get quiet mask");
 

@@ -38,7 +38,10 @@ namespace PS_AGONY3D
 			const Real radiusSum = radiusA + radiusB;
 			const Real squaredDistance = glm::dot(deltaPosition, deltaPosition);
 
-			if (squaredDistance >= radiusSum * radiusSum) continue;
+			if (squaredDistance >= radiusSum * radiusSum)
+			{
+				continue;
+			}
 
 			const Real distance = std::sqrt(squaredDistance);
 			const Real depth = radiusSum - distance;
