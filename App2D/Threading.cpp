@@ -29,7 +29,7 @@ void createThreadingBackend(const LaunchConfig& launchCfg)
             tracy::SetThreadName(threadName.c_str());
         };
 
-    auto coreSet = launchCfg.ecoresEnabled ? Ecstasy::Threading::CoreSet::All : Ecstasy::Threading::CoreSet::Performance;
+    auto coreSet = launchCfg.ecores ? Ecstasy::Threading::CoreSet::All : Ecstasy::Threading::CoreSet::Performance;
     auto smtMode = launchCfg.smtEnabled ? Ecstasy::Threading::SmtMode::Logical : Ecstasy::Threading::SmtMode::Physical;
 
     Ecstasy::Threading::ThreadPoolConfig cfg = {
@@ -59,7 +59,7 @@ void createThreadingBackend(const LaunchConfig& launchCfg)
         std::cerr << "Failed to set main thread priority.\n";
 
     std::cout << std::format("E-cores: {}, SMT: {}\n",
-        launchCfg.ecoresEnabled ? "on" : "off",
+        launchCfg.ecores ? "on" : "off",
         launchCfg.smtEnabled ? "on" : "off");
     pool.printTopology();
 }

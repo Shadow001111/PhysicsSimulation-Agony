@@ -6,13 +6,13 @@ int main(int argc, char* argv[])
 {
     const LaunchConfig launchCfg = parseCmd(argc, argv);
 
-    if (launchCfg.renderEnabled)
+    if (launchCfg.norender)
     {
-        return runWindowed(launchCfg);
+        runHeadless(launchCfg);
     }
     else
     {
-        runHeadless(launchCfg);
+        return runWindowed(launchCfg);
     }
     return 0;
 }

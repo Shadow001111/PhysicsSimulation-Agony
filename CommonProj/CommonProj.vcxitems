@@ -14,6 +14,7 @@
     <ProjectCapability Include="SourceItemsFromImports" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\CmdParser.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\BvhNodePair.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\BvhPairTraversal.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\Detector.h" />
@@ -64,6 +65,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\Ptr.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\CmdParser.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\FastCosSin.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\IslandBuilder.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\MemoryUsageTracking.cpp" />
