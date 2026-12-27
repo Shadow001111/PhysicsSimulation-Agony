@@ -39,9 +39,13 @@ namespace PS_AGONY3D
 				minZ < other.maxZ && maxZ > other.minZ;
 		}
 
-		inline Real measure() const noexcept
+		// Half surface area.
+		inline Real surfaceMetric() const noexcept
 		{
-			return (maxX - minX) * (maxY - minY) * (maxZ - minZ);
+			Real dx = maxX - minX;
+			Real dy = maxY - minY;
+			Real dz = maxZ - minZ;
+			return dx * dy + dy * dz + dz * dx;
 		}
 	};
 

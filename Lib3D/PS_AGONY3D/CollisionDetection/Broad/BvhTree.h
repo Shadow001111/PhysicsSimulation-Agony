@@ -49,8 +49,8 @@ namespace PS_AGONY3D
 		CacheLineAlignedVector<DenseIndex> colliderIndices; // Collider indices, sorted by Morton code.
 		LeafAABBSoA leafAABBs;
 
-		Real baselinePerimeterSum = 0;
-		Real perimeterSum = 0;
+		Real baselineSurfaceMetricSum = 0;
+		Real surfaceMetricSum = 0;
 	public:
 		// Rebuilds the tree over the colliders in 'colliderRange'.
 		void build(const AABBSoAViewer& aabbs, IndexRange colliderRange, ScratchPool& scratchPool);
@@ -67,7 +67,7 @@ namespace PS_AGONY3D
 		const DenseIndex* colliderIndexData() const noexcept { return colliderIndices.data(); }
 
 		// Whether the perimeter sum grew past 'ratio' times its value at the last build.
-		bool isDegraded(Real ratio) const noexcept { return perimeterSum > baselinePerimeterSum * ratio; }
+		bool isDegraded(Real ratio) const noexcept { return surfaceMetricSum > baselineSurfaceMetricSum * ratio; }
 
 		BvhTreeView view() const noexcept;
 

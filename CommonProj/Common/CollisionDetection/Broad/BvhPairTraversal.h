@@ -91,10 +91,10 @@ namespace PS_AGONY_COMMON::BroadPhaseInternal::Traversal
 		const bool isLeafA = nodeA.leftChildIndex == BvhNode::INVALID_INDEX;
 		const bool isLeafB = nodeB.leftChildIndex == BvhNode::INVALID_INDEX;
 
-		const Real measureA = nodeA.measure();
-		const Real measureB = nodeB.measure();
+		const Real metricA = nodeA.surfaceMetric();
+		const Real metricB = nodeB.surfaceMetric();
 
-		const bool splitB = isLeafA || (!isLeafB && (measureB > measureA));
+		const bool splitB = isLeafA || (!isLeafB && (metricB > metricA));
 		if (splitB)
 		{
 			const uint32_t leftChildB = nodeB.leftChildIndex;
@@ -188,10 +188,10 @@ namespace PS_AGONY_COMMON::BroadPhaseInternal::Traversal
 				continue;
 			}
 
-			const Real measureA = nodeA.measure();
-			const Real measureB = nodeB.measure();
+			const Real metricA = nodeA.surfaceMetric();
+			const Real metricB = nodeB.surfaceMetric();
 
-			const bool splitB = isLeafA || (!isLeafB && (measureB > measureA));
+			const bool splitB = isLeafA || (!isLeafB && (metricB > metricA));
 			if (splitB)
 			{
 				const uint32_t leftIndex = nodeB.leftChildIndex;

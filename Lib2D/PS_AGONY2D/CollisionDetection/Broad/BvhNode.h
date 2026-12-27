@@ -38,7 +38,7 @@ namespace PS_AGONY2D
 				minY < other.maxY && maxY > other.minY;
 		}
 
-		inline Real measure() const noexcept
+		inline Real surfaceMetric() const noexcept
 		{
 			return (maxX - minX) * (maxY - minY);
 		}

@@ -16,8 +16,8 @@ namespace PS_AGONY2D
 	{
 		nodes.clear();
 		colliderIndices.clear();
-		baselinePerimeterSum = 0;
-		perimeterSum = 0;
+		baselineSurfaceMetricSum = 0;
+		surfaceMetricSum = 0;
 	}
 
 	BvhTreeView BvhTree::view() const noexcept
@@ -355,7 +355,7 @@ namespace PS_AGONY2D
 				const auto maxV = Simd::max(leftV, rightV);
 				const auto result = Simd::blendv(minV, maxV, minMaxBlendMask);
 				Simd::storeu(&node.minX, result);
-				sum += node.measure();
+				sum += node.surfaceMetric();
 				continue;
 			}
 
@@ -448,13 +448,13 @@ namespace PS_AGONY2D
 				}
 			}
 
-			sum += node.measure();
+			sum += node.surfaceMetric();
 		}
 
-		perimeterSum = sum;
+		surfaceMetricSum = sum;
 		if (isRebuild)
 		{
-			baselinePerimeterSum = sum;
+			baselineSurfaceMetricSum = sum;
 		}
 	}
 }

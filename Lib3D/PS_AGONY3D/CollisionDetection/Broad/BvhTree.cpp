@@ -16,8 +16,8 @@ namespace PS_AGONY3D
 	{
 		nodes.clear();
 		colliderIndices.clear();
-		baselinePerimeterSum = 0;
-		perimeterSum = 0;
+		baselineSurfaceMetricSum = 0;
+		surfaceMetricSum = 0;
 	}
 
 	BvhTreeView BvhTree::view() const noexcept
@@ -392,7 +392,7 @@ namespace PS_AGONY3D
 				node.minZ = std::fmin(left.minZ, right.minZ);
 				node.maxZ = std::fmax(left.maxZ, right.maxZ);
 
-				sum += node.measure();
+				sum += node.surfaceMetric();
 				continue;
 			}
 
@@ -511,13 +511,13 @@ namespace PS_AGONY3D
 				}
 			}
 
-			sum += node.measure();
+			sum += node.surfaceMetric();
 		}
 
-		perimeterSum = sum;
+		surfaceMetricSum = sum;
 		if (isRebuild)
 		{
-			baselinePerimeterSum = sum;
+			baselineSurfaceMetricSum = sum;
 		}
 	}
 }
