@@ -23,8 +23,6 @@ namespace PS_AGONY_EDITOR
 	public:
 		enum class Tool : uint8_t { Select, Create, Constraint, Materials };
 		enum class DragMode : uint8_t { None, Holder };
-		// ViewPlane: the cursor moves the grab along a camera facing plane. Carry: the grab stays in front of the camera.
-		enum class DragStyle : uint8_t { ViewPlane, Carry };
 
 		void update(GLFWwindow* window, Simulation& simulation, PS_AGONY_RENDER::SimulationRenderer& renderer, Real deltaTime);
 		void drawUI(Simulation& simulation, PS_AGONY_RENDER::SimulationRenderer& renderer);
@@ -43,7 +41,8 @@ namespace PS_AGONY_EDITOR
 		std::vector<Bridge::SphereBounds> boundsScratch;
 		std::vector<Bridge::ConstraintRef> constraintScratch;
 
-		// Camera control.
+		// Camera control. Free look hides the cursor and aims with the screen center.
+		bool isFreeLook = false;
 		bool isLooking = false;
 		bool isPanning = false;
 		bool isCursorCaptured = false;
@@ -59,11 +58,8 @@ namespace PS_AGONY_EDITOR
 
 		// Drag and box select.
 		DragMode dragMode = DragMode::None;
-		DragStyle dragStyle = DragStyle::ViewPlane;
-		DragStyle requestedDragStyle = DragStyle::ViewPlane;
 		Handle dragBody{};
-		Vec3 holdLocal{ 0, 0, 0 };  // Grab target in camera space (right, up, forward).
-		Vec2 holdOffset{ 0, 0 };    // View plane offset of the target from the cursor.
+		Real holdDistance = 0;
 		bool isBoxSelecting = false;
 		Vec2 boxStart{ 0, 0 };      // Pixels.
 
@@ -71,15 +67,11 @@ namespace PS_AGONY_EDITOR
 		float shapeRadius = 0.5f;
 		float createMass = 1.0f;
 		bool createStatic = false;
-		float createRotation[3] = { 0.0f, 0.0f, 0.0f };        // Degrees.
 		float createAngularVelocity[3] = { 0.0f, 0.0f, 0.0f };
-		float launchScale = 3.0f;
+		bool isThrowMode = false;
+		float throwSpeed = 30.0f;
 		int materialIndex = 0;
-		bool isCreating = false;
 		bool isGhostVisible = false;
-		Vec3 createStart{ 0, 0, 0 };
-		Vec3 pullStart{ 0, 0, 0 };
-		Vec2 createCursor{ 0, 0 };
 		Vec3 ghostPosition{ 0, 0, 0 };
 		Vec3 ghostVelocity{ 0, 0, 0 };
 		CreateParams::Sphere sphereParams;
@@ -110,19 +102,20 @@ namespace PS_AGONY_EDITOR
 		void deleteSelected(Simulation& simulation);
 		void dropStaleHandles(Simulation& simulation);
 		void setCursorCaptured(GLFWwindow* window, bool isCaptured);
+		void setFreeLook(GLFWwindow* window, Simulation& simulation, bool isEnabled);
+		void updateFreeLook(Camera3D& camera);
 		void updateCamera(GLFWwindow* window, Camera3D& camera);
 		void handleHotkeys(Simulation& simulation);
 
 		// Select tool.
 		void updateSelect(GLFWwindow* window, Simulation& simulation, Camera3D& camera, bool isOverUI, Real deltaTime);
-		void beginDrag(GLFWwindow* window, Simulation& simulation, Handle body, const Vec3& grabWorld);
-		void updateDrag(GLFWwindow* window, Simulation& simulation, Camera3D& camera, Real deltaTime);
-		void endDrag(GLFWwindow* window, Simulation& simulation);
-		void applyDragStyle(GLFWwindow* window);
+		void beginDrag(Simulation& simulation, Handle body, const Vec3& grabWorld);
+		void updateDrag(GLFWwindow* window, Simulation& simulation, const Camera3D& camera, Real deltaTime);
+		void endDrag(Simulation& simulation);
 		void finishBoxSelect(Simulation& simulation, bool isAdditive);
 
 		// Create tool.
-		void updateCreate(GLFWwindow* window, Simulation& simulation, bool isOverUI);
+		void updateCreate(Simulation& simulation, bool isOverUI);
 		Vec3 findPlacement(Simulation& simulation);
 		void rebuildGhost();
 		void spawn(Simulation& simulation);
@@ -138,7 +131,7 @@ namespace PS_AGONY_EDITOR
 		void drawInspector(Simulation& simulation);
 		void drawBodySection(Simulation& simulation, Handle body);
 		void drawCollidersSection(Simulation& simulation, Handle body);
-		void drawColliderEditor(Simulation& simulation, Handle collider, const Bridge::ColliderInfo& info);
+		bool drawColliderEditor(Simulation& simulation, Handle collider, const Bridge::ColliderInfo& info);
 		void drawAttachmentsSection(Simulation& simulation, Handle body);
 
 		// Materials.
@@ -150,8 +143,7 @@ namespace PS_AGONY_EDITOR
 		void drawSelectionOverlay(Simulation& simulation, ImDrawList* drawList);
 		void drawConstraintOverlay(Simulation& simulation, ImDrawList* drawList);
 		void drawBoxSelectOverlay(ImDrawList* drawList);
-		void drawCreateOverlay(ImDrawList* drawList);
 		void drawPendingAnchorOverlay(Simulation& simulation, ImDrawList* drawList);
-		void drawCarryOverlay(ImDrawList* drawList);
+		void drawCrosshair(ImDrawList* drawList);
 	};
 }

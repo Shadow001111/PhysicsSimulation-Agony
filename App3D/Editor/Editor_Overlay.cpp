@@ -77,22 +77,6 @@ namespace PS_AGONY_EDITOR
 		drawList->AddRect(start, end, SELECT_COLOR);
 	}
 
-	// Launch vector.
-	void Editor::drawCreateOverlay(ImDrawList* drawList)
-	{
-		if (!isCreating || createStatic || launchScale <= 0.0f)
-		{
-			return;
-		}
-		const auto start = toScreen(createStart);
-		const auto tip = toScreen(createStart + ghostVelocity / static_cast<Real>(launchScale));
-		if (start && tip)
-		{
-			drawList->AddLine(*start, *tip, GHOST_COLOR, 2.0f);
-			drawList->AddCircleFilled(*tip, 4.0f, GHOST_COLOR);
-		}
-	}
-
 	// First anchor of a constraint and a line to the cursor.
 	void Editor::drawPendingAnchorOverlay(Simulation& simulation, ImDrawList* drawList)
 	{
@@ -112,10 +96,10 @@ namespace PS_AGONY_EDITOR
 		}
 	}
 
-	// Crosshair while carrying.
-	void Editor::drawCarryOverlay(ImDrawList* drawList)
+	// Aim point of free look.
+	void Editor::drawCrosshair(ImDrawList* drawList)
 	{
-		if (dragMode == DragMode::None || dragStyle != DragStyle::Carry)
+		if (!isFreeLook)
 		{
 			return;
 		}
@@ -129,11 +113,7 @@ namespace PS_AGONY_EDITOR
 		drawSelectionOverlay(simulation, drawList);
 		drawConstraintOverlay(simulation, drawList);
 		drawBoxSelectOverlay(drawList);
-		drawCarryOverlay(drawList);
-		if (tool == Tool::Create)
-		{
-			drawCreateOverlay(drawList);
-		}
+		drawCrosshair(drawList);
 		if (tool == Tool::Constraint)
 		{
 			drawPendingAnchorOverlay(simulation, drawList);

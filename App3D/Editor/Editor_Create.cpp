@@ -29,7 +29,7 @@ namespace PS_AGONY_EDITOR
 	{
 		sphereParams.base.position = ghostPosition;
 		sphereParams.base.velocity = ghostVelocity;
-		sphereParams.base.rotation = fromEulerDegrees(Vec3(createRotation[0], createRotation[1], createRotation[2]));
+		sphereParams.base.rotation = Quat(1, 0, 0, 0);
 		sphereParams.base.angularVelocity = Vec3(createAngularVelocity[0], createAngularVelocity[1], createAngularVelocity[2]);
 		sphereParams.base.mass = createStatic ? Real(0) : static_cast<Real>(createMass);
 		sphereParams.base.materialIndex = static_cast<MaterialIndex>(std::max(materialIndex, 0));
@@ -45,30 +45,23 @@ namespace PS_AGONY_EDITOR
 			setStatus("Creation failed.");
 			return;
 		}
-		selected.clear();
-		selected.push_back(*body);
+		if (!isThrowMode || createStatic)
+		{
+			selected.clear();
+			selected.push_back(*body);
+		}
 	}
 
-	// Ghost placement, Esc cancel, click-drag launch and spawn on release.
-	// Launch velocity = pull back on a camera facing plane * launchScale, zero inside the dead zone and for static bodies.
-	void Editor::updateCreate(GLFWwindow* window, Simulation& simulation, bool isOverUI)
+	// A click spawns at the ghost, or in throw mode shoots from the camera towards the aim. Static bodies are not thrown.
+	void Editor::updateCreate(Simulation& simulation, bool isOverUI)
 	{
-		const Vec3 forward = viewCamera.getForward();
+		const bool isThrowing = isThrowMode && !createStatic;
 
-		// Point under the cursor on the camera facing plane through the ghost.
-		const auto pointOnPlane = [&](const Vec3& planePoint)
+		isGhostVisible = !isOverUI && !isThrowing;
+		if (isThrowing)
 		{
-			const Real distance = glm::dot(planePoint - mouseRay.origin, forward) / glm::dot(mouseRay.direction, forward);
-			return mouseRay.origin + mouseRay.direction * distance;
-		};
-
-		isGhostVisible = !isOverUI || isCreating;
-		if (isCreating)
-		{
-			const bool isLaunching = glm::distance(cursor, createCursor) >= MIN_DRAG_PIXELS;
-			const Real launchFactor = (isLaunching && !createStatic) ? static_cast<Real>(launchScale) : Real(0);
-			ghostPosition = createStart;
-			ghostVelocity = (pullStart - pointOnPlane(createStart)) * launchFactor;
+			ghostPosition = viewCamera.position;
+			ghostVelocity = mouseRay.direction * static_cast<Real>(throwSpeed);
 		}
 		else if (isGhostVisible)
 		{
@@ -77,22 +70,9 @@ namespace PS_AGONY_EDITOR
 		}
 		rebuildGhost();
 
-		if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
-		{
-			isCreating = false;
-		}
-
 		if (!isOverUI && ImGui::IsMouseClicked(0))
 		{
-			isCreating = true;
-			createStart = ghostPosition;
-			createCursor = cursor;
-			pullStart = pointOnPlane(createStart);
-		}
-		if (isCreating && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_RELEASE)
-		{
 			spawn(simulation);
-			isCreating = false;
 		}
 	}
 
@@ -113,12 +93,12 @@ namespace PS_AGONY_EDITOR
 		ImGui::BeginDisabled(createStatic);
 		ImGui::DragFloat("Mass", &createMass, 0.1f, 0.001f, 1e6f);
 		ImGui::EndDisabled();
-		ImGui::DragFloat3("Rotation", createRotation, 1.0f);
 		ImGui::DragFloat3("Angular velocity", createAngularVelocity, 0.05f);
 		materialCombo(simulation, "Material", materialIndex);
 		ImGui::BeginDisabled(createStatic);
-		ImGui::DragFloat("Launch scale", &launchScale, 0.05f, 0.0f, 50.0f);
+		ImGui::Checkbox("Throw", &isThrowMode);
+		ImGui::DragFloat("Throw speed", &throwSpeed, 0.5f, 0.0f, 500.0f);
 		ImGui::EndDisabled();
-		ImGui::TextDisabled("Click to place, hold and drag backwards to launch.");
+		ImGui::TextDisabled(isThrowMode && !createStatic ? "Click to throw." : "Click to place.");
 	}
 }

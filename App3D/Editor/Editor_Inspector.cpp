@@ -43,12 +43,6 @@ namespace PS_AGONY_EDITOR
 		{
 			Bridge::setBodyPosition(simulation, body, editedVector);
 		}
-		// Incremental, degrees around the world axes.
-		if (dragVec3("Rotate", Vec3(0), editedVector, 0.5f))
-		{
-			Bridge::setBodyRotation(simulation, body, fromEulerDegrees(editedVector) * info->rotation);
-		}
-
 		ImGui::BeginDisabled(isStatic);
 		if (dragVec3("Velocity", info->velocity, editedVector, 0.05f))
 		{
@@ -80,26 +74,7 @@ namespace PS_AGONY_EDITOR
 			if (dragReal("Mass", info->mass, editedValue, 0.05f, static_cast<float>(MIN_MASS), 1e6f))
 			{
 				Bridge::setBodyMass(simulation, body, editedValue);
-			}
-
-			SymmetricMat3 inertia = info->inertia;
-			const bool isDiagonalChanged = dragVec3("Inertia", Vec3(inertia.xx, inertia.yy, inertia.zz), editedVector, 0.05f, 0.0f, 1e7f);
-			if (isDiagonalChanged)
-			{
-				inertia.xx = editedVector.x;
-				inertia.yy = editedVector.y;
-				inertia.zz = editedVector.z;
-			}
-			const bool isProductChanged = dragVec3("Inertia xy/xz/yz", Vec3(inertia.xy, inertia.xz, inertia.yz), editedVector, 0.01f);
-			if (isProductChanged)
-			{
-				inertia.xy = editedVector.x;
-				inertia.xz = editedVector.y;
-				inertia.yz = editedVector.z;
-			}
-			if (isDiagonalChanged || isProductChanged)
-			{
-				Bridge::setBodyInertia(simulation, body, inertia);
+				Bridge::recomputeBodyInertia(simulation, body);
 			}
 
 			ImGui::SetNextItemWidth(80.0f);
@@ -108,10 +83,6 @@ namespace PS_AGONY_EDITOR
 			if (ImGui::Button("Mass from density"))
 			{
 				Bridge::setBodyMassFromDensity(simulation, body, static_cast<Real>(density));
-				Bridge::recomputeBodyInertia(simulation, body);
-			}
-			if (ImGui::Button("Recompute inertia"))
-			{
 				Bridge::recomputeBodyInertia(simulation, body);
 			}
 		}
@@ -127,18 +98,17 @@ namespace PS_AGONY_EDITOR
 		}
 	}
 
-	void Editor::drawColliderEditor(Simulation& simulation, Handle collider, const Bridge::ColliderInfo& info)
+	// Returns true when the shape changed.
+	bool Editor::drawColliderEditor(Simulation& simulation, Handle collider, const Bridge::ColliderInfo& info)
 	{
 		Vec3 editedVector{};
 		Real editedValue{};
+		bool isShapeChanged = false;
 
 		if (dragVec3("Offset", info.localOffset, editedVector))
 		{
 			Bridge::setColliderLocalOffset(simulation, collider, editedVector);
-		}
-		if (dragVec3("Rotate", Vec3(0), editedVector, 0.5f))
-		{
-			Bridge::setColliderLocalRotation(simulation, collider, fromEulerDegrees(editedVector) * info.localRotation);
+			isShapeChanged = true;
 		}
 
 		int colliderMaterial = static_cast<int>(info.materialIndex);
@@ -149,6 +119,7 @@ namespace PS_AGONY_EDITOR
 		if (dragReal("Radius", info.radius, editedValue, 0.01f, 0.001f, 1000.0f))
 		{
 			Bridge::setSphereRadius(simulation, collider, editedValue);
+			isShapeChanged = true;
 		}
 
 		int callbackId = static_cast<int>(info.callbackId);
@@ -166,6 +137,7 @@ namespace PS_AGONY_EDITOR
 				setStatus("Callback rejected (dead id or non-positive threshold).");
 			}
 		}
+		return isShapeChanged;
 	}
 
 	void Editor::drawCollidersSection(Simulation& simulation, Handle body)
@@ -179,6 +151,7 @@ namespace PS_AGONY_EDITOR
 
 		Handle colliderToDelete{};
 		bool isDeleteRequested = false;
+		bool isShapeChanged = false;
 
 		for (const Handle collider : colliderScratch)
 		{
@@ -197,7 +170,7 @@ namespace PS_AGONY_EDITOR
 			ImGui::PushID(static_cast<int>(collider.slot));
 			if (ImGui::TreeNodeEx("##collider", flags, "Sphere #%u", static_cast<unsigned>(collider.slot)))
 			{
-				drawColliderEditor(simulation, collider, *info);
+				isShapeChanged |= drawColliderEditor(simulation, collider, *info);
 				if (ImGui::Button("Delete collider"))
 				{
 					colliderToDelete = collider;
@@ -208,15 +181,31 @@ namespace PS_AGONY_EDITOR
 			ImGui::PopID();
 		}
 
-		if (ImGui::Button("+ Sphere") && !Bridge::addSphereCollider(simulation, body, NEW_SPHERE_RADIUS))
+		if (ImGui::Button("+ Sphere"))
 		{
-			setStatus("Collider creation failed.");
+			if (Bridge::addSphereCollider(simulation, body, NEW_SPHERE_RADIUS))
+			{
+				isShapeChanged = true;
+			}
+			else
+			{
+				setStatus("Collider creation failed.");
+			}
 		}
-		ImGui::TextDisabled("Mass/inertia are not updated by collider edits.");
 
 		if (isDeleteRequested)
 		{
 			Bridge::destroyCollider(simulation, colliderToDelete);
+			isShapeChanged = true;
+		}
+
+		if (isShapeChanged)
+		{
+			const std::optional<Bridge::BodyInfo> bodyInfo = Bridge::getBodyInfo(simulation, body);
+			if (bodyInfo && bodyInfo->invMass != 0)
+			{
+				Bridge::recomputeBodyInertia(simulation, body);
+			}
 		}
 	}
 

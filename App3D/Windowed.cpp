@@ -83,11 +83,11 @@ static void handleKeyboardInput(
     {
         camera.position += camera.getRight() * distance;
     }
-    if (windowInputManager.isKeyPressed(GLFW_KEY_Q))
+    if (windowInputManager.isKeyPressed(GLFW_KEY_LEFT_CONTROL))
     {
         camera.position.y -= distance;
     }
-    if (windowInputManager.isKeyPressed(GLFW_KEY_E))
+    if (windowInputManager.isKeyPressed(GLFW_KEY_SPACE))
     {
         camera.position.y += distance;
     }

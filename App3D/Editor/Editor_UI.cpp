@@ -79,23 +79,23 @@ namespace PS_AGONY_EDITOR
 		}
 		ImGui::EndDisabled();
 
-		int dragStyleIndex = static_cast<int>(dragStyle);
-		ImGui::TextUnformatted("Drag mode (F)");
-		ImGui::SameLine();
-		bool isStyleChanged = ImGui::RadioButton("View plane", &dragStyleIndex, static_cast<int>(DragStyle::ViewPlane));
-		ImGui::SameLine();
-		isStyleChanged |= ImGui::RadioButton("Carry", &dragStyleIndex, static_cast<int>(DragStyle::Carry));
-		if (isStyleChanged)
+		hintRow(isFreeLook ? "Free look (Tab: cursor)" : "Cursor (Tab: free look)");
+		hintRow("Move: WASD, Space/Ctrl up/down, Shift = fast");
+		if (isFreeLook)
 		{
-			requestedDragStyle = static_cast<DragStyle>(dragStyleIndex);
+			hintRow("Grab: hold LMB on a body, wheel = distance.");
 		}
-
-		hintRow("Move: WASD, Q/E down/up, Shift = fast | Look: RMB | Pan: MMB | Dolly: wheel");
+		else
+		{
+			hintRow("Look: RMB | Pan: MMB | Dolly: wheel");
+		}
 		if (tool == Tool::Select)
 		{
-			hintRow("Select: LMB, Shift+LMB toggles, drag on empty space = box select. Del = delete, Esc = clear.");
-			hintRow("Grab: hold LMB on a body. All selected bodies are dragged together.");
-			hintRow("While grabbing: wheel = distance, Shift+wheel = yaw, Ctrl+wheel = pitch.");
+			hintRow("Select: LMB, Shift+LMB toggles. Del = delete, Esc = clear.");
+			if (!isFreeLook)
+			{
+				hintRow("Drag on empty space = box select.");
+			}
 		}
 	}
 }

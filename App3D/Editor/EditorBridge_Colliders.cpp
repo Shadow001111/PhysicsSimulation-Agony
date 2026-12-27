@@ -54,11 +54,6 @@ namespace PS_AGONY_EDITOR::Bridge
 		simulation.objects().setColliderLocalOffset(collider, offset);
 	}
 
-	void setColliderLocalRotation(Simulation& simulation, Handle collider, const Quat& rotation)
-	{
-		simulation.objects().setColliderLocalRotation(collider, rotation);
-	}
-
 	void setColliderMaterial(Simulation& simulation, Handle collider, int materialIndex)
 	{
 		simulation.objects().setColliderMaterial(collider, static_cast<MaterialIndex>(std::max(materialIndex, 0)));

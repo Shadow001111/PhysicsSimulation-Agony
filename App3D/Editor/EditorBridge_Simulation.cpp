@@ -82,11 +82,6 @@ namespace PS_AGONY_EDITOR::Bridge
 		simulation.getMainBodyHolder().setPosition(target, deltaTime);
 	}
 
-	void rotateHolder(Simulation& simulation, const Quat& deltaRotation)
-	{
-		simulation.mainBodyHolderRotateAroundPivot(deltaRotation);
-	}
-
 	void releaseHeld(Simulation& simulation)
 	{
 		simulation.getMainBodyHolder().heldBodies.clear();

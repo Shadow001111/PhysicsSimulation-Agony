@@ -71,11 +71,9 @@ namespace PS_AGONY_EDITOR::Bridge
 	std::optional<BodyInfo> getBodyInfo(Simulation& simulation, Handle body);
 	std::optional<BodyFrame> getBodyFrame(Simulation& simulation, Handle body);
 	void setBodyPosition(Simulation& simulation, Handle body, Vec3 position);
-	void setBodyRotation(Simulation& simulation, Handle body, const Quat& rotation);
 	void setBodyVelocity(Simulation& simulation, Handle body, Vec3 velocity);
 	void setBodyAngularVelocity(Simulation& simulation, Handle body, Vec3 angularVelocity);
 	void setBodyMass(Simulation& simulation, Handle body, Real mass);
-	void setBodyInertia(Simulation& simulation, Handle body, const SymmetricMat3& inertia);
 	void setBodyMassFromDensity(Simulation& simulation, Handle body, Real density);
 	void setBodyLocalCenterOfMass(Simulation& simulation, Handle body, Vec3 localCenterOfMass);
 	void recomputeBodyInertia(Simulation& simulation, Handle body);
@@ -88,7 +86,6 @@ namespace PS_AGONY_EDITOR::Bridge
 	void getBodyColliders(Simulation& simulation, Handle body, std::vector<Handle>& out);
 	void getBodyColliderBounds(Simulation& simulation, Handle body, std::vector<SphereBounds>& out);
 	void setColliderLocalOffset(Simulation& simulation, Handle collider, Vec3 offset);
-	void setColliderLocalRotation(Simulation& simulation, Handle collider, const Quat& rotation);
 	void setColliderMaterial(Simulation& simulation, Handle collider, int materialIndex);
 	void setSphereRadius(Simulation& simulation, Handle collider, Real radius);
 	bool setColliderCallback(Simulation& simulation, Handle collider, CollisionCallbackIndex callbackId, Real threshold);
@@ -163,6 +160,5 @@ namespace PS_AGONY_EDITOR::Bridge
 	bool beginHold(Simulation& simulation, Handle primary, Vec3 grabWorld, bool anchorAtGrab, std::span<const Handle> bodies);
 	void removeInvalidHeldBodies(Simulation& simulation);
 	void moveHolder(Simulation& simulation, Vec3 target, Real deltaTime);
-	void rotateHolder(Simulation& simulation, const Quat& deltaRotation);
 	void releaseHeld(Simulation& simulation);
 }

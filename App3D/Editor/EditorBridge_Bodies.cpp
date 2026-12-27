@@ -35,11 +35,6 @@ namespace PS_AGONY_EDITOR::Bridge
 		simulation.objects().setBodyPosition(body, position);
 	}
 
-	void setBodyRotation(Simulation& simulation, Handle body, const Quat& rotation)
-	{
-		simulation.objects().setBodyRotation(body, rotation);
-	}
-
 	void setBodyVelocity(Simulation& simulation, Handle body, Vec3 velocity)
 	{
 		simulation.objects().setBodyVelocity(body, velocity);
@@ -53,11 +48,6 @@ namespace PS_AGONY_EDITOR::Bridge
 	void setBodyMass(Simulation& simulation, Handle body, Real mass)
 	{
 		simulation.objects().setBodyMass(body, mass);
-	}
-
-	void setBodyInertia(Simulation& simulation, Handle body, const SymmetricMat3& inertia)
-	{
-		simulation.objects().setBodyInertia(body, inertia);
 	}
 
 	void setBodyMassFromDensity(Simulation& simulation, Handle body, Real density)

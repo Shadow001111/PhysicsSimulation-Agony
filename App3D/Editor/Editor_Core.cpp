@@ -128,11 +128,44 @@ namespace PS_AGONY_EDITOR
 		cursor = previousCursor;
 	}
 
+	// Free look: hidden cursor, mouse look, grabbing. Otherwise: visible cursor, camera on RMB and MMB.
+	void Editor::setFreeLook(GLFWwindow* window, Simulation& simulation, bool isEnabled)
+	{
+		endDrag(simulation);
+		isFreeLook = isEnabled;
+		isLooking = false;
+		isPanning = false;
+		isBoxSelecting = false;
+		setCursorCaptured(window, isEnabled);
+
+		ImGuiIO& io = ImGui::GetIO();
+		if (isEnabled)
+		{
+			io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
+			ImGui::SetWindowFocus(nullptr);
+		}
+		else
+		{
+			io.ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
+		}
+	}
+
+	// Rotates the camera by the mouse movement and moves the aim to the screen center.
+	void Editor::updateFreeLook(Camera3D& camera)
+	{
+		const Vec2 delta = cursor - previousCursor;
+		previousCursor = cursor;
+		camera.rotate(-delta.x * LOOK_SENSITIVITY, -delta.y * LOOK_SENSITIVITY);
+
+		const ImVec2 displaySize = ImGui::GetIO().DisplaySize;
+		cursor = Vec2(displaySize.x * 0.5f, displaySize.y * 0.5f);
+	}
+
 	// RMB looks, MMB pans, wheel dollies towards the cursor. Only clicks outside the UI start a camera action.
 	void Editor::updateCamera(GLFWwindow* window, Camera3D& camera)
 	{
 		const ImGuiIO& io = ImGui::GetIO();
-		const bool canStart = !io.WantCaptureMouse && !isBoxSelecting && !isCreating;
+		const bool canStart = !io.WantCaptureMouse && !isBoxSelecting;
 
 		if (!isLooking && !isPanning)
 		{
@@ -194,10 +227,6 @@ namespace PS_AGONY_EDITOR
 		{
 			tool = Tool::Materials;
 		}
-		if (ImGui::IsKeyPressed(ImGuiKey_F, false))
-		{
-			requestedDragStyle = dragStyle == DragStyle::ViewPlane ? DragStyle::Carry : DragStyle::ViewPlane;
-		}
 		if (ImGui::IsKeyPressed(ImGuiKey_G, false))
 		{
 			snapEnabled = !snapEnabled;
@@ -229,26 +258,29 @@ namespace PS_AGONY_EDITOR
 
 		if (!io.WantCaptureKeyboard)
 		{
+			if (ImGui::IsKeyPressed(ImGuiKey_Tab, false) && !io.KeyAlt)
+			{
+				setFreeLook(window, simulation, !isFreeLook);
+			}
 			handleHotkeys(simulation);
 		}
-		if (requestedDragStyle != dragStyle)
-		{
-			applyDragStyle(window);
-		}
 
-		if (dragMode == DragMode::None)
+		if (isFreeLook)
+		{
+			updateFreeLook(camera);
+		}
+		else
 		{
 			updateCamera(window, camera);
 		}
 		viewCamera = camera;
 		mouseRay = screenToRay(cursor);
 
-		const bool isBusy = dragMode != DragMode::None || isBoxSelecting || isCreating;
-		const bool isOverUI = (io.WantCaptureMouse && !isBusy) || isLooking || isPanning;
+		const bool isBusy = dragMode != DragMode::None || isBoxSelecting;
+		const bool isOverUI = (!isFreeLook && io.WantCaptureMouse && !isBusy) || isLooking || isPanning;
 
 		if (tool != Tool::Create)
 		{
-			isCreating = false;
 			isGhostVisible = false;
 		}
 		if (tool != Tool::Constraint)
@@ -257,13 +289,13 @@ namespace PS_AGONY_EDITOR
 		}
 		if (tool != Tool::Select && dragMode != DragMode::None)
 		{
-			endDrag(window, simulation);
+			endDrag(simulation);
 		}
 
 		switch (tool)
 		{
 		case Tool::Select: updateSelect(window, simulation, camera, isOverUI, deltaTime); break;
-		case Tool::Create: updateCreate(window, simulation, isOverUI); break;
+		case Tool::Create: updateCreate(simulation, isOverUI); break;
 		case Tool::Constraint: updateConstraint(simulation, isOverUI); break;
 		case Tool::Materials: break;
 		}
