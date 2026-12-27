@@ -1,5 +1,5 @@
 #pragma once
-#include "PS_AGONY3D/Types/Types.h"
+
 #include "PS_AGONY3D/CollisionDetection/Broad/BvhTree.h"
 #include "PS_AGONY3D/Objects/AllObjectSoA.h"
 

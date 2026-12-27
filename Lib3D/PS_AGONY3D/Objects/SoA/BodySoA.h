@@ -1,6 +1,5 @@
 #pragma once
 #include "PS_AGONY3D/Types/SymmetricMat3.h"
-#include "PS_AGONY3D/Types/Types.h"
 
 #include "Common/Objects/BodySoABase.h"
 #include "Common/ScratchStorage/ScratchPool.h"

@@ -1,7 +1,7 @@
 #pragma once
-#include "Common/ContainerUtilities.h"
 #include "Common/Objects/BodyGroup.h"
-#include "PS_AGONY2D/Types/Types.h"
+#include "Common/ContainerUtilities.h"
+#include "Common/Types/FloatingPoint.h"
 
 #include <span>
 #include <memory>
@@ -9,6 +9,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	// Convex polygon local-space geometry: vertices plus precomputed outward unit edge normals.
 	// Single allocation laid out as [vertices | normals]. normals()[i] belongs to edge i -> i+1.
 	// Degenerate edges have a zero normal. Immutable after construction.

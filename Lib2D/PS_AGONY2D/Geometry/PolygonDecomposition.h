@@ -1,12 +1,14 @@
 #pragma once
+#include "Common/Types/FloatingPoint.h"
 
-#include "PS_AGONY2D/Types/Types.h"
 #include <cstddef>
 #include <span>
 #include <vector>
 
 namespace PS_AGONY2D::PhysicsGeometry
 {
+	using namespace PS_AGONY_COMMON;
+
 	enum class ConcaveDecompositionMethod
 	{
 		EarClipping, // Triangles only.

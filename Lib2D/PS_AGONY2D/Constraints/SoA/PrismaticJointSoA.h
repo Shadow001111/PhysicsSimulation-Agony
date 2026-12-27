@@ -1,8 +1,8 @@
 #pragma once
-#include "Common/Constraints/ConstraintGroup.h"
-#include "Common/ContainerUtilities.h"
-#include "PS_AGONY2D/Types/Types.h"
 #include "Common/HandleTable.h"
+#include "Common/ContainerUtilities.h"
+#include "Common/Types/FloatingPoint.h"
+#include "Common/Constraints/ConstraintGroup.h"
 
 // Define all scalar SoA fields.
 #define PS_AGONY_PRISMATIC_JOINT_SOA_SCALAR_FIELDS(F) \
@@ -19,6 +19,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	// A prismatic (slider / piston) joint. Locks relative translation between two
 	// bodies to a single axis attached to body A (so the axis rotates with A), and
 	// locks relative rotation, like a piston rod sliding through a cylinder.

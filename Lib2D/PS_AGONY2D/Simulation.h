@@ -2,9 +2,6 @@
 #include "Common/Constants.h"
 #include "Common/MemoryUsageTracking.h"
 #include "Common/ScratchStorage/ScratchPool.h"
-#include "Common/Types/Material.h"
-
-#include "Types/Types.h"
 
 #include "CollisionDetection/Broad/BroadPhaseCollisionDetector.h"
 #include "CollisionDetection/Narrow/NarrowPhaseCollisionDetector.h"
@@ -24,7 +21,7 @@
 
 #include "Constraints/ConstraintStorage.h"
 
-#include "PS_AGONY2D/Scene/SceneEditor.h"
+#include "Scene/SceneEditor.h"
 
 #include "SimulationAPIs/AllAPIs.h"
 

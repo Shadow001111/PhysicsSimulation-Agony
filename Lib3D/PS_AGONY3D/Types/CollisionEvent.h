@@ -4,6 +4,8 @@
 
 namespace PS_AGONY3D
 {
+	using namespace PS_AGONY_COMMON;
+
 	// One event per opted-in collider side, from that side's perspective.
 	struct CollisionEvent
 	{

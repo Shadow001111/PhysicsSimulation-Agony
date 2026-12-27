@@ -386,9 +386,6 @@
     <ClInclude Include="PS_AGONY2D\Types\CollisionEvent.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY2D\Types\Types.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="PS_AGONY2D\Updaters\AccelerationUpdater.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
@@ -408,6 +405,15 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY2D\Simulation.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Constraints\Types.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Constraints\ConstraintType.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY2D\Objects\ColliderShapeType.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

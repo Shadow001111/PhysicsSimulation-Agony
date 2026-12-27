@@ -1,7 +1,7 @@
 #pragma once
 #include "Common/HandleTable.h"
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
-#include "PS_AGONY2D/Types/Types.h"
+
 
 #include <cstddef>
 #include <cstdint>

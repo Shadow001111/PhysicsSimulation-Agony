@@ -1,7 +1,7 @@
 #pragma once
-#include "Common/ContainerUtilities.h"
-#include "PS_AGONY2D/Types/Types.h"
 #include "Common/HandleTable.h"
+#include "Common/ContainerUtilities.h"
+#include "Common/Types/FloatingPoint.h"
 #include "Common/Constraints/ConstraintGroup.h"
 
 // Define all scalar SoA fields.
@@ -16,6 +16,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	// Single-body angular motor: drives angular velocity toward targetSpeed, torque limited by maxTorque.
 	struct MotorSoA
 	{

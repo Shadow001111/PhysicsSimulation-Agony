@@ -2,7 +2,7 @@
 #include "Common/ContainerUtilities.h"
 #include "Common/HandleTable.h"
 #include "Common/Objects/BodyGroup.h"
-#include "Common/Types/ColliderShapeTypeId.h"
+#include "Common/Objects/ColliderShapeType.h"
 #include "Common/Types/CollisionCallback.h"
 #include "Common/Types/Dense.h"
 #include "Common/Types/FloatingPoint.h"

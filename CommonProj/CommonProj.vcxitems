@@ -24,6 +24,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Narrow\ContactCache.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Constants.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Constraints\ConstraintGroup.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Constraints\ConstraintType.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\ContainerUtilities.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\FastCosSin.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\HandleTable.h" />
@@ -55,7 +56,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\SymmetricMatrix.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Threading.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\BodyAttachment.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\ColliderShapeTypeId.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Objects\ColliderShapeType.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\CollisionCallback.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\Dense.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\ExecutionPolicy.h" />

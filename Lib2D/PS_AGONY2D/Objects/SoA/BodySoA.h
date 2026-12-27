@@ -1,6 +1,4 @@
 #pragma once
-#include "PS_AGONY2D/Types/Types.h"
-
 #include "Common/Objects/BodySoABase.h"
 #include "Common/ScratchStorage/ScratchPool.h"
 #include "Common/Types/Ptr.h"

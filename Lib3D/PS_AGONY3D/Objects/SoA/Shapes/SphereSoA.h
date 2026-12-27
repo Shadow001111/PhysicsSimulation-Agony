@@ -1,8 +1,7 @@
 #pragma once
-#include "Common/ContainerUtilities.h"
 #include "Common/Objects/BodyGroup.h"
-#include "PS_AGONY3D/Types/Types.h"
-#include <utility>
+#include "Common/ContainerUtilities.h"
+#include "Common/Types/FloatingPoint.h"
 
 // Define all scalar SoA fields.
 #define PS_AGONY_SPHERE_SOA_SCALAR_FIELDS(F) \
@@ -11,6 +10,8 @@
 
 namespace PS_AGONY3D
 {
+	using namespace PS_AGONY_COMMON;
+
 	struct SphereSoA
 	{
 		#define DECLARE_FIELD(name, type) CacheLineAlignedVector<type> name;

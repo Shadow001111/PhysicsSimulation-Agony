@@ -1,5 +1,8 @@
 #pragma once
-#include "PS_AGONY2D/Types/Types.h"
+#include "Common/Types/FloatingPoint.h"
+#include "Common/Types/Dense.h"
+
+#include <limits>
 
 namespace PS_AGONY2D
 {

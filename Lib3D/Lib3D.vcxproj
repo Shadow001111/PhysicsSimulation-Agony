@@ -123,12 +123,14 @@
     <ClInclude Include="PS_AGONY3D\Constraints\ConstraintStorage.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\ConstraintSystems\ConstraintSystemBase.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\ConstraintSystems\SpringConstraintSystem.h" />
+    <ClInclude Include="PS_AGONY3D\Constraints\ConstraintType.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\SoA\SpringSoA.h" />
     <ClInclude Include="PS_AGONY3D\Geometry\PhysicsGeometry.h" />
     <ClInclude Include="PS_AGONY3D\Integration\Integrator.h" />
     <ClInclude Include="PS_AGONY3D\Interactivity\BodyHolder.h" />
     <ClInclude Include="PS_AGONY3D\Limits.h" />
     <ClInclude Include="PS_AGONY3D\Objects\AllObjectSoA.h" />
+    <ClInclude Include="PS_AGONY3D\Objects\ColliderShapeType.h" />
     <ClInclude Include="PS_AGONY3D\Objects\ObjectCreateParams.h" />
     <ClInclude Include="PS_AGONY3D\Objects\ObjectHelpers.h" />
     <ClInclude Include="PS_AGONY3D\Objects\ObjectStorage.h" />
@@ -157,7 +159,6 @@
     <ClInclude Include="PS_AGONY3D\Types\Camera3D.h" />
     <ClInclude Include="PS_AGONY3D\Types\CollisionEvent.h" />
     <ClInclude Include="PS_AGONY3D\Types\SymmetricMat3.h" />
-    <ClInclude Include="PS_AGONY3D\Types\Types.h" />
     <ClInclude Include="PS_AGONY3D\Updaters\AccelerationUpdater.h" />
     <ClInclude Include="PS_AGONY3D\Updaters\RangeUpdaterBase.h" />
     <ClInclude Include="PS_AGONY3D\Updaters\TargetUpdaterBase.h" />

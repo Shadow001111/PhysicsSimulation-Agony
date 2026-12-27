@@ -1,14 +1,13 @@
 #pragma once
 #include "Common/Constraints/ConstraintGroup.h"
+#include "Common/Solving/ConstraintSolverBase.h"
 
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
-
-#include "Common/Solving/ConstraintSolverBase.h"
+#include "PS_AGONY2D/Constraints/ConstraintType.h"
 
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <optional>
 #include <span>
 #include <vector>
 

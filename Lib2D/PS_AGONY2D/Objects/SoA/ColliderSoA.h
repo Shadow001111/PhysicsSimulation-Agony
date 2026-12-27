@@ -1,8 +1,8 @@
 #pragma once
 #include "Common/Objects/ColliderSoABase.h"
 
-#include "PS_AGONY2D/Types/Types.h"
 #include "PS_AGONY2D/Types/CollisionEvent.h"
+#include "PS_AGONY2D/Objects/ColliderShapeType.h"
 
 // Define all scalar SoA fields.
 // comOffset = localOffset - owner's localCenterOfMass. Kept in sync by SceneEditor.

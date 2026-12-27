@@ -3,6 +3,7 @@
 #include "Common/Solving/ConstraintSolverBase.h"
 
 #include "PS_AGONY3D/Objects/SoA/BodySoA.h"
+#include "PS_AGONY3D/Constraints/ConstraintType.h"
 
 #include <array>
 #include <cstdint>

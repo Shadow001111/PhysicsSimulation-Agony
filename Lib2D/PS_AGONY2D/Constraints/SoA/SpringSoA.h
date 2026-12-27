@@ -1,9 +1,8 @@
 #pragma once
-#include "PS_AGONY2D/Types/Types.h"
-
-#include "Common/Constraints/ConstraintGroup.h"
-#include "Common/ContainerUtilities.h"
 #include "Common/HandleTable.h"
+#include "Common/ContainerUtilities.h"
+#include "Common/Types/FloatingPoint.h"
+#include "Common/Constraints/ConstraintGroup.h"
 
 // Define all scalar SoA fields.
 #define PS_AGONY_SPRING_SOA_SCALAR_FIELDS(F) \
@@ -16,6 +15,8 @@
 
 namespace PS_AGONY2D
 {
+	using namespace PS_AGONY_COMMON;
+
 	struct SpringSoA
 	{
 		#define DECLARE_FIELD(name, type) CacheLineAlignedVector<type> name;

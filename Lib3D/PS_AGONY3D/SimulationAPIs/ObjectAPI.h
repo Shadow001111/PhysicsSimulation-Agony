@@ -1,6 +1,6 @@
 #pragma once
 #include "PS_AGONY3D/Scene/SceneEditor.h"
-#include "PS_AGONY3D/Types/Types.h"
+
 
 #include <optional>
 #include <span>

@@ -269,9 +269,6 @@
     <ClInclude Include="PS_AGONY3D\Types\SymmetricMat3.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="PS_AGONY3D\Types\Types.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="PS_AGONY3D\Updaters\AccelerationUpdater.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
@@ -303,6 +300,12 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY3D\Objects\SoA\Shapes\BoxSoA.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Constraints\ConstraintType.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Objects\ColliderShapeType.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

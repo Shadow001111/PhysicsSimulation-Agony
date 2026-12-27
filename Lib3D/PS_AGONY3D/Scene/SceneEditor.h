@@ -8,7 +8,7 @@
 #include "PS_AGONY3D/Objects/ObjectStorage.h"
 #include "PS_AGONY3D/Sleep/SleepManager.h"
 
-#include "PS_AGONY3D/Types/Types.h"
+
 #include "PS_AGONY3D/Constraints/ConstraintStorage.h"
 
 #include <cstdint>
