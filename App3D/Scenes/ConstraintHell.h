@@ -9,7 +9,7 @@ namespace Scenes
 {
     struct ConstraintHellConfig
     {
-        int sideCount = 34;
+        int sideCount = 25;
         float spacing = 1.0f;
         float bodyRadius = 0.3f;
         float longRangeFraction = 0.1f; // Extra random springs as a fraction of the body count.
