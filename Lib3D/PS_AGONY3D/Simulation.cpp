@@ -523,7 +523,10 @@ namespace PS_AGONY3D
 	void Simulation::updateWorldInertia()
 	{
 		objectStorage.bodies.acquireInertiaScratchField(scratchPool);
-		objectStorage.bodies.updateWorldInertia(objectStorage.bodies.range(BodyGroup::Dynamic));
+		{
+			TRACY_SCOPE_N("Update world inertia");
+			objectStorage.bodies.updateWorldInertia(objectStorage.bodies.range(BodyGroup::Dynamic));
+		}
 	}
 
 	void Simulation::collisionStep()

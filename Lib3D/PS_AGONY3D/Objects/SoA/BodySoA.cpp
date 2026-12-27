@@ -65,6 +65,7 @@ namespace PS_AGONY3D
 		invInertiaWorld.release();
 	}
 
+	// TODO: Move somewhere else.
 	void BodySoA::updateWorldInertia(IndexRange range) noexcept
 	{
 		for (DenseIndex bodyIndex = range.begin; bodyIndex < range.end; bodyIndex++)
