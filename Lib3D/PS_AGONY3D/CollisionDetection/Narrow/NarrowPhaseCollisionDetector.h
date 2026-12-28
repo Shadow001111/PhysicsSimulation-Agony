@@ -132,6 +132,8 @@ namespace PS_AGONY3D
 		ColliderSoAViewer colliders;
 		SphereSoAViewer spheres;
 		BoxSoAViewer boxes;
+
+		ExecutionPolicy executionPolicy{ UINT32_MAX };
 	public:
 		// When true, output order is identical for single/multi-threaded runs (and any thread count).
 		// Both paths use the same fixed-size chunking, merged in chunk order.
@@ -155,8 +157,7 @@ namespace PS_AGONY3D
 
 		std::span<CollisionData> findCollisions(
 			ScratchPool& scratchPool,
-			std::span<const DensePair> colliderPairs,
-			ExecutionPolicy executionPolicy = ExecutionPolicy::Auto
+			std::span<const DensePair> colliderPairs
 		);
 
 		// 'collidersToCheck' and the first element of each 'outColliding' pair are COLLIDER indices.
@@ -202,6 +203,8 @@ namespace PS_AGONY3D
 			return *previousCollisionArray;
 		}
 
+		ExecutionPolicy& getExecutionPolicy() noexcept { return executionPolicy; }
+
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const;
 	private:
 		bool isAlive(const CollisionData& collision) const noexcept
@@ -224,7 +227,7 @@ namespace PS_AGONY3D
 		void findCollisionsMultiThreaded(
 			ScratchPool& scratchPool,
 			std::span<const DensePair> colliderPairs,
-			size_t maxWorkerCount,
+			size_t workerCount,
 			DynamicScratch<CollisionData>& outCollisionData
 		);
 

@@ -1,7 +1,5 @@
 #include "ConstraintScheduler.h"
 
-#include "Common/Profiling/TracyProfiler.h"
-
 #include <algorithm>
 
 namespace PS_AGONY_COMMON
@@ -20,6 +18,8 @@ namespace PS_AGONY_COMMON
 			maxIterations = std::max(maxIterations, a.iterations);
 			runWorkers = std::max(runWorkers, a.solver->getWorkerCount());
 		}
+
+		runWorkers = std::min<size_t>(runWorkers, executionPolicy.maxWorkerCount);
 
 		ticks.push_back({ nullptr, 0, Tick::Kind::Compute });
 
@@ -63,13 +63,13 @@ namespace PS_AGONY_COMMON
 				}
 			};
 
-		if (runWorkers <= 1)
+		if (runWorkers >= 1)
 		{
-			for (size_t t = 0; t < ticks.size(); t++) runTick(t, 0);
+			runner.run(runWorkers, static_cast<uint32_t>(ticks.size()), runTick);
 		}
 		else
 		{
-			runner.run(runWorkers, static_cast<uint32_t>(ticks.size()), runTick);
+			for (size_t t = 0; t < ticks.size(); t++) runTick(t, 0);
 		}
 
 		for (const ScheduledSolver& a : solvers) a.solver->releaseScratch(scratchPool);

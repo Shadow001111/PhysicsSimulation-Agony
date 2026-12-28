@@ -23,7 +23,7 @@ namespace PS_AGONY2D
 	{
 		using Base = SingleConstraintSolverBase<MotorSolver, BodySoA, MotorSoAViewer, MotorConstraintData>;
 	public:
-		MotorSolver() : Base(ConstraintSolverTuning{ 20'000, 3 }) {}
+		MotorSolver() : Base(ConstraintSolverTuning{ 20'000, 2 }) {}
 
 		void computeConstraintData(Real deltaTime, std::span<const size_t> constraintIndices, size_t outOffset);
 

@@ -238,6 +238,28 @@ static void renderSimulationSettings(PS_AGONY3D::Simulation& simulation)
     ImGui::EndTabBar();
 }
 
+static void renderThreading(PS_AGONY3D::Simulation& simulation)
+{
+    auto policies = simulation.getExecutionPolicies();
+
+    std::vector<std::pair<const char*, PS_AGONY_COMMON::ExecutionPolicy*>> reg = {
+        { "Broad phase", policies.broadPhase },
+        { "Narrow phase", policies.narrowPhase },
+        { "Collision solver", policies.collisionSolver },
+        { "Constraint solvers", policies.constraintSolvers }
+    };
+
+    for (auto& [name, policy] : reg)
+    {
+        if (policy)
+        {
+            int v = std::min<uint32_t>(policy->maxWorkerCount, policies.maxWorkerCount);
+            ImGui::SliderInt(name, &v, 1, policies.maxWorkerCount);
+            policy->maxWorkerCount = v;
+        }
+    }
+}
+
 static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
 {
     ImGui::SeparatorText("Bodies");
@@ -447,6 +469,11 @@ void renderGUI(
         if (ImGui::BeginTabItem("Simulation"))
         {
             renderSimulationSettings(simulation);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Threading"))
+        {
+            renderThreading(simulation);
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Rendering"))

@@ -16,7 +16,6 @@ namespace PS_AGONY2D
 
 	// Threading.
 	constexpr size_t PAIRS_PER_WORKER = 3000;
-	constexpr size_t MULTITHREAD_PAIR_THRESHOLD = PAIRS_PER_WORKER * 2;
 	constexpr size_t LOAD_BALANCING_FACTOR = 4;
 
 	// Manifolds and contact ids.

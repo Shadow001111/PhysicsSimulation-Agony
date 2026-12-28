@@ -519,7 +519,7 @@ namespace PS_AGONY2D
 		DynamicScratch<DensePair> broad = scratchPool.acquireDynamic<DensePair>(
 			broadPhaseCollisionDetector.getPairCapacityHint());
 
-		broadPhaseCollisionDetector.findCollisions(scratchPool, broad, ExecutionPolicy::ForceSingleThreaded);
+		broadPhaseCollisionDetector.findCollisions(scratchPool, broad);
 		if (broad.empty())
 		{
 			narrowPhaseCollisionDetector.resetCollisionData();

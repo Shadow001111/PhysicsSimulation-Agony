@@ -3,6 +3,7 @@
 
 #include "Common/Solving/ConstraintSolverBase.h"
 #include "Common/ScratchStorage/ScratchPool.h"
+#include "Common/Types/ExecutionPolicy.h"
 
 #include <span>
 #include <vector>
@@ -32,6 +33,8 @@ namespace PS_AGONY_COMMON
 
 		std::vector<Tick> ticks;
 		WaveRunner runner;
+
+		ExecutionPolicy executionPolicy{ UINT32_MAX };
 	public:
 		struct ScheduledSolver
 		{
@@ -41,6 +44,8 @@ namespace PS_AGONY_COMMON
 
 		// Solvers must be prepared and have at least one wave. Releases their scratch buffers.
 		void solve(std::span<const ScheduledSolver> solvers, Real deltaTime, ScratchPool& scratchPool);
+
+		ExecutionPolicy& getExecutionPolicy() noexcept { return executionPolicy; }
 
 		size_t getMemoryUsage() const noexcept;
 	};

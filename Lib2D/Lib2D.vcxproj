@@ -82,9 +82,9 @@
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\CirclePolygon.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\PolygonCapsule.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\PolygonPolygon.cpp" />
-    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.cpp" />
-    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_CircleQuery.cpp" />
-    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NPCD.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NPCD_CircleQuery.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NPCD_Sleep.cpp" />
     <ClCompile Include="PS_AGONY2D\Constraints\ConstraintStorage.cpp" />
     <ClCompile Include="PS_AGONY2D\Constraints\SoA\MotorSoA.cpp" />
     <ClCompile Include="PS_AGONY2D\Constraints\SoA\PrismaticJointSoA.cpp" />

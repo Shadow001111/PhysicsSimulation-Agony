@@ -3,10 +3,12 @@
 
 namespace PS_AGONY_COMMON
 {
-	enum class ExecutionPolicy : uint8_t
+	struct ExecutionPolicy
 	{
-		Auto,
-		ForceSingleThreaded,
-		ForceMultiThreaded
+		uint32_t maxWorkerCount = -1;
+
+		ExecutionPolicy(uint32_t w) :
+			maxWorkerCount(w)
+		{}
 	};
 }

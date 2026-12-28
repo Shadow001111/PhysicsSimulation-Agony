@@ -38,7 +38,7 @@ namespace PS_AGONY2D
 	{
 		using Base = PairConstraintSolverBase<SliderJointSolver, BodySoA, SliderJointSoAViewer, SliderJointConstraintData>;
 	public:
-		SliderJointSolver() : Base(ConstraintSolverTuning{ 7'000, 3 }) {}
+		SliderJointSolver() : Base(ConstraintSolverTuning{ 7'000, 2 }) {}
 
 		void computeConstraintData(Real deltaTime, std::span<const size_t> constraintIndices, size_t outOffset);
 

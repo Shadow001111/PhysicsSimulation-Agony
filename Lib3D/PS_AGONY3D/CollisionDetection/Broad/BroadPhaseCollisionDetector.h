@@ -24,6 +24,8 @@ namespace PS_AGONY3D
 
 		PS_AGONY_COMMON::BroadPhaseInternal::Detector::CapacityHints capacityHints;
 		PS_AGONY_COMMON::BroadPhaseInternal::Detector::QueryPairsThreadedResources queryPairsThreadedResources;
+
+		ExecutionPolicy executionPolicy{ 1 };
 	public:
 		BroadPhaseCollisionDetector() = default;
 		~BroadPhaseCollisionDetector() = default;
@@ -56,8 +58,7 @@ namespace PS_AGONY3D
 		// Cross-tree pairs are ordered as in CROSS_TREE_PAIRS. 'scratchPool' is used for temporaries.
 		void findCollisions(
 			ScratchPool& scratchPool,
-			DynamicScratch<DensePair>& outPairs,
-			ExecutionPolicy executionPolicy = ExecutionPolicy::Auto
+			DynamicScratch<DensePair>& outPairs
 		);
 
 		void getLeafNodeAABBs(BvhTreeTypeFlag flags, std::vector<AABB>& outAABBs) const;
@@ -80,12 +81,14 @@ namespace PS_AGONY3D
 			return nullptr;
 		}
 
+		ExecutionPolicy& getExecutionPolicy() noexcept { return executionPolicy; }
+
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const;
 	private:
 		void updateTree(BvhTree& tree, TreeUpdate updateType, IndexRange colliderRange, Real adaptiveRebuildRatio, ScratchPool& scratchPool);
 
 		void queryPairs(ScratchPool& scratchPool, DynamicScratch<DensePair>& outPairs);
-		void queryPairsThreaded(ScratchPool& scratchPool, DynamicScratch<DensePair>& outPairs);
+		void queryPairsThreaded(ScratchPool& scratchPool, size_t workerCount, DynamicScratch<DensePair>& outPairs);
 	};
 
 	template <typename ShapeQuery>

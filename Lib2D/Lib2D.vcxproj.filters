@@ -63,13 +63,13 @@
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\CollisionMethods\PolygonPolygon.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.cpp">
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NPCD.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_CircleQuery.cpp">
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NPCD_CircleQuery.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp">
+    <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NPCD_Sleep.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY2D\Constraints\SoA\MotorSoA.cpp">

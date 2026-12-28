@@ -36,10 +36,10 @@
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\SphereSphere.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.cpp">
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NPCD.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_Sleep.cpp">
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NPCD_Sleep.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY3D\Constraints\SoA\SpringSoA.cpp">
@@ -114,7 +114,7 @@
     <ClCompile Include="..\..\..\tracy\public\TracyClient.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector_SphereQuery.cpp">
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NPCD_SphereQuery.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\BoxBox.cpp">

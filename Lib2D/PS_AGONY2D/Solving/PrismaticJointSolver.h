@@ -41,7 +41,7 @@ namespace PS_AGONY2D
 	{
 		using Base = PairConstraintSolverBase<PrismaticJointSolver, BodySoA, PrismaticJointSoAViewer, PrismaticJointConstraintData>;
 	public:
-		PrismaticJointSolver() : Base(ConstraintSolverTuning{ 7'000, 3 }) {}
+		PrismaticJointSolver() : Base(ConstraintSolverTuning{ 7'000, 2 }) {}
 
 		void computeConstraintData(Real deltaTime, std::span<const size_t> constraintIndices, size_t outOffset);
 

@@ -22,7 +22,7 @@ namespace PS_AGONY_COMMON
 	struct ConstraintSolverTuning
 	{
 		size_t constraintsPerWorker;
-		size_t minWorkersForThreading = 3;
+		size_t minWorkersForThreading = 2;
 	};
 
 	// What ConstraintScheduler needs from a solver. Every call is made by all workers of the

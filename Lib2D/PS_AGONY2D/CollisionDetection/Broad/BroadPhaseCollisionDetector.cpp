@@ -21,7 +21,7 @@ namespace PS_AGONY2D
 
 	namespace
 	{
-		constexpr size_t THREADING_NODE_THRESHOLD = 400;
+		constexpr size_t THREADING_NODE_PER_WORKER = 200;
 		constexpr size_t CROSS_TASKS_PER_WORKER = 4;
 		constexpr size_t TASKS_PER_WORKER = 16; // Per task category; more tasks = better balance.
 
@@ -118,8 +118,8 @@ namespace PS_AGONY2D
 
 	void BroadPhaseCollisionDetector::findCollisions(
 		ScratchPool& scratchPool,
-		DynamicScratch<DensePair>& outPairs,
-		ExecutionPolicy executionPolicy)
+		DynamicScratch<DensePair>& outPairs
+	)
 	{
 		TRACY_SCOPE_N("Find broad-phase collisions");
 
@@ -139,14 +139,19 @@ namespace PS_AGONY2D
 			nodeTotal += tree.nodeCount();
 		}
 
-		const bool useThreading =
-			executionPolicy == ExecutionPolicy::ForceMultiThreaded ||
-			(executionPolicy != ExecutionPolicy::ForceSingleThreaded &&
-				nodeTotal > THREADING_NODE_THRESHOLD);
-
-		if (useThreading)
+		size_t workerCount = 0;
 		{
-			queryPairsThreaded(scratchPool, outPairs);
+			auto& threadingBackend = Threading::getThreadingBackend();
+
+			const size_t availableThreadCount = threadingBackend.getThreadCount() + 1; // Include main thread.
+			const size_t neededWorkerCount = nodeTotal / THREADING_NODE_PER_WORKER;
+
+			workerCount = std::min<size_t>({ availableThreadCount, neededWorkerCount, executionPolicy.maxWorkerCount });
+		}
+
+		if (workerCount >= 1)
+		{
+			queryPairsThreaded(scratchPool, workerCount, outPairs);
 		}
 		else
 		{
@@ -284,18 +289,11 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void BroadPhaseCollisionDetector::queryPairsThreaded(ScratchPool& scratchPool, DynamicScratch<DensePair>& outPairs)
+	void BroadPhaseCollisionDetector::queryPairsThreaded(ScratchPool& scratchPool, size_t workerCount, DynamicScratch<DensePair>& outPairs)
 	{
 		TRACY_SCOPE_N("Query pairs (Threaded)");
 
-		auto& threadingBackend = Threading::getThreadingBackend();
-		const size_t poolWorkers = threadingBackend.getThreadCount();
-		if (poolWorkers == 0)
-		{
-			queryPairs(scratchPool, outPairs);
-			return;
-		}
-		const size_t participants = poolWorkers + 1; // Pool workers + main thread.
+		const size_t participants = workerCount; // Pool workers + main thread.
 
 		using TaskKind = Detector::QueryPairsThreadedResources::TaskKind;
 		auto& resources = queryPairsThreadedResources;
@@ -372,10 +370,10 @@ namespace PS_AGONY2D
 		resources.taskOutputs.resize(taskCount);
 
 		// Main thread always works too (slot 0), so the pool needs at most taskCount - 1 workers.
-		const size_t launchCount = std::min<size_t>(poolWorkers, taskCount - 1);
-		if (resources.workerData.size() < launchCount + 1)
+		const size_t launchCount = std::min<size_t>(workerCount, taskCount);
+		if (resources.workerData.size() < launchCount)
 		{
-			resources.workerData.resize(launchCount + 1);
+			resources.workerData.resize(launchCount);
 		}
 
 		alignas(64) std::atomic<uint32_t> globalWorkerIndex{ 1 }; // Slot 0 is reserved for main.
@@ -464,10 +462,12 @@ namespace PS_AGONY2D
 				worker.isDone.notify_one();
 			};
 
+		auto& threadingBackend = Threading::getThreadingBackend();
+
 		{
 			TRACY_SCOPE_N("Launch workers");
 
-			for (size_t i = 0; i <= launchCount; i++) // Includes main slot 0.
+			for (size_t i = 0; i < launchCount; i++) // Includes main slot 0.
 			{
 				auto& worker = resources.workerData[i];
 				worker.leafPairs = scratchPool.acquireDynamic<BvhNodePair>(capacityHints.workerLeafPairs);
@@ -476,16 +476,16 @@ namespace PS_AGONY2D
 				worker.isDone = false;
 			}
 
-			if (launchCount > 0)
+			if (launchCount > 1)
 			{
-				std::vector<uint32_t> threadIndices(launchCount);
-				for (uint32_t i = 0; i < launchCount; i++)
+				std::vector<uint32_t> threadIndices(launchCount - 1);
+				for (uint32_t i = 0; i < launchCount - 1; i++)
 				{
 					threadIndices[i] = i;
 				}
 
 				threadingBackend.launch(
-					launchCount,
+					launchCount - 1,
 					[](void* context, size_t) { (*static_cast<decltype(poolFunc)*>(context))(); },
 					&poolFunc,
 					threadIndices
@@ -499,7 +499,7 @@ namespace PS_AGONY2D
 		{
 			TRACY_SCOPE_N("Wait for workers to finish and combine data");
 
-			for (size_t i = 1; i <= launchCount; i++)
+			for (size_t i = 1; i < launchCount; i++)
 			{
 				resources.workerData[i].isDone.wait(false, std::memory_order_acquire);
 			}
@@ -527,7 +527,7 @@ namespace PS_AGONY2D
 
 		capacityHints.workerLeafPairs = 0;
 		capacityHints.workerPairs = 0;
-		for (size_t i = 0; i <= launchCount; i++)
+		for (size_t i = 0; i < launchCount; i++)
 		{
 			auto& worker = resources.workerData[i];
 			capacityHints.workerLeafPairs = std::max(capacityHints.workerLeafPairs, worker.peakLeafPairCount);

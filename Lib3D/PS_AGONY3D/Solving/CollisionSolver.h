@@ -99,6 +99,8 @@ namespace PS_AGONY3D
 		bool recordCollisionEvents = false;
 
 		Settings simulationSettings;
+
+		ExecutionPolicy executionPolicy{ UINT32_MAX };
 	public:
 		CollisionSolver() = default;
 		~CollisionSolver() override = default;
@@ -131,6 +133,8 @@ namespace PS_AGONY3D
 
 		// Valid until the next solveCollisions/reportNoCollisions.
 		std::span<const CollisionEvent> getCollisionEvents() const noexcept { return collisionEvents; }
+
+		ExecutionPolicy& getExecutionPolicy() noexcept { return executionPolicy; }
 
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const override;
 	private:

@@ -44,6 +44,16 @@ namespace PS_AGONY3D
 			uint32_t updatesSupposedToHappen = 0;
 		};
 
+		struct ExecutionPolicies
+		{
+			const size_t maxWorkerCount;
+
+			ExecutionPolicy* const broadPhase;
+			ExecutionPolicy* const narrowPhase;
+			ExecutionPolicy* const collisionSolver;
+			ExecutionPolicy* const constraintSolvers;
+		};
+
 		struct SimulationSettings
 		{
 			// Clock.
@@ -172,6 +182,18 @@ namespace PS_AGONY3D
 		auto getBodyCollisionData() const noexcept { return narrowPhaseCollisionDetector.getBodyCollisionData(); }
 
 		SimulationSettings& getSimulationSettings() noexcept { return simulationSettings; }
+		ExecutionPolicies getExecutionPolicies() noexcept
+		{
+			return ExecutionPolicies
+			{
+				.maxWorkerCount = Threading::getThreadingBackend().getThreadCount() + 1, // Include main thread.
+				.broadPhase = &broadPhaseCollisionDetector.getExecutionPolicy(),
+				.narrowPhase = &narrowPhaseCollisionDetector.getExecutionPolicy(),
+				.collisionSolver = &collisionSolver.getExecutionPolicy(),
+				.constraintSolvers = &constraintScheduler.getExecutionPolicy()
+			};
+		}
+
 		DebugData getDebugData() const noexcept { return debugDataSnapshot; }
 		void collectMemoryUsage(MemoryUsageTracking& memoryTracking, uint32_t parentNodeIndex) const;
 

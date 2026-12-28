@@ -157,19 +157,12 @@ namespace PS_AGONY2D
 		static constexpr size_t COLLISION_COUNT_PER_WORKER = 1660;
 		static constexpr size_t MIN_COLLISION_COUNT_FOR_THREADING = COLLISION_COUNT_PER_WORKER * 2;
 
-		// Single-threaded path.
-		if (collisionCount < MIN_COLLISION_COUNT_FOR_THREADING)
-		{
-			return 0;
-		}
-
-		// Multi-threading path.
 		auto& threadingBackend = Threading::getThreadingBackend();
 
-		const size_t availableWorkerCount = threadingBackend.getThreadCount() + 1; // Include main thread.
+		const size_t availableThreadCount = threadingBackend.getThreadCount() + 1; // Include main thread.
 		const size_t neededWorkerCount = collisionCount / COLLISION_COUNT_PER_WORKER;
 
-		return std::min(availableWorkerCount, neededWorkerCount);
+		return std::min<size_t>({ availableThreadCount, neededWorkerCount, executionPolicy.maxWorkerCount });
 	}
 
 	void CollisionSolver::computeConstraintData(

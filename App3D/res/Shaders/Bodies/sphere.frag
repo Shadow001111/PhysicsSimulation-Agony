@@ -37,7 +37,7 @@ void main()
     // Alternate octants to show rotation.
     int parity = int(localNormal.x > 0.0) ^ int(localNormal.y > 0.0) ^ int(localNormal.z > 0.0);
     float shade = 0.8 + 0.2 * float(parity);
-    float light = 0.5 + 0.5 * max(dot(normal, lightDirection), 0.0);
+    float light = 0.2 + 0.8 * max(dot(normal, lightDirection), 0.0);
 
     fragColor = vec4(color * shade * light, 1.0);
     fragId = fragIdOut;

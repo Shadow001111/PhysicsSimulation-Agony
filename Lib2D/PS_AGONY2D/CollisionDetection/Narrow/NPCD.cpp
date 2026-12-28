@@ -1,4 +1,5 @@
 ﻿#include "NarrowPhaseCollisionDetector.h"
+#include "HelperMethods.h"
 #include "Constants.h"
 
 #include "Common/Threading.h"
@@ -12,7 +13,7 @@
 #include <tuple>
 #include <xmmintrin.h>
 
-namespace PS_AGONY3D
+namespace PS_AGONY2D
 {
 	const NarrowPhaseCollisionDetector::CollisionFuncMatrix NarrowPhaseCollisionDetector::collisionFuncs = []
 		{
@@ -23,29 +24,42 @@ namespace PS_AGONY3D
 					matrix(size_t(typeA), size_t(typeB)) = func;
 				};
 
-			add(ColliderShapeType::Sphere, ColliderShapeType::Sphere, &NarrowPhaseCollisionDetector::collisionSphereSphere);
-			add(ColliderShapeType::Sphere, ColliderShapeType::Box, &NarrowPhaseCollisionDetector::collisionSphereBox);
+			add(ColliderShapeType::Circle, ColliderShapeType::Circle, &NarrowPhaseCollisionDetector::collisionCircleCircle);
+			add(ColliderShapeType::Circle, ColliderShapeType::Box, &NarrowPhaseCollisionDetector::collisionCircleBox);
+			add(ColliderShapeType::Circle, ColliderShapeType::Polygon, &NarrowPhaseCollisionDetector::collisionCirclePolygon);
+			add(ColliderShapeType::Circle, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionCircleCapsule);
+
 			add(ColliderShapeType::Box, ColliderShapeType::Box, &NarrowPhaseCollisionDetector::collisionBoxBox);
+			add(ColliderShapeType::Box, ColliderShapeType::Polygon, &NarrowPhaseCollisionDetector::collisionBoxPolygon);
+			add(ColliderShapeType::Box, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionBoxCapsule);
+
+			add(ColliderShapeType::Polygon, ColliderShapeType::Polygon, &NarrowPhaseCollisionDetector::collisionPolygonPolygon);
+			add(ColliderShapeType::Polygon, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionPolygonCapsule);
+
+			add(ColliderShapeType::Capsule, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionCapsuleCapsule);
 			return matrix;
 		}();
 
 	void NarrowPhaseCollisionDetector::setDataViewers(
 		const BodySoAViewer& bodies,
 		const ColliderSoAViewer& colliders,
-		const SphereSoAViewer& spheres,
-		const BoxSoAViewer& boxes
+		const CircleSoAViewer& circles,
+		const BoxSoAViewer& boxes,
+		const PolygonSoAViewer& polygons,
+		const CapsuleSoAViewer& capsules
 	)
 	{
 		this->bodies = bodies;
 		this->colliders = colliders;
-		this->spheres = spheres;
+		this->circles = circles;
 		this->boxes = boxes;
+		this->polygons = polygons;
+		this->capsules = capsules;
 	}
 
 	std::span<CollisionData> NarrowPhaseCollisionDetector::findCollisions(
 		ScratchPool& scratchPool,
-		std::span<const DensePair> colliderPairs,
-		ExecutionPolicy executionPolicy
+		std::span<const DensePair> colliderPairs
 	)
 	{
 		TRACY_SCOPE_N("Narrow phase");
@@ -66,22 +80,20 @@ namespace PS_AGONY3D
 		DynamicScratch<CollisionData> currentCollisionArray =
 			scratchPool.acquireDynamic<CollisionData>(colliderPairs.size());
 
-		// Determine to use threading or not.
-		bool useThreading = false;
-		if (executionPolicy == ExecutionPolicy::ForceMultiThreaded)
+		size_t workerCount = 0;
 		{
-			useThreading = true;
-		}
-		else if (executionPolicy != ExecutionPolicy::ForceSingleThreaded)
-		{
-			useThreading = colliderPairs.size() > MULTITHREAD_PAIR_THRESHOLD;
+			auto& threadingBackend = Threading::getThreadingBackend();
+
+			const size_t availableThreadCount = threadingBackend.getThreadCount() + 1; // Include main thread.
+			const size_t neededWorkerCount = colliderPairs.size() / PAIRS_PER_WORKER;
+
+			workerCount = std::min<size_t>({ availableThreadCount, neededWorkerCount, executionPolicy.maxWorkerCount });
 		}
 
 		// Find collisions.
-		if (useThreading)
+		if (workerCount > 1)
 		{
-			findCollisionsMultiThreaded(
-				scratchPool, colliderPairs, colliderPairs.size() / PAIRS_PER_WORKER, currentCollisionArray);
+			findCollisionsMultiThreaded(scratchPool, colliderPairs, workerCount, currentCollisionArray);
 		}
 		else
 		{
@@ -89,7 +101,7 @@ namespace PS_AGONY3D
 		}
 
 		currentCollisionArray.swapContents(*previousCollisionArray);
-		// "currentCollisionArray.release()" is redundant.
+		
 		return *previousCollisionArray;
 	}
 
@@ -108,13 +120,11 @@ namespace PS_AGONY3D
 			const CollisionData& previous = previousPtr[i];
 
 			// Zero accumulators are identical to a lookup miss: don't store them.
-			// Friction is bounded by the normal impulse, so checking the normal is enough.
-			bool hasImpulse = false;
-			for (uint32_t contact = 0; contact < previous.contactCount; contact++)
-			{
-				hasImpulse |= previous.persistentContactData[contact].normalImpulseAccumulator != Real(0);
-			}
-			if (!hasImpulse)
+			const RealV4 impulses = Simd::loadu<RealV4::ValueType, RealV4::bits>(
+				reinterpret_cast<const Real*>(previous.persistentContactData.data()));
+			uint32_t impulseMask = Simd::movemask(impulses != Simd::fillLanesWithZero<RealV4::ValueType, RealV4::bits>());
+			impulseMask &= (1u << (2u * previous.contactCount)) - 1;
+			if (impulseMask == 0)
 			{
 				continue;
 			}
@@ -178,22 +188,12 @@ namespace PS_AGONY3D
 	void NarrowPhaseCollisionDetector::findCollisionsMultiThreaded(
 		ScratchPool& scratchPool,
 		std::span<const DensePair> colliderPairs,
-		size_t maxWorkerCount,
+		size_t workerCount,
 		DynamicScratch<CollisionData>& outCollisionData
 	)
 	{
 		if (colliderPairs.empty()) [[unlikely]]
 		{
-			return;
-		}
-
-		auto& threadingBackend = Threading::getThreadingBackend();
-		const size_t poolCount = threadingBackend.getThreadCount(); // Main thread not included.
-		const size_t participants = std::max<size_t>(std::min<size_t>(maxWorkerCount, poolCount + 1), 1); // Includes main.
-
-		if (participants <= 1)
-		{
-			findCollisionsSingleThreaded(scratchPool, colliderPairs, outCollisionData);
 			return;
 		}
 
@@ -206,7 +206,7 @@ namespace PS_AGONY3D
 		else
 		{
 			std::tie(chunkCount, chunkSize) = Threading::getChunkCountAndSize(
-				participants, colliderPairs.size(), LOAD_BALANCING_FACTOR);
+				workerCount, colliderPairs.size(), LOAD_BALANCING_FACTOR);
 		}
 
 		if (chunks.size() < chunkCount)
@@ -225,7 +225,7 @@ namespace PS_AGONY3D
 
 		// The pool is not thread safe: everything is acquired before launching.
 		// Main takes chunks too, so never launch more workers than chunkCount - 1.
-		const size_t launchCount = std::min<size_t>(participants - 1, chunkCount - 1);
+		const size_t launchCount = std::min<size_t>(workerCount - 1, chunkCount - 1);
 		const size_t partitionCount = launchCount + 1;
 
 		const ScratchSpan<DensePair> pairStorage = scratchPool.acquireSpan<DensePair>(2 * chunkSize * partitionCount);
@@ -302,6 +302,8 @@ namespace PS_AGONY3D
 					destroyedWorkerCount.notify_one();
 				}
 			};
+
+		auto& threadingBackend = Threading::getThreadingBackend();
 
 		const ScratchSpan<uint32_t> threadIndices = scratchPool.acquireSpan<uint32_t>(launchCount);
 		if (launchCount > 0)
@@ -509,13 +511,13 @@ namespace PS_AGONY3D
 			for (uint32_t contact = 0; contact < current.contactCount; contact++)
 			{
 				const uint32_t contactId = current.contactIds[contact];
-				for (uint32_t previousContact = 0; previousContact < previousContactCount; previousContact++)
+				if (contactId == previous.contactIds[0])
 				{
-					if (contactId == previous.contactIds[previousContact])
-					{
-						current.persistentContactData[contact] = previous.persistentContactData[previousContact];
-						break;
-					}
+					current.persistentContactData[contact] = previous.persistentContactData[0];
+				}
+				else if (previousContactCount > 1 && contactId == previous.contactIds[1])
+				{
+					current.persistentContactData[contact] = previous.persistentContactData[1];
 				}
 			}
 		}
