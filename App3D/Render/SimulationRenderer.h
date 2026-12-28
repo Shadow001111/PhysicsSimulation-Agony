@@ -94,12 +94,18 @@ namespace PS_AGONY_RENDER
 
 			// Constraint icon side length in world units.
 			float iconSize = 0.5f;
+
+			// Opacity of constraint line parts behind bodies.
+			float hiddenLineOpacity = 0.25f;
 		};
 
 		struct Lighting
 		{
 			// World direction towards the light.
 			glm::vec3 direction = { 0.4f, 1.0f, 0.3f };
+
+			// How much the surface normal affects body color. 0 is flat.
+			float strength = 0.8f;
 		};
 
 		Bodies bodies;
@@ -179,6 +185,7 @@ namespace PS_AGONY_RENDER
 		std::vector<uint16_t> polyhedronIndexData;
 		std::vector<ShapeRenderer::PolyhedronInstanceData> polyhedronInstanceData;
 		std::vector<ShapeRenderer::DrawElementsCommand> polyhedronCommandData;
+		std::vector<ShapeRenderer::PolyhedronNormal> polyhedronNormalData;
 		std::vector<ShapeRenderer::SimplePointInstanceData> simplePointInstanceData;
 		std::vector<ShapeRenderer::FloatAABB> aabbInstanceData;
 		std::vector<ShapeRenderer::LineVertex> lineVertexData;
@@ -249,6 +256,6 @@ namespace PS_AGONY_RENDER
 
 		void renderBodyBoundRadiuses(std::span<const DenseIndex> givenBodies, const glm::vec3& color);
 
-		void renderConstraints(const Simulation& simulation, const BodyTransformContext& transformContext, const CullFrustum& cull, const ConstraintGroupColors& groupColors, float iconSize);
+		void renderConstraints(const Simulation& simulation, const BodyTransformContext& transformContext, const CullFrustum& cull, const ConstraintGroupColors& groupColors, float iconSize, float hiddenLineOpacity);
 	};
 }

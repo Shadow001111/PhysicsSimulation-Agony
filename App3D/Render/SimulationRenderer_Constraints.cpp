@@ -95,7 +95,8 @@ namespace PS_AGONY_RENDER
 		const BodyTransformContext& transformContext,
 		const CullFrustum& cull,
 		const ConstraintGroupColors& groupColors,
-		float iconSize)
+		float iconSize,
+		float hiddenLineOpacity)
 	{
 		TRACY_SCOPE_N("Render constraints");
 
@@ -135,7 +136,7 @@ namespace PS_AGONY_RENDER
 			collect<ConstraintType::SphericalJoint>(sphericalJoints, sphericalSystem.range(group), color, transformContext, cull, lineVertexData, icons);
 		}
 
-		shapeRenderer.renderLines(lineVertexData, frameUniforms);
+		shapeRenderer.renderLines(lineVertexData, frameUniforms, hiddenLineOpacity);
 		shapeRenderer.renderConstraintIcons(constraintIconData, frameUniforms, iconSize * 0.5f);
 	}
 }

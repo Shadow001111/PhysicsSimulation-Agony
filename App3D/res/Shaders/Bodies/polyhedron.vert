@@ -8,6 +8,7 @@ struct Instance
     float rotationX, rotationY, rotationZ, rotationW;
     uint color;
     uint id;
+    uint firstTriangle;
 };
 
 layout (std430, binding = 0) readonly buffer Instances
@@ -19,6 +20,7 @@ out vec3 localPosition;
 out flat vec4 rotation;
 out flat vec3 color;
 out flat uint fragIdOut;
+out flat uint firstTriangle;
 
 uniform mat4 viewProjectionMatrix;
 
@@ -39,4 +41,5 @@ void main()
 
     color = vec3((instance.color >> 16) & 0xFFu, (instance.color >> 8) & 0xFFu, instance.color & 0xFFu) / 255.0;
     fragIdOut = instance.id;
+    firstTriangle = instance.firstTriangle;
 }

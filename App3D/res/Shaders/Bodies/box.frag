@@ -9,7 +9,7 @@ in flat uint fragIdOut;
 layout(location = 0) out vec4 fragColor;
 layout(location = 1) out uint fragId;
 
-uniform vec3 lightDirection;
+vec3 shadeBody(vec3 albedo, vec3 normal, int parity);
 
 const float TILING = 1.0;
 
@@ -17,9 +17,8 @@ void main()
 {
     // Checkerboard on the two axes of the face.
     ivec3 cell = ivec3(floor(localPosition * TILING * (1.0 - abs(localNormal))));
-    float shade = 0.8 + 0.2 * float((cell.x + cell.y + cell.z) & 1);
-    float light = 0.2 + 0.8 * max(dot(normal, lightDirection), 0.0);
+    int parity = (cell.x + cell.y + cell.z) & 1;
 
-    fragColor = vec4(color * shade * light, 1.0);
+    fragColor = vec4(shadeBody(color, normal, parity), 1.0);
     fragId = fragIdOut;
 }

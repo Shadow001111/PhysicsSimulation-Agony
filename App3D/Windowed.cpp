@@ -186,6 +186,19 @@ int runWindowed(const LaunchConfig& launchConfig)
         .strictAspectRatio = false
         });
 
+    {
+        // Disable rasterezation warning.
+        const GLuint id = 131140;
+        window.setOpenGLDebugMessageFilter(
+            GL_DEBUG_SOURCE_API,
+            GL_DEBUG_TYPE_OTHER,
+            GL_DONT_CARE,
+            1,
+            &id,
+            GL_FALSE
+        );
+    }
+
     Ecstasy::Graphics::Input::InputManager windowInputManager;
     window.linkInputManager(&windowInputManager);
 

@@ -4,11 +4,18 @@ in vec3 localPosition;
 in flat vec4 rotation;
 in flat vec3 color;
 in flat uint fragIdOut;
+in flat uint firstTriangle;
 
 layout(location = 0) out vec4 fragColor;
 layout(location = 1) out uint fragId;
 
-uniform vec3 lightDirection;
+// One per triangle, in hull space.
+layout (std430, binding = 1) readonly buffer Normals
+{
+    vec4 normals[];
+};
+
+vec3 shadeBody(vec3 albedo, vec3 normal, int parity);
 
 const float TILING = 1.0;
 
@@ -19,8 +26,7 @@ vec3 rotate(vec4 q, vec3 v)
 
 void main()
 {
-    // Flat face normal from screen-space derivatives, so vertices are not duplicated per face.
-    vec3 localNormal = normalize(cross(dFdx(localPosition), dFdy(localPosition)));
+    vec3 localNormal = normals[firstTriangle + uint(gl_PrimitiveID)].xyz;
 
     // Checkerboard on the two axes closest to the face.
     vec3 absolute = abs(localNormal);
@@ -30,9 +36,8 @@ void main()
     else mask.z = 0.0;
 
     ivec3 cell = ivec3(floor(localPosition * TILING * mask));
-    float shade = 0.8 + 0.2 * float((cell.x + cell.y + cell.z) & 1);
-    float light = 0.2 + 0.8 * max(dot(rotate(rotation, localNormal), lightDirection), 0.0);
+    int parity = (cell.x + cell.y + cell.z) & 1;
 
-    fragColor = vec4(color * shade * light, 1.0);
+    fragColor = vec4(shadeBody(color, rotate(rotation, localNormal), parity), 1.0);
     fragId = fragIdOut;
 }

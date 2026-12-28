@@ -16,6 +16,12 @@ namespace PS_AGONY_RENDER
 	class ShapeRenderer
 	{
 	public:
+		struct LightingUniforms
+		{
+			glm::vec3 direction{ 0.0f, 1.0f, 0.0f };
+			float strength = 0.0f;
+		};
+
 		struct FrameUniforms
 		{
 			glm::mat4 view;
@@ -23,7 +29,7 @@ namespace PS_AGONY_RENDER
 			glm::vec2 projectionScale;
 			glm::vec3 cameraRight;
 			glm::vec3 cameraUp;
-			glm::vec3 lightDirection;
+			LightingUniforms lighting;
 			float nearPlane;
 		};
 
@@ -57,6 +63,13 @@ namespace PS_AGONY_RENDER
 			float rotationX, rotationY, rotationZ, rotationW;
 			uint32_t color;
 			uint32_t id;
+			uint32_t firstTriangle;
+		};
+
+		// std430 layout in polyhedron.frag.
+		struct PolyhedronNormal
+		{
+			float x, y, z, w;
 		};
 
 		// Layout of glMultiDrawElementsIndirect.
@@ -122,6 +135,7 @@ namespace PS_AGONY_RENDER
 		ImmutableBuffer polyhedronIndexBuffer;
 		ImmutableBuffer polyhedronInstanceBuffer;
 		ImmutableBuffer polyhedronCommandBuffer;
+		ImmutableBuffer polyhedronNormalBuffer;
 		ShapeRenderResources simplePointCircleResources;
 		ShapeRenderResources hollowCircleResources;
 		ShapeRenderResources lineResources;
@@ -141,12 +155,14 @@ namespace PS_AGONY_RENDER
 			std::span<const uint16_t> indices,
 			std::span<const PolyhedronInstanceData> instances,
 			std::span<const DrawElementsCommand> commands,
+			std::span<const PolyhedronNormal> normals,
 			const FrameUniforms& frame
 		);
 		void renderSimplePointCircles(std::span<const SimplePointInstanceData> instances, const FrameUniforms& frame);
 		void renderHollowCircleShapes(std::span<const HollowCircleInstanceData> instances, const FrameUniforms& frame);
 		void renderAABBShapes(std::span<const FloatAABB> instances, const glm::vec3& color, const FrameUniforms& frame);
-		void renderLines(std::span<const LineVertex> vertices, const FrameUniforms& frame);
+		// hiddenOpacity: opacity of the parts behind geometry.
+		void renderLines(std::span<const LineVertex> vertices, const FrameUniforms& frame, float hiddenOpacity);
 		// iconHalfSize: half of the icon side, in world units.
 		void renderConstraintIcons(std::span<const ConstraintIconInstanceData> instances, const FrameUniforms& frame, float iconHalfSize);
 

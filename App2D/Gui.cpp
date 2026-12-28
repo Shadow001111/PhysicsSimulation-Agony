@@ -262,15 +262,16 @@ static void renderThreading(PS_AGONY2D::Simulation& simulation)
 
 static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
 {
-    ImGui::SeparatorText("Bodies");
+    if (ImGui::TreeNode("Bodies"))
     {
         auto& bodies = renderOptions.bodies;
 
         colorToggle("Bound radius", bodies.boundRadius, "##BoundRadiusColor", bodies.boundRadiusColor);
         ImGui::Checkbox("Quiet mask", &bodies.quietMask);
+        ImGui::TreePop();
     }
 
-    ImGui::SeparatorText("Colliders");
+    if (ImGui::TreeNode("Colliders"))
     {
         auto& colliders = renderOptions.colliders;
 
@@ -278,9 +279,10 @@ static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
         colorToggle("Outline", colliders.outline, "##OutlineColor", colliders.outlineColor);
         colorToggle("Min extents", colliders.minExtent, "##MinExtentColor", colliders.minExtentColor);
         colorToggle("Max extents", colliders.maxExtent, "##MaxExtentColor", colliders.maxExtentColor);
+        ImGui::TreePop();
     }
 
-    ImGui::SeparatorText("Broad-phase AABBs");
+    if (ImGui::TreeNode("Broad-phase AABBs"))
     {
         auto& aabbs = renderOptions.broadphaseAABBs;
 
@@ -289,9 +291,10 @@ static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
         colorToggle("Dynamic", aabbs.enabled[size_t(T::Dynamic)], "##DynamicAABBColor", aabbs.colors[size_t(T::Dynamic)]);
         colorToggle("Static", aabbs.enabled[size_t(T::Static)], "##StaticAABBColor", aabbs.colors[size_t(T::Static)]);
         colorToggle("Sleeping", aabbs.enabled[size_t(T::Sleeping)], "##SleepingAABBColor", aabbs.colors[size_t(T::Sleeping)]);
+        ImGui::TreePop();
     }
 
-    ImGui::SeparatorText("Constraints");
+    if (ImGui::TreeNode("Constraints"))
     {
         auto& constraints = renderOptions.constraints;
 
@@ -301,11 +304,13 @@ static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
             ImGui::SameLine(160.0f);
             ImGui::SliderFloat("Icon size", &constraints.iconSize, 0.1f, 10.0f);
         }
+        ImGui::TreePop();
     }
 
-    ImGui::SeparatorText("Other");
+    if (ImGui::TreeNode("Other"))
     {
         ImGui::Checkbox("Contact points", &renderOptions.contactPoints);
+        ImGui::TreePop();
     }
 }
 

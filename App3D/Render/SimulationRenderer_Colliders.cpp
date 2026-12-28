@@ -155,6 +155,7 @@ namespace PS_AGONY_RENDER
 		polyhedronIndexData.clear();
 		polyhedronInstanceData.clear();
 		polyhedronCommandData.clear();
+		polyhedronNormalData.clear();
 	}
 
 	void SimulationRenderer::appendPolyhedron(const HullView& hull, const Vec3& position, const Quat& rotation, uint32_t color, uint32_t id)
@@ -167,14 +168,17 @@ namespace PS_AGONY_RENDER
 			polyhedronVertexData.push_back({ static_cast<float>(vertex.x), static_cast<float>(vertex.y), static_cast<float>(vertex.z) });
 		}
 
-		for (const HullFace face : hull.faces)
+		for (size_t faceIndex = 0; faceIndex < hull.faces.size(); faceIndex++)
 		{
+			const HullFace face = hull.faces[faceIndex];
+			const Vec3 normal = hull.planes[faceIndex].normal;
 			const uint8_t* indices = hull.faceIndices + face.firstIndex;
 			for (uint32_t i = 2; i < face.count; i++)
 			{
 				polyhedronIndexData.push_back(indices[0]);
 				polyhedronIndexData.push_back(indices[i - 1]);
 				polyhedronIndexData.push_back(indices[i]);
+				polyhedronNormalData.push_back({ static_cast<float>(normal.x), static_cast<float>(normal.y), static_cast<float>(normal.z), 0.0f });
 			}
 		}
 
@@ -182,14 +186,14 @@ namespace PS_AGONY_RENDER
 		polyhedronInstanceData.push_back({
 			static_cast<float>(position.x), static_cast<float>(position.y), static_cast<float>(position.z),
 			static_cast<float>(rotation.x), static_cast<float>(rotation.y), static_cast<float>(rotation.z), static_cast<float>(rotation.w),
-			color, id
+			color, id, firstIndex / 3
 			});
 	}
 
 	void SimulationRenderer::drawPolyhedra()
 	{
 		shapeRenderer.renderPolyhedronShapes(
-			polyhedronVertexData, polyhedronIndexData, polyhedronInstanceData, polyhedronCommandData, frameUniforms
+			polyhedronVertexData, polyhedronIndexData, polyhedronInstanceData, polyhedronCommandData, polyhedronNormalData, frameUniforms
 		);
 	}
 

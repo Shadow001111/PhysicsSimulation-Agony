@@ -15,7 +15,7 @@ layout(depth_less) out float gl_FragDepth;
 
 uniform mat4 view;
 uniform float nearPlane;
-uniform vec3 lightDirection;
+vec3 shadeBody(vec3 albedo, vec3 normal, int parity);
 
 void main()
 {
@@ -36,10 +36,8 @@ void main()
 
     // Alternate octants to show rotation.
     int parity = int(localNormal.x > 0.0) ^ int(localNormal.y > 0.0) ^ int(localNormal.z > 0.0);
-    float shade = 0.8 + 0.2 * float(parity);
-    float light = 0.2 + 0.8 * max(dot(normal, lightDirection), 0.0);
 
-    fragColor = vec4(color * shade * light, 1.0);
+    fragColor = vec4(shadeBody(color, normal, parity), 1.0);
     fragId = fragIdOut;
     gl_FragDepth = nearPlane / depth;
 }

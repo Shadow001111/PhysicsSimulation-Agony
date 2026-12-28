@@ -9,6 +9,22 @@ namespace PS_AGONY_RENDER
 {
 	namespace
 	{
+		void createBodyShader(Shader& shader, const char* vertexPath, const char* fragmentPath)
+		{
+			std::vector<Shader::ShaderSource> sources = {
+				{ GL_VERTEX_SHADER, vertexPath },
+				{ GL_FRAGMENT_SHADER, fragmentPath },
+				{ GL_FRAGMENT_SHADER, "res/Shaders/Bodies/lighting.frag" }
+			};
+			shader.create(sources);
+		}
+
+		void setLightingUniforms(Shader& shader, const ShapeRenderer::LightingUniforms& lighting)
+		{
+			shader.setVec3("lightDirection", lighting.direction.x, lighting.direction.y, lighting.direction.z);
+			shader.setFloat("lightingStrength", lighting.strength);
+		}
+
 		void createShader(Shader& shader, const char* vertexPath, const char* fragmentPath)
 		{
 			std::vector<Shader::ShaderSource> sources = {
@@ -37,11 +53,11 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::initShaders()
 	{
-		createShader(sphereResources.shader, "res/Shaders/Bodies/sphere.vert", "res/Shaders/Bodies/sphere.frag");
-		createShader(boxResources.shader, "res/Shaders/Bodies/box.vert", "res/Shaders/Bodies/box.frag");
-		createShader(polyhedronResources.shader, "res/Shaders/Bodies/polyhedron.vert", "res/Shaders/Bodies/polyhedron.frag");
-		createShader(simplePointCircleResources.shader, "res/Shaders/Bodies/circle_simple.vert", "res/Shaders/Bodies/circle.frag");
-		createShader(hollowCircleResources.shader, "res/Shaders/Bodies/hollow_circle.vert", "res/Shaders/Bodies/hollow_circle.frag");
+		createBodyShader(sphereResources.shader, "res/Shaders/Bodies/sphere.vert", "res/Shaders/Bodies/sphere.frag");
+		createBodyShader(boxResources.shader, "res/Shaders/Bodies/box.vert", "res/Shaders/Bodies/box.frag");
+		createBodyShader(polyhedronResources.shader, "res/Shaders/Bodies/polyhedron.vert", "res/Shaders/Bodies/polyhedron.frag");
+		createShader(simplePointCircleResources.shader, "res/Shaders/Circles/circle_simple.vert", "res/Shaders/Circles/circle.frag");
+		createShader(hollowCircleResources.shader, "res/Shaders/Circles/hollow_circle.vert", "res/Shaders/Circles/hollow_circle.frag");
 		createShader(aabbResources.shader, "res/Shaders/aabb.vert", "res/Shaders/aabb.frag");
 		createShader(lineResources.shader, "res/Shaders/line.vert", "res/Shaders/line.frag");
 		createShader(outlineResources.shader, "res/Shaders/outline.vert", "res/Shaders/outline.frag");
@@ -129,7 +145,7 @@ namespace PS_AGONY_RENDER
 		shader.setMat4("view", frame.view);
 		shader.setVec2("projectionScale", frame.projectionScale.x, frame.projectionScale.y);
 		shader.setFloat("nearPlane", frame.nearPlane);
-		shader.setVec3("lightDirection", frame.lightDirection.x, frame.lightDirection.y, frame.lightDirection.z);
+		setLightingUniforms(shader, frame.lighting);
 
 		sphereResources.vao.bind();
 		glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(instances.size()));
@@ -155,7 +171,7 @@ namespace PS_AGONY_RENDER
 		Shader& shader = boxResources.shader;
 		shader.use();
 		shader.setMat4("viewProjectionMatrix", frame.viewProjection);
-		shader.setVec3("lightDirection", frame.lightDirection.x, frame.lightDirection.y, frame.lightDirection.z);
+		setLightingUniforms(shader, frame.lighting);
 
 		boxResources.vao.bind();
 		glDrawArraysInstanced(GL_TRIANGLES, 0, 36, static_cast<GLsizei>(instances.size()));
@@ -176,6 +192,7 @@ namespace PS_AGONY_RENDER
 		std::span<const uint16_t> indices,
 		std::span<const PolyhedronInstanceData> instances,
 		std::span<const DrawElementsCommand> commands,
+		std::span<const PolyhedronNormal> normals,
 		const FrameUniforms& frame
 	)
 	{
@@ -192,15 +209,17 @@ namespace PS_AGONY_RENDER
 		writeBuffer(polyhedronIndexBuffer, indices.data(), indices.size_bytes());
 		writeBuffer(polyhedronInstanceBuffer, instances.data(), instances.size_bytes());
 		writeBuffer(polyhedronCommandBuffer, commands.data(), commands.size_bytes());
+		writeBuffer(polyhedronNormalBuffer, normals.data(), normals.size_bytes());
 
 		Shader& shader = polyhedronResources.shader;
 		shader.use();
 		shader.setMat4("viewProjectionMatrix", frame.viewProjection);
-		shader.setVec3("lightDirection", frame.lightDirection.x, frame.lightDirection.y, frame.lightDirection.z);
+		setLightingUniforms(shader, frame.lighting);
 
 		polyhedronResources.vao.bind();
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, polyhedronIndexBuffer.getID());
 		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, polyhedronInstanceBuffer.getID());
+		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, polyhedronNormalBuffer.getID());
 		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, polyhedronCommandBuffer.getID());
 		glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_SHORT, nullptr, static_cast<GLsizei>(commands.size()), 0);
 		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
@@ -268,7 +287,7 @@ namespace PS_AGONY_RENDER
 		glDrawArraysInstanced(GL_LINES, 0, 24, static_cast<GLsizei>(instances.size()));
 	}
 
-	void ShapeRenderer::renderLines(std::span<const LineVertex> vertices, const FrameUniforms& frame)
+	void ShapeRenderer::renderLines(std::span<const LineVertex> vertices, const FrameUniforms& frame, float hiddenOpacity)
 	{
 		TRACY_SCOPE_N("Render lines");
 
@@ -286,7 +305,35 @@ namespace PS_AGONY_RENDER
 		lineResources.shader.setMat4("viewProjectionMatrix", frame.viewProjection);
 
 		lineResources.vao.bind();
-		glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(vertices.size()));
+		const GLsizei vertexCount = static_cast<GLsizei>(vertices.size());
+
+		// Whole lines faded first, then the visible parts opaque on top.
+		if (hiddenOpacity > 0.0f)
+		{
+			// Color attachment only, integer attachments cannot blend.
+			constexpr GLuint colorBuffer = 0;
+			const GLboolean wasBlending = glIsEnabledi(GL_BLEND, colorBuffer);
+			GLint sourceColor, destinationColor, sourceAlpha, destinationAlpha;
+			glGetIntegerv(GL_BLEND_SRC_RGB, &sourceColor);
+			glGetIntegerv(GL_BLEND_DST_RGB, &destinationColor);
+			glGetIntegerv(GL_BLEND_SRC_ALPHA, &sourceAlpha);
+			glGetIntegerv(GL_BLEND_DST_ALPHA, &destinationAlpha);
+
+			glEnablei(GL_BLEND, colorBuffer);
+			glBlendColor(0.0f, 0.0f, 0.0f, hiddenOpacity);
+			glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
+			glDrawArrays(GL_LINES, 0, vertexCount);
+
+			glBlendFuncSeparate(sourceColor, destinationColor, sourceAlpha, destinationAlpha);
+			if (!wasBlending)
+			{
+				glDisablei(GL_BLEND, colorBuffer);
+			}
+		}
+
+		glEnable(GL_DEPTH_TEST);
+		glDrawArrays(GL_LINES, 0, vertexCount);
+		glDisable(GL_DEPTH_TEST);
 	}
 
 	void ShapeRenderer::renderConstraintIcons(std::span<const ConstraintIconInstanceData> instances, const FrameUniforms& frame, float iconHalfSize)

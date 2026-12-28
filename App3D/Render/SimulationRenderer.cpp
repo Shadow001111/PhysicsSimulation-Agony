@@ -49,8 +49,11 @@ namespace PS_AGONY_RENDER
 
 		updateFrameUniforms();
 
-		const glm::vec3 lightDirection = renderOptions.lighting.direction;
-		frameUniforms.lightDirection = glm::dot(lightDirection, lightDirection) > 0.0f ? glm::normalize(lightDirection) : glm::vec3(0.0f, 1.0f, 0.0f);
+		const RenderOptions::Lighting& lighting = renderOptions.lighting;
+		frameUniforms.lighting = {
+			glm::dot(lighting.direction, lighting.direction) > 0.0f ? glm::normalize(lighting.direction) : glm::vec3(0.0f, 1.0f, 0.0f),
+			lighting.strength
+		};
 
 		const BodyTransformContext transformContext = BodyTransformContext::make(bodies, simRenderAlpha, renderOptions.bodies.interpolation);
 		const CullFrustum cull{ camera.getFrustumPlanes(Vec2(-1), Vec2(1), RENDER_DISTANCE) };
@@ -103,7 +106,8 @@ namespace PS_AGONY_RENDER
 			transformContext,
 			cull,
 			constraintColors,
-			renderOptions.constraints.icons ? renderOptions.constraints.iconSize : 0.0f
+			renderOptions.constraints.icons ? renderOptions.constraints.iconSize : 0.0f,
+			renderOptions.constraints.hiddenLineOpacity
 		);
 
 		if (renderOptions.colliders.minExtent)
@@ -301,6 +305,7 @@ namespace PS_AGONY_RENDER
 		total += getVectorMemoryUsage(polyhedronIndexData);
 		total += getVectorMemoryUsage(polyhedronInstanceData);
 		total += getVectorMemoryUsage(polyhedronCommandData);
+		total += getVectorMemoryUsage(polyhedronNormalData);
 		total += getVectorMemoryUsage(simplePointInstanceData);
 		total += getVectorMemoryUsage(aabbInstanceData);
 		total += getVectorMemoryUsage(lineVertexData);
