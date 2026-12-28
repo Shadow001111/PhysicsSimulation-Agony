@@ -81,6 +81,9 @@ namespace PS_AGONY3D
 		case ColliderShapeType::Box:
 			boxes.colliderIndices[shapeIndex] = colliderIndex;
 			break;
+		case ColliderShapeType::Polyhedron:
+			polyhedra.colliderIndices[shapeIndex] = colliderIndex;
+			break;
 		default:
 			break;
 		}
@@ -108,6 +111,9 @@ namespace PS_AGONY3D
 		case ColliderShapeType::Box:
 			swapEntries(boxes);
 			break;
+		case ColliderShapeType::Polyhedron:
+			swapEntries(polyhedra);
+			break;
 		default:
 			break;
 		}
@@ -119,6 +125,8 @@ namespace PS_AGONY3D
 		{
 		case ColliderShapeType::Box:
 			return boxes.groups;
+		case ColliderShapeType::Polyhedron:
+			return polyhedra.groups;
 		case ColliderShapeType::Sphere:
 		default:
 			return spheres.groups;
@@ -134,6 +142,9 @@ namespace PS_AGONY3D
 			break;
 		case ColliderShapeType::Box:
 			boxes.popBack();
+			break;
+		case ColliderShapeType::Polyhedron:
+			polyhedra.popBack();
 			break;
 		default:
 			break;

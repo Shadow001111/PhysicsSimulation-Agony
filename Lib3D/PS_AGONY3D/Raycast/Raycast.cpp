@@ -1,4 +1,5 @@
 #include "Raycast.h"
+#include "PS_AGONY3D/Geometry/HullQueries.h"
 
 #include "Common/Simd.h"
 #include "Common/Profiling/TracyProfiler.h"
@@ -73,12 +74,14 @@ namespace PS_AGONY3D
 	void Raycaster::setDataViewers(
 		const ColliderSoAViewer& colliders,
 		const SphereSoAViewer& spheres,
-		const BoxSoAViewer& boxes
+		const BoxSoAViewer& boxes,
+		const PolyhedronSoAViewer& polyhedra
 	)
 	{
 		this->colliders = colliders;
 		this->spheres = spheres;
 		this->boxes = boxes;
+		this->polyhedra = polyhedra;
 	}
 
 	Raycaster::LocalHit Raycaster::raySphere(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const
@@ -126,6 +129,21 @@ namespace PS_AGONY3D
 		return hit;
 	}
 
+	Raycaster::LocalHit Raycaster::rayPolyhedron(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const
+	{
+		const HullView& hull = polyhedra.geometry[shapeIndex].view();
+
+		Real enter;
+		uint32_t enterFace;
+		if (!clipRayByPlanes(hull, localOrigin, localDirection, Real(0), best, enter, enterFace)) return {};
+		if (enter == Real(0)) return {}; // Starts inside.
+
+		LocalHit hit{};
+		hit.distance = enter;
+		hit.localNormal = hull.planes[enterFace].normal;
+		return hit;
+	}
+
 	Raycaster::LocalHit Raycaster::intersectCollider(
 		DenseIndex colliderIndex,
 		Vec3 origin,
@@ -146,6 +164,8 @@ namespace PS_AGONY3D
 			return raySphere(shapeIndex, localOrigin, localDirection, best);
 		case ColliderShapeType::Box:
 			return rayBox(shapeIndex, localOrigin, localDirection, best);
+		case ColliderShapeType::Polyhedron:
+			return rayPolyhedron(shapeIndex, localOrigin, localDirection, best);
 		default: [[unlikely]]
 			return {};
 		}

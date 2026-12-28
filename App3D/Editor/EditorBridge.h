@@ -67,6 +67,7 @@ namespace PS_AGONY_EDITOR::Bridge
 		Quat rotation{ 1, 0, 0, 0 };
 		Real radius = 0;          // Sphere.
 		Vec3 halfExtents{ 0 };    // Box.
+		const PolyhedronGeometry* polyhedron = nullptr; // Polyhedron.
 	};
 
 	// Bodies.
@@ -83,6 +84,7 @@ namespace PS_AGONY_EDITOR::Bridge
 	void destroyBody(Simulation& simulation, Handle body);
 	std::optional<Handle> createSphere(Simulation& simulation, const CreateParams::Sphere& params);
 	std::optional<Handle> createBox(Simulation& simulation, const CreateParams::Box& params);
+	std::optional<Handle> createPolyhedron(Simulation& simulation, const CreateParams::Polyhedron& params);
 
 	// Colliders. Lists are sorted by slot.
 	bool isColliderValid(Simulation& simulation, Handle collider);

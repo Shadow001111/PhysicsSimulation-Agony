@@ -44,7 +44,7 @@ namespace PS_AGONY_EDITOR::Bridge
 			const auto info = objects.getColliderDataH(objects.getColliderHandle(colliderIndex));
 			if (info)
 			{
-				out.push_back({ info->shapeType, info->worldPosition, info->worldRotation, info->radius, info->halfExtents });
+				out.push_back({ info->shapeType, info->worldPosition, info->worldRotation, info->radius, info->halfExtents, info->polyhedron });
 			}
 		}
 	}

@@ -187,6 +187,7 @@ namespace PS_AGONY3D
 		const uint32_t shapes = memoryTracking.createNode("Shapes", 0, root);
 		memoryTracking.createNode("Spheres", objectStorage.spheres.getMemoryUsage(), shapes);
 		memoryTracking.createNode("Boxes", objectStorage.boxes.getMemoryUsage(), shapes);
+		memoryTracking.createNode("Polyhedra", objectStorage.polyhedra.getMemoryUsage(), shapes);
 
 		const uint32_t constraints = memoryTracking.createNode("Constraints", 0, root);
 		for (int i = 0; i < int(PS_AGONY3D::ConstraintType::COUNT); i++)
@@ -314,6 +315,7 @@ namespace PS_AGONY3D
 				objectStorage.bodies, objectStorage.colliders,
 				objectStorage.spheres,
 				objectStorage.boxes,
+				objectStorage.polyhedra,
 				staticTreePtr,
 				sleepingTreePtr
 			);
@@ -394,7 +396,8 @@ namespace PS_AGONY3D
 			BodySoAViewer(objectStorage.bodies),
 			ColliderSoAViewer(objectStorage.colliders),
 			SphereSoAViewer(objectStorage.spheres),
-			BoxSoAViewer(objectStorage.boxes)
+			BoxSoAViewer(objectStorage.boxes),
+			PolyhedronSoAViewer(objectStorage.polyhedra)
 		);
 
 		collisionSolver.setDataViewers(
@@ -406,7 +409,8 @@ namespace PS_AGONY3D
 		raycaster.setDataViewers(
 			ColliderSoAViewer(objectStorage.colliders),
 			SphereSoAViewer(objectStorage.spheres),
-			BoxSoAViewer(objectStorage.boxes)
+			BoxSoAViewer(objectStorage.boxes),
+			PolyhedronSoAViewer(objectStorage.polyhedra)
 		);
 	}
 
@@ -831,6 +835,7 @@ namespace PS_AGONY3D
 		ObjectStorage& storage = objectStorage;
 		buildSphereAABBs(storage.colliders, storage.spheres, shapeRange(storage.spheres));
 		buildBoxAABBs(storage.colliders, storage.boxes, shapeRange(storage.boxes));
+		buildPolyhedronAABBs(storage.colliders, storage.polyhedra, shapeRange(storage.polyhedra));
 	}
 
 	void Simulation::computeColliderWorldPoses(IndexRange colliderRange)

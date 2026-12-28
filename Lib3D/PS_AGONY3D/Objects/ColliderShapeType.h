@@ -9,6 +9,7 @@ namespace PS_AGONY3D
 	{
 		Sphere,
 		Box,
+		Polyhedron,
 		COUNT
 	};
 }

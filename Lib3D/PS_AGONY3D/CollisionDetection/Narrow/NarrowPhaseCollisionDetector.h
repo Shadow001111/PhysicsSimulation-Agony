@@ -132,6 +132,7 @@ namespace PS_AGONY3D
 		ColliderSoAViewer colliders;
 		SphereSoAViewer spheres;
 		BoxSoAViewer boxes;
+		PolyhedronSoAViewer polyhedra;
 
 		ExecutionPolicy executionPolicy{ UINT32_MAX };
 	public:
@@ -152,7 +153,8 @@ namespace PS_AGONY3D
 			const BodySoAViewer& bodies,
 			const ColliderSoAViewer& colliders,
 			const SphereSoAViewer& spheres,
-			const BoxSoAViewer& boxes
+			const BoxSoAViewer& boxes,
+			const PolyhedronSoAViewer& polyhedra
 		);
 
 		std::span<CollisionData> findCollisions(
@@ -247,9 +249,13 @@ namespace PS_AGONY3D
 		// Signed distance from the collider surface to the query circle center, or the max Real if the circle is rejected early.
 		Real sdfSphere(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const;
 		Real sdfBox(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const;
+		Real sdfPolyhedron(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const;
 
 		void collisionSphereSphere(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 		void collisionSphereBox(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 		void collisionBoxBox(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionSpherePolyhedron(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionBoxPolyhedron(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionPolyhedronPolyhedron(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 	};
 }

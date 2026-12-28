@@ -39,6 +39,7 @@ namespace PS_AGONY_RENDER
 	{
 		createShader(sphereResources.shader, "res/Shaders/Bodies/sphere.vert", "res/Shaders/Bodies/sphere.frag");
 		createShader(boxResources.shader, "res/Shaders/Bodies/box.vert", "res/Shaders/Bodies/box.frag");
+		createShader(polyhedronResources.shader, "res/Shaders/Bodies/polyhedron.vert", "res/Shaders/Bodies/polyhedron.frag");
 		createShader(simplePointCircleResources.shader, "res/Shaders/Bodies/circle_simple.vert", "res/Shaders/Bodies/circle.frag");
 		createShader(hollowCircleResources.shader, "res/Shaders/Bodies/hollow_circle.vert", "res/Shaders/Bodies/hollow_circle.frag");
 		createShader(aabbResources.shader, "res/Shaders/aabb.vert", "res/Shaders/aabb.frag");
@@ -58,6 +59,7 @@ namespace PS_AGONY_RENDER
 	{
 		sphereResources.vao.create();
 		boxResources.vao.create();
+		polyhedronResources.vao.create();
 		simplePointCircleResources.vao.create();
 		hollowCircleResources.vao.create();
 		lineResources.vao.create();
@@ -157,6 +159,51 @@ namespace PS_AGONY_RENDER
 
 		boxResources.vao.bind();
 		glDrawArraysInstanced(GL_TRIANGLES, 0, 36, static_cast<GLsizei>(instances.size()));
+	}
+
+	void ShapeRenderer::writeBuffer(ImmutableBuffer& buffer, const void* data, size_t size)
+	{
+		if (size > buffer.getCapacity())
+		{
+			buffer.create();
+			buffer.allocateStorage(size + (size >> 1), GL_DYNAMIC_STORAGE_BIT);
+		}
+		buffer.write(data, size);
+	}
+
+	void ShapeRenderer::renderPolyhedronShapes(
+		std::span<const PolyhedronVertex> vertices,
+		std::span<const uint16_t> indices,
+		std::span<const PolyhedronInstanceData> instances,
+		std::span<const DrawElementsCommand> commands,
+		const FrameUniforms& frame
+	)
+	{
+		TRACY_SCOPE_N("Render polyhedron shapes");
+
+		if (commands.empty())
+		{
+			return;
+		}
+
+		upload(polyhedronResources, vertices.data(), vertices.size(), sizeof(PolyhedronVertex), 0, {
+			{ 3, offsetof(PolyhedronVertex, x), false }
+			});
+		writeBuffer(polyhedronIndexBuffer, indices.data(), indices.size_bytes());
+		writeBuffer(polyhedronInstanceBuffer, instances.data(), instances.size_bytes());
+		writeBuffer(polyhedronCommandBuffer, commands.data(), commands.size_bytes());
+
+		Shader& shader = polyhedronResources.shader;
+		shader.use();
+		shader.setMat4("viewProjectionMatrix", frame.viewProjection);
+		shader.setVec3("lightDirection", frame.lightDirection.x, frame.lightDirection.y, frame.lightDirection.z);
+
+		polyhedronResources.vao.bind();
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, polyhedronIndexBuffer.getID());
+		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, polyhedronInstanceBuffer.getID());
+		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, polyhedronCommandBuffer.getID());
+		glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_SHORT, nullptr, static_cast<GLsizei>(commands.size()), 0);
+		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
 	}
 
 	void ShapeRenderer::renderSimplePointCircles(std::span<const SimplePointInstanceData> instances, const FrameUniforms& frame)

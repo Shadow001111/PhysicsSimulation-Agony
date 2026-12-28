@@ -1,4 +1,5 @@
 #include "SimulationRenderer.h"
+#include "PS_AGONY3D/Geometry/PolyhedronBuild.h"
 #include "SimulationRenderer_Internal.h"
 
 #include "Common/Profiling/TracyProfiler.h"
@@ -44,6 +45,7 @@ namespace PS_AGONY_RENDER
 		colliders = simulation.objects().getColliders();
 		spheres = simulation.objects().getSpheres();
 		boxes = simulation.objects().getBoxes();
+		polyhedra = simulation.objects().getPolyhedra();
 
 		updateFrameUniforms();
 
@@ -198,6 +200,31 @@ namespace PS_AGONY_RENDER
 		glDisable(GL_DEPTH_TEST);
 	}
 
+	void SimulationRenderer::renderObjectPreview(const CreateParams::Polyhedron& params)
+	{
+		const PhysicsGeometry::PolyhedronBuild build = PhysicsGeometry::buildPolyhedron(params.localVertices, Real(0), std::nullopt);
+		if (!build.ok())
+		{
+			return;
+		}
+
+		updateFrameUniforms();
+
+		const Quat rotation = params.base.rotation;
+		const Vec3 position = params.base.position + rotation * build.trueCenterOfMass;
+
+		clearPolyhedronData();
+		for (const PhysicsGeometry::HullMesh& piece : build.pieces)
+		{
+			const PolyhedronGeometry geometry{ piece };
+			appendPolyhedron(geometry.view(), position, rotation, previewColor, 0);
+		}
+
+		glEnable(GL_DEPTH_TEST);
+		drawPolyhedra();
+		glDisable(GL_DEPTH_TEST);
+	}
+
 	void SimulationRenderer::FoundColliders::build(const ColliderSoAViewer& colliders)
 	{
 		const size_t n = raw.size();
@@ -270,6 +297,10 @@ namespace PS_AGONY_RENDER
 
 		total += getVectorMemoryUsage(sphereInstanceData);
 		total += getVectorMemoryUsage(boxInstanceData);
+		total += getVectorMemoryUsage(polyhedronVertexData);
+		total += getVectorMemoryUsage(polyhedronIndexData);
+		total += getVectorMemoryUsage(polyhedronInstanceData);
+		total += getVectorMemoryUsage(polyhedronCommandData);
 		total += getVectorMemoryUsage(simplePointInstanceData);
 		total += getVectorMemoryUsage(aabbInstanceData);
 		total += getVectorMemoryUsage(lineVertexData);

@@ -150,6 +150,21 @@
     <ClCompile Include="PS_AGONY3D\Solving\SphericalJointSolver.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\BoxPolyhedron.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\PolyhedronPolyhedron.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\SpherePolyhedron.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Geometry\PolyhedronDecomposition.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Objects\SoA\Shapes\PolyhedronSoA.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Broad\BroadPhaseCollisionDetector.h">
@@ -369,6 +384,21 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY3D\Solving\SphericalJointSolver.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\HullCollision.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Geometry\HullQueries.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Geometry\PolyhedronBuild.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Geometry\PolyhedronDecomposition.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Objects\SoA\Shapes\PolyhedronSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

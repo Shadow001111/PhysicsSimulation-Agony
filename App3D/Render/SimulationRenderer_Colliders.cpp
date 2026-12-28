@@ -54,6 +54,7 @@ namespace PS_AGONY_RENDER
 
 		renderSphereColliders(foundColliders.getRange(ColliderShapeType::Sphere), groupColors, transformContext);
 		renderBoxColliders(foundColliders.getRange(ColliderShapeType::Box), groupColors, transformContext);
+		renderPolyhedronColliders(foundColliders.getRange(ColliderShapeType::Polyhedron), groupColors, transformContext);
 	}
 
 	void SimulationRenderer::renderSphereColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext)
@@ -122,6 +123,74 @@ namespace PS_AGONY_RENDER
 			});
 
 		shapeRenderer.renderBoxShapes(boxInstanceData, frameUniforms);
+	}
+
+	void SimulationRenderer::renderPolyhedronColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext)
+	{
+		if (range.colliders.empty())
+		{
+			return;
+		}
+
+		clearPolyhedronData();
+
+		const ColliderPlacer placer = ColliderPlacer::make(colliders, transformContext);
+		const PolyhedronGeometry* ECSTASY_RESTRICT geometryPtr = polyhedra.geometry;
+
+		forEachColliderByGroup(range, groupColors, [&](size_t, DenseIndex collider, uint32_t color)
+			{
+				const ColliderPlacement placement = placer.place(collider);
+				appendPolyhedron(
+					geometryPtr[placement.shapeIndex].view(), placement.position, placement.rotation,
+					color, static_cast<uint32_t>(collider + 1)
+				);
+			});
+
+		drawPolyhedra();
+	}
+
+	void SimulationRenderer::clearPolyhedronData() noexcept
+	{
+		polyhedronVertexData.clear();
+		polyhedronIndexData.clear();
+		polyhedronInstanceData.clear();
+		polyhedronCommandData.clear();
+	}
+
+	void SimulationRenderer::appendPolyhedron(const HullView& hull, const Vec3& position, const Quat& rotation, uint32_t color, uint32_t id)
+	{
+		const uint32_t firstIndex = static_cast<uint32_t>(polyhedronIndexData.size());
+		const int32_t baseVertex = static_cast<int32_t>(polyhedronVertexData.size());
+
+		for (const Vec3& vertex : hull.vertices)
+		{
+			polyhedronVertexData.push_back({ static_cast<float>(vertex.x), static_cast<float>(vertex.y), static_cast<float>(vertex.z) });
+		}
+
+		for (const HullFace face : hull.faces)
+		{
+			const uint8_t* indices = hull.faceIndices + face.firstIndex;
+			for (uint32_t i = 2; i < face.count; i++)
+			{
+				polyhedronIndexData.push_back(indices[0]);
+				polyhedronIndexData.push_back(indices[i - 1]);
+				polyhedronIndexData.push_back(indices[i]);
+			}
+		}
+
+		polyhedronCommandData.push_back({ static_cast<uint32_t>(polyhedronIndexData.size()) - firstIndex, 1, firstIndex, baseVertex, 0 });
+		polyhedronInstanceData.push_back({
+			static_cast<float>(position.x), static_cast<float>(position.y), static_cast<float>(position.z),
+			static_cast<float>(rotation.x), static_cast<float>(rotation.y), static_cast<float>(rotation.z), static_cast<float>(rotation.w),
+			color, id
+			});
+	}
+
+	void SimulationRenderer::drawPolyhedra()
+	{
+		shapeRenderer.renderPolyhedronShapes(
+			polyhedronVertexData, polyhedronIndexData, polyhedronInstanceData, polyhedronCommandData, frameUniforms
+		);
 	}
 
 	void SimulationRenderer::renderColliderAABBs(std::span<const DenseIndex> givenColliders)

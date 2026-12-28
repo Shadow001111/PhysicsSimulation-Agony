@@ -37,6 +37,21 @@ namespace PS_AGONY_EDITOR
 					continue;
 				}
 
+				if (bounds.shapeType == ColliderShapeType::Polyhedron)
+				{
+					const HullView& hull = bounds.polyhedron->view();
+					for (const HullEdge edge : hull.edges)
+					{
+						const auto start = toScreen(bounds.center + bounds.rotation * hull.vertices[edge.vertexA]);
+						const auto end = toScreen(bounds.center + bounds.rotation * hull.vertices[edge.vertexB]);
+						if (start && end)
+						{
+							drawList->AddLine(*start, *end, SELECT_COLOR, 1.5f);
+						}
+					}
+					continue;
+				}
+
 				if (const auto center = toScreen(bounds.center))
 				{
 					const Real depth = glm::dot(bounds.center - viewCamera.position, forward);

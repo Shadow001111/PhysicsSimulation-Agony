@@ -127,6 +127,16 @@ namespace PS_AGONY_EDITOR
 			}
 			break;
 		}
+		case ColliderShapeType::Polyhedron:
+		{
+			ImGui::TextDisabled("Polyhedron vertex editing is not available.");
+			if (dragVec3("Local rotation", Vec3(0), editedVector))
+			{
+				Bridge::setColliderLocalRotation(simulation, collider, info.localRotation * Quat(editedVector));
+				isShapeChanged = true;
+			}
+			break;
+		}
 		case ColliderShapeType::Box:
 		{
 			if (dragVec3("Size", info.halfExtents * Real(2), editedVector, 0.01f, 0.001f, 1000.0f))
@@ -192,7 +202,7 @@ namespace PS_AGONY_EDITOR
 			}
 
 			ImGui::PushID(static_cast<int>(collider.slot));
-			if (ImGui::TreeNodeEx("##collider", flags, "%s #%u", info->shapeType == ColliderShapeType::Box ? "Box" : "Sphere", static_cast<unsigned>(collider.slot)))
+			if (ImGui::TreeNodeEx("##collider", flags, "%s #%u", info->shapeType == ColliderShapeType::Box ? "Box" : info->shapeType == ColliderShapeType::Polyhedron ? "Polyhedron" : "Sphere", static_cast<unsigned>(collider.slot)))
 			{
 				isShapeChanged |= drawColliderEditor(simulation, collider, *info);
 				if (ImGui::Button("Delete collider"))

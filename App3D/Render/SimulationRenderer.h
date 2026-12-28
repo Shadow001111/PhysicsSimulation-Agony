@@ -175,6 +175,10 @@ namespace PS_AGONY_RENDER
 		// CPU-side per-frame draw data, owned here; ShapeRenderer only owns GPU resources.
 		std::vector<ShapeRenderer::SphereInstanceData> sphereInstanceData;
 		std::vector<ShapeRenderer::BoxInstanceData> boxInstanceData;
+		std::vector<ShapeRenderer::PolyhedronVertex> polyhedronVertexData;
+		std::vector<uint16_t> polyhedronIndexData;
+		std::vector<ShapeRenderer::PolyhedronInstanceData> polyhedronInstanceData;
+		std::vector<ShapeRenderer::DrawElementsCommand> polyhedronCommandData;
 		std::vector<ShapeRenderer::SimplePointInstanceData> simplePointInstanceData;
 		std::vector<ShapeRenderer::FloatAABB> aabbInstanceData;
 		std::vector<ShapeRenderer::LineVertex> lineVertexData;
@@ -192,6 +196,7 @@ namespace PS_AGONY_RENDER
 		ColliderSoAViewer colliders;
 		SphereSoAViewer spheres;
 		BoxSoAViewer boxes;
+		PolyhedronSoAViewer polyhedra;
 	public:
 		SimulationRenderer() = default;
 		~SimulationRenderer() = default;
@@ -211,6 +216,7 @@ namespace PS_AGONY_RENDER
 
 		void renderObjectPreview(const CreateParams::Sphere& params);
 		void renderObjectPreview(const CreateParams::Box& params);
+		void renderObjectPreview(const CreateParams::Polyhedron& params);
 
 		Camera3D& getCamera() noexcept { return camera; }
 
@@ -228,6 +234,11 @@ namespace PS_AGONY_RENDER
 
 		void renderSphereColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext);
 		void renderBoxColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext);
+		void renderPolyhedronColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext);
+
+		void clearPolyhedronData() noexcept;
+		void appendPolyhedron(const HullView& hull, const Vec3& position, const Quat& rotation, uint32_t color, uint32_t id);
+		void drawPolyhedra();
 
 		void renderColliderAABBs(std::span<const DenseIndex> givenColliders);
 		void renderLeafAABBs(std::span<const AABB> aabbs, const glm::vec3& color);

@@ -186,13 +186,13 @@ namespace PS_AGONY3D
 			const Vec3 edgeU = axesInc[incU] * halfInc[incU];
 			const Vec3 edgeV = axesInc[incV] * halfInc[incV];
 
-			ClipVertex polygonA[MAX_CLIPPED_VERTICES] = {
+			ClipVertex polygonA[8] = {
 				{ faceCenter + edgeU + edgeV, 0, 0 },
 				{ faceCenter - edgeU + edgeV, 1, 1 },
 				{ faceCenter - edgeU - edgeV, 2, 2 },
 				{ faceCenter + edgeU - edgeV, 3, 3 }
 			};
-			ClipVertex polygonB[MAX_CLIPPED_VERTICES];
+			ClipVertex polygonB[8];
 
 			// Clip against the side planes of the reference face.
 			const int refU = (refAxis + 1) % 3;
@@ -200,14 +200,14 @@ namespace PS_AGONY3D
 			const Vec3 sideU = axesRef[refU] * halfRef[refU];
 			const Vec3 sideV = axesRef[refV] * halfRef[refV];
 
-			uint32_t count = clipPolygon(polygonA, 4, polygonB, refFaceCenter + sideU, -axesRef[refU], 0);
-			count = clipPolygon(polygonB, count, polygonA, refFaceCenter - sideU, axesRef[refU], 1);
-			count = clipPolygon(polygonA, count, polygonB, refFaceCenter + sideV, -axesRef[refV], 2);
-			count = clipPolygon(polygonB, count, polygonA, refFaceCenter - sideV, axesRef[refV], 3);
+			uint32_t count = clipPolygon<4>(polygonA, 4, polygonB, refFaceCenter + sideU, -axesRef[refU], 0);
+			count = clipPolygon<4>(polygonB, count, polygonA, refFaceCenter - sideU, axesRef[refU], 1);
+			count = clipPolygon<4>(polygonA, count, polygonB, refFaceCenter + sideV, -axesRef[refV], 2);
+			count = clipPolygon<4>(polygonB, count, polygonA, refFaceCenter - sideV, axesRef[refV], 3);
 
 			// Keep points below the reference face.
-			Vec3 candidates[MAX_CLIPPED_VERTICES];
-			uint32_t candidateIds[MAX_CLIPPED_VERTICES];
+			Vec3 candidates[8];
+			uint32_t candidateIds[8];
 			uint32_t candidateCount = 0;
 			const Real refPlaneDist = glm::dot(refFaceCenter, refNormal);
 			const uint32_t contactIdBase = bestAxis << 8;
@@ -222,52 +222,8 @@ namespace PS_AGONY3D
 			}
 			if (candidateCount == 0) continue;
 
-			uint32_t selected[MAX_CONTACTS_PER_MANIFOLD] = { 0, 1, 2, 3 };
-			uint32_t contactCount = candidateCount;
-			if (candidateCount > MAX_CONTACTS_PER_MANIFOLD)
-			{
-				// Deepest point, the farthest from it, then the largest area on each side of that line.
-				uint32_t first = 0;
-				for (uint32_t i = 1; i < candidateCount; i++)
-				{
-					if (glm::dot(candidates[i], refNormal) < glm::dot(candidates[first], refNormal) - SAT_EPSILON) first = i;
-				}
-
-				uint32_t second = first;
-				Real farthest = 0;
-				for (uint32_t i = 0; i < candidateCount; i++)
-				{
-					const Vec3 delta = candidates[i] - candidates[first];
-					if (glm::dot(delta, delta) > farthest)
-					{
-						farthest = glm::dot(delta, delta);
-						second = i;
-					}
-				}
-
-				uint32_t third = first, fourth = first;
-				Real maxArea = 0, minArea = 0;
-				for (uint32_t i = 0; i < candidateCount; i++)
-				{
-					const Real area = glm::dot(glm::cross(candidates[second] - candidates[first], candidates[i] - candidates[first]), refNormal);
-					if (area > maxArea)
-					{
-						maxArea = area;
-						third = i;
-					}
-					if (area < minArea)
-					{
-						minArea = area;
-						fourth = i;
-					}
-				}
-
-				contactCount = 0;
-				selected[contactCount++] = first;
-				if (second != first) selected[contactCount++] = second;
-				if (third != first) selected[contactCount++] = third;
-				if (fourth != first) selected[contactCount++] = fourth;
-			}
+			uint32_t selected[MAX_CONTACTS_PER_MANIFOLD];
+			const uint32_t contactCount = reduceContacts(candidates, candidateCount, refNormal, selected);
 
 			Vec3 contactPoints[MAX_CONTACTS_PER_MANIFOLD]{};
 			uint32_t contactIds[MAX_CONTACTS_PER_MANIFOLD]{};

@@ -25,8 +25,10 @@ namespace PS_AGONY3D
 		std::optional<DenseIndex> createBody(const CreateParams::Body& params) { return sceneEditor.createBody(params); }
 		std::optional<DenseIndex> createSphereCollider(const CreateParams::SphereCollider& params) { return sceneEditor.createSphereCollider(params); }
 		std::optional<DenseIndex> createBoxCollider(const CreateParams::BoxCollider& params) { return sceneEditor.createBoxCollider(params); }
+		std::optional<PolyhedronColliderCreateResult> createPolyhedronCollider(const CreateParams::PolyhedronCollider& params) { return sceneEditor.createPolyhedronCollider(params); }
 		std::optional<DenseIndex> createSphere(const CreateParams::Sphere& params) { return sceneEditor.createSphere(params); }
 		std::optional<DenseIndex> createBox(const CreateParams::Box& params) { return sceneEditor.createBox(params); }
+		std::optional<DenseIndex> createPolyhedron(const CreateParams::Polyhedron& params) { return sceneEditor.createPolyhedron(params); }
 
 		// Persistent handles. Valid across swap-and-pop; stale after destroy (generation bump).
 		// Dense indices are only stable until the next create/destroy; handles survive it.
@@ -53,6 +55,7 @@ namespace PS_AGONY3D
 		std::optional<Handle> createBodyH(const CreateParams::Body& params) { return toBodyHandle(sceneEditor.createBody(params)); }
 		std::optional<Handle> createSphereH(const CreateParams::Sphere& params) { return toBodyHandle(sceneEditor.createSphere(params)); }
 		std::optional<Handle> createBoxH(const CreateParams::Box& params) { return toBodyHandle(sceneEditor.createBox(params)); }
+		std::optional<Handle> createPolyhedronH(const CreateParams::Polyhedron& params) { return toBodyHandle(sceneEditor.createPolyhedron(params)); }
 		std::optional<Handle> createSphereColliderH(const CreateParams::SphereCollider& params) { return toColliderHandle(sceneEditor.createSphereCollider(params)); }
 		std::optional<Handle> createBoxColliderH(const CreateParams::BoxCollider& params) { return toColliderHandle(sceneEditor.createBoxCollider(params)); }
 
@@ -76,12 +79,14 @@ namespace PS_AGONY3D
 		void setColliderMaterial(Handle collider, MaterialIndex materialIndex) { sceneEditor.queueColliderMaterial(collider, materialIndex); }
 		void setSphereRadius(Handle collider, Real radius) { sceneEditor.queueSphereRadius(collider, radius); }
 		void setBoxSize(Handle collider, const Vec3& size) { sceneEditor.queueBoxSize(collider, size); }
+		bool setPolyhedronShape(Handle collider, std::span<const Vec3> localVertices) { return sceneEditor.queueColliderPolyhedron(collider, localVertices); }
 
 		// Viewers.
 		BodySoAViewer getBodies() const noexcept { return BodySoAViewer(objectStorage.bodies); }
 		ColliderSoAViewer getColliders() const noexcept { return ColliderSoAViewer(objectStorage.colliders); }
 		SphereSoAViewer getSpheres() const noexcept { return SphereSoAViewer(objectStorage.spheres); }
 		BoxSoAViewer getBoxes() const noexcept { return BoxSoAViewer(objectStorage.boxes); }
+		PolyhedronSoAViewer getPolyhedra() const noexcept { return PolyhedronSoAViewer(objectStorage.polyhedra); }
 
 		std::optional<BodyData> getBodyData(DenseIndex index) const noexcept
 		{

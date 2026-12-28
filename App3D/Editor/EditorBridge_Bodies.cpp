@@ -79,4 +79,9 @@ namespace PS_AGONY_EDITOR::Bridge
 	{
 		return simulation.objects().createBoxH(params);
 	}
+
+	std::optional<Handle> createPolyhedron(Simulation& simulation, const CreateParams::Polyhedron& params)
+	{
+		return simulation.objects().createPolyhedronH(params);
+	}
 }

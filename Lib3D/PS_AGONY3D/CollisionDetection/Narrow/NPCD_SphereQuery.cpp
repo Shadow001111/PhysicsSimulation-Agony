@@ -1,6 +1,8 @@
 ﻿#include "NarrowPhaseCollisionDetector.h"
 #include "Constants.h"
 
+#include "PS_AGONY3D/Geometry/HullQueries.h"
+
 #include "Ecstasy/Core/Portability.h"
 
 #include <cmath>
@@ -71,5 +73,20 @@ namespace PS_AGONY3D
 		const Real distInside = std::fmin(Real(0), maxD);
 
 		return distInside + distOutside;
+	}
+
+	__forceinline Real NarrowPhaseCollisionDetector::sdfPolyhedron(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const
+	{
+		const Vec3 colliderPos = { colliders.worldPosX[collider], colliders.worldPosY[collider], colliders.worldPosZ[collider] };
+		const HullView& hull = polyhedra.geometry[shape].view();
+
+		const Vec3 localPosition = glm::conjugate(colliders.worldRotation[collider]) * (position - colliderPos);
+
+		uint32_t faceIndex;
+		const Real separation = findMaxSeparation(hull, localPosition, faceIndex);
+		if (separation <= Real(0)) return separation;
+		if (separation >= radius) return NO_HIT;
+
+		return std::sqrt(findClosestPoint(hull, localPosition).squaredDistance);
 	}
 }

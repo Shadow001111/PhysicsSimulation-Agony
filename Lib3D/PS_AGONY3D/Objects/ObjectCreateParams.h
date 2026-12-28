@@ -4,6 +4,17 @@
 #include "Common/HandleTable.h"
 
 #include <optional>
+#include <span>
+#include <vector>
+
+namespace PS_AGONY3D
+{
+	// A hull over the limits is split into several convex colliders on the same body.
+	struct PolyhedronColliderCreateResult
+	{
+		std::vector<DenseIndex> colliderIndices;
+	};
+}
 
 namespace PS_AGONY3D::CreateParams
 {
@@ -40,6 +51,13 @@ namespace PS_AGONY3D::CreateParams
 		Vec3 size{ 0 };
 	};
 
+	struct PolyhedronCollider
+	{
+		Collider base;
+		const Vec3* localVertices = nullptr;
+		size_t verticesCount = 0;
+	};
+
 	struct Sphere
 	{
 		Body base;
@@ -50,5 +68,11 @@ namespace PS_AGONY3D::CreateParams
 	{
 		Body base;
 		Vec3 size{ 0 };
+	};
+
+	struct Polyhedron
+	{
+		Body base;
+		std::span<const Vec3> localVertices;
 	};
 }

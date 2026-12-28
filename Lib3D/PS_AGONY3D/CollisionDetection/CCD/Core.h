@@ -1,5 +1,6 @@
 #pragma once
 #include "Common.h"
+#include "PS_AGONY3D/Geometry/HullQueries.h"
 
 namespace PS_AGONY3D::CcdDetail
 {
@@ -124,6 +125,65 @@ namespace PS_AGONY3D::CcdDetail
 		return result;
 	}
 
+	// Ray against the side of the cylinder around a segment. The start must be outside.
+	__forceinline Real castSegmentSide(Vec3 start, Vec3 delta, Vec3 segmentStart, Vec3 segmentEnd, Real radius, Real bestTime)
+	{
+		const Vec3 axis = segmentEnd - segmentStart;
+		const Real squaredLength = glm::dot(axis, axis);
+		const Vec3 relative = start - segmentStart;
+		const Vec3 sideStart = relative - axis * (glm::dot(relative, axis) / squaredLength);
+		const Vec3 sideDelta = delta - axis * (glm::dot(delta, axis) / squaredLength);
+
+		const Real a = glm::dot(sideDelta, sideDelta);
+		const Real b = glm::dot(sideStart, sideDelta);
+		const Real c = glm::dot(sideStart, sideStart) - radius * radius;
+		if (c <= Real(0) || b >= Real(0)) return NO_HIT;
+
+		const Real discriminant = b * b - a * c;
+		if (discriminant < Real(0)) return NO_HIT;
+
+		const Real time = c / (std::sqrt(discriminant) - b);
+		const Real along = glm::dot(relative + delta * time, axis);
+		return time < bestTime && along >= Real(0) && along <= squaredLength ? time : NO_HIT;
+	}
+
+	// Ray against the hull grown by 'radius' (rounded hull).
+	inline Real castHull(const HullView& hull, Vec3 start, Vec3 delta, Real deltaSquaredLength, Real radius, Real bestTime, Real skin)
+	{
+		// Start inside: the direction out of the hull decides.
+		uint32_t startFace;
+		const Real separation = findMaxSeparation(hull, start, startFace);
+		if (separation <= Real(0))
+		{
+			return glm::dot(hull.planes[startFace].normal, delta) < -skin ? Real(0) : NO_HIT;
+		}
+		if (separation <= radius)
+		{
+			const HullClosestPoint closest = findClosestPoint(hull, start);
+			if (closest.squaredDistance <= radius * radius)
+			{
+				return glm::dot(start - closest.point, delta) < -skin * std::sqrt(closest.squaredDistance) ? Real(0) : NO_HIT;
+			}
+		}
+
+		Real entryTime;
+		uint32_t entryFace;
+		if (!clipRayByPlanes(hull, start, delta, radius, bestTime, entryTime, entryFace)) return NO_HIT;
+		if (entryTime > Real(0) && isInsideFace(hull, entryFace, start + delta * entryTime)) return entryTime; // Face region.
+
+		// Edge or corner region.
+		Real result = NO_HIT;
+		for (const HullEdge edge : hull.edges)
+		{
+			result = std::fmin(result, castSegmentSide(start, delta, hull.vertices[edge.vertexA], hull.vertices[edge.vertexB], radius, bestTime));
+		}
+		for (const Vec3& vertex : hull.vertices)
+		{
+			result = std::fmin(result, castSphere(start - vertex, delta, deltaSquaredLength, radius, bestTime, NO_INSIDE_HIT));
+		}
+		return result;
+	}
+
 	// Earliest hit time of the core against static or sleeping collider 'colliderIndex'. Only hits earlier than 'bestTime' matter.
 	inline Real castCore(
 		const StaticShapes& shapes, DenseIndex colliderIndex,
@@ -152,6 +212,9 @@ namespace PS_AGONY3D::CcdDetail
 			result = castBox(startLocal, deltaLocal, deltaSquaredLength, halfExtents, coreRadius, bestTime, skin);
 			break;
 		}
+		case ColliderShapeType::Polyhedron:
+			result = castHull(shapes.polyhedra[shapeIndex].view(), startLocal, deltaLocal, deltaSquaredLength, coreRadius, bestTime, skin);
+			break;
 		}
 		return result;
 	}

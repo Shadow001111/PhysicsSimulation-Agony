@@ -21,6 +21,7 @@ namespace PS_AGONY3D
 	using namespace PS_AGONY_COMMON;
 
 	// Instant snapshot of a collider and its shape. Only the fields of its shapeType are meaningful.
+	// 'polyhedron' points into SoA storage: valid only until the next create/destroy/flush.
 	struct ColliderData
 	{
 		Handle bodyHandle{};
@@ -34,6 +35,7 @@ namespace PS_AGONY3D
 		Real eventThreshold{ 0 };
 		Real radius{ 0 }; // Sphere.
 		Vec3 halfExtents{ 0 }; // Box.
+		const PolyhedronGeometry* polyhedron = nullptr; // Polyhedron.
 	};
 
 	class SceneEditor
@@ -43,6 +45,7 @@ namespace PS_AGONY3D
 		ColliderSoA& colliders;
 		SphereSoA& spheres;
 		BoxSoA& boxes;
+		PolyhedronSoA& polyhedra;
 		bool& spatialDirty;
 
 		const MaterialManager& materialManager;
@@ -83,9 +86,11 @@ namespace PS_AGONY3D
 		// Returns std::nullopt if the body handle is stale.
 		std::optional<DenseIndex> createSphereCollider(const CreateParams::SphereCollider& params);
 		std::optional<DenseIndex> createBoxCollider(const CreateParams::BoxCollider& params);
+		std::optional<PolyhedronColliderCreateResult> createPolyhedronCollider(const CreateParams::PolyhedronCollider& params);
 
 		std::optional<DenseIndex> createSphere(const CreateParams::Sphere& params);
 		std::optional<DenseIndex> createBox(const CreateParams::Box& params);
+		std::optional<DenseIndex> createPolyhedron(const CreateParams::Polyhedron& params);
 
 		// Destroys a body and cascade-deletes every collider/constraint attached to it.
 		// Not safe for callbacks.
@@ -141,6 +146,8 @@ namespace PS_AGONY3D
 		// Does nothing if the collider's shape type differs. Mass/inertia are NOT touched.
 		void queueSphereRadius(Handle collider, Real radius);
 		void queueBoxSize(Handle collider, const Vec3& size);
+		// Validated now (hull of the points within polyhedron limits); false = nothing queued.
+		bool queueColliderPolyhedron(Handle collider, std::span<const Vec3> localVertices);
 
 		// Applies and clears the queue. Must not run during collision-event dispatch or solving.
 		void flushCommands();
@@ -175,6 +182,11 @@ namespace PS_AGONY3D
 		DenseIndex createColliderInternal(
 			DenseIndex bodyIndex, const Vec3& localOffset, const Quat& localRotation,
 			MaterialIndex materialIndex, ColliderShapeType shapeType, DenseIndex shapeIndex
+		);
+		// Appends a single convex-polyhedron collider (assumed within limits) to bodyIndex.
+		DenseIndex createConvexPolyhedronColliderInternal(
+			DenseIndex bodyIndex, Vec3 localOffset, const Quat& localRotation,
+			MaterialIndex materialIndex, PhysicsGeometry::HullMesh mesh
 		);
 		// Removes a single collider (and its shape-SoA entry) from bodyIndex's owned list.
 		void destroyColliderInternal(DenseIndex bodyIndex, DenseIndex colliderIndex);

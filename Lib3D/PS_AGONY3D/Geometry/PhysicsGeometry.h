@@ -1,5 +1,6 @@
 #pragma once
 #include "PS_AGONY3D/Types/SymmetricMat3.h"
+#include "PS_AGONY3D/Objects/SoA/Shapes/PolyhedronSoA.h"
 
 namespace PS_AGONY3D::PhysicsGeometry
 {
@@ -10,4 +11,18 @@ namespace PS_AGONY3D::PhysicsGeometry
 	SymmetricMat3 calculateBoxInertia(Real mass, Real width, Real height, Real depth, const Vec3& centerOfMass) noexcept;
 
 	Real calculateBoxVolume(Real width, Real height, Real depth) noexcept;
+
+	struct PolyhedronMassProperties
+	{
+		Real volume = 0;
+		Vec3 centroid{ 0 };
+		SymmetricMat3 inertia{}; // Unit density, about the centroid.
+	};
+
+	PolyhedronMassProperties calculatePolyhedronMassProperties(const HullMesh& mesh) noexcept;
+	PolyhedronMassProperties calculatePolyhedronMassProperties(const PolyhedronGeometry& geometry) noexcept;
+
+	// Radii about the local origin, which must be inside.
+	Real calculatePolyhedronInnerRadius(const PolyhedronGeometry& geometry) noexcept;
+	Real calculatePolyhedronOuterRadius(const PolyhedronGeometry& geometry) noexcept;
 }

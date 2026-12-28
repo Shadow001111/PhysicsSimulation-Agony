@@ -22,7 +22,8 @@ namespace PS_AGONY_EDITOR
 	{
 	public:
 		enum class Tool : uint8_t { Select, Create, Constraint, Materials };
-		enum class CreateShape : uint8_t { Sphere, Box };
+		enum class CreateShape : uint8_t { Sphere, Box, Polyhedron };
+		enum class PolyhedronPreset : uint8_t { Tetrahedron, Octahedron, Dodecahedron, Icosahedron, Prism, RandomHull };
 		enum class DragMode : uint8_t { None, Holder };
 
 		void update(GLFWwindow* window, Simulation& simulation, PS_AGONY_RENDER::SimulationRenderer& renderer, Real deltaTime);
@@ -70,6 +71,12 @@ namespace PS_AGONY_EDITOR
 		CreateShape createShape = CreateShape::Sphere;
 		float shapeRadius = 0.5f;
 		float boxSize[3] = { 1.0f, 1.0f, 1.0f };
+		PolyhedronPreset polyhedronPreset = PolyhedronPreset::Icosahedron;
+		int prismSides = 6;
+		float prismHeight = 1.0f;
+		int randomPointCount = 16;
+		int randomSeed = 1;
+		std::vector<Vec3> polyhedronVertices;
 		float createRotation[3] = { 0.0f, 0.0f, 0.0f }; // Euler angles, radians.
 		float createMass = 1.0f;
 		bool createStatic = false;
@@ -82,6 +89,7 @@ namespace PS_AGONY_EDITOR
 		Vec3 ghostVelocity{ 0, 0, 0 };
 		CreateParams::Sphere sphereParams;
 		CreateParams::Box boxParams;
+		CreateParams::Polyhedron polyhedronParams;
 
 		// Constraint tool. Settings are kept per constraint type.
 		int constraintTypeIndex = 0;
@@ -128,6 +136,7 @@ namespace PS_AGONY_EDITOR
 		void updateCreate(Simulation& simulation, bool isOverUI);
 		Vec3 findPlacement(Simulation& simulation);
 		void rebuildGhost();
+		void buildPolyhedronVertices();
 		void spawn(Simulation& simulation);
 		void drawCreatePanel(Simulation& simulation);
 

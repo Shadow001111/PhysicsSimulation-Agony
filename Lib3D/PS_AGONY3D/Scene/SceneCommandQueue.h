@@ -2,6 +2,7 @@
 #include "Common/ContainerUtilities.h"
 #include "Common/HandleTable.h"
 #include "Common/Types/FloatingPoint.h"
+#include "PS_AGONY3D/Objects/SoA/Shapes/PolyhedronSoA.h"
 
 #include <array>
 #include <cstdint>
@@ -30,6 +31,7 @@ namespace PS_AGONY3D
 		SetColliderMaterial,
 		SetSphereRadius,
 		SetBoxSize,
+		SetPolyhedronGeometry,
 
 		DestroyConstraint,
 
@@ -44,16 +46,20 @@ namespace PS_AGONY3D
 		SceneCommandType type{};
 		Handle handle{};
 		SceneCommandValues values{};
-		uint32_t index{ 0 }; // Material index or constraint type.
+		uint32_t index{ 0 }; // Material index, constraint type or pending polyhedron slot.
 	};
 
 	// Stores deferred modifications in call order.
 	class SceneCommandQueue
 	{
 		CacheLineAlignedVector<SceneCommand> commands;
+		CacheLineAlignedVector<PolyhedronGeometry> pendingPolyhedra;
 	public:
 		void push(SceneCommandType type, Handle handle, const SceneCommandValues& values = {}, uint32_t index = 0);
 
+		// Validated now (hull of the points within polyhedron limits); false = nothing queued.
+		bool pushPolyhedron(Handle collider, std::span<const Vec3> localVertices);
+		PolyhedronGeometry& getPendingPolyhedron(uint32_t slot) noexcept { return pendingPolyhedra[slot]; }
 		bool empty() const noexcept { return commands.empty(); }
 
 		std::span<const SceneCommand> getCommands() const noexcept { return commands; }

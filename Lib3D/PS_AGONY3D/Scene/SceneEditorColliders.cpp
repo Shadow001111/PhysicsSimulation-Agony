@@ -1,7 +1,10 @@
 #include "SceneEditor.h"
 #include "PS_AGONY3D/Objects/ObjectHelpers.h"
+#include "PS_AGONY3D/Geometry/PolyhedronBuild.h"
+#include "PS_AGONY3D/Limits.h"
 
 #include <cmath>
+#include <iostream>
 
 namespace PS_AGONY3D
 {
@@ -49,6 +52,82 @@ namespace PS_AGONY3D
 
 		const Real minExtent = std::fmin(halfExtents.x, std::fmin(halfExtents.y, halfExtents.z));
 		const Real maxExtent = glm::length(halfExtents);
+		ObjectHelpers::setColliderExtents(colliders, newCollider, minExtent, maxExtent);
+
+		return objectStorage.placeNewCollider(newCollider);
+	}
+
+	std::optional<PolyhedronColliderCreateResult> SceneEditor::createPolyhedronCollider(const CreateParams::PolyhedronCollider& params)
+	{
+		if (params.localVertices == nullptr)
+		{
+			std::cerr << "[AGONY][Simulation::createPolyhedronCollider]: Failed: vertices pointer is nullptr.\n";
+			return std::nullopt;
+		}
+		if (params.verticesCount < MIN_POLYHEDRON_VERTEX_COUNT)
+		{
+			std::cerr << "[AGONY][Simulation::createPolyhedronCollider]: Failed: vertices count is less than four.\n";
+			return std::nullopt;
+		}
+		DenseIndex bodyIndex = findBody(params.base.bodyHandle, "createPolyhedronCollider");
+		if (bodyIndex == Handle::NULL_DENSE_INDEX) return std::nullopt;
+
+		std::optional<PhysicsGeometry::HullMesh> hull = PhysicsGeometry::buildConvexHull({ params.localVertices, params.verticesCount });
+		if (!hull)
+		{
+			std::cerr << "[AGONY][Simulation::createPolyhedronCollider]: Failed: points are flat or degenerate.\n";
+			return std::nullopt;
+		}
+
+		std::vector<PhysicsGeometry::HullMesh> convexPieces = PhysicsGeometry::limitConvexHull(std::move(*hull));
+		if (convexPieces.empty())
+		{
+			std::cerr << "[AGONY][Simulation::createPolyhedronCollider]: Failed: decomposition produced no pieces.\n";
+			return std::nullopt;
+		}
+
+		const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
+		bodyIndex = sleepManager.wakeBody(bodyIndex);
+
+		std::vector<Handle> handles;
+		handles.resize(convexPieces.size());
+		for (size_t i = 0; i < convexPieces.size(); i++)
+		{
+			handles[i] = colliders.handleAtUnchecked(createConvexPolyhedronColliderInternal(
+				bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, std::move(convexPieces[i])
+			));
+		}
+
+		std::vector<DenseIndex> indices;
+		indices.resize(handles.size());
+		for (size_t i = 0; i < handles.size(); i++)
+		{
+			indices[i] = colliders.indexOfUnchecked(handles[i]);
+		}
+		return PolyhedronColliderCreateResult{ std::move(indices) };
+	}
+
+	DenseIndex SceneEditor::createConvexPolyhedronColliderInternal(
+		DenseIndex bodyIndex, Vec3 localOffset, const Quat& localRotation,
+		MaterialIndex materialIndex, PhysicsGeometry::HullMesh mesh
+	)
+	{
+		const DenseIndex newShapeIndex = static_cast<DenseIndex>(polyhedra.getCount());
+
+		// Recenter on the piece centroid and move the shift into localOffset.
+		// Guarantees origin-inside, which CCD relies on (minExtent = in-radius about the origin).
+		const Vec3 centroid = PhysicsGeometry::calculatePolyhedronMassProperties(mesh).centroid;
+		for (Vec3& vertex : mesh.vertices) vertex -= centroid;
+		localOffset += localRotation * centroid;
+
+		PolyhedronGeometry geometry{ mesh };
+		const Real minExtent = PhysicsGeometry::calculatePolyhedronInnerRadius(geometry);
+		const Real maxExtent = PhysicsGeometry::calculatePolyhedronOuterRadius(geometry);
+
+		const DenseIndex newCollider = createColliderInternal(
+			bodyIndex, localOffset, localRotation, materialIndex, ColliderShapeType::Polyhedron, newShapeIndex
+		);
+		polyhedra.append(newCollider, std::move(geometry));
 		ObjectHelpers::setColliderExtents(colliders, newCollider, minExtent, maxExtent);
 
 		return objectStorage.placeNewCollider(newCollider);
@@ -124,6 +203,9 @@ namespace PS_AGONY3D
 			break;
 		case ColliderShapeType::Box:
 			data.halfExtents = Vec3(boxes.halfWidth[shapeIndex], boxes.halfHeight[shapeIndex], boxes.halfDepth[shapeIndex]);
+			break;
+		case ColliderShapeType::Polyhedron:
+			data.polyhedron = &polyhedra.geometry[shapeIndex];
 			break;
 		default:
 			break;

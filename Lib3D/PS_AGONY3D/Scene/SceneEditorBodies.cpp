@@ -2,10 +2,12 @@
 #include "PS_AGONY3D/Objects/ObjectHelpers.h"
 
 #include "PS_AGONY3D/Geometry/PhysicsGeometry.h"
+#include "PS_AGONY3D/Geometry/PolyhedronBuild.h"
 
 #include "Common/Constants.h"
 
 #include <cmath>
+#include <iostream>
 
 namespace PS_AGONY3D
 {
@@ -27,6 +29,8 @@ namespace PS_AGONY3D
 					objects.boxes.halfHeight[shapeIndex] * Real(2),
 					objects.boxes.halfDepth[shapeIndex] * Real(2)
 				);
+			case ColliderShapeType::Polyhedron:
+				return PhysicsGeometry::calculatePolyhedronMassProperties(objects.polyhedra.geometry[shapeIndex]).volume;
 			default:
 				return Real(0);
 			}
@@ -55,6 +59,18 @@ namespace PS_AGONY3D
 					Vec3(0)
 				);
 				SymmetricMat3 inertia = rotateTensor(glm::mat3_cast(objects.colliders.localRotation[colliderIndex]), localInertia);
+				inertia += pointMassInertia(colliderMass, objects.colliders.comOffset[colliderIndex]);
+				return inertia;
+			}
+			case ColliderShapeType::Polyhedron:
+			{
+				// Polyhedra are centroid-centered, so the collider origin is their centroid.
+				const PhysicsGeometry::PolyhedronMassProperties properties =
+					PhysicsGeometry::calculatePolyhedronMassProperties(objects.polyhedra.geometry[shapeIndex]);
+				if (properties.volume <= Real(0)) return SymmetricMat3{};
+
+				SymmetricMat3 inertia = rotateTensor(glm::mat3_cast(objects.colliders.localRotation[colliderIndex]), properties.inertia);
+				inertia *= colliderMass / properties.volume;
 				inertia += pointMassInertia(colliderMass, objects.colliders.comOffset[colliderIndex]);
 				return inertia;
 			}
@@ -108,6 +124,47 @@ namespace PS_AGONY3D
 			.base = { .bodyHandle = bodies.handleAtUnchecked(newBodyIndex), .materialIndex = params.base.materialIndex },
 			.size = size
 			});
+
+		return newBodyIndex;
+	}
+
+	std::optional<DenseIndex> SceneEditor::createPolyhedron(const CreateParams::Polyhedron& params)
+	{
+		if (params.localVertices.data() == nullptr)
+		{
+			std::cerr << "[AGONY][Simulation::createPolyhedron]: Failed to create a polyhedron: Vertices container is nullptr.\n";
+			return std::nullopt;
+		}
+
+		const Real mass = std::fmax(Real(0), params.base.mass);
+
+		// Decompose BEFORE touching storage so a failure leaves no orphan body.
+		PhysicsGeometry::PolyhedronBuild build = PhysicsGeometry::buildPolyhedron(
+			params.localVertices, mass, params.base.centerOfMass
+		);
+		if (!build.ok())
+		{
+			std::cerr << "[AGONY][Simulation::createPolyhedron]: Failed to create a polyhedron: "
+				<< PhysicsGeometry::polyhedronBuildErrorMessage(build.error) << "\n";
+			return std::nullopt;
+		}
+
+		// The hull is centered on the true COM, so the body origin sits there.
+		const Vec3 origin = params.base.position + glm::normalize(params.base.rotation) * build.trueCenterOfMass;
+
+		const DenseIndex newBodyIndex = appendBody(
+			origin, params.base.velocity, params.base.rotation, params.base.angularVelocity,
+			mass, build.inertia, build.neededCenterOfMass
+		);
+
+		const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
+
+		for (PhysicsGeometry::HullMesh& piece : build.pieces)
+		{
+			createConvexPolyhedronColliderInternal(
+				newBodyIndex, Vec3(0), Quat(1, 0, 0, 0), materialIndex, std::move(piece)
+			);
+		}
 
 		return newBodyIndex;
 	}

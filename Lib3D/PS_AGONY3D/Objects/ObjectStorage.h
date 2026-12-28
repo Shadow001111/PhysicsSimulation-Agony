@@ -16,6 +16,7 @@ namespace PS_AGONY3D
 		ColliderSoA colliders;
 		SphereSoA spheres;
 		BoxSoA boxes;
+		PolyhedronSoA polyhedra;
 
 		// Set when colliders are created, destroyed or moved. Cleared once the BVH trees are rebuilt.
 		bool spatialDirty = false;

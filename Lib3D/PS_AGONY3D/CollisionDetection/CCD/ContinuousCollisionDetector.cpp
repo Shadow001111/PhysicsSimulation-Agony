@@ -38,6 +38,7 @@ namespace PS_AGONY3D
 		ColliderSoA& colliders,
 		const SphereSoA& spheres,
 		const BoxSoA& boxes,
+		const PolyhedronSoA& polyhedra,
 		const BvhTree* staticTree,
 		const BvhTree* sleepingTree
 	)
@@ -63,7 +64,8 @@ namespace PS_AGONY3D
 			colliders.maxExtent.data(),
 			colliders.shapeType.data(), colliders.shapeIndex.data(),
 			spheres.radius.data(),
-			boxes.halfWidth.data(), boxes.halfHeight.data(), boxes.halfDepth.data()
+			boxes.halfWidth.data(), boxes.halfHeight.data(), boxes.halfDepth.data(),
+			polyhedra.geometry.data()
 		};
 
 		const CcdDetail::StaticSweepData sweepData = {
@@ -102,6 +104,10 @@ namespace PS_AGONY3D
 				TRACY_SCOPE_N("CCD: Boxes");
 				processCheap(PASS(boxes));
 			}
+			{
+				TRACY_SCOPE_N("CCD: Polyhedra");
+				processCheap(PASS(polyhedra));
+			}
 		}
 		else
 		{
@@ -112,6 +118,10 @@ namespace PS_AGONY3D
 			{
 				TRACY_SCOPE_N("CCD: Boxes");
 				processExact<ColliderShapeType::Box>(PASS(boxes));
+			}
+			{
+				TRACY_SCOPE_N("CCD: Polyhedra");
+				processExact<ColliderShapeType::Polyhedron>(PASS(polyhedra));
 			}
 		}
 		#undef PASS

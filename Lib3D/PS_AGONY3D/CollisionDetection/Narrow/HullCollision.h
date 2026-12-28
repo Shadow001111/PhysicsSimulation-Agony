@@ -1,0 +1,212 @@
+#pragma once
+#include "NarrowPhaseCollisionDetector.h"
+#include "Constants.h"
+#include "HelperMethods.h"
+
+#include "PS_AGONY3D/Geometry/HullQueries.h"
+
+#include <cmath>
+#include <limits>
+
+namespace PS_AGONY3D
+{
+	constexpr uint32_t HULL_EDGE_CONTACT_TAG = 0x40000000u;
+
+	// Face of 'reference' with the largest separation from 'other'. Stops at the first separating one.
+	inline Real queryFaces(const HullView& reference, const HullView& other, uint32_t& faceOut)
+	{
+		Real maxSeparation = -std::numeric_limits<Real>::max();
+		faceOut = 0;
+		for (uint32_t i = 0; i < uint32_t(reference.planes.size()); i++)
+		{
+			const HullPlane& plane = reference.planes[i];
+			const Real separation = minProjection(other, plane.normal) - plane.offset;
+			if (separation > maxSeparation)
+			{
+				maxSeparation = separation;
+				faceOut = i;
+				if (separation > Real(0)) break;
+			}
+		}
+		return maxSeparation;
+	}
+
+	struct EdgeQuery
+	{
+		Real separation = -std::numeric_limits<Real>::max();
+		uint32_t edgeA = 0;
+		uint32_t edgeB = 0;
+		Vec3 normal{ 0 }; // From A to B.
+	};
+
+	// The origin must be inside A.
+	inline EdgeQuery queryEdges(const HullView& hullA, const HullView& hullB)
+	{
+		EdgeQuery result;
+		for (uint32_t i = 0; i < uint32_t(hullA.edges.size()); i++)
+		{
+			const HullEdge edgeA = hullA.edges[i];
+			const Vec3 normalA = hullA.planes[edgeA.faceA].normal;
+			const Vec3 normalB = hullA.planes[edgeA.faceB].normal;
+			const Vec3 pointA = hullA.vertices[edgeA.vertexA];
+			const Vec3 directionA = hullA.vertices[edgeA.vertexB] - pointA;
+
+			for (uint32_t j = 0; j < uint32_t(hullB.edges.size()); j++)
+			{
+				const HullEdge edgeB = hullB.edges[j];
+				if (!isMinkowskiFace(normalA, normalB, -hullB.planes[edgeB.faceA].normal, -hullB.planes[edgeB.faceB].normal)) continue;
+
+				const Vec3 pointB = hullB.vertices[edgeB.vertexA];
+				Vec3 axis = glm::cross(directionA, hullB.vertices[edgeB.vertexB] - pointB);
+				const Real squaredLength = glm::dot(axis, axis);
+				if (squaredLength < ZERO_DIVISION_BOUNDARY_SQUARED) continue;
+
+				axis *= Real(1) / std::sqrt(squaredLength);
+				if (glm::dot(axis, pointA) < Real(0)) axis = -axis;
+
+				const Real separation = glm::dot(axis, pointB - pointA);
+				if (separation > result.separation)
+				{
+					result = { separation, i, j, axis };
+					if (separation > Real(0)) return result;
+				}
+			}
+		}
+		return result;
+	}
+
+	// Both hulls are in the frame of A.
+	inline void collideHulls(
+		DenseIndex indexA, DenseIndex indexB,
+		const HullView& hullA, const HullView& hullB,
+		const Vec3& positionA, const Mat3& rotationA,
+		AppendBuffer<CollisionData>& outCollisionData
+	)
+	{
+		constexpr uint32_t FACE_CAPACITY = MAX_POLYHEDRON_FACE_VERTEX_COUNT;
+
+		uint32_t faceA;
+		const Real separationA = queryFaces(hullA, hullB, faceA);
+		if (separationA > Real(0)) return;
+
+		uint32_t faceB;
+		const Real separationB = queryFaces(hullB, hullA, faceB);
+		if (separationB > Real(0)) return;
+
+		const EdgeQuery edges = queryEdges(hullA, hullB);
+		if (edges.separation > Real(0)) return;
+
+		const bool refIsA = separationB <= separationA + SAT_EPSILON;
+		const Real faceSeparation = refIsA ? separationA : separationB;
+
+		// One has to beat the faces by SAT_EPSILON, so resting hulls keep a face manifold.
+		if (edges.separation > faceSeparation + SAT_EPSILON)
+		{
+			const HullEdge edgeA = hullA.edges[edges.edgeA];
+			const HullEdge edgeB = hullB.edges[edges.edgeB];
+			const Vec3 startA = hullA.vertices[edgeA.vertexA];
+			const Vec3 startB = hullB.vertices[edgeB.vertexA];
+			const Vec3 directionA = hullA.vertices[edgeA.vertexB] - startA;
+			const Vec3 directionB = hullB.vertices[edgeB.vertexB] - startB;
+
+			// Closest points of the two edge segments. The edges are not parallel here.
+			const Vec3 offset = startA - startB;
+			const Real lengthA = glm::dot(directionA, directionA);
+			const Real lengthB = glm::dot(directionB, directionB);
+			const Real mixed = glm::dot(directionA, directionB);
+			const Real offsetOnA = glm::dot(directionA, offset);
+			const Real offsetOnB = glm::dot(directionB, offset);
+			const Real timeA = std::clamp((mixed * offsetOnB - offsetOnA * lengthB) / (lengthA * lengthB - mixed * mixed), Real(0), Real(1));
+			const Real timeB = std::clamp((mixed * timeA + offsetOnB) / lengthB, Real(0), Real(1));
+
+			outCollisionData.emplace_back(
+				indexA, indexB,
+				rotationA * edges.normal,
+				-edges.separation,
+				1,
+				positionA + rotationA * (startB + directionB * timeB), Vec3(), Vec3(), Vec3(),
+				HULL_EDGE_CONTACT_TAG | (edges.edgeA << 8) | edges.edgeB, 0, 0, 0
+			);
+			return;
+		}
+
+		const HullView& reference = refIsA ? hullA : hullB;
+		const HullView& incident = refIsA ? hullB : hullA;
+		const uint32_t refFaceIndex = refIsA ? faceA : faceB;
+		const Vec3 refNormal = reference.planes[refFaceIndex].normal;
+
+		// Incident face: the most anti-parallel one.
+		uint32_t incFaceIndex = 0;
+		Real minDot = std::numeric_limits<Real>::max();
+		for (uint32_t i = 0; i < uint32_t(incident.planes.size()); i++)
+		{
+			const Real dot = glm::dot(incident.planes[i].normal, refNormal);
+			if (dot < minDot)
+			{
+				minDot = dot;
+				incFaceIndex = i;
+			}
+		}
+
+		ClipVertex polygonA[FACE_CAPACITY * 2];
+		ClipVertex polygonB[FACE_CAPACITY * 2];
+		ClipVertex* input = polygonA;
+		ClipVertex* output = polygonB;
+
+		const HullFace incFace = incident.faces[incFaceIndex];
+		uint32_t count = incFace.count;
+		for (uint32_t i = 0; i < count; i++)
+		{
+			input[i] = { incident.vertices[incident.faceIndices[incFace.firstIndex + i]], i, i };
+		}
+
+		// Clip against the side planes of the reference face.
+		const HullFace refFace = reference.faces[refFaceIndex];
+		const uint8_t* refIndices = reference.faceIndices + refFace.firstIndex;
+		Vec3 start = reference.vertices[refIndices[refFace.count - 1]];
+		for (uint32_t i = 0; i < refFace.count && count > 0; i++)
+		{
+			const Vec3 end = reference.vertices[refIndices[i]];
+			count = clipPolygon<FACE_CAPACITY>(input, count, output, start, glm::cross(refNormal, end - start), i);
+			std::swap(input, output);
+			start = end;
+		}
+
+		// Keep points below the reference face.
+		Vec3 candidates[FACE_CAPACITY * 2];
+		uint32_t candidateIds[FACE_CAPACITY * 2];
+		uint32_t candidateCount = 0;
+		const Real refPlaneDist = reference.planes[refFaceIndex].offset;
+		const uint32_t contactIdBase = (refIsA ? 0u : REFERENCE_BODY_TAG) | (refFaceIndex << 18) | (incFaceIndex << 10);
+		for (uint32_t i = 0; i < count; i++)
+		{
+			if (glm::dot(input[i].point, refNormal) <= refPlaneDist + SAT_EPSILON)
+			{
+				candidates[candidateCount] = input[i].point;
+				candidateIds[candidateCount] = contactIdBase | input[i].id;
+				candidateCount++;
+			}
+		}
+		if (candidateCount == 0) return;
+
+		uint32_t selected[MAX_CONTACTS_PER_MANIFOLD];
+		const uint32_t contactCount = reduceContacts(candidates, candidateCount, refNormal, selected);
+
+		Vec3 contactPoints[MAX_CONTACTS_PER_MANIFOLD]{};
+		uint32_t contactIds[MAX_CONTACTS_PER_MANIFOLD]{};
+		for (uint32_t i = 0; i < contactCount; i++)
+		{
+			contactPoints[i] = positionA + rotationA * candidates[selected[i]];
+			contactIds[i] = candidateIds[selected[i]];
+		}
+
+		outCollisionData.emplace_back(
+			indexA, indexB,
+			rotationA * (refIsA ? refNormal : -refNormal),
+			-faceSeparation,
+			contactCount,
+			contactPoints[0], contactPoints[1], contactPoints[2], contactPoints[3],
+			contactIds[0], contactIds[1], contactIds[2], contactIds[3]
+		);
+	}
+}

@@ -1,4 +1,5 @@
 #include "SceneEditor.h"
+#include "PS_AGONY3D/Geometry/PhysicsGeometry.h"
 #include "PS_AGONY3D/Objects/ObjectHelpers.h"
 
 #include <cmath>
@@ -121,6 +122,11 @@ namespace PS_AGONY3D
 	void SceneEditor::queueBoxSize(Handle collider, const Vec3& size)
 	{
 		commandQueue.push(SceneCommandType::SetBoxSize, collider, toValues(size));
+	}
+
+	bool SceneEditor::queueColliderPolyhedron(Handle collider, std::span<const Vec3> localVertices)
+	{
+		return commandQueue.pushPolyhedron(collider, localVertices);
 	}
 
 	void SceneEditor::flushCommands()
@@ -355,6 +361,28 @@ namespace PS_AGONY3D
 			const Real minExtent = std::fmin(halfExtents.x, std::fmin(halfExtents.y, halfExtents.z));
 			const Real maxExtent = glm::length(halfExtents);
 			ObjectHelpers::setColliderExtents(colliders, colliderIndex, minExtent, maxExtent);
+			spatialDirty = true;
+			break;
+		}
+
+		case Type::SetPolyhedronGeometry:
+		{
+			if (shapeType != ColliderShapeType::Polyhedron) break;
+			// Recenter on the centroid so CCD always applies; the shift goes into the collider's local offset,
+			// so the visual placement is unchanged.
+			PolyhedronGeometry& pending = commandQueue.getPendingPolyhedron(command.index);
+			const Vec3 centroid = PhysicsGeometry::calculatePolyhedronMassProperties(pending).centroid;
+			pending.translate(-centroid);
+
+			colliders.localOffset[colliderIndex] += colliders.localRotation[colliderIndex] * centroid;
+			ObjectHelpers::refreshComOffset(bodies, colliders, colliderIndex);
+
+			polyhedra.geometry[shapeIndex] = std::move(pending);
+			ObjectHelpers::setColliderExtents(
+				colliders, colliderIndex,
+				PhysicsGeometry::calculatePolyhedronInnerRadius(polyhedra.geometry[shapeIndex]),
+				PhysicsGeometry::calculatePolyhedronOuterRadius(polyhedra.geometry[shapeIndex])
+			);
 			spatialDirty = true;
 			break;
 		}

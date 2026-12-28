@@ -45,6 +45,30 @@ namespace PS_AGONY_RENDER
 			uint32_t id;
 		};
 
+		struct PolyhedronVertex
+		{
+			float x, y, z;
+		};
+
+		// std430 layout in polyhedron.vert.
+		struct PolyhedronInstanceData
+		{
+			float positionX, positionY, positionZ;
+			float rotationX, rotationY, rotationZ, rotationW;
+			uint32_t color;
+			uint32_t id;
+		};
+
+		// Layout of glMultiDrawElementsIndirect.
+		struct DrawElementsCommand
+		{
+			uint32_t count;
+			uint32_t instanceCount;
+			uint32_t firstIndex;
+			int32_t baseVertex;
+			uint32_t baseInstance;
+		};
+
 		struct SimplePointInstanceData
 		{
 			float positionX, positionY, positionZ;
@@ -94,6 +118,10 @@ namespace PS_AGONY_RENDER
 		// Render resources (GPU-side only; CPU-side instance data is owned by the caller).
 		ShapeRenderResources sphereResources;
 		ShapeRenderResources boxResources;
+		ShapeRenderResources polyhedronResources; // instanceVbo holds the vertices.
+		ImmutableBuffer polyhedronIndexBuffer;
+		ImmutableBuffer polyhedronInstanceBuffer;
+		ImmutableBuffer polyhedronCommandBuffer;
 		ShapeRenderResources simplePointCircleResources;
 		ShapeRenderResources hollowCircleResources;
 		ShapeRenderResources lineResources;
@@ -107,6 +135,14 @@ namespace PS_AGONY_RENDER
 
 		void renderSphereShapes(std::span<const SphereInstanceData> instances, const FrameUniforms& frame);
 		void renderBoxShapes(std::span<const BoxInstanceData> instances, const FrameUniforms& frame);
+		// One command and one instance per polyhedron.
+		void renderPolyhedronShapes(
+			std::span<const PolyhedronVertex> vertices,
+			std::span<const uint16_t> indices,
+			std::span<const PolyhedronInstanceData> instances,
+			std::span<const DrawElementsCommand> commands,
+			const FrameUniforms& frame
+		);
 		void renderSimplePointCircles(std::span<const SimplePointInstanceData> instances, const FrameUniforms& frame);
 		void renderHollowCircleShapes(std::span<const HollowCircleInstanceData> instances, const FrameUniforms& frame);
 		void renderAABBShapes(std::span<const FloatAABB> instances, const glm::vec3& color, const FrameUniforms& frame);
@@ -122,6 +158,8 @@ namespace PS_AGONY_RENDER
 			size_t offset;
 			bool isInteger;
 		};
+
+		static void writeBuffer(ImmutableBuffer& buffer, const void* data, size_t size);
 
 		// Attributes start at location 1. divisor 0 means per vertex data.
 		static void upload(
