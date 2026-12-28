@@ -8,6 +8,10 @@ namespace PS_AGONY3D
 	enum class ConstraintType : ConstraintTypeId
 	{
 		Spring,
+		RevoluteJoint,
+		PrismaticJoint,
+		Motor,
+		SphericalJoint,
 		COUNT
 	};
 }

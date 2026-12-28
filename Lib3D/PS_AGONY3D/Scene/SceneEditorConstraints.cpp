@@ -2,7 +2,8 @@
 
 namespace PS_AGONY3D
 {
-	std::optional<Handle> SceneEditor::createSpring(const SpringConstraintSystem::CreateParams& params)
+	template<class System, class Params>
+	std::optional<Handle> SceneEditor::createConstraint(const Params& params)
 	{
 		if (!bodies.isValid(params.bodyHandleA) || !bodies.isValid(params.bodyHandleB))
 		{
@@ -13,9 +14,34 @@ namespace PS_AGONY3D
 		sleepManager.wakeBody(bodies.indexOfUnchecked(params.bodyHandleA));
 		sleepManager.wakeBody(bodies.indexOfUnchecked(params.bodyHandleB));
 
-		return constraintStorage.create<SpringConstraintSystem>(
+		return constraintStorage.create<System>(
 			bodies, bodies.indexOfUnchecked(params.bodyHandleA), bodies.indexOfUnchecked(params.bodyHandleB), params
 		);
+	}
+
+	std::optional<Handle> SceneEditor::createSpring(const SpringConstraintSystem::CreateParams& params)
+	{
+		return createConstraint<SpringConstraintSystem>(params);
+	}
+
+	std::optional<Handle> SceneEditor::createRevoluteJoint(const RevoluteJointConstraintSystem::CreateParams& params)
+	{
+		return createConstraint<RevoluteJointConstraintSystem>(params);
+	}
+
+	std::optional<Handle> SceneEditor::createPrismaticJoint(const PrismaticJointConstraintSystem::CreateParams& params)
+	{
+		return createConstraint<PrismaticJointConstraintSystem>(params);
+	}
+
+	std::optional<Handle> SceneEditor::createMotor(const MotorConstraintSystem::CreateParams& params)
+	{
+		return createConstraint<MotorConstraintSystem>(params);
+	}
+
+	std::optional<Handle> SceneEditor::createSphericalJoint(const SphericalJointConstraintSystem::CreateParams& params)
+	{
+		return createConstraint<SphericalJointConstraintSystem>(params);
 	}
 
 	void SceneEditor::destroyConstraintInternal(ConstraintType type, DenseIndex constraintIndex)

@@ -126,6 +126,30 @@
     <ClCompile Include="PS_AGONY3D\Objects\SoA\Shapes\BoxSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Constraints\SoA\MotorSoA.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Constraints\SoA\PrismaticJointSoA.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Constraints\SoA\RevoluteJointSoA.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Constraints\SoA\SphericalJointSoA.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Solving\MotorSolver.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Solving\PrismaticJointSolver.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Solving\RevoluteJointSolver.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Solving\SphericalJointSolver.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Broad\BroadPhaseCollisionDetector.h">
@@ -306,6 +330,45 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY3D\Objects\ColliderShapeType.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Constraints\ConstraintSystems\MotorConstraintSystem.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Constraints\ConstraintSystems\PrismaticJointConstraintSystem.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Constraints\ConstraintSystems\RevoluteJointConstraintSystem.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Constraints\ConstraintSystems\SphericalJointConstraintSystem.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Constraints\SoA\MotorSoA.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Constraints\SoA\PrismaticJointSoA.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Constraints\SoA\RevoluteJointSoA.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Constraints\SoA\SphericalJointSoA.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Solving\JointMath.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Solving\MotorSolver.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Solving\PrismaticJointSolver.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Solving\RevoluteJointSolver.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Solving\SphericalJointSolver.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

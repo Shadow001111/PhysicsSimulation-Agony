@@ -260,8 +260,11 @@ namespace PS_AGONY_EDITOR
 		std::optional<Bridge::ConstraintRef> constraintToDestroy;
 		for (const Bridge::ConstraintRef constraint : constraintScratch)
 		{
+			const std::string& name = constraintNames[static_cast<size_t>(constraint.type)];
+
+			ImGui::PushID(static_cast<int>(constraint.type));
 			ImGui::PushID(static_cast<int>(constraint.handle.slot));
-			if (ImGui::TreeNodeEx("##constraint", ImGuiTreeNodeFlags_DefaultOpen, "%s #%u", constraintName.c_str(), static_cast<unsigned>(constraint.handle.slot)))
+			if (ImGui::TreeNodeEx("##constraint", ImGuiTreeNodeFlags_DefaultOpen, "%s #%u", name.c_str(), static_cast<unsigned>(constraint.handle.slot)))
 			{
 				drawConstraintEditor(simulation, constraint);
 				if (ImGui::Button("Destroy"))
@@ -270,6 +273,7 @@ namespace PS_AGONY_EDITOR
 				}
 				ImGui::TreePop();
 			}
+			ImGui::PopID();
 			ImGui::PopID();
 		}
 

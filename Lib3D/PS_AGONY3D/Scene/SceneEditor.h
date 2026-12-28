@@ -98,6 +98,10 @@ namespace PS_AGONY3D
 		// Wakes the touched bodies. Not safe for callbacks or during solving.
 		// nullopt if a body handle is stale.
 		std::optional<Handle> createSpring(const SpringConstraintSystem::CreateParams& params);
+		std::optional<Handle> createRevoluteJoint(const RevoluteJointConstraintSystem::CreateParams& params);
+		std::optional<Handle> createPrismaticJoint(const PrismaticJointConstraintSystem::CreateParams& params);
+		std::optional<Handle> createMotor(const MotorConstraintSystem::CreateParams& params);
+		std::optional<Handle> createSphericalJoint(const SphericalJointConstraintSystem::CreateParams& params);
 
 		void destroyBody(Handle handle);
 		void destroyCollider(Handle handle);
@@ -176,6 +180,9 @@ namespace PS_AGONY3D
 		void destroyColliderInternal(DenseIndex bodyIndex, DenseIndex colliderIndex);
 
 		// Constraints.
+		// Validates and wakes the bodies, then creates the constraint.
+		template<class System, class Params>
+		std::optional<Handle> createConstraint(const Params& params);
 		// Destroys the constraint and wakes its bodies. Not safe during solving.
 		void destroyConstraintInternal(ConstraintType type, DenseIndex constraintIndex);
 

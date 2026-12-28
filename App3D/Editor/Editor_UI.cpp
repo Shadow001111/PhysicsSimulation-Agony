@@ -22,7 +22,7 @@ namespace PS_AGONY_EDITOR
 	// Editor window (toolbar, panel of the active tool, status) and the world overlay.
 	void Editor::drawUI(Simulation& simulation, PS_AGONY_RENDER::SimulationRenderer&)
 	{
-		constraintName = Bridge::getConstraintName(simulation, ConstraintType::Spring);
+		cacheConstraintInfo(simulation);
 		ImGui::SetNextWindowPos(ImVec2(10.0f, 10.0f), ImGuiCond_FirstUseEver);
 		ImGui::SetNextWindowSize(ImVec2(340.0f, 600.0f), ImGuiCond_FirstUseEver);
 		ImGui::Begin("Editor");

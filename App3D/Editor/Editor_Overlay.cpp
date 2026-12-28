@@ -85,6 +85,20 @@ namespace PS_AGONY_EDITOR
 					drawList->AddCircleFilled(*anchorA, 3.5f, CONSTRAINT_COLOR);
 					drawList->AddCircleFilled(*anchorB, 3.5f, CONSTRAINT_COLOR);
 				}
+
+				if (Bridge::getConstraintTraits(constraint.type) & Bridge::TRAIT_AXIS)
+				{
+					// Motors have no anchors: the axis is shown at the driven body.
+					const Vec3 origin = constraint.type == ConstraintType::Motor ?
+						frameB->center : Bridge::localToWorld(*frameA, state->localAnchorA);
+					const Vec3 halfAxis = frameA->rotation * state->localAxisA;
+					const auto axisStart = toScreen(origin - halfAxis);
+					const auto axisEnd = toScreen(origin + halfAxis);
+					if (axisStart && axisEnd)
+					{
+						drawList->AddLine(*axisStart, *axisEnd, HINT_COLOR, 1.5f);
+					}
+				}
 			}
 		}
 	}

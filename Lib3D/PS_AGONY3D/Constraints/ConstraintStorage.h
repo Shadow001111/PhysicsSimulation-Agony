@@ -10,6 +10,10 @@ namespace PS_AGONY3D
 	class ConstraintStorage
 	{
 		SpringConstraintSystem springs;
+		RevoluteJointConstraintSystem revoluteJoints;
+		PrismaticJointConstraintSystem prismaticJoints;
+		MotorConstraintSystem motors;
+		SphericalJointConstraintSystem sphericalJoints;
 
 		ConstraintSystemArray systems{}; // Indexed by ConstraintType, which is also the solving order.
 	public:
@@ -33,7 +37,16 @@ namespace PS_AGONY3D
 		{
 			System& system = getSystem<System>();
 
-			const DenseIndex constraintIndex = system.createAt(bodyIndexA, bodyIndexB, params);
+			// Some systems capture the bodies' current pose.
+			DenseIndex constraintIndex;
+			if constexpr (requires { system.createAt(bodyIndexA, bodyIndexB, params, bodies); })
+			{
+				constraintIndex = system.createAt(bodyIndexA, bodyIndexB, params, bodies);
+			}
+			else
+			{
+				constraintIndex = system.createAt(bodyIndexA, bodyIndexB, params);
+			}
 
 			bodies.addAttachment(bodyIndexA, ConstraintTypeId(System::TYPE), constraintIndex);
 			bodies.addAttachment(bodyIndexB, ConstraintTypeId(System::TYPE), constraintIndex);

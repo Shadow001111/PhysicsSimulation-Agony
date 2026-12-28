@@ -103,7 +103,16 @@ namespace PS_AGONY_EDITOR::Bridge
 	std::optional<PickResult> pickCollider(Simulation& simulation, const Ray& ray);
 	void queryBodiesInFrustum(Simulation& simulation, const std::array<Plane, 6>& planes, QueryScratch& scratch, std::vector<Handle>& out);
 
-	// Constraints.
+	// Constraints. Every type joins two bodies; traits describe what else it has.
+	constexpr uint32_t TRAIT_ANCHORS = 1u << 0;
+	constexpr uint32_t TRAIT_AXIS = 1u << 1;
+	constexpr uint32_t TRAIT_AXIS_B = 1u << 2;
+	constexpr uint32_t TRAIT_REST_LENGTH = 1u << 3;
+	constexpr uint32_t TRAIT_STIFFNESS = 1u << 4;
+	constexpr uint32_t TRAIT_LIMITS = 1u << 5;
+	constexpr uint32_t TRAIT_MOTOR = 1u << 6;
+	constexpr uint32_t TRAIT_REFERENCE_ROTATION = 1u << 7;
+
 	struct ConstraintRef
 	{
 		ConstraintType type;
@@ -114,6 +123,12 @@ namespace PS_AGONY_EDITOR::Bridge
 	{
 		float stiffness = 50.0f;
 		float damping = 0.0f;
+		bool enableLimit = false;
+		float lowerLimit = -1.0f;
+		float upperLimit = 1.0f;
+		float targetSpeed = 1.0f;
+		float maxTorque = 100.0f;
+		float axis[3] = { 0.0f, 0.0f, 1.0f }; // World space.
 	};
 
 	struct ConstraintState
@@ -125,15 +140,27 @@ namespace PS_AGONY_EDITOR::Bridge
 		Real restLength = 0;
 		Real stiffness = 0;
 		Real damping = 0;
+		Vec3 localAxisA{ 1, 0, 0 };
+		Vec3 localAxisB{ 1, 0, 0 };
+		bool enableLimit = false;
+		Real lowerLimit = 0;
+		Real upperLimit = 0;
+		Real targetSpeed = 0;
+		Real maxTorque = 0;
+		Real accumulatedImpulse = 0;
 	};
 
 	enum class ConstraintCreateResult : uint8_t { Created, StaleBody, SameBody, Failed };
 
 	std::string getConstraintName(Simulation& simulation, ConstraintType type);
+	uint32_t getConstraintTraits(ConstraintType type);
+	ConstraintSettings getDefaultConstraintSettings(ConstraintType type);
 
-	// Spring rest length is derived from the anchors.
+	// Spring rest length is derived from the anchors. Prismatic axis points from the first anchor to the second,
+	// falling back to settings.axis; hinge and motor axes are settings.axis.
 	ConstraintCreateResult createConstraint(
 		Simulation& simulation,
+		ConstraintType type,
 		Handle bodyA,
 		Vec3 localAnchorA,
 		Handle bodyB,
@@ -148,6 +175,13 @@ namespace PS_AGONY_EDITOR::Bridge
 	void setConstraintRestLength(Simulation& simulation, ConstraintRef constraint, Real restLength);
 	void setConstraintStiffness(Simulation& simulation, ConstraintRef constraint, Real stiffness);
 	void setConstraintDamping(Simulation& simulation, ConstraintRef constraint, Real damping);
+	void setConstraintAxisA(Simulation& simulation, ConstraintRef constraint, Vec3 axis);
+	void setConstraintAxisB(Simulation& simulation, ConstraintRef constraint, Vec3 axis);
+	void setConstraintLimits(Simulation& simulation, ConstraintRef constraint, Real lowerLimit, Real upperLimit);
+	void setConstraintLimitEnabled(Simulation& simulation, ConstraintRef constraint, bool isEnabled);
+	void setConstraintTargetSpeed(Simulation& simulation, ConstraintRef constraint, Real targetSpeed);
+	void setConstraintMaxTorque(Simulation& simulation, ConstraintRef constraint, Real maxTorque);
+	void resetConstraintReferenceRotation(Simulation& simulation, ConstraintRef constraint);
 	void destroyConstraint(Simulation& simulation, ConstraintRef constraint);
 
 	// Materials.

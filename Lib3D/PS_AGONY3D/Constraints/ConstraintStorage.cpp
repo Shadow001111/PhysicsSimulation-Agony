@@ -11,6 +11,10 @@ namespace PS_AGONY3D
 				systems[size_t(system.getType())] = &system;
 			};
 		registerSystem(springs);
+		registerSystem(revoluteJoints);
+		registerSystem(prismaticJoints);
+		registerSystem(motors);
+		registerSystem(sphericalJoints);
 	}
 
 	void ConstraintStorage::destroy(BodySoA& bodies, ConstraintType type, DenseIndex constraintIndex)

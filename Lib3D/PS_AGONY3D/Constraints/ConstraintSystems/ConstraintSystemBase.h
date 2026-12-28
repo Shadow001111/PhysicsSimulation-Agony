@@ -104,6 +104,24 @@ namespace PS_AGONY3D
 			commands.clear();
 		}
 
+		// Normalizes in place; false if the axis is (near) zero-length.
+		static bool normalizeAxis(Vec3& axis) noexcept
+		{
+			const Real lengthSquared = glm::dot(axis, axis);
+			if (!(lengthSquared > Real(1e-12)))
+			{
+				return false;
+			}
+			axis /= glm::sqrt(lengthSquared);
+			return true;
+		}
+
+		// Normalized axis, or (1, 0, 0) if zero-length.
+		static Vec3 sanitizeAxis(Vec3 axis) noexcept
+		{
+			return normalizeAxis(axis) ? axis : Vec3(1, 0, 0);
+		}
+
 		// Appends a constraint (body indices first in args). Returns its dense index.
 		template<class... Args>
 		DenseIndex createImpl(Args&&... args)

@@ -29,6 +29,8 @@ namespace PS_AGONY_EDITOR
 		void drawUI(Simulation& simulation, PS_AGONY_RENDER::SimulationRenderer& renderer);
 		void renderPreview(PS_AGONY_RENDER::SimulationRenderer& renderer);
 	private:
+		static constexpr size_t CONSTRAINT_TYPE_COUNT = static_cast<size_t>(ConstraintType::COUNT);
+
 		Tool tool = Tool::Select;
 
 		// Frame cache.
@@ -81,12 +83,15 @@ namespace PS_AGONY_EDITOR
 		CreateParams::Sphere sphereParams;
 		CreateParams::Box boxParams;
 
-		// Constraint tool.
+		// Constraint tool. Settings are kept per constraint type.
+		int constraintTypeIndex = 0;
 		bool hasFirstAnchor = false;
 		Handle firstBody{};
 		Vec3 firstLocalAnchor{ 0, 0, 0 };
-		Bridge::ConstraintSettings constraintSettings;
-		std::string constraintName;
+		Bridge::ConstraintSettings constraintSettings[CONSTRAINT_TYPE_COUNT];
+		std::string constraintNames[CONSTRAINT_TYPE_COUNT];
+		std::string constraintCombo; // Null-separated, for ImGui::Combo.
+		bool isConstraintInfoCached = false;
 
 		// Inspector.
 		float lastDynamicMass = 1.0f;
@@ -127,6 +132,8 @@ namespace PS_AGONY_EDITOR
 		void drawCreatePanel(Simulation& simulation);
 
 		// Constraint tool.
+		ConstraintType currentConstraintType() const;
+		void cacheConstraintInfo(Simulation& simulation);
 		void updateConstraint(Simulation& simulation, bool isOverUI);
 		void createConstraint(Simulation& simulation, Handle bodyB, const Vec3& localAnchorB);
 		void drawConstraintPanel();
