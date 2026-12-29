@@ -131,8 +131,10 @@
     <ClInclude Include="Scenes\ConstraintBridges.h" />
     <ClInclude Include="Scenes\FlatPyramid.h" />
     <ClInclude Include="Scenes\LargeWorld.h" />
+    <ClInclude Include="Scenes\Prefabs\Tank.h" />
     <ClInclude Include="Scenes\Shared.h" />
     <ClInclude Include="Scenes\StackedPyramid.h" />
+    <ClInclude Include="Scenes\Tank.h" />
     <ClInclude Include="Threading.h" />
     <ClInclude Include="Windowed.h" />
   </ItemGroup>
