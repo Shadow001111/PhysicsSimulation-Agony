@@ -127,6 +127,8 @@
     <ClInclude Include="Render\SimulationRenderer_Internal.h" />
     <ClInclude Include="Scenes.h" />
     <ClInclude Include="Scenes\CircularTrain.h" />
+    <ClInclude Include="Scenes\Dzhanibekov.h" />
+    <ClInclude Include="Scenes\Gallery.h" />
     <ClInclude Include="Scenes\Prefabs\Car.h" />
     <ClInclude Include="Scenes\CarRamp.h" />
     <ClInclude Include="Scenes\ConstraintBridges.h" />

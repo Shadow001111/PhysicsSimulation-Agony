@@ -7,6 +7,8 @@
 #include "Scenes/CarRamp.h"
 #include "Scenes/Tank.h"
 #include "Scenes/CircularTrain.h"
+#include "Scenes/Gallery.h"
+#include "Scenes/Dzhanibekov.h"
 
 void loadScene(PS_AGONY3D::SimulationAPIs simulation, int scene)
 {
@@ -40,5 +42,13 @@ void loadScene(PS_AGONY3D::SimulationAPIs simulation, int scene)
     else if (scene == 6)
     {
         Scenes::load_CircularTrain(simulation, randomGenerator);
+    }
+    else if (scene == 7)
+    {
+        Scenes::load_Gallery(simulation, randomGenerator);
+    }
+    else if (scene == 8)
+    {
+        Scenes::load_Dzhanibekov(simulation);
     }
 }
