@@ -4,7 +4,7 @@
 #include "Ecstasy/Random.h"
 
 #include <cmath>
-#include <numbers>
+#include <vector>
 
 namespace Scenes
 {
@@ -15,52 +15,44 @@ namespace Scenes
         float offsetZ = 0;
     };
 
-    inline void addSphere(
-        PS_AGONY3D::ObjectAPI& objects,
-        PS_AGONY3D::MaterialIndex materialIndex,
-        const PS_AGONY3D::Vec3& position,
-        float radius,
-        float mass,
-        const PS_AGONY3D::Vec3& velocity = PS_AGONY3D::Vec3(0))
+
+    constexpr float TWO_PI = 6.28318530718f;
+
+    // Uniformly distributed over all orientations.
+    inline PS_AGONY3D::Quat makeRandomRotation(Ecstasy::Random::Generator& randomGenerator)
     {
-        objects.createSphere({
-            .base = { .position = position, .velocity = velocity, .mass = mass, .materialIndex = materialIndex },
-            .radius = radius
-            });
+        const float blend = randomGenerator.real<float>(0.0f, 1.0f);
+        const float firstAngle = randomGenerator.real<float>(0.0f, TWO_PI);
+        const float secondAngle = randomGenerator.real<float>(0.0f, TWO_PI);
+
+        const float firstScale = std::sqrt(1.0f - blend);
+        const float secondScale = std::sqrt(blend);
+
+        return PS_AGONY3D::Quat(
+            secondScale * std::cos(secondAngle),
+            firstScale * std::sin(firstAngle),
+            firstScale * std::cos(firstAngle),
+            secondScale * std::sin(secondAngle)
+        );
     }
 
-    inline void addBox(
-        PS_AGONY3D::ObjectAPI& objects,
-        PS_AGONY3D::MaterialIndex materialIndex,
-        const PS_AGONY3D::Vec3& position,
-        const PS_AGONY3D::Vec3& size,
-        float mass,
-        const PS_AGONY3D::Vec3& velocity = PS_AGONY3D::Vec3(0))
+    // Point cloud around the origin. The polyhedron creation builds its convex hull.
+    inline void makeConvexPolyhedronPoints(
+        Ecstasy::Random::Generator& randomGenerator,
+        std::vector<PS_AGONY3D::Vec3>& points,
+        size_t pointCount,
+        float radius)
     {
-        objects.createBox({
-            .base = {.position = position, .velocity = velocity, .mass = mass, .materialIndex = materialIndex },
-            .size = size
-            });
-    }
+        points.clear();
 
-    inline float sphereMass(float radius)
-    {
-        return 4.0f / 3.0f * std::numbers::pi_v<float> * radius * radius * radius;
-    }
+        for (size_t i = 0; i < pointCount; i++)
+        {
+            const float height = randomGenerator.real<float>(-1.0f, 1.0f);
+            const float angle = randomGenerator.real<float>(0.0f, TWO_PI);
+            const float distance = randomGenerator.real<float>(0.6f * radius, radius);
+            const float planarDistance = distance * std::sqrt(1.0f - height * height);
 
-    inline PS_AGONY3D::Vec3 randomVector(Ecstasy::Random::Generator& randomGenerator, float extent)
-    {
-        const float x = randomGenerator.real<float>(-extent, extent);
-        const float y = randomGenerator.real<float>(-extent, extent);
-        const float z = randomGenerator.real<float>(-extent, extent);
-        return PS_AGONY3D::Vec3(x, y, z);
-    }
-
-    // Position of a cell in a cube grid centered at the origin.
-    inline PS_AGONY3D::Vec3 cubeCellPosition(size_t index, int cellsPerSide, float spacing)
-    {
-        const size_t side = static_cast<size_t>(cellsPerSide);
-        const PS_AGONY3D::Vec3 cell(index % side, index / side % side, index / (side * side));
-        return (cell - PS_AGONY3D::Vec3(PS_AGONY3D::Real(0.5) * (cellsPerSide - 1))) * PS_AGONY3D::Real(spacing);
+            points.push_back({ planarDistance * std::cos(angle), distance * height, planarDistance * std::sin(angle) });
+        }
     }
 }

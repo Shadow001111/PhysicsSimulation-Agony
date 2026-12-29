@@ -3,6 +3,8 @@
 
 #include "PS_AGONY3D/Updaters/AccelerationUpdater.h"
 
+#include <algorithm>
+
 namespace Scenes
 {
     void load_LargeWorld(
@@ -17,16 +19,16 @@ namespace Scenes
         auto& materials = simulation.materials;
 
         // Gravity.
-        updaters.create<PS_AGONY3D::AccelerationUpdater>(PS_AGONY3D::UpdaterPhase::Acceleration, 0, PS_AGONY3D::Vec3(0.0, -9.81, 0.0));
+        updaters.create<PS_AGONY3D::AccelerationUpdater>(PS_AGONY3D::UpdaterPhase::Acceleration, 0, PS_AGONY3D::Vec3(0.0f, -9.81f, 0.0f));
 
-        constexpr float worldWidth = 50.0f;
-        constexpr float worldDepth = 50.0f;
-        constexpr float terrainSegmentWidth = 16.0f;
+        constexpr int terrainCellsPerSide = 5;
+        constexpr float terrainCellWidth = 16.0f;
+        constexpr float worldWidth = terrainCellsPerSide * terrainCellWidth;
         constexpr float wallThickness = 5.0f;
-        constexpr float wallHeight = 80.0f;
+        constexpr float wallHeight = 40.0f;
         constexpr float terrainBaseY = -20.0f;
 
-        const PS_AGONY3D::Vec3 offset(sceneOrientation.offsetX, sceneOrientation.offsetY, sceneOrientation.offsetZ);
+        const PS_AGONY3D::Vec3 sceneOffset{ sceneOrientation.offsetX, sceneOrientation.offsetY, sceneOrientation.offsetZ };
 
         PS_AGONY3D::Material worldMaterial = {
             .elasticity = 0.5f,
@@ -35,104 +37,172 @@ namespace Scenes
         };
         PS_AGONY3D::MaterialIndex materialIndex = materials.create(worldMaterial);
 
-        const float wallCenter = worldWidth * 0.5f + wallThickness * 0.5f;
-        const float wallLength = worldWidth + wallThickness * 2.0f;
-        const float wallCenterY = terrainBaseY + wallHeight * 0.5f;
+        // Walls.
+        constexpr float wallDistance = (worldWidth + wallThickness) * 0.5f;
+        constexpr float wallCenterY = terrainBaseY + wallHeight * 0.5f;
 
-        // Left wall.
-        addBox(objects, materialIndex,
-            offset + PS_AGONY3D::Vec3(-wallCenter, wallCenterY, 0.0f),
-            { wallThickness, wallHeight, wallLength }, 0);
+        for (const float side : { -1.0f, 1.0f })
+        {
+            objects.createBox({
+                .base.position = sceneOffset + PS_AGONY3D::Vec3(side * wallDistance, wallCenterY, 0.0f),
+                .base.mass = 0, // Static body.
+                .base.materialIndex = materialIndex,
+                .size = { wallThickness, wallHeight, worldWidth }
+                });
 
-        // Right wall.
-        addBox(objects, materialIndex,
-            offset + PS_AGONY3D::Vec3(wallCenter, wallCenterY, 0.0f),
-            { wallThickness, wallHeight, wallLength }, 0);
-
-        // Front wall.
-        addBox(objects, materialIndex,
-            offset + PS_AGONY3D::Vec3(0.0f, wallCenterY, -wallCenter),
-            { wallLength, wallHeight, wallThickness }, 0);
-
-        // Back wall.
-        addBox(objects, materialIndex,
-            offset + PS_AGONY3D::Vec3(0.0f, wallCenterY, wallCenter),
-            { wallLength, wallHeight, wallThickness }, 0);
-
-        // Terrain heights come from a clamped random walk.
-        const int terrainSegments = static_cast<int>(std::ceil(worldWidth / terrainSegmentWidth));
-        std::vector<float> heights(terrainSegments + 1);
-        float currentHeight = 0.0f;
-
-        for (int i = 0; i <= terrainSegments; i++) {
-            heights[i] = currentHeight;
-            currentHeight += randomGenerator.real<float>(-2.0f, 2.0f);
-            currentHeight = std::fmax(-6.0f, std::fmin(currentHeight, 18.0f));
+            objects.createBox({
+                .base.position = sceneOffset + PS_AGONY3D::Vec3(0.0f, wallCenterY, side * wallDistance),
+                .base.mass = 0,
+                .base.materialIndex = materialIndex,
+                .size = { worldWidth + 2.0f * wallThickness, wallHeight, wallThickness }
+                });
         }
 
-        // Terrain segments are boxes extending along the Z axis.
-        for (int i = 0; i < terrainSegments; i++) {
-            const float segmentStartX = -worldWidth * 0.5f + i * terrainSegmentWidth;
-            const float segmentWidth = std::fmin(terrainSegmentWidth, worldWidth - i * terrainSegmentWidth);
+        // Terrain heights come from a clamped random walk over the grid corners.
+        constexpr int cornersPerSide = terrainCellsPerSide + 1;
+        float heights[cornersPerSide][cornersPerSide];
 
-            const float leftHeight = heights[i];
-            const float rightHeight = heights[i + 1];
-            const float topHeight = (leftHeight + rightHeight) * 0.5f;
-            const float segmentHeight = topHeight - terrainBaseY;
+        for (int z = 0; z < cornersPerSide; z++)
+        {
+            for (int x = 0; x < cornersPerSide; x++)
+            {
+                float previousHeight = 0.0f;
 
-            const float positionX = segmentStartX + segmentWidth * 0.5f;
-            const float positionY = terrainBaseY + segmentHeight * 0.5f;
+                if (x > 0 && z > 0)
+                    previousHeight = (heights[z][x - 1] + heights[z - 1][x]) * 0.5f;
+                else if (x > 0)
+                    previousHeight = heights[z][x - 1];
+                else if (z > 0)
+                    previousHeight = heights[z - 1][x];
 
-            addBox(objects, materialIndex,
-                offset + PS_AGONY3D::Vec3(positionX, positionY, 0.0f),
-                { segmentWidth, segmentHeight, worldDepth }, 0);
+                heights[z][x] = std::clamp(previousHeight + randomGenerator.real<float>(-3.0f, 3.0f), -6.0f, 18.0f);
+            }
+        }
+
+        // Each cell is a convex prism anchored at its base center.
+        constexpr float halfCellWidth = terrainCellWidth * 0.5f;
+
+        for (int z = 0; z < terrainCellsPerSide; z++)
+        {
+            for (int x = 0; x < terrainCellsPerSide; x++)
+            {
+                const float positionX = -worldWidth * 0.5f + x * terrainCellWidth + halfCellWidth;
+                const float positionZ = -worldWidth * 0.5f + z * terrainCellWidth + halfCellWidth;
+
+                const PS_AGONY3D::Vec3 localVertices[8] = {
+                    { -halfCellWidth, 0.0f, -halfCellWidth },
+                    {  halfCellWidth, 0.0f, -halfCellWidth },
+                    {  halfCellWidth, 0.0f,  halfCellWidth },
+                    { -halfCellWidth, 0.0f,  halfCellWidth },
+                    { -halfCellWidth, heights[z][x] - terrainBaseY, -halfCellWidth },
+                    {  halfCellWidth, heights[z][x + 1] - terrainBaseY, -halfCellWidth },
+                    {  halfCellWidth, heights[z + 1][x + 1] - terrainBaseY,  halfCellWidth },
+                    { -halfCellWidth, heights[z + 1][x] - terrainBaseY,  halfCellWidth }
+                };
+
+                objects.createPolyhedron({
+                    .base.position = sceneOffset + PS_AGONY3D::Vec3(positionX, terrainBaseY, positionZ),
+                    .base.mass = 0,
+                    .base.materialIndex = materialIndex,
+                    .localVertices = localVertices
+                    });
+            }
         }
 
         // Keep spawns slightly away from the side walls.
-        const float spawnBufferX = worldWidth * 0.45f;
-        const float spawnBufferZ = worldDepth * 0.45f;
-        constexpr float spawnMaxY = wallHeight + terrainBaseY;
-        constexpr float spawnMinY = terrainBaseY + 25.0f;
+        constexpr float spawnBuffer = worldWidth * 0.4f;
+        constexpr float spawnMinY = terrainBaseY + 40.0f;
+        constexpr float spawnMaxY = terrainBaseY + 75.0f;
+
+        const auto makeSpawnPosition = [&]()
+            {
+                return sceneOffset + PS_AGONY3D::Vec3{
+                    randomGenerator.real<float>(-spawnBuffer, spawnBuffer),
+                    randomGenerator.real<float>(spawnMinY, spawnMaxY),
+                    randomGenerator.real<float>(-spawnBuffer, spawnBuffer)
+                };
+            };
+
+        const auto makeSpawnVelocity = [&]()
+            {
+                return PS_AGONY3D::Vec3{
+                    randomGenerator.real<float>(-1.5f, 1.5f),
+                    randomGenerator.real<float>(-1.0f, 0.0f),
+                    randomGenerator.real<float>(-1.5f, 1.5f)
+                };
+            };
+
+        constexpr float pi = float(PS_AGONY3D::Constants::PI);
 
         // Spheres.
-        //for (int i = 0; i < bodyCountPerType; i++) {
-        //    const float x = randomGenerator.real<float>(-spawnBufferX, spawnBufferX);
-        //    const float y = randomGenerator.real<float>(spawnMinY, spawnMaxY);
-        //    const float z = randomGenerator.real<float>(-spawnBufferZ, spawnBufferZ);
-        //    const float velocityX = randomGenerator.real<float>(-1.5f, 1.5f);
-        //    const float velocityY = randomGenerator.real<float>(-1.0f, 0.0f);
-        //    const float velocityZ = randomGenerator.real<float>(-1.5f, 1.5f);
-        //    const float radius = randomGenerator.real<float>(0.15f, 0.5f);
-        //    const float mass = sphereMass(radius);
-        //
-        //    objects.createSphere({
-        //        .base.position = PS_AGONY3D::Vec3(x, y, z) + offset,
-        //        .base.velocity = PS_AGONY3D::Vec3(velocityX, velocityY, velocityZ),
-        //        .base.mass = mass,
-        //        .base.materialIndex = materialIndex,
-        //        .radius = radius
-        //        });
-        //}
+        for (int i = 0; i < bodyCountPerType; i++)
+        {
+            const float radius = randomGenerator.real<float>(0.15f, 0.5f);
+            const float mass = 4.0f / 3.0f * pi * radius * radius * radius;
+
+            objects.createSphere({
+                .base.position = makeSpawnPosition(),
+                .base.velocity = makeSpawnVelocity(),
+                .base.mass = mass,
+                .base.materialIndex = materialIndex,
+                .radius = radius
+                });
+        }
 
         // Boxes.
-        for (int i = 0; i < bodyCountPerType; i++) {
-            const float x = randomGenerator.real<float>(-spawnBufferX, spawnBufferX);
-            const float y = randomGenerator.real<float>(spawnMinY, spawnMaxY);
-            const float z = randomGenerator.real<float>(-spawnBufferZ, spawnBufferZ);
-            const float velocityX = randomGenerator.real<float>(-1.5f, 1.5f);
-            const float velocityY = randomGenerator.real<float>(-1.0f, 0.0f);
-            const float velocityZ = randomGenerator.real<float>(-1.5f, 1.5f);
+        for (int i = 0; i < bodyCountPerType; i++)
+        {
             const float width = randomGenerator.real<float>(0.3f, 0.8f);
             const float height = randomGenerator.real<float>(0.3f, 0.8f);
             const float depth = randomGenerator.real<float>(0.3f, 0.8f);
             const float mass = width * height * depth;
 
             objects.createBox({
-                .base.position = PS_AGONY3D::Vec3(x, y, z) + offset,
-                .base.velocity = PS_AGONY3D::Vec3(velocityX, velocityY, velocityZ),
+                .base.position = makeSpawnPosition(),
+                .base.velocity = makeSpawnVelocity(),
+                .base.rotation = makeRandomRotation(randomGenerator),
                 .base.mass = mass,
                 .base.materialIndex = materialIndex,
                 .size = { width, height, depth }
+                });
+        }
+
+        // Random convex polyhedra.
+        std::vector<PS_AGONY3D::Vec3> localVertices;
+
+        for (int i = 0; i < bodyCountPerType; i++)
+        {
+            const float radius = randomGenerator.real<float>(0.25f, 0.6f);
+            const float mass = 1.2f;
+
+            const size_t pointCount = randomGenerator.integer<size_t>(6, 14);
+            makeConvexPolyhedronPoints(randomGenerator, localVertices, pointCount, radius);
+
+            objects.createPolyhedron({
+                .base.position = makeSpawnPosition(),
+                .base.velocity = makeSpawnVelocity(),
+                .base.rotation = makeRandomRotation(randomGenerator),
+                .base.mass = mass,
+                .base.materialIndex = materialIndex,
+                .localVertices = localVertices
+                });
+        }
+
+        // Capsules.
+        for (int i = 0; i < bodyCountPerType; i++)
+        {
+            const float length = randomGenerator.real<float>(0.3f, 0.8f);
+            const float radius = randomGenerator.real<float>(0.3f, 0.8f);
+            const float mass = pi * radius * radius * (length + 4.0f / 3.0f * radius);
+
+            objects.createCapsule({
+                .base.position = makeSpawnPosition(),
+                .base.velocity = makeSpawnVelocity(),
+                .base.rotation = makeRandomRotation(randomGenerator),
+                .base.mass = mass,
+                .base.materialIndex = materialIndex,
+                .length = length,
+                .radius = radius
                 });
         }
     }

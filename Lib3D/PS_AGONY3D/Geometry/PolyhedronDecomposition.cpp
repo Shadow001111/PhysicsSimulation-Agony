@@ -79,6 +79,9 @@ namespace PS_AGONY3D::PhysicsGeometry
 				makeTriangle(points, third, apex, first)
 			};
 
+			std::vector<bool> isInserted(points.size(), false);
+			for (const uint32_t index : { first, second, third, apex }) isInserted[index] = true;
+
 			std::vector<uint64_t> visibleEdges;
 			while (true)
 			{
@@ -86,6 +89,7 @@ namespace PS_AGONY3D::PhysicsGeometry
 				Real farthestDistance = tolerance;
 				for (uint32_t i = 0; i < uint32_t(points.size()); i++)
 				{
+					if (isInserted[i]) continue;
 					for (const Triangle& triangle : triangles)
 					{
 						const Real distance = glm::dot(triangle.normal, points[i]) - triangle.offset;
@@ -97,6 +101,7 @@ namespace PS_AGONY3D::PhysicsGeometry
 					}
 				}
 				if (farthestDistance <= tolerance) break;
+				isInserted[farthest] = true;
 
 				visibleEdges.clear();
 				std::erase_if(triangles, [&](const Triangle& triangle)
