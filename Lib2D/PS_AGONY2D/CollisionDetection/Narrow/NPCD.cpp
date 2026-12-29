@@ -114,23 +114,29 @@ namespace PS_AGONY2D
 		const size_t previousCount = previousCollisionArray->size();
 		contactCache.reset(previousCount);
 
-		const CollisionData* ECSTASY_RESTRICT previousPtr = previousCollisionArray->data();
+		const CollisionData* previousPtr = previousCollisionArray->data();
 		for (size_t i = 0; i < previousCount; i++)
 		{
 			const CollisionData& previous = previousPtr[i];
 
-			// Zero accumulators are identical to a lookup miss: don't store them.
-			const RealV4 impulses = Simd::loadu<RealV4::ValueType, RealV4::bits>(
-				reinterpret_cast<const Real*>(previous.persistentContactData.data()));
+			const Real* impulsePtr = reinterpret_cast<const Real*>(previous.persistentContactData.data());
+
+			// Load 4 impulses in single register.
+			const RealV4 impulses = Simd::loadu<RealV4::ValueType, RealV4::bits>(impulsePtr);
+
+			// Compare them to zero.
 			uint32_t impulseMask = Simd::movemask(impulses != Simd::fillLanesWithZero<RealV4::ValueType, RealV4::bits>());
+
+			// Trim.
 			impulseMask &= (1u << (2u * previous.contactCount)) - 1;
-			if (impulseMask == 0)
-			{
-				continue;
-			}
+
+			// Zero accumulators are identical to a lookup miss: don't store them.
+			if (impulseMask == 0) continue;
 
 			contactCache.insert(makePairKey(previous.colliderA, previous.colliderB), uint32_t(i));
 		}
+		// Checking friction impulse is redundant, since it's dependant on normal impulse.
+		// But it's faster to use SIMD to compare.
 	}
 
 	void NarrowPhaseCollisionDetector::resetCollisionData()
@@ -192,11 +198,6 @@ namespace PS_AGONY2D
 		DynamicScratch<CollisionData>& outCollisionData
 	)
 	{
-		if (colliderPairs.empty()) [[unlikely]]
-		{
-			return;
-		}
-
 		size_t chunkCount, chunkSize;
 		if constexpr (DETERMINISTIC)
 		{

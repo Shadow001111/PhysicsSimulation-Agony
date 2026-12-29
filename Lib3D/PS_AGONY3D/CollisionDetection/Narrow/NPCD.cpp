@@ -110,7 +110,7 @@ namespace PS_AGONY3D
 		const size_t previousCount = previousCollisionArray->size();
 		contactCache.reset(previousCount);
 
-		const CollisionData* ECSTASY_RESTRICT previousPtr = previousCollisionArray->data();
+		const CollisionData* previousPtr = previousCollisionArray->data();
 		for (size_t i = 0; i < previousCount; i++)
 		{
 			const CollisionData& previous = previousPtr[i];
@@ -190,11 +190,6 @@ namespace PS_AGONY3D
 		DynamicScratch<CollisionData>& outCollisionData
 	)
 	{
-		if (colliderPairs.empty()) [[unlikely]]
-		{
-			return;
-		}
-
 		size_t chunkCount, chunkSize;
 		if constexpr (DETERMINISTIC)
 		{

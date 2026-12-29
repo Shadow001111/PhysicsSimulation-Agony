@@ -191,6 +191,7 @@ namespace PS_AGONY2D
 			std::vector<std::pair<DenseIndex, Real>>& outColliding
 		) const;
 
+		// Call after solver run.
 		void rebuildContactCache();
 
 		// Moves every manifold touching a body of the Sleeping group from 'previousCollisionArray' to its sleep island's
