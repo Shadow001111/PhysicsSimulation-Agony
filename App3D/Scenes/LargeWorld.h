@@ -19,8 +19,8 @@ namespace Scenes
         // Gravity.
         updaters.create<PS_AGONY3D::AccelerationUpdater>(PS_AGONY3D::UpdaterPhase::Acceleration, 0, PS_AGONY3D::Vec3(0.0, -9.81, 0.0));
 
-        constexpr float worldWidth = 125.0f;
-        constexpr float worldDepth = 125.0f;
+        constexpr float worldWidth = 50.0f;
+        constexpr float worldDepth = 50.0f;
         constexpr float terrainSegmentWidth = 16.0f;
         constexpr float wallThickness = 5.0f;
         constexpr float wallHeight = 80.0f;
@@ -95,24 +95,24 @@ namespace Scenes
         constexpr float spawnMinY = terrainBaseY + 25.0f;
 
         // Spheres.
-        for (int i = 0; i < bodyCountPerType; i++) {
-            const float x = randomGenerator.real<float>(-spawnBufferX, spawnBufferX);
-            const float y = randomGenerator.real<float>(spawnMinY, spawnMaxY);
-            const float z = randomGenerator.real<float>(-spawnBufferZ, spawnBufferZ);
-            const float velocityX = randomGenerator.real<float>(-1.5f, 1.5f);
-            const float velocityY = randomGenerator.real<float>(-1.0f, 0.0f);
-            const float velocityZ = randomGenerator.real<float>(-1.5f, 1.5f);
-            const float radius = randomGenerator.real<float>(0.15f, 0.5f);
-            const float mass = sphereMass(radius);
-
-            objects.createSphere({
-                .base.position = PS_AGONY3D::Vec3(x, y, z) + offset,
-                .base.velocity = PS_AGONY3D::Vec3(velocityX, velocityY, velocityZ),
-                .base.mass = mass,
-                .base.materialIndex = materialIndex,
-                .radius = radius
-                });
-        }
+        //for (int i = 0; i < bodyCountPerType; i++) {
+        //    const float x = randomGenerator.real<float>(-spawnBufferX, spawnBufferX);
+        //    const float y = randomGenerator.real<float>(spawnMinY, spawnMaxY);
+        //    const float z = randomGenerator.real<float>(-spawnBufferZ, spawnBufferZ);
+        //    const float velocityX = randomGenerator.real<float>(-1.5f, 1.5f);
+        //    const float velocityY = randomGenerator.real<float>(-1.0f, 0.0f);
+        //    const float velocityZ = randomGenerator.real<float>(-1.5f, 1.5f);
+        //    const float radius = randomGenerator.real<float>(0.15f, 0.5f);
+        //    const float mass = sphereMass(radius);
+        //
+        //    objects.createSphere({
+        //        .base.position = PS_AGONY3D::Vec3(x, y, z) + offset,
+        //        .base.velocity = PS_AGONY3D::Vec3(velocityX, velocityY, velocityZ),
+        //        .base.mass = mass,
+        //        .base.materialIndex = materialIndex,
+        //        .radius = radius
+        //        });
+        //}
 
         // Boxes.
         for (int i = 0; i < bodyCountPerType; i++) {

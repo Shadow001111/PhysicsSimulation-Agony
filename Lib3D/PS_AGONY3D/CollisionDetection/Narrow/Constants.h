@@ -9,6 +9,9 @@ namespace PS_AGONY3D
 	constexpr Real ZERO_DIVISION_BOUNDARY_SQUARED = 1e-8; // ZERO_DIVISION_BOUNDARY* ZERO_DIVISION_BOUNDARY;
 	constexpr Real SAT_EPSILON = 1e-4;
 
+	// Below this, capsule axes count as parallel (2 contacts).
+	constexpr Real CAPSULE_PARALLEL_SIN_SQUARED = Real(1e-3);
+
 	// Fallback normal for coincident circle centers.
 	constexpr Vec3 DEFAULT_NORMAL = { 1, 0, 0 };
 

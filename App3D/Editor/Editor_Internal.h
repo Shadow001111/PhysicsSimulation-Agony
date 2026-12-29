@@ -35,6 +35,8 @@ namespace PS_AGONY_EDITOR
 
 		constexpr Real NEW_SPHERE_RADIUS = Real(0.5);
 		constexpr Real NEW_BOX_SIDE = Real(1);
+		constexpr Real NEW_CAPSULE_LENGTH = Real(1);
+		constexpr Real NEW_CAPSULE_RADIUS = Real(0.25);
 	}
 
 	using namespace Internal;

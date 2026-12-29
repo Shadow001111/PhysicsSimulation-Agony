@@ -46,6 +46,7 @@ namespace PS_AGONY_RENDER
 		spheres = simulation.objects().getSpheres();
 		boxes = simulation.objects().getBoxes();
 		polyhedra = simulation.objects().getPolyhedra();
+		capsules = simulation.objects().getCapsules();
 
 		updateFrameUniforms();
 
@@ -229,6 +230,26 @@ namespace PS_AGONY_RENDER
 		glDisable(GL_DEPTH_TEST);
 	}
 
+	void SimulationRenderer::renderObjectPreview(const CreateParams::Capsule& params)
+	{
+		updateFrameUniforms();
+
+		const Vec3 position = params.base.position;
+		const Quat rotation = params.base.rotation;
+
+		capsuleInstanceData.assign(1, ShapeRenderer::CapsuleInstanceData{
+			static_cast<float>(position.x), static_cast<float>(position.y), static_cast<float>(position.z),
+			static_cast<float>(params.radius),
+			static_cast<float>(rotation.x), static_cast<float>(rotation.y), static_cast<float>(rotation.z), static_cast<float>(rotation.w),
+			static_cast<float>(params.length * Real(0.5)),
+			previewColor, 0
+			});
+
+		glEnable(GL_DEPTH_TEST);
+		shapeRenderer.renderCapsuleShapes(capsuleInstanceData, frameUniforms);
+		glDisable(GL_DEPTH_TEST);
+	}
+
 	void SimulationRenderer::FoundColliders::build(const ColliderSoAViewer& colliders)
 	{
 		const size_t n = raw.size();
@@ -301,6 +322,7 @@ namespace PS_AGONY_RENDER
 
 		total += getVectorMemoryUsage(sphereInstanceData);
 		total += getVectorMemoryUsage(boxInstanceData);
+		total += getVectorMemoryUsage(capsuleInstanceData);
 		total += getVectorMemoryUsage(polyhedronVertexData);
 		total += getVectorMemoryUsage(polyhedronIndexData);
 		total += getVectorMemoryUsage(polyhedronInstanceData);

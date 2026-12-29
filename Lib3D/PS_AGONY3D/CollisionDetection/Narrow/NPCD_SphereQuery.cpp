@@ -2,6 +2,7 @@
 #include "Constants.h"
 
 #include "PS_AGONY3D/Geometry/HullQueries.h"
+#include "PS_AGONY3D/Geometry/SegmentQueries.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -30,6 +31,8 @@ namespace PS_AGONY3D
 			{
 			case ColliderShapeType::Sphere: signedDistance = sdfSphere(colliderIndex, shapeIndex, position, radius); break;
 			case ColliderShapeType::Box: signedDistance = sdfBox(colliderIndex, shapeIndex, position, radius); break;
+			case ColliderShapeType::Polyhedron: signedDistance = sdfPolyhedron(colliderIndex, shapeIndex, position, radius); break;
+			case ColliderShapeType::Capsule: signedDistance = sdfCapsule(colliderIndex, shapeIndex, position, radius); break;
 			default: continue;
 			}
 
@@ -55,6 +58,26 @@ namespace PS_AGONY3D
 		}
 
 		return std::sqrt(distSquared) - otherRadius;
+	}
+
+	__forceinline Real NarrowPhaseCollisionDetector::sdfCapsule(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const
+	{
+		const Vec3 colliderPos = { colliders.worldPosX[collider], colliders.worldPosY[collider], colliders.worldPosZ[collider] };
+		const Vec3 axis = capsuleAxis(colliders.worldRotation[collider]);
+		const Real capsuleRadius = capsules.radius[shape];
+		const Real halfLength = capsules.halfLength[shape];
+
+		const Real along = std::clamp(glm::dot(position - colliderPos, axis), -halfLength, halfLength);
+		const Vec3 delta = colliderPos + axis * along - position;
+		const Real distSquared = glm::dot(delta, delta);
+
+		const Real radiusSum = capsuleRadius + radius;
+		if (radiusSum <= Real(0) || distSquared >= radiusSum * radiusSum)
+		{
+			return NO_HIT;
+		}
+
+		return std::sqrt(distSquared) - capsuleRadius;
 	}
 
 	__forceinline Real NarrowPhaseCollisionDetector::sdfBox(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const

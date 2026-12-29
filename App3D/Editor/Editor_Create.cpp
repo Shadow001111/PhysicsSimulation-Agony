@@ -96,6 +96,11 @@ namespace PS_AGONY_EDITOR
 					}
 					return distance;
 				}
+				if (createShape == CreateShape::Capsule)
+				{
+					const Real halfLength = static_cast<Real>(capsuleLength) * Real(0.5);
+					return std::fabs(glm::dot(axes[1], direction)) * halfLength + static_cast<Real>(shapeRadius);
+				}
 				Real distance = 0;
 				for (int axis = 0; axis < 3; axis++)
 				{
@@ -137,6 +142,10 @@ namespace PS_AGONY_EDITOR
 
 		polyhedronParams.base = sphereParams.base;
 		polyhedronParams.localVertices = polyhedronVertices;
+
+		capsuleParams.base = sphereParams.base;
+		capsuleParams.length = capsuleLength;
+		capsuleParams.radius = shapeRadius;
 	}
 
 	// Creates a body from the ghost params and selects it.
@@ -148,6 +157,7 @@ namespace PS_AGONY_EDITOR
 		case CreateShape::Sphere: body = Bridge::createSphere(simulation, sphereParams); break;
 		case CreateShape::Box: body = Bridge::createBox(simulation, boxParams); break;
 		case CreateShape::Polyhedron: body = Bridge::createPolyhedron(simulation, polyhedronParams); break;
+		case CreateShape::Capsule: body = Bridge::createCapsule(simulation, capsuleParams); break;
 		}
 		if (!body)
 		{
@@ -198,13 +208,14 @@ namespace PS_AGONY_EDITOR
 		case CreateShape::Sphere: renderer.renderObjectPreview(sphereParams); break;
 		case CreateShape::Box: renderer.renderObjectPreview(boxParams); break;
 		case CreateShape::Polyhedron: renderer.renderObjectPreview(polyhedronParams); break;
+		case CreateShape::Capsule: renderer.renderObjectPreview(capsuleParams); break;
 		}
 	}
 
 	void Editor::drawCreatePanel(Simulation& simulation)
 	{
 		int shapeIndex = static_cast<int>(createShape);
-		if (ImGui::Combo("Shape", &shapeIndex, "Sphere\0Box\0Polyhedron\0"))
+		if (ImGui::Combo("Shape", &shapeIndex, "Sphere\0Box\0Polyhedron\0Capsule\0"))
 		{
 			createShape = static_cast<CreateShape>(shapeIndex);
 		}
@@ -216,6 +227,10 @@ namespace PS_AGONY_EDITOR
 			break;
 		case CreateShape::Box:
 			ImGui::DragFloat3("Size", boxSize, 0.02f, 0.01f, 100.0f);
+			break;
+		case CreateShape::Capsule:
+			ImGui::DragFloat("Radius", &shapeRadius, 0.02f, 0.01f, 100.0f);
+			ImGui::DragFloat("Length", &capsuleLength, 0.02f, 0.0f, 100.0f);
 			break;
 		case CreateShape::Polyhedron:
 		{

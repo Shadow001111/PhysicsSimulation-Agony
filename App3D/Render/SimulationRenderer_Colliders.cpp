@@ -55,6 +55,7 @@ namespace PS_AGONY_RENDER
 		renderSphereColliders(foundColliders.getRange(ColliderShapeType::Sphere), groupColors, transformContext);
 		renderBoxColliders(foundColliders.getRange(ColliderShapeType::Box), groupColors, transformContext);
 		renderPolyhedronColliders(foundColliders.getRange(ColliderShapeType::Polyhedron), groupColors, transformContext);
+		renderCapsuleColliders(foundColliders.getRange(ColliderShapeType::Capsule), groupColors, transformContext);
 	}
 
 	void SimulationRenderer::renderSphereColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext)
@@ -123,6 +124,40 @@ namespace PS_AGONY_RENDER
 			});
 
 		shapeRenderer.renderBoxShapes(boxInstanceData, frameUniforms);
+	}
+
+	void SimulationRenderer::renderCapsuleColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext)
+	{
+		if (range.colliders.empty())
+		{
+			return;
+		}
+
+		capsuleInstanceData.resize(range.colliders.size());
+
+		const ColliderPlacer placer = ColliderPlacer::make(colliders, transformContext);
+		const Real* ECSTASY_RESTRICT halfLengthPtr = capsules.halfLength;
+		const Real* ECSTASY_RESTRICT radiusPtr = capsules.radius;
+		ShapeRenderer::CapsuleInstanceData* ECSTASY_RESTRICT output = capsuleInstanceData.data();
+
+		forEachColliderByGroup(range, groupColors, [&](size_t index, DenseIndex collider, uint32_t color)
+			{
+				const ColliderPlacement placement = placer.place(collider);
+				output[index] = {
+					static_cast<float>(placement.position.x),
+					static_cast<float>(placement.position.y),
+					static_cast<float>(placement.position.z),
+					static_cast<float>(radiusPtr[placement.shapeIndex]),
+					static_cast<float>(placement.rotation.x),
+					static_cast<float>(placement.rotation.y),
+					static_cast<float>(placement.rotation.z),
+					static_cast<float>(placement.rotation.w),
+					static_cast<float>(halfLengthPtr[placement.shapeIndex]),
+					color, static_cast<uint32_t>(collider + 1)
+				};
+			});
+
+		shapeRenderer.renderCapsuleShapes(capsuleInstanceData, frameUniforms);
 	}
 
 	void SimulationRenderer::renderPolyhedronColliders(const FoundColliders::ShapeRange& range, const GroupColors& groupColors, const BodyTransformContext& transformContext)

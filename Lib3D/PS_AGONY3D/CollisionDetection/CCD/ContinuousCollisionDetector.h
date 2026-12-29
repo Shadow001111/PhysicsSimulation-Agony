@@ -55,6 +55,7 @@ namespace PS_AGONY3D
 			const SphereSoA& spheres,
 			const BoxSoA& boxes,
 			const PolyhedronSoA& polyhedra,
+			const CapsuleSoA& capsules,
 			const BvhTree* staticTree = nullptr,
 			const BvhTree* sleepingTree = nullptr
 		);

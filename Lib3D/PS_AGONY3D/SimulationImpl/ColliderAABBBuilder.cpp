@@ -101,6 +101,51 @@ namespace PS_AGONY3D
 		}
 	}
 
+	void buildCapsuleAABBs(ColliderSoA& colliders, const CapsuleSoA& capsules, IndexRange shapeRange)
+	{
+		if (shapeRange.empty())
+		{
+			return;
+		}
+
+		TRACY_SCOPE_NC("Build capsule AABBs", Profiling::Color::DarkGreen);
+
+		const Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
+		const Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
+		const Real* ECSTASY_RESTRICT worldPosZPtr = colliders.worldPosZ.data();
+		const Quat* ECSTASY_RESTRICT worldRotationPtr = colliders.worldRotation.data();
+
+		const DenseIndex* ECSTASY_RESTRICT colliderIndexPtr = capsules.colliderIndices.data();
+		const Real* ECSTASY_RESTRICT halfLengthPtr = capsules.halfLength.data();
+		const Real* ECSTASY_RESTRICT radiusPtr = capsules.radius.data();
+
+		Real* ECSTASY_RESTRICT aabbMinXPtr = colliders.aabbMinX.data();
+		Real* ECSTASY_RESTRICT aabbMinYPtr = colliders.aabbMinY.data();
+		Real* ECSTASY_RESTRICT aabbMinZPtr = colliders.aabbMinZ.data();
+		Real* ECSTASY_RESTRICT aabbMaxXPtr = colliders.aabbMaxX.data();
+		Real* ECSTASY_RESTRICT aabbMaxYPtr = colliders.aabbMaxY.data();
+		Real* ECSTASY_RESTRICT aabbMaxZPtr = colliders.aabbMaxZ.data();
+
+		for (size_t shapeIndex = shapeRange.begin; shapeIndex < shapeRange.end; shapeIndex++)
+		{
+			const DenseIndex colliderIndex = colliderIndexPtr[shapeIndex];
+
+			const Vec3 axis = worldRotationPtr[colliderIndex] * Vec3(0, 1, 0);
+			const Vec3 extent = glm::abs(axis) * halfLengthPtr[shapeIndex] + Vec3(radiusPtr[shapeIndex]);
+
+			const Real positionX = worldPosXPtr[colliderIndex];
+			const Real positionY = worldPosYPtr[colliderIndex];
+			const Real positionZ = worldPosZPtr[colliderIndex];
+
+			aabbMinXPtr[colliderIndex] = positionX - extent.x;
+			aabbMinYPtr[colliderIndex] = positionY - extent.y;
+			aabbMinZPtr[colliderIndex] = positionZ - extent.z;
+			aabbMaxXPtr[colliderIndex] = positionX + extent.x;
+			aabbMaxYPtr[colliderIndex] = positionY + extent.y;
+			aabbMaxZPtr[colliderIndex] = positionZ + extent.z;
+		}
+	}
+
 	void buildPolyhedronAABBs(ColliderSoA& colliders, const PolyhedronSoA& polyhedra, IndexRange shapeRange)
 	{
 		if (shapeRange.empty())

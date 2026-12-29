@@ -39,7 +39,8 @@ namespace PS_AGONY3D
 			const ColliderSoAViewer& colliders,
 			const SphereSoAViewer& spheres,
 			const BoxSoAViewer& boxes,
-			const PolyhedronSoAViewer& polyhedra
+			const PolyhedronSoAViewer& polyhedra,
+			const CapsuleSoAViewer& capsules
 		);
 
 		RaycastHit raycast(
@@ -77,10 +78,12 @@ namespace PS_AGONY3D
 		LocalHit raySphere(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const;
 		LocalHit rayBox(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const;
 		LocalHit rayPolyhedron(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const;
+		LocalHit rayCapsule(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const;
 
 		ColliderSoAViewer colliders{};
 		SphereSoAViewer spheres{};
 		BoxSoAViewer boxes{};
 		PolyhedronSoAViewer polyhedra{};
+		CapsuleSoAViewer capsules{};
 	};
 }

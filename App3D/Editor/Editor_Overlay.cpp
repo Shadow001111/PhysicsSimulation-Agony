@@ -52,6 +52,47 @@ namespace PS_AGONY_EDITOR
 					continue;
 				}
 
+				if (bounds.shapeType == ColliderShapeType::Capsule)
+				{
+					// Circles at both core ends, joined by their sides.
+					const Vec3 halfAxis = bounds.rotation * Vec3(0, bounds.halfLength, 0);
+					const Vec3 ends[2] = { bounds.center - halfAxis, bounds.center + halfAxis };
+
+					ImVec2 screenEnds[2];
+					float screenRadii[2]{};
+					bool isVisible = true;
+					for (int i = 0; i < 2; i++)
+					{
+						const auto screenEnd = toScreen(ends[i]);
+						if (!screenEnd)
+						{
+							isVisible = false;
+							continue;
+						}
+						const Real depth = glm::dot(ends[i] - viewCamera.position, forward);
+						screenEnds[i] = *screenEnd;
+						screenRadii[i] = static_cast<float>(bounds.radius / depth * pixelsAtUnitDistance);
+						drawList->AddCircle(screenEnds[i], screenRadii[i], SELECT_COLOR, 0, 1.5f);
+					}
+
+					const float deltaX = screenEnds[1].x - screenEnds[0].x;
+					const float deltaY = screenEnds[1].y - screenEnds[0].y;
+					const float length = std::sqrt(deltaX * deltaX + deltaY * deltaY);
+					if (!isVisible || length <= 0.0f) continue;
+
+					for (const float side : { -1.0f, 1.0f })
+					{
+						const float normalX = -deltaY / length * side;
+						const float normalY = deltaX / length * side;
+						drawList->AddLine(
+							ImVec2(screenEnds[0].x + normalX * screenRadii[0], screenEnds[0].y + normalY * screenRadii[0]),
+							ImVec2(screenEnds[1].x + normalX * screenRadii[1], screenEnds[1].y + normalY * screenRadii[1]),
+							SELECT_COLOR, 1.5f
+						);
+					}
+					continue;
+				}
+
 				if (const auto center = toScreen(bounds.center))
 				{
 					const Real depth = glm::dot(bounds.center - viewCamera.position, forward);

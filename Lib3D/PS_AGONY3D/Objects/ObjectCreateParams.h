@@ -58,6 +58,17 @@ namespace PS_AGONY3D::CreateParams
 		size_t verticesCount = 0;
 	};
 
+	// The capsule axis is local +Y. 'length' is the distance between the cap centers.
+	struct CapsuleCollider
+	{
+		Collider base;
+		Real length{ 0 };
+		Real radius{ 0 };
+		// When both are set, they define length, local offset and local rotation.
+		std::optional<Vec3> localStart{};
+		std::optional<Vec3> localEnd{};
+	};
+
 	struct Sphere
 	{
 		Body base;
@@ -74,5 +85,15 @@ namespace PS_AGONY3D::CreateParams
 	{
 		Body base;
 		std::span<const Vec3> localVertices;
+	};
+
+	struct Capsule
+	{
+		Body base;
+		Real length{ 0 };
+		Real radius{ 0 };
+		// World space. When both are set, they define length, position and rotation.
+		std::optional<Vec3> begin{};
+		std::optional<Vec3> end{};
 	};
 }

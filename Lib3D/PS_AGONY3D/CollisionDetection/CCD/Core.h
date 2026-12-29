@@ -1,6 +1,7 @@
 #pragma once
 #include "Common.h"
 #include "PS_AGONY3D/Geometry/HullQueries.h"
+#include "PS_AGONY3D/Geometry/SegmentQueries.h"
 
 namespace PS_AGONY3D::CcdDetail
 {
@@ -147,6 +148,29 @@ namespace PS_AGONY3D::CcdDetail
 		return time < bestTime && along >= Real(0) && along <= squaredLength ? time : NO_HIT;
 	}
 
+	// Ray against the segment grown by 'radius' (capsule).
+	inline Real castSegment(
+		Vec3 start, Vec3 delta, Real deltaSquaredLength, Vec3 segmentStart, Vec3 segmentEnd,
+		Real radius, Real bestTime, Real skin
+	)
+	{
+		const Vec3 axis = segmentEnd - segmentStart;
+		const Vec3 offset = start - (segmentStart + axis * closestSegmentParameter(segmentStart, axis, start));
+		const Real squaredDistance = glm::dot(offset, offset);
+		if (squaredDistance <= radius * radius)
+		{
+			return glm::dot(offset, delta) < -skin * std::sqrt(squaredDistance) ? Real(0) : NO_HIT;
+		}
+
+		Real result = castSphere(start - segmentStart, delta, deltaSquaredLength, radius, bestTime, NO_INSIDE_HIT);
+		result = std::fmin(result, castSphere(start - segmentEnd, delta, deltaSquaredLength, radius, bestTime, NO_INSIDE_HIT));
+		if (glm::dot(axis, axis) > Real(0))
+		{
+			result = std::fmin(result, castSegmentSide(start, delta, segmentStart, segmentEnd, radius, bestTime));
+		}
+		return result;
+	}
+
 	// Ray against the hull grown by 'radius' (rounded hull).
 	inline Real castHull(const HullView& hull, Vec3 start, Vec3 delta, Real deltaSquaredLength, Real radius, Real bestTime, Real skin)
 	{
@@ -215,6 +239,15 @@ namespace PS_AGONY3D::CcdDetail
 		case ColliderShapeType::Polyhedron:
 			result = castHull(shapes.polyhedra[shapeIndex].view(), startLocal, deltaLocal, deltaSquaredLength, coreRadius, bestTime, skin);
 			break;
+		case ColliderShapeType::Capsule:
+		{
+			const Vec3 halfAxis{ Real(0), shapes.capsuleHalfLength[shapeIndex], Real(0) };
+			result = castSegment(
+				startLocal, deltaLocal, deltaSquaredLength, -halfAxis, halfAxis,
+				shapes.capsuleRadius[shapeIndex] + coreRadius, bestTime, skin
+			);
+			break;
+		}
 		}
 		return result;
 	}

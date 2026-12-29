@@ -165,6 +165,21 @@
     <ClCompile Include="PS_AGONY3D\Objects\SoA\Shapes\PolyhedronSoA.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\BoxCapsule.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\CapsuleCapsule.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\PolyhedronCapsule.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\CollisionMethods\SphereCapsule.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="PS_AGONY3D\Objects\SoA\Shapes\CapsuleSoA.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Broad\BroadPhaseCollisionDetector.h">
@@ -399,6 +414,15 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="PS_AGONY3D\Objects\SoA\Shapes\PolyhedronSoA.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Geometry\SegmentQueries.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\CapsuleCollision.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="PS_AGONY3D\Objects\SoA\Shapes\CapsuleSoA.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

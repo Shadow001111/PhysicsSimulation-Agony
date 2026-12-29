@@ -31,6 +31,8 @@ namespace PS_AGONY3D
 				);
 			case ColliderShapeType::Polyhedron:
 				return PhysicsGeometry::calculatePolyhedronMassProperties(objects.polyhedra.geometry[shapeIndex]).volume;
+			case ColliderShapeType::Capsule:
+				return PhysicsGeometry::calculateCapsuleVolume(objects.capsules.halfLength[shapeIndex], objects.capsules.radius[shapeIndex]);
 			default:
 				return Real(0);
 			}
@@ -71,6 +73,18 @@ namespace PS_AGONY3D
 
 				SymmetricMat3 inertia = rotateTensor(glm::mat3_cast(objects.colliders.localRotation[colliderIndex]), properties.inertia);
 				inertia *= colliderMass / properties.volume;
+				inertia += pointMassInertia(colliderMass, objects.colliders.comOffset[colliderIndex]);
+				return inertia;
+			}
+			case ColliderShapeType::Capsule:
+			{
+				const SymmetricMat3 localInertia = PhysicsGeometry::calculateCapsuleInertia(
+					colliderMass,
+					objects.capsules.halfLength[shapeIndex],
+					objects.capsules.radius[shapeIndex],
+					Vec3(0)
+				);
+				SymmetricMat3 inertia = rotateTensor(glm::mat3_cast(objects.colliders.localRotation[colliderIndex]), localInertia);
 				inertia += pointMassInertia(colliderMass, objects.colliders.comOffset[colliderIndex]);
 				return inertia;
 			}
@@ -165,6 +179,37 @@ namespace PS_AGONY3D
 				newBodyIndex, Vec3(0), Quat(1, 0, 0, 0), materialIndex, std::move(piece)
 			);
 		}
+
+		return newBodyIndex;
+	}
+
+	std::optional<DenseIndex> SceneEditor::createCapsule(const CreateParams::Capsule& params)
+	{
+		Vec3 position = params.base.position;
+		Quat rotation = params.base.rotation;
+		Real length = std::fmax(Real(0), params.length);
+		if (params.begin && params.end)
+		{
+			const Vec3 axis = *params.end - *params.begin;
+			length = glm::length(axis);
+			position = (*params.begin + *params.end) * Real(0.5);
+			rotation = ObjectHelpers::rotationFromUpAxis(axis);
+		}
+
+		const Real mass = std::fmax(Real(0), params.base.mass);
+		const Real radius = std::fmax(Real(0), params.radius);
+		const Vec3 centerOfMass = params.base.centerOfMass.value_or(Vec3(0));
+
+		const DenseIndex newBodyIndex = appendBody(
+			position, params.base.velocity, rotation, params.base.angularVelocity,
+			mass, PhysicsGeometry::calculateCapsuleInertia(mass, length * Real(0.5), radius, centerOfMass), centerOfMass
+		);
+
+		createCapsuleCollider({
+			.base = { .bodyHandle = bodies.handleAtUnchecked(newBodyIndex), .materialIndex = params.base.materialIndex },
+			.length = length,
+			.radius = radius
+			});
 
 		return newBodyIndex;
 	}

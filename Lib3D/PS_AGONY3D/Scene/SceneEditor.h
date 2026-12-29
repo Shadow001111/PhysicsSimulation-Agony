@@ -33,7 +33,8 @@ namespace PS_AGONY3D
 		ColliderShapeType shapeType{};
 		CollisionCallbackIndex callbackId{ 0 };
 		Real eventThreshold{ 0 };
-		Real radius{ 0 }; // Sphere.
+		Real radius{ 0 }; // Sphere, Capsule.
+		Real halfLength{ 0 }; // Capsule.
 		Vec3 halfExtents{ 0 }; // Box.
 		const PolyhedronGeometry* polyhedron = nullptr; // Polyhedron.
 	};
@@ -46,6 +47,7 @@ namespace PS_AGONY3D
 		SphereSoA& spheres;
 		BoxSoA& boxes;
 		PolyhedronSoA& polyhedra;
+		CapsuleSoA& capsules;
 		bool& spatialDirty;
 
 		const MaterialManager& materialManager;
@@ -87,10 +89,12 @@ namespace PS_AGONY3D
 		std::optional<DenseIndex> createSphereCollider(const CreateParams::SphereCollider& params);
 		std::optional<DenseIndex> createBoxCollider(const CreateParams::BoxCollider& params);
 		std::optional<PolyhedronColliderCreateResult> createPolyhedronCollider(const CreateParams::PolyhedronCollider& params);
+		std::optional<DenseIndex> createCapsuleCollider(const CreateParams::CapsuleCollider& params);
 
 		std::optional<DenseIndex> createSphere(const CreateParams::Sphere& params);
 		std::optional<DenseIndex> createBox(const CreateParams::Box& params);
 		std::optional<DenseIndex> createPolyhedron(const CreateParams::Polyhedron& params);
+		std::optional<DenseIndex> createCapsule(const CreateParams::Capsule& params);
 
 		// Destroys a body and cascade-deletes every collider/constraint attached to it.
 		// Not safe for callbacks.
@@ -146,6 +150,7 @@ namespace PS_AGONY3D
 		// Does nothing if the collider's shape type differs. Mass/inertia are NOT touched.
 		void queueSphereRadius(Handle collider, Real radius);
 		void queueBoxSize(Handle collider, const Vec3& size);
+		void queueCapsuleShape(Handle collider, Real length, Real radius);
 		// Validated now (hull of the points within polyhedron limits); false = nothing queued.
 		bool queueColliderPolyhedron(Handle collider, std::span<const Vec3> localVertices);
 

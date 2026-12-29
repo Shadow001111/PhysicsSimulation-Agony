@@ -133,6 +133,7 @@ namespace PS_AGONY3D
 		SphereSoAViewer spheres;
 		BoxSoAViewer boxes;
 		PolyhedronSoAViewer polyhedra;
+		CapsuleSoAViewer capsules;
 
 		ExecutionPolicy executionPolicy{ UINT32_MAX };
 	public:
@@ -154,7 +155,8 @@ namespace PS_AGONY3D
 			const ColliderSoAViewer& colliders,
 			const SphereSoAViewer& spheres,
 			const BoxSoAViewer& boxes,
-			const PolyhedronSoAViewer& polyhedra
+			const PolyhedronSoAViewer& polyhedra,
+			const CapsuleSoAViewer& capsules
 		);
 
 		std::span<CollisionData> findCollisions(
@@ -250,6 +252,7 @@ namespace PS_AGONY3D
 		Real sdfSphere(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const;
 		Real sdfBox(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const;
 		Real sdfPolyhedron(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const;
+		Real sdfCapsule(DenseIndex collider, DenseIndex shape, Vec3 position, Real radius) const;
 
 		void collisionSphereSphere(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 		void collisionSphereBox(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
@@ -257,5 +260,9 @@ namespace PS_AGONY3D
 		void collisionSpherePolyhedron(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 		void collisionBoxPolyhedron(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 		void collisionPolyhedronPolyhedron(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionSphereCapsule(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionBoxCapsule(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionPolyhedronCapsule(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
+		void collisionCapsuleCapsule(std::span<const DensePair> pairs, AppendBuffer<CollisionData>& outCollisionData);
 	};
 }

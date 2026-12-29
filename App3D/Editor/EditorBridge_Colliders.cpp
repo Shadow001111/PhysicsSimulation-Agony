@@ -44,7 +44,7 @@ namespace PS_AGONY_EDITOR::Bridge
 			const auto info = objects.getColliderDataH(objects.getColliderHandle(colliderIndex));
 			if (info)
 			{
-				out.push_back({ info->shapeType, info->worldPosition, info->worldRotation, info->radius, info->halfExtents, info->polyhedron });
+				out.push_back({ info->shapeType, info->worldPosition, info->worldRotation, info->radius, info->halfExtents, info->polyhedron, info->halfLength });
 			}
 		}
 	}
@@ -74,6 +74,11 @@ namespace PS_AGONY_EDITOR::Bridge
 		simulation.objects().setBoxSize(collider, size);
 	}
 
+	void setCapsuleShape(Simulation& simulation, Handle collider, Real length, Real radius)
+	{
+		simulation.objects().setCapsuleShape(collider, length, radius);
+	}
+
 	bool setColliderCallback(Simulation& simulation, Handle collider, CollisionCallbackIndex callbackId, Real threshold)
 	{
 		const DenseIndex colliderIndex = simulation.objects().getColliderIndex(collider);
@@ -94,6 +99,15 @@ namespace PS_AGONY_EDITOR::Bridge
 		params.base.bodyHandle = body;
 		params.size = size;
 		return static_cast<bool>(simulation.objects().createBoxColliderH(params));
+	}
+
+	bool addCapsuleCollider(Simulation& simulation, Handle body, Real length, Real radius)
+	{
+		CreateParams::CapsuleCollider params{};
+		params.base.bodyHandle = body;
+		params.length = length;
+		params.radius = radius;
+		return static_cast<bool>(simulation.objects().createCapsuleColliderH(params));
 	}
 
 	void destroyCollider(Simulation& simulation, Handle collider)

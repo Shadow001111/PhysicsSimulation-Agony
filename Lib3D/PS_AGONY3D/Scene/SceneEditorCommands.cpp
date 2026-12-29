@@ -124,6 +124,11 @@ namespace PS_AGONY3D
 		commandQueue.push(SceneCommandType::SetBoxSize, collider, toValues(size));
 	}
 
+	void SceneEditor::queueCapsuleShape(Handle collider, Real length, Real radius)
+	{
+		commandQueue.push(SceneCommandType::SetCapsuleShape, collider, { length, radius });
+	}
+
 	bool SceneEditor::queueColliderPolyhedron(Handle collider, std::span<const Vec3> localVertices)
 	{
 		return commandQueue.pushPolyhedron(collider, localVertices);
@@ -361,6 +366,21 @@ namespace PS_AGONY3D
 			const Real minExtent = std::fmin(halfExtents.x, std::fmin(halfExtents.y, halfExtents.z));
 			const Real maxExtent = glm::length(halfExtents);
 			ObjectHelpers::setColliderExtents(colliders, colliderIndex, minExtent, maxExtent);
+			spatialDirty = true;
+			break;
+		}
+
+		case Type::SetCapsuleShape:
+		{
+			if (shapeType != ColliderShapeType::Capsule)
+			{
+				break;
+			}
+			const Real halfLength = std::fmax(Real(0), command.values[0]) * Real(0.5);
+			const Real radius = std::fmax(Real(0), command.values[1]);
+			capsules.halfLength[shapeIndex] = halfLength;
+			capsules.radius[shapeIndex] = radius;
+			ObjectHelpers::setColliderExtents(colliders, colliderIndex, radius, halfLength + radius);
 			spatialDirty = true;
 			break;
 		}

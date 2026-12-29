@@ -29,6 +29,10 @@ namespace PS_AGONY3D
 			add(ColliderShapeType::Sphere, ColliderShapeType::Polyhedron, &NarrowPhaseCollisionDetector::collisionSpherePolyhedron);
 			add(ColliderShapeType::Box, ColliderShapeType::Polyhedron, &NarrowPhaseCollisionDetector::collisionBoxPolyhedron);
 			add(ColliderShapeType::Polyhedron, ColliderShapeType::Polyhedron, &NarrowPhaseCollisionDetector::collisionPolyhedronPolyhedron);
+			add(ColliderShapeType::Sphere, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionSphereCapsule);
+			add(ColliderShapeType::Box, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionBoxCapsule);
+			add(ColliderShapeType::Polyhedron, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionPolyhedronCapsule);
+			add(ColliderShapeType::Capsule, ColliderShapeType::Capsule, &NarrowPhaseCollisionDetector::collisionCapsuleCapsule);
 			return matrix;
 		}();
 
@@ -37,7 +41,8 @@ namespace PS_AGONY3D
 		const ColliderSoAViewer& colliders,
 		const SphereSoAViewer& spheres,
 		const BoxSoAViewer& boxes,
-		const PolyhedronSoAViewer& polyhedra
+		const PolyhedronSoAViewer& polyhedra,
+		const CapsuleSoAViewer& capsules
 	)
 	{
 		this->bodies = bodies;
@@ -45,6 +50,7 @@ namespace PS_AGONY3D
 		this->spheres = spheres;
 		this->boxes = boxes;
 		this->polyhedra = polyhedra;
+		this->capsules = capsules;
 	}
 
 	std::span<CollisionData> NarrowPhaseCollisionDetector::findCollisions(

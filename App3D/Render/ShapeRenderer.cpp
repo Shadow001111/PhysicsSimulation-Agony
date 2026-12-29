@@ -55,6 +55,7 @@ namespace PS_AGONY_RENDER
 	{
 		createBodyShader(sphereResources.shader, "res/Shaders/Bodies/sphere.vert", "res/Shaders/Bodies/sphere.frag");
 		createBodyShader(boxResources.shader, "res/Shaders/Bodies/box.vert", "res/Shaders/Bodies/box.frag");
+		createBodyShader(capsuleResources.shader, "res/Shaders/Bodies/capsule.vert", "res/Shaders/Bodies/capsule.frag");
 		createBodyShader(polyhedronResources.shader, "res/Shaders/Bodies/polyhedron.vert", "res/Shaders/Bodies/polyhedron.frag");
 		createShader(simplePointCircleResources.shader, "res/Shaders/Circles/circle_simple.vert", "res/Shaders/Circles/circle.frag");
 		createShader(hollowCircleResources.shader, "res/Shaders/Circles/hollow_circle.vert", "res/Shaders/Circles/hollow_circle.frag");
@@ -75,6 +76,7 @@ namespace PS_AGONY_RENDER
 	{
 		sphereResources.vao.create();
 		boxResources.vao.create();
+		capsuleResources.vao.create();
 		polyhedronResources.vao.create();
 		simplePointCircleResources.vao.create();
 		hollowCircleResources.vao.create();
@@ -175,6 +177,34 @@ namespace PS_AGONY_RENDER
 
 		boxResources.vao.bind();
 		glDrawArraysInstanced(GL_TRIANGLES, 0, 36, static_cast<GLsizei>(instances.size()));
+	}
+
+	void ShapeRenderer::renderCapsuleShapes(std::span<const CapsuleInstanceData> instances, const FrameUniforms& frame)
+	{
+		TRACY_SCOPE_N("Render capsule shapes");
+
+		if (instances.empty())
+		{
+			return;
+		}
+
+		upload(capsuleResources, instances.data(), instances.size(), sizeof(CapsuleInstanceData), 1, {
+			{ 4, offsetof(CapsuleInstanceData, positionX), false },
+			{ 4, offsetof(CapsuleInstanceData, rotationX), false },
+			{ 1, offsetof(CapsuleInstanceData, halfLength), false },
+			{ 1, offsetof(CapsuleInstanceData, color), true },
+			{ 1, offsetof(CapsuleInstanceData, id), true }
+			});
+
+		Shader& shader = capsuleResources.shader;
+		shader.use();
+		shader.setMat4("view", frame.view);
+		shader.setVec2("projectionScale", frame.projectionScale.x, frame.projectionScale.y);
+		shader.setFloat("nearPlane", frame.nearPlane);
+		setLightingUniforms(shader, frame.lighting);
+
+		capsuleResources.vao.bind();
+		glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(instances.size()));
 	}
 
 	void ShapeRenderer::writeBuffer(ImmutableBuffer& buffer, const void* data, size_t size)

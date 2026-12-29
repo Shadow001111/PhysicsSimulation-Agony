@@ -1,4 +1,5 @@
 #include "PhysicsGeometry.h"
+#include "Common/Constants.h"
 #include "PolyhedronBuild.h"
 
 #include <cmath>
@@ -179,6 +180,38 @@ namespace PS_AGONY3D::PhysicsGeometry
 			factor * (width * width + height * height)
 		};
 		return inertia;
+	}
+
+	SymmetricMat3 calculateCapsuleInertia(Real mass, Real halfLength, Real radius, const Vec3& centerOfMass) noexcept
+	{
+		SymmetricMat3 inertia = pointMassInertia(mass, centerOfMass);
+
+		// Cylinder and hemispheres share the mass by volume, the radius factor cancels out.
+		const Real cylinderWeight = Real(2) * halfLength;
+		const Real sphereWeight = Real(4) / Real(3) * radius;
+		const Real totalWeight = cylinderWeight + sphereWeight;
+		if (totalWeight <= Real(0))
+		{
+			return inertia;
+		}
+
+		const Real cylinderMass = mass * cylinderWeight / totalWeight;
+		const Real sphereMass = mass - cylinderMass;
+		const Real squaredRadius = radius * radius;
+		const Real squaredHalfLength = halfLength * halfLength;
+
+		const Real axialMoment = squaredRadius * (cylinderMass * Real(0.5) + sphereMass * Real(0.4));
+		const Real sideMoment =
+			cylinderMass * (squaredRadius * Real(0.25) + squaredHalfLength / Real(3)) +
+			sphereMass * (squaredRadius * Real(0.4) + squaredHalfLength + Real(0.75) * halfLength * radius);
+
+		inertia += SymmetricMat3{ sideMoment, axialMoment, sideMoment };
+		return inertia;
+	}
+
+	Real calculateCapsuleVolume(Real halfLength, Real radius) noexcept
+	{
+		return Constants::PI * radius * radius * (Real(2) * halfLength + Real(4) / Real(3) * radius);
 	}
 
 	Real calculateBoxVolume(Real width, Real height, Real depth) noexcept

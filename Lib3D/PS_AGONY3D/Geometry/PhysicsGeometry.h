@@ -12,6 +12,11 @@ namespace PS_AGONY3D::PhysicsGeometry
 
 	Real calculateBoxVolume(Real width, Real height, Real depth) noexcept;
 
+	// Axis is local Y. 'centerOfMass' is relative to the shape center.
+	SymmetricMat3 calculateCapsuleInertia(Real mass, Real halfLength, Real radius, const Vec3& centerOfMass) noexcept;
+
+	Real calculateCapsuleVolume(Real halfLength, Real radius) noexcept;
+
 	struct PolyhedronMassProperties
 	{
 		Real volume = 0;

@@ -32,6 +32,7 @@ namespace PS_AGONY3D
 		SetSphereRadius,
 		SetBoxSize,
 		SetPolyhedronGeometry,
+		SetCapsuleShape,
 
 		DestroyConstraint,
 

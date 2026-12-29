@@ -107,6 +107,41 @@ namespace PS_AGONY3D
 		return PolyhedronColliderCreateResult{ std::move(indices) };
 	}
 
+	std::optional<DenseIndex> SceneEditor::createCapsuleCollider(const CreateParams::CapsuleCollider& params)
+	{
+		DenseIndex bodyIndex = findBody(params.base.bodyHandle, "createCapsuleCollider");
+		if (bodyIndex == Handle::NULL_DENSE_INDEX)
+		{
+			return std::nullopt;
+		}
+
+		bodyIndex = sleepManager.wakeBody(bodyIndex);
+
+		Real length = std::fmax(Real(0), params.length);
+		Vec3 localOffset = params.base.localOffset;
+		Quat localRotation = params.base.localRotation;
+		if (params.localStart && params.localEnd)
+		{
+			const Vec3 axis = *params.localEnd - *params.localStart;
+			length = glm::length(axis);
+			localOffset = (*params.localStart + *params.localEnd) * Real(0.5);
+			localRotation = ObjectHelpers::rotationFromUpAxis(axis);
+		}
+
+		const Real halfLength = length * Real(0.5);
+		const Real radius = std::fmax(Real(0), params.radius);
+		const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
+		const DenseIndex newShapeIndex = static_cast<DenseIndex>(capsules.getCount());
+
+		const DenseIndex newCollider = createColliderInternal(
+			bodyIndex, localOffset, localRotation, materialIndex, ColliderShapeType::Capsule, newShapeIndex
+		);
+		capsules.append(newCollider, halfLength, radius);
+		ObjectHelpers::setColliderExtents(colliders, newCollider, radius, halfLength + radius);
+
+		return objectStorage.placeNewCollider(newCollider);
+	}
+
 	DenseIndex SceneEditor::createConvexPolyhedronColliderInternal(
 		DenseIndex bodyIndex, Vec3 localOffset, const Quat& localRotation,
 		MaterialIndex materialIndex, PhysicsGeometry::HullMesh mesh
@@ -206,6 +241,10 @@ namespace PS_AGONY3D
 			break;
 		case ColliderShapeType::Polyhedron:
 			data.polyhedron = &polyhedra.geometry[shapeIndex];
+			break;
+		case ColliderShapeType::Capsule:
+			data.radius = capsules.radius[shapeIndex];
+			data.halfLength = capsules.halfLength[shapeIndex];
 			break;
 		default:
 			break;

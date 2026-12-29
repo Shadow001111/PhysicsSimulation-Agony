@@ -51,6 +51,16 @@ namespace PS_AGONY_RENDER
 			uint32_t id;
 		};
 
+		struct CapsuleInstanceData
+		{
+			float positionX, positionY, positionZ;
+			float radius;
+			float rotationX, rotationY, rotationZ, rotationW;
+			float halfLength;
+			uint32_t color;
+			uint32_t id;
+		};
+
 		struct PolyhedronVertex
 		{
 			float x, y, z;
@@ -131,6 +141,7 @@ namespace PS_AGONY_RENDER
 		// Render resources (GPU-side only; CPU-side instance data is owned by the caller).
 		ShapeRenderResources sphereResources;
 		ShapeRenderResources boxResources;
+		ShapeRenderResources capsuleResources;
 		ShapeRenderResources polyhedronResources; // instanceVbo holds the vertices.
 		ImmutableBuffer polyhedronIndexBuffer;
 		ImmutableBuffer polyhedronInstanceBuffer;
@@ -149,6 +160,7 @@ namespace PS_AGONY_RENDER
 
 		void renderSphereShapes(std::span<const SphereInstanceData> instances, const FrameUniforms& frame);
 		void renderBoxShapes(std::span<const BoxInstanceData> instances, const FrameUniforms& frame);
+		void renderCapsuleShapes(std::span<const CapsuleInstanceData> instances, const FrameUniforms& frame);
 		// One command and one instance per polyhedron.
 		void renderPolyhedronShapes(
 			std::span<const PolyhedronVertex> vertices,

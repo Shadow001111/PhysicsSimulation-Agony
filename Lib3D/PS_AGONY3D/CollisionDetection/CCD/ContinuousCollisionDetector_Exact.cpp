@@ -7,6 +7,7 @@
  *   sphere mover -> core cast with the sphere radius.
  *   box mover -> ray vs rounded box (static sphere), swept separating axis test (static box or polyhedron).
  *   polyhedron mover -> ray vs rounded hull (static sphere), swept separating axis test (static box or polyhedron).
+ *   capsule mover, or static capsule -> ray against the parts of the Minkowski sum.
  * The hit time is moved slightly later, so the body keeps a small overlap and the solver sees a contact.
  * A start already overlapping and moving inward (more than the overlap left at impact) is a hit at time 0.
  */
@@ -75,6 +76,19 @@ namespace PS_AGONY3D
 						return castMovingHull(sweepData.shapes, collider, moving, mover.begin, mover.delta, mover.deltaSquaredLength, bestSoFar, skin);
 					});
 			}
+			else if constexpr (Type == ColliderShapeType::Capsule)
+			{
+				const DenseIndex capsuleIndex = sweepData.shapes.shapeIndex[colliderIndex];
+				const MovingCapsule moving{
+					capsuleAxis(sweepData.shapes.rotation[colliderIndex]) * sweepData.shapes.capsuleHalfLength[capsuleIndex],
+					sweepData.shapes.capsuleRadius[capsuleIndex],
+					sweepData.shapes.maxExtent[colliderIndex]
+				};
+				bestTime = sweepStatic(sweepData, makeBounds(mover.begin, mover.end, moving.maxExtent), [&](DenseIndex collider, Real bestSoFar)
+					{
+						return castMovingCapsule(sweepData.shapes, collider, moving, mover.begin, mover.delta, mover.deltaSquaredLength, bestSoFar, skin);
+					});
+			}
 
 			if (bestTime >= Real(1))
 			{
@@ -99,6 +113,7 @@ namespace PS_AGONY3D
 	INSTANTIATE(ColliderShapeType::Sphere);
 	INSTANTIATE(ColliderShapeType::Box);
 	INSTANTIATE(ColliderShapeType::Polyhedron);
+	INSTANTIATE(ColliderShapeType::Capsule);
 
 	#undef INSTANTIATE
 }

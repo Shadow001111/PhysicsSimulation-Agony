@@ -22,6 +22,14 @@ namespace PS_AGONY3D::CcdDetail
 		Real maxExtent;
 	};
 
+	// Capsule mover, in world space. The core goes from -halfAxis to +halfAxis.
+	struct MovingCapsule
+	{
+		Vec3 halfAxis;
+		Real radius;
+		Real maxExtent;
+	};
+
 	// Bounding sphere reject: the closest approach of the origins exceeds the sum of both max extents.
 	__forceinline bool isOutOfReach(Vec3 relative, Vec3 delta, Real deltaSquaredLength, Real combinedExtent, Real bestTime)
 	{
@@ -95,6 +103,121 @@ namespace PS_AGONY3D::CcdDetail
 		return enterTime;
 	}
 
+	// Ray against the inner part of a parallelogram face grown by 'radius'. Its edges are cast separately.
+	inline Real castParallelogramFace(Vec3 start, Vec3 delta, Vec3 corner, Vec3 sideA, Vec3 sideB, Real radius, Real bestTime)
+	{
+		Vec3 normal = glm::cross(sideA, sideB);
+		const Real squaredArea = glm::dot(normal, normal);
+		if (squaredArea < Real(1e-8)) return NO_HIT;
+		normal *= Real(1) / std::sqrt(squaredArea);
+
+		Real distance = glm::dot(start - corner, normal);
+		if (distance < Real(0))
+		{
+			normal = -normal;
+			distance = -distance;
+		}
+
+		const Real speed = -glm::dot(delta, normal);
+		if (distance <= radius || speed <= Real(0) || distance - radius >= bestTime * speed) return NO_HIT;
+
+		const Real time = (distance - radius) / speed;
+		const Vec3 point = start + delta * time - normal * radius - corner;
+
+		const Real lengthA = glm::dot(sideA, sideA);
+		const Real lengthB = glm::dot(sideB, sideB);
+		const Real mixed = glm::dot(sideA, sideB);
+		const Real determinant = lengthA * lengthB - mixed * mixed;
+		const Real alongA = glm::dot(point, sideA);
+		const Real alongB = glm::dot(point, sideB);
+		const Real coordinateA = alongA * lengthB - alongB * mixed;
+		const Real coordinateB = alongB * lengthA - alongA * mixed;
+
+		const bool inside = coordinateA >= Real(0) && coordinateA <= determinant && coordinateB >= Real(0) && coordinateB <= determinant;
+		return inside ? time : NO_HIT;
+	}
+
+	// Swept capsule with a core from center - halfAxis to center + halfAxis against the hull.
+	// The Minkowski sum is made of the hull at both core ends, the core at every vertex and a face per hull edge.
+	inline Real castCapsuleHull(
+		const HullView& hull, Vec3 center, Vec3 halfAxis, Vec3 delta, Real deltaSquaredLength,
+		Real radius, Real bestTime, Real skin
+	)
+	{
+		Real result = castHull(hull, center - halfAxis, delta, deltaSquaredLength, radius, bestTime, skin);
+		result = std::fmin(result, castHull(hull, center + halfAxis, delta, deltaSquaredLength, radius, bestTime, skin));
+
+		for (const Vec3& vertex : hull.vertices)
+		{
+			result = std::fmin(result, castSegment(center, delta, deltaSquaredLength, vertex - halfAxis, vertex + halfAxis, radius, bestTime, skin));
+		}
+
+		const Vec3 coreStart = center - halfAxis;
+		const Vec3 coreDelta = halfAxis * Real(2);
+		for (const HullEdge edge : hull.edges)
+		{
+			const Vec3 edgeStart = hull.vertices[edge.vertexA];
+			const Vec3 edgeDelta = hull.vertices[edge.vertexB] - edgeStart;
+
+			// The core already touches this edge.
+			const SegmentParameters parameters = closestSegmentParameters(coreStart, coreDelta, edgeStart, edgeDelta);
+			const Vec3 offset = coreStart + coreDelta * parameters.first - (edgeStart + edgeDelta * parameters.second);
+			const Real squaredDistance = glm::dot(offset, offset);
+			if (squaredDistance <= radius * radius)
+			{
+				if (glm::dot(offset, delta) < -skin * std::sqrt(squaredDistance)) return Real(0);
+				continue;
+			}
+
+			result = std::fmin(result, castParallelogramFace(center, delta, edgeStart - halfAxis, edgeDelta, coreDelta, radius, bestTime));
+		}
+		return result;
+	}
+
+	// Swept capsule against a static capsule centered at the origin. 'radius' is the sum of both radii.
+	inline Real castCapsuleCapsule(
+		Vec3 center, Vec3 halfAxis, Vec3 staticHalfAxis, Vec3 delta, Real deltaSquaredLength,
+		Real radius, Real bestTime, Real skin
+	)
+	{
+		const Vec3 coreStart = center - halfAxis;
+		const Vec3 coreDelta = halfAxis * Real(2);
+		const Vec3 staticDelta = staticHalfAxis * Real(2);
+
+		const SegmentParameters parameters = closestSegmentParameters(coreStart, coreDelta, -staticHalfAxis, staticDelta);
+		const Vec3 offset = coreStart + coreDelta * parameters.first - (staticDelta * parameters.second - staticHalfAxis);
+		const Real squaredDistance = glm::dot(offset, offset);
+		if (squaredDistance <= radius * radius)
+		{
+			return glm::dot(offset, delta) < -skin * std::sqrt(squaredDistance) ? Real(0) : NO_HIT;
+		}
+
+		Real result = castParallelogramFace(center, delta, -staticHalfAxis - halfAxis, staticDelta, coreDelta, radius, bestTime);
+		for (const Real side : { Real(-1), Real(1) })
+		{
+			const Vec3 movingEnd = center + halfAxis * side;
+			const Vec3 staticEnd = staticHalfAxis * side;
+			result = std::fmin(result, castSegment(movingEnd, delta, deltaSquaredLength, -staticHalfAxis, staticHalfAxis, radius, bestTime, skin));
+			result = std::fmin(result, castSegment(center, delta, deltaSquaredLength, staticEnd - halfAxis, staticEnd + halfAxis, radius, bestTime, skin));
+		}
+		return result;
+	}
+
+	// The static capsule moves the opposite way in the frame of a hull mover.
+	inline Real castHullMoverCapsule(
+		const StaticShapes& shapes, DenseIndex colliderIndex, const HullView& movingHull, const Quat& movingRotation,
+		Vec3 relative, Vec3 delta, Real deltaSquaredLength, Real bestTime, Real skin
+	)
+	{
+		const DenseIndex shapeIndex = shapes.shapeIndex[colliderIndex];
+		const Quat inverseRotation = glm::conjugate(movingRotation);
+		const Vec3 halfAxis = capsuleAxis(shapes.rotation[colliderIndex]) * shapes.capsuleHalfLength[shapeIndex];
+		return castCapsuleHull(
+			movingHull, inverseRotation * -relative, inverseRotation * halfAxis, inverseRotation * -delta, deltaSquaredLength,
+			shapes.capsuleRadius[shapeIndex], bestTime, skin
+		);
+	}
+
 	// Earliest hit time of the moving hull against static or sleeping collider 'colliderIndex'. Only hits earlier than 'bestTime' matter.
 	inline Real castMovingHull(
 		const StaticShapes& shapes, DenseIndex colliderIndex, const MovingHull& moving,
@@ -116,6 +239,10 @@ namespace PS_AGONY3D::CcdDetail
 				moving.hull, inverseRotation * -relative, inverseRotation * -delta, deltaSquaredLength,
 				shapes.sphereRadius[shapeIndex], bestTime, skin
 			);
+		}
+		if (type == ColliderShapeType::Capsule)
+		{
+			return castHullMoverCapsule(shapes, colliderIndex, moving.hull, moving.rotation, relative, delta, deltaSquaredLength, bestTime, skin);
 		}
 
 		const Quat inverseStatic = glm::conjugate(shapes.rotation[colliderIndex]);
@@ -168,6 +295,11 @@ namespace PS_AGONY3D::CcdDetail
 		{
 			const BoxHull box{ moving.halfExtents };
 			return castMovingHull(shapes, colliderIndex, { box.view(), moving.rotation, moving.maxExtent }, begin, delta, deltaSquaredLength, bestTime, skin);
+		}
+		case ColliderShapeType::Capsule:
+		{
+			const BoxHull box{ moving.halfExtents };
+			return castHullMoverCapsule(shapes, colliderIndex, box.view(), moving.rotation, relative, delta, deltaSquaredLength, bestTime, skin);
 		}
 		default:
 			return NO_HIT;
@@ -229,5 +361,51 @@ namespace PS_AGONY3D::CcdDetail
 		if (enterTime >= exitTime) return NO_HIT;
 		if (enterTime == Real(0)) return nearestSpeed < -skin ? Real(0) : NO_HIT; // Started overlapping.
 		return enterTime;
+	}
+
+	// Earliest hit time of the moving capsule against static or sleeping collider 'colliderIndex'. Only hits earlier than 'bestTime' matter.
+	inline Real castMovingCapsule(
+		const StaticShapes& shapes, DenseIndex colliderIndex, const MovingCapsule& moving,
+		Vec3 begin, Vec3 delta, Real deltaSquaredLength, Real bestTime, Real skin
+	)
+	{
+		const Vec3 relative = begin - Vec3(shapes.posX[colliderIndex], shapes.posY[colliderIndex], shapes.posZ[colliderIndex]);
+
+		const Real combinedExtent = moving.maxExtent + shapes.maxExtent[colliderIndex];
+		if (isOutOfReach(relative, delta, deltaSquaredLength, combinedExtent, bestTime)) return NO_HIT;
+
+		const DenseIndex shapeIndex = shapes.shapeIndex[colliderIndex];
+		const Quat inverseStatic = glm::conjugate(shapes.rotation[colliderIndex]);
+		switch (ColliderShapeType(shapes.type[colliderIndex]))
+		{
+		case ColliderShapeType::Sphere:
+			// The static sphere moves the opposite way in the mover's frame.
+			return castSegment(
+				-relative, -delta, deltaSquaredLength, -moving.halfAxis, moving.halfAxis,
+				moving.radius + shapes.sphereRadius[shapeIndex], bestTime, skin
+			);
+		case ColliderShapeType::Capsule:
+			return castCapsuleCapsule(
+				relative, moving.halfAxis,
+				capsuleAxis(shapes.rotation[colliderIndex]) * shapes.capsuleHalfLength[shapeIndex],
+				delta, deltaSquaredLength,
+				moving.radius + shapes.capsuleRadius[shapeIndex], bestTime, skin
+			);
+		case ColliderShapeType::Box:
+		{
+			const BoxHull box{ Vec3(shapes.boxHalfWidth[shapeIndex], shapes.boxHalfHeight[shapeIndex], shapes.boxHalfDepth[shapeIndex]) };
+			return castCapsuleHull(
+				box.view(), inverseStatic * relative, inverseStatic * moving.halfAxis, inverseStatic * delta, deltaSquaredLength,
+				moving.radius, bestTime, skin
+			);
+		}
+		case ColliderShapeType::Polyhedron:
+			return castCapsuleHull(
+				shapes.polyhedra[shapeIndex].view(), inverseStatic * relative, inverseStatic * moving.halfAxis, inverseStatic * delta,
+				deltaSquaredLength, moving.radius, bestTime, skin
+			);
+		default:
+			return NO_HIT;
+		}
 	}
 }

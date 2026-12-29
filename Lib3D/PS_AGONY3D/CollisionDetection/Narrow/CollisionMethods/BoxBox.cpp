@@ -82,7 +82,8 @@ namespace PS_AGONY3D
 
 			// Edge axes. One has to beat the faces by SAT_EPSILON, so resting boxes keep a face manifold.
 			Real edgeDepth = std::numeric_limits<Real>::max();
-			uint32_t edgeAxis = 0;
+			int edgeA = 0;
+			int edgeB = 0;
 			Vec3 edgeNormal{ 0 };
 			for (int i = 0; i < 3 && !separated; i++)
 			{
@@ -108,7 +109,8 @@ namespace PS_AGONY3D
 					if (overlap < edgeDepth)
 					{
 						edgeDepth = overlap;
-						edgeAxis = uint32_t(6 + 3 * i + j);
+						edgeA = i;
+						edgeB = j;
 						edgeNormal = axis;
 					}
 				}
@@ -117,8 +119,6 @@ namespace PS_AGONY3D
 
 			if (edgeDepth + SAT_EPSILON < depth)
 			{
-				const int edgeA = int(edgeAxis - 6) / 3;
-				const int edgeB = int(edgeAxis - 6) % 3;
 				const Vec3 normal = glm::dot(centerDelta, edgeNormal) < 0 ? -edgeNormal : edgeNormal;
 
 				// Centers of the two touching edges.
@@ -147,7 +147,7 @@ namespace PS_AGONY3D
 					edgeDepth,
 					1,
 					pointB + directionB * timeB, Vec3(), Vec3(), Vec3(),
-					edgeAxis << 8, 0, 0, 0
+					((edgeA * 3 + edgeB) + 6) << 8, 0, 0, 0
 				);
 				continue;
 			}

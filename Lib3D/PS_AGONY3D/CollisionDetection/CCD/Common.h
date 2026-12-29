@@ -34,6 +34,8 @@ namespace PS_AGONY3D::CcdDetail
 		const Real* boxHalfHeight;
 		const Real* boxHalfDepth;
 		const PolyhedronGeometry* polyhedra;
+		const Real* capsuleHalfLength;
+		const Real* capsuleRadius;
 	};
 
 	struct StaticSweepData

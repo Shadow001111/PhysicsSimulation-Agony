@@ -11,6 +11,23 @@ namespace PS_AGONY3D::ObjectHelpers
 		return value > Real(0) ? Real(1) / value : Real(0);
 	}
 
+	// Shortest rotation that takes local +Y to the direction of 'axis'. Identity for a zero axis.
+	inline Quat rotationFromUpAxis(const Vec3& axis)
+	{
+		const Real length = glm::length(axis);
+		if (length <= Real(0))
+		{
+			return Quat(1, 0, 0, 0);
+		}
+
+		const Vec3 direction = axis / length;
+		if (direction.y < Real(-0.9999))
+		{
+			return Quat(0, 1, 0, 0);
+		}
+		return glm::normalize(Quat(Real(1) + direction.y, direction.z, Real(0), -direction.x));
+	}
+
 	inline void refreshComOffset(const BodySoA& bodies, ColliderSoA& colliders, DenseIndex colliderIndex)
 	{
 		const DenseIndex bodyIndex = colliders.bodyIndex[colliderIndex];

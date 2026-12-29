@@ -75,13 +75,15 @@ namespace PS_AGONY3D
 		const ColliderSoAViewer& colliders,
 		const SphereSoAViewer& spheres,
 		const BoxSoAViewer& boxes,
-		const PolyhedronSoAViewer& polyhedra
+		const PolyhedronSoAViewer& polyhedra,
+		const CapsuleSoAViewer& capsules
 	)
 	{
 		this->colliders = colliders;
 		this->spheres = spheres;
 		this->boxes = boxes;
 		this->polyhedra = polyhedra;
+		this->capsules = capsules;
 	}
 
 	Raycaster::LocalHit Raycaster::raySphere(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const
@@ -144,6 +146,48 @@ namespace PS_AGONY3D
 		return hit;
 	}
 
+	Raycaster::LocalHit Raycaster::rayCapsule(DenseIndex shapeIndex, Vec3 localOrigin, Vec3 localDirection, Real best) const
+	{
+		const Real halfLength = capsules.halfLength[shapeIndex];
+		const Real radius = capsules.radius[shapeIndex];
+
+		Vec3 fromCore = localOrigin;
+		fromCore.y -= std::clamp(localOrigin.y, -halfLength, halfLength);
+		if (glm::dot(fromCore, fromCore) <= radius * radius) return {}; // Starts inside.
+
+		LocalHit hit{};
+
+		// Side of the cylinder.
+		const Real a = localDirection.x * localDirection.x + localDirection.z * localDirection.z;
+		const Real b = localOrigin.x * localDirection.x + localOrigin.z * localDirection.z;
+		const Real c = localOrigin.x * localOrigin.x + localOrigin.z * localOrigin.z - radius * radius;
+		if (c > Real(0) && b < Real(0))
+		{
+			const Real discriminant = b * b - a * c;
+			if (discriminant >= Real(0))
+			{
+				const Real time = c / (std::sqrt(discriminant) - b);
+				const Vec3 point = localOrigin + localDirection * time;
+				if (time < best && std::fabs(point.y) <= halfLength)
+				{
+					hit.distance = time;
+					hit.localNormal = Vec3(point.x, Real(0), point.z) * (Real(1) / radius);
+					return hit;
+				}
+			}
+		}
+
+		// Caps.
+		for (const Real end : { -halfLength, halfLength })
+		{
+			if (hitSphereLocal(localOrigin - Vec3(Real(0), end, Real(0)), localDirection, radius, best, hit.distance, hit.localNormal))
+			{
+				best = hit.distance;
+			}
+		}
+		return hit;
+	}
+
 	Raycaster::LocalHit Raycaster::intersectCollider(
 		DenseIndex colliderIndex,
 		Vec3 origin,
@@ -166,6 +210,8 @@ namespace PS_AGONY3D
 			return rayBox(shapeIndex, localOrigin, localDirection, best);
 		case ColliderShapeType::Polyhedron:
 			return rayPolyhedron(shapeIndex, localOrigin, localDirection, best);
+		case ColliderShapeType::Capsule:
+			return rayCapsule(shapeIndex, localOrigin, localDirection, best);
 		default: [[unlikely]]
 			return {};
 		}

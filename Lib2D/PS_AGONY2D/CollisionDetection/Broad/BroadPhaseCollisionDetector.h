@@ -20,7 +20,7 @@ namespace PS_AGONY2D
 		AABBSoAViewer collidersAABB;
 		const DenseIndex* colliderBodyIndex = nullptr; // Collider -> owning body; rejects same-body pairs.
 
-		std::array<BvhTree, 3> trees;
+		std::array<BvhTree, size_t(BvhTreeType::COUNT)> trees;
 
 		PS_AGONY_COMMON::BroadPhaseInternal::Detector::CapacityHints capacityHints;
 		PS_AGONY_COMMON::BroadPhaseInternal::Detector::QueryPairsThreadedResources queryPairsThreadedResources;

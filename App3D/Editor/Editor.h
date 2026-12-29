@@ -22,7 +22,7 @@ namespace PS_AGONY_EDITOR
 	{
 	public:
 		enum class Tool : uint8_t { Select, Create, Constraint, Materials };
-		enum class CreateShape : uint8_t { Sphere, Box, Polyhedron };
+		enum class CreateShape : uint8_t { Sphere, Box, Polyhedron, Capsule };
 		enum class PolyhedronPreset : uint8_t { Tetrahedron, Octahedron, Dodecahedron, Icosahedron, Prism, RandomHull };
 		enum class DragMode : uint8_t { None, Holder };
 
@@ -71,6 +71,7 @@ namespace PS_AGONY_EDITOR
 		CreateShape createShape = CreateShape::Sphere;
 		float shapeRadius = 0.5f;
 		float boxSize[3] = { 1.0f, 1.0f, 1.0f };
+		float capsuleLength = 1.0f;
 		PolyhedronPreset polyhedronPreset = PolyhedronPreset::Icosahedron;
 		int prismSides = 6;
 		float prismHeight = 1.0f;
@@ -90,6 +91,7 @@ namespace PS_AGONY_EDITOR
 		CreateParams::Sphere sphereParams;
 		CreateParams::Box boxParams;
 		CreateParams::Polyhedron polyhedronParams;
+		CreateParams::Capsule capsuleParams;
 
 		// Constraint tool. Settings are kept per constraint type.
 		int constraintTypeIndex = 0;

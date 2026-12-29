@@ -33,8 +33,9 @@ namespace PS_AGONY3D
 			const ClipVertex& start = input[i];
 			const ClipVertex& end = input[i + 1 == count ? 0 : i + 1];
 
-			const Real startDistance = glm::dot(start.point - planePoint, planeNormal);
-			const Real endDistance = glm::dot(end.point - planePoint, planeNormal);
+			const Real planeD = glm::dot(planePoint, planeNormal);
+			const Real startDistance = glm::dot(start.point, planeNormal) - planeD;
+			const Real endDistance = glm::dot(end.point, planeNormal) - planeD;
 
 			if (startDistance >= 0)
 			{
