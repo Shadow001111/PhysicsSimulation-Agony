@@ -21,6 +21,7 @@ namespace PS_AGONY_COMMON
 	// Fits exactly 4 elements.
 	using RealV4 = SimdReg<Real, sizeof(Real) * 32>;
 	using I32V4 = SimdReg<int32_t, sizeof(int32_t) * 32>;
+	using U32V4 = SimdReg<uint32_t, sizeof(uint32_t) * 32>;
 
 	// Integer has same bit size as Real.
 	using RealIntV = std::conditional_t<sizeof(Real) == 8,

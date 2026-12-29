@@ -11,7 +11,7 @@ void runHeadless(const LaunchConfig& launchCfg)
     createThreadingBackend(launchCfg);
 
     PS_AGONY2D::Simulation simulation{};
-    loadScene(simulation.apis(), 9);
+    loadScene(simulation.apis(), 0);
     simulation.setPause(true);
 
     const auto updateInterval = simulation.getSimulationSettings().clockSettings.updateInterval;
