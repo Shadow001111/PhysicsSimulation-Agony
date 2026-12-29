@@ -28,6 +28,12 @@ namespace Ecstasy::Simd
         return s;
     }
 
+    template<SimdType Target>
+    [[nodiscard]] Target load(const typename Target::ValueType* ptr) noexcept
+    {
+        return load<typename Target::ValueType, Target::bits>(ptr);
+    }
+
     template<SimdElement T, size_t Bits = REG_WIDTH_FOR<T>>
     [[nodiscard]] Simd<T, Bits> loadu(const T* ptr) noexcept
     {
@@ -50,6 +56,33 @@ namespace Ecstasy::Simd
             else if constexpr (Bits == 256) s.reg = _mm256_loadu_pd(ptr);
             else                            s.reg = _mm_loadu_pd(ptr);
         }
+        return s;
+    }
+
+    template<SimdType Target>
+    [[nodiscard]] Target loadu(const typename Target::ValueType* ptr) noexcept
+    {
+        return loadu<typename Target::ValueType, Target::bits>(ptr);
+    }
+
+    // Loads two 32-bit values and repeats the pair across the register.
+    template<SimdType Target>
+    [[nodiscard]] Target loadBroadcast64(const typename Target::ValueType* ptr) noexcept
+        requires IS_32BIT_INTEGER<typename Target::ValueType>
+    {
+        const __m128i pair = _mm_loadu_si64(ptr);
+
+        Target s;
+        #if defined(ECSTASY_SIMD_AVX512)
+        if constexpr (Target::bits == 512)      s.reg = _mm512_broadcastq_epi64(pair);
+        else if constexpr (Target::bits == 256) s.reg = _mm256_broadcastq_epi64(pair);
+        else                                    s.reg = _mm_broadcastq_epi64(pair);
+        #elif defined(ECSTASY_SIMD_AVX2)
+        if constexpr (Target::bits == 256)      s.reg = _mm256_broadcastq_epi64(pair);
+        else                                    s.reg = _mm_broadcastq_epi64(pair);
+        #else
+        s.reg = _mm_unpacklo_epi64(pair, pair);
+        #endif
         return s;
     }
 
@@ -147,6 +180,12 @@ namespace Ecstasy::Simd
             else                            s.reg = _mm_castsi128_pd(_mm_stream_load_si128(const_cast<__m128i*>(reinterpret_cast<const __m128i*>(ptr))));
         }
         return s;
+    }
+
+    template<SimdType Target>
+    [[nodiscard]] Target streamLoad(const typename Target::ValueType* ptr) noexcept
+    {
+        return streamLoad<typename Target::ValueType, Target::bits>(ptr);
     }
 
     template<SimdElement T>

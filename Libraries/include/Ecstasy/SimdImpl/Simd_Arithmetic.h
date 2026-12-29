@@ -275,4 +275,11 @@ namespace Ecstasy::Simd
         }
         return s;
     }
+
+    template<SimdType Target>
+    [[nodiscard]] Target getAbsMask() noexcept
+        requires IS_REAL<typename Target::ValueType>
+    {
+        return getAbsMask<typename Target::ValueType, Target::bits>();
+    }
 }

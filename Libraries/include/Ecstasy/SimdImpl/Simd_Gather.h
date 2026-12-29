@@ -76,4 +76,10 @@ namespace Ecstasy::Simd
             return load<T, Bits>(buffer);
         }
     }
+
+    template<SimdType Target, size_t IdxBits>
+    [[nodiscard]] Target gather(const typename Target::ValueType* ptr, const Simd<int32_t, IdxBits>& indices) noexcept
+    {
+        return gather<typename Target::ValueType, Target::bits>(ptr, indices);
+    }
 }

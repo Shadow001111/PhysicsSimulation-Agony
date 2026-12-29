@@ -9,6 +9,12 @@ namespace Ecstasy::Simd
         return Simd<T, Bits>(val);
     }
 
+    template<SimdType Target>
+    [[nodiscard]] Target fillLanesWith(const typename Target::ValueType& val) noexcept
+    {
+        return fillLanesWith<typename Target::ValueType, Target::bits>(val);
+    }
+
     template<SimdElement T, size_t Bits = REG_WIDTH_FOR<T>>
     [[nodiscard]] Simd<T, Bits> fillLanesWithZero() noexcept
     {
@@ -32,6 +38,12 @@ namespace Ecstasy::Simd
             else                            s.reg = _mm_setzero_pd();
         }
         return s;
+    }
+
+    template<SimdType Target>
+    [[nodiscard]] Target fillLanesWithZero() noexcept
+    {
+        return fillLanesWithZero<typename Target::ValueType, Target::bits>();
     }
 
     template<SimdElement T, size_t Bits = REG_WIDTH_FOR<T>>
@@ -58,6 +70,12 @@ namespace Ecstasy::Simd
             }
             return s;
         }
+    }
+
+    template<SimdType Target>
+    [[nodiscard]] Target fillLanesWithFullValue() noexcept
+    {
+        return fillLanesWithFullValue<typename Target::ValueType, Target::bits>();
     }
 
     // Loads in reverse order (first argument becomes highest lane).
@@ -93,5 +111,11 @@ namespace Ecstasy::Simd
             else                            s.reg = _mm_set_pd(static_cast<double>(vals)...);
         }
         return s;
+    }
+
+    template<SimdType Target, typename... Args>
+    [[nodiscard]] Target set(Args... vals) noexcept
+    {
+        return set<typename Target::ValueType, Target::bits>(vals...);
     }
 }
