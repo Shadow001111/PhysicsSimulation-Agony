@@ -6,6 +6,7 @@
 #include "Scenes/ConstraintBridges.h"
 #include "Scenes/CarRamp.h"
 #include "Scenes/Tank.h"
+#include "Scenes/CircularTrain.h"
 
 void loadScene(PS_AGONY3D::SimulationAPIs simulation, int scene)
 {
@@ -35,5 +36,9 @@ void loadScene(PS_AGONY3D::SimulationAPIs simulation, int scene)
     else if (scene == 5)
     {
         Scenes::load_Tank(simulation);
+    }
+    else if (scene == 6)
+    {
+        Scenes::load_CircularTrain(simulation, randomGenerator);
     }
 }
