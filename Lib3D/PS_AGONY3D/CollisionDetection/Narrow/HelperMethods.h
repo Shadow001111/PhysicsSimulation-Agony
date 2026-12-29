@@ -27,15 +27,16 @@ namespace PS_AGONY3D
 		uint32_t planeIndex
 	)
 	{
+		if (count == 0) return 0;
+
+		const Real planeOffset = glm::dot(planePoint, planeNormal);
 		uint32_t outputCount = 0;
+		Real startDistance = glm::dot(input[0].point, planeNormal) - planeOffset;
 		for (uint32_t i = 0; i < count && outputCount < FACE_CAPACITY * 2; i++)
 		{
 			const ClipVertex& start = input[i];
 			const ClipVertex& end = input[i + 1 == count ? 0 : i + 1];
-
-			const Real planeD = glm::dot(planePoint, planeNormal);
-			const Real startDistance = glm::dot(start.point, planeNormal) - planeD;
-			const Real endDistance = glm::dot(end.point, planeNormal) - planeD;
+			const Real endDistance = glm::dot(end.point, planeNormal) - planeOffset;
 
 			if (startDistance >= 0)
 			{
@@ -51,6 +52,7 @@ namespace PS_AGONY3D
 					startDistance >= 0 ? FACE_CAPACITY + planeIndex : start.edge
 				};
 			}
+			startDistance = endDistance;
 		}
 		return outputCount;
 	}

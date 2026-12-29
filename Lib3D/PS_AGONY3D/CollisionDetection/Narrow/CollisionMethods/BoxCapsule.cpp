@@ -99,24 +99,41 @@ namespace PS_AGONY3D
 			int edgeAxis = 0;
 			if (!disjoint)
 			{
+				bool found = false;
+				Real bestSignedSquare = 0; // Separation times its absolute value.
+				Real bestSquaredLength = 1;
+				Real bestSeparation = 0;
+				Real bestOrientation = 1;
+
+				// The axis is the cross product of the box axis and the core direction.
 				for (int axis = 0; axis < 3; axis++)
 				{
-					Vec3 boxAxis{ 0 };
-					boxAxis[axis] = Real(1);
-					Vec3 normal = glm::cross(boxAxis, direction);
-					const Real squaredLength = glm::dot(normal, normal);
+					const int sideA = (axis + 1) % 3;
+					const int sideB = (axis + 2) % 3;
+					const Real squaredLength = direction[sideA] * direction[sideA] + direction[sideB] * direction[sideB];
 					if (squaredLength < ZERO_DIVISION_BOUNDARY) continue;
 
-					normal *= Real(1) / std::sqrt(squaredLength);
-					if (glm::dot(normal, center) < Real(0)) normal = -normal;
+					const Real projection = direction[sideA] * center[sideB] - direction[sideB] * center[sideA];
+					const Real separation = std::fabs(projection)
+						- std::fabs(direction[sideB]) * halfExtents[sideA] - std::fabs(direction[sideA]) * halfExtents[sideB];
+					const Real signedSquare = separation * std::fabs(separation);
+					if (found && signedSquare <= bestSignedSquare * squaredLength) continue;
 
-					const Real separation = glm::dot(normal, center) - glm::dot(glm::abs(normal), halfExtents);
-					if (separation > edgeSeparation)
-					{
-						edgeSeparation = separation;
-						edgeNormal = normal;
-						edgeAxis = axis;
-					}
+					found = true;
+					bestSignedSquare = signedSquare / squaredLength;
+					bestSquaredLength = squaredLength;
+					bestSeparation = separation;
+					bestOrientation = std::copysign(Real(1), projection);
+					edgeAxis = axis;
+				}
+				if (found)
+				{
+					const Real inverseLength = Real(1) / std::sqrt(bestSquaredLength);
+					const int sideA = (edgeAxis + 1) % 3;
+					const int sideB = (edgeAxis + 2) % 3;
+					edgeSeparation = bestSeparation * inverseLength;
+					edgeNormal[sideA] = -direction[sideB] * bestOrientation * inverseLength;
+					edgeNormal[sideB] = direction[sideA] * bestOrientation * inverseLength;
 				}
 				if (edgeSeparation >= radius) continue;
 				disjoint = edgeSeparation > Real(0);

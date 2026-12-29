@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <limits>
+#include <vector>
 
 namespace PS_AGONY3D
 {
@@ -39,59 +40,109 @@ namespace PS_AGONY3D
 		Vec3 normal{ 0 }; // From A to B.
 	};
 
+	// Edge of hull B, prepared for testing against every edge of hull A.
+	struct HullEdgeData
+	{
+		Vec3 negatedNormalA;
+		Vec3 negatedNormalB;
+		Vec3 arcNormal;
+		Vec3 point;
+		Vec3 direction;
+	};
+
 	// The origin must be inside A.
 	inline EdgeQuery queryEdges(const HullView& hullA, const HullView& hullB)
 	{
+		static thread_local std::vector<HullEdgeData> edgesB;
+		const uint32_t edgeCountB = uint32_t(hullB.edges.size());
+		edgesB.resize(edgeCountB);
+		for (uint32_t j = 0; j < edgeCountB; j++)
+		{
+			const HullEdge edge = hullB.edges[j];
+			const Vec3 negatedNormalA = -hullB.planes[edge.faceA].normal;
+			const Vec3 negatedNormalB = -hullB.planes[edge.faceB].normal;
+			const Vec3 point = hullB.vertices[edge.vertexA];
+			edgesB[j] = {
+				negatedNormalA,
+				negatedNormalB,
+				glm::cross(negatedNormalB, negatedNormalA),
+				point,
+				hullB.vertices[edge.vertexB] - point
+			};
+		}
+
 		EdgeQuery result;
+		bool found = false;
+		Real bestSignedSquare = 0; // Separation times its absolute value.
+		Real bestSquaredLength = 1;
+		Real bestProjection = 0;
+		Vec3 bestAxis{ 0 };
+
 		for (uint32_t i = 0; i < uint32_t(hullA.edges.size()); i++)
 		{
 			const HullEdge edgeA = hullA.edges[i];
 			const Vec3 normalA = hullA.planes[edgeA.faceA].normal;
 			const Vec3 normalB = hullA.planes[edgeA.faceB].normal;
+			const Vec3 arcNormal = glm::cross(normalB, normalA);
 			const Vec3 pointA = hullA.vertices[edgeA.vertexA];
 			const Vec3 directionA = hullA.vertices[edgeA.vertexB] - pointA;
 
-			for (uint32_t j = 0; j < uint32_t(hullB.edges.size()); j++)
+			for (uint32_t j = 0; j < edgeCountB; j++)
 			{
-				const HullEdge edgeB = hullB.edges[j];
-				if (!isMinkowskiFace(normalA, normalB, -hullB.planes[edgeB.faceA].normal, -hullB.planes[edgeB.faceB].normal)) continue;
+				const HullEdgeData& edgeB = edgesB[j];
 
-				const Vec3 pointB = hullB.vertices[edgeB.vertexA];
-				Vec3 axis = glm::cross(directionA, hullB.vertices[edgeB.vertexB] - pointB);
+				// The edges build a face of the Minkowski difference only if their Gauss map arcs cross.
+				const Real sideC = glm::dot(edgeB.negatedNormalA, arcNormal);
+				const Real sideD = glm::dot(edgeB.negatedNormalB, arcNormal);
+				if (sideC * sideD >= Real(0)) continue;
+
+				const Real sideA = glm::dot(normalA, edgeB.arcNormal);
+				const Real sideB = glm::dot(normalB, edgeB.arcNormal);
+				if (sideA * sideB >= Real(0) || sideC * sideB <= Real(0)) continue;
+
+				Vec3 axis = glm::cross(directionA, edgeB.direction);
 				const Real squaredLength = glm::dot(axis, axis);
 				if (squaredLength < ZERO_DIVISION_BOUNDARY_SQUARED) continue;
 
-				axis *= Real(1) / std::sqrt(squaredLength);
 				if (glm::dot(axis, pointA) < Real(0)) axis = -axis;
 
-				const Real separation = glm::dot(axis, pointB - pointA);
-				if (separation > result.separation)
-				{
-					result = { separation, i, j, axis };
-					if (separation > Real(0)) return result;
-				}
+				const Real projection = glm::dot(axis, edgeB.point - pointA);
+				const Real signedSquare = projection * std::fabs(projection);
+				if (found && signedSquare <= bestSignedSquare * squaredLength) continue;
+
+				found = true;
+				bestSignedSquare = signedSquare / squaredLength;
+				bestSquaredLength = squaredLength;
+				bestProjection = projection;
+				bestAxis = axis;
+				result.edgeA = i;
+				result.edgeB = j;
+
+				if (projection > Real(0)) break;
 			}
+			if (bestProjection > Real(0)) break;
+		}
+
+		if (found)
+		{
+			const Real inverseLength = Real(1) / std::sqrt(bestSquaredLength);
+			result.separation = bestProjection * inverseLength;
+			result.normal = bestAxis * inverseLength;
 		}
 		return result;
 	}
 
 	// Both hulls are in the frame of A.
-	inline void collideHulls(
+	inline void collideQueriedHulls(
 		DenseIndex indexA, DenseIndex indexB,
 		const HullView& hullA, const HullView& hullB,
 		const Vec3& positionA, const Mat3& rotationA,
+		uint32_t faceA, Real separationA,
+		uint32_t faceB, Real separationB,
 		AppendBuffer<CollisionData>& outCollisionData
 	)
 	{
 		constexpr uint32_t FACE_CAPACITY = MAX_POLYHEDRON_FACE_VERTEX_COUNT;
-
-		uint32_t faceA;
-		const Real separationA = queryFaces(hullA, hullB, faceA);
-		if (separationA > Real(0)) return;
-
-		uint32_t faceB;
-		const Real separationB = queryFaces(hullB, hullA, faceB);
-		if (separationB > Real(0)) return;
 
 		const EdgeQuery edges = queryEdges(hullA, hullB);
 		if (edges.separation > Real(0)) return;
@@ -209,4 +260,27 @@ namespace PS_AGONY3D
 			contactIds[0], contactIds[1], contactIds[2], contactIds[3]
 		);
 	}
+	// Both hulls are in the frame of A.
+	inline void collideHulls(
+		DenseIndex indexA, DenseIndex indexB,
+		const HullView& hullA, const HullView& hullB,
+		const Vec3& positionA, const Mat3& rotationA,
+		AppendBuffer<CollisionData>& outCollisionData
+	)
+	{
+		uint32_t faceA;
+		const Real separationA = queryFaces(hullA, hullB, faceA);
+		if (separationA > Real(0)) return;
+
+		uint32_t faceB;
+		const Real separationB = queryFaces(hullB, hullA, faceB);
+		if (separationB > Real(0)) return;
+
+		collideQueriedHulls(
+			indexA, indexB, hullA, hullB, positionA, rotationA,
+			faceA, separationA, faceB, separationB,
+			outCollisionData
+		);
+	}
+
 }

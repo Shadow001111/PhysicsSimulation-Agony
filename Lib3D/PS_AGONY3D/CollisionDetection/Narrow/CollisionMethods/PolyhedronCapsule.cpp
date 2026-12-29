@@ -65,6 +65,11 @@ namespace PS_AGONY3D
 			uint32_t edgeIndex = 0;
 			if (faceSeparation <= Real(0))
 			{
+				bool found = false;
+				Real bestSignedSquare = 0; // Separation times its absolute value.
+				Real bestSquaredLength = 1;
+				Real bestProjection = 0;
+
 				for (uint32_t i = 0; i < uint32_t(hull.edges.size()); i++)
 				{
 					const HullEdge edge = hull.edges[i];
@@ -78,16 +83,28 @@ namespace PS_AGONY3D
 					const Real squaredLength = glm::dot(normal, normal);
 					if (squaredLength < ZERO_DIVISION_BOUNDARY_SQUARED) continue;
 
-					normal *= Real(1) / std::sqrt(squaredLength);
-					if (glm::dot(normal, normalA + normalB) < Real(0)) normal = -normal;
-
-					const Real separation = glm::dot(normal, center - vertex);
-					if (separation > edgeSeparation)
+					Real projection = glm::dot(normal, center - vertex);
+					if (glm::dot(normal, normalA + normalB) < Real(0))
 					{
-						edgeSeparation = separation;
-						edgeNormal = normal;
-						edgeIndex = i;
+						normal = -normal;
+						projection = -projection;
 					}
+
+					const Real signedSquare = projection * std::fabs(projection);
+					if (found && signedSquare <= bestSignedSquare * squaredLength) continue;
+
+					found = true;
+					bestSignedSquare = signedSquare / squaredLength;
+					bestSquaredLength = squaredLength;
+					bestProjection = projection;
+					edgeNormal = normal;
+					edgeIndex = i;
+				}
+				if (found)
+				{
+					const Real inverseLength = Real(1) / std::sqrt(bestSquaredLength);
+					edgeSeparation = bestProjection * inverseLength;
+					edgeNormal *= inverseLength;
 				}
 				if (edgeSeparation >= radius) continue;
 			}
