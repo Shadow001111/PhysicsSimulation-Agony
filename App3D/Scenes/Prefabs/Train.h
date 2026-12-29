@@ -8,31 +8,24 @@
 namespace Scenes::Train
 {
     constexpr float GRAVITY = 9.81f;
-    constexpr float TRACK_RADIUS = 35.0f;
-    constexpr float TRACK_HEIGHT = 2.0f;
-    constexpr float DESIGN_SPEED = 13.0f;
+    constexpr float TOP_SPEED = 18.0f;
+    constexpr float RAIL_HEIGHT = 0.4f;
 
-    // Gravity plus centrifugal force is normal to the track at design speed.
-    // The slope stays below the friction angle, so a standing train does not slide.
-    inline const float BANK_ANGLE = std::atan(DESIGN_SPEED * DESIGN_SPEED / (GRAVITY * TRACK_RADIUS));
-    inline const float BANK_COSINE = std::cos(BANK_ANGLE);
-    inline const float BANK_SINE = std::sin(BANK_ANGLE);
-
-    constexpr float WHEEL_RADIUS = 0.5f;
+    constexpr float WHEEL_RADIUS = 1.25f;
     constexpr float WHEEL_MASS = 20.0f;
-    constexpr float HALF_WHEELBASE = 1.6f;
-    constexpr float HALF_GAUGE = 1.2f;
-    constexpr float AXLE_DROP = 0.75f;
+    constexpr int WHEELS_PER_CAR = 4;
+    constexpr float HALF_WHEELBASE = 4.0f;
+    constexpr float HALF_GAUGE = 3.0f;
+    constexpr float AXLE_DROP = 1.875f;
 
-    constexpr float FLOOR_LENGTH = 5.0f;
-    constexpr float FLOOR_THICKNESS = 0.3f;
-    constexpr float FLOOR_WIDTH = 2.2f;
-    constexpr float WALL_THICKNESS = 0.15f;
-    constexpr float CAR_SPACING = 6.2f;
+    constexpr float FLOOR_LENGTH = 12.5f;
+    constexpr float FLOOR_THICKNESS = 0.75f;
+    constexpr float FLOOR_WIDTH = 5.5f;
+    constexpr float WALL_THICKNESS = 0.375f;
+    constexpr float CAR_SPACING = 15.5f;
 
     constexpr float JOINT_STIFFNESS = 3.0e6f;
     constexpr float JOINT_DAMPING = 1.0e3f;
-    constexpr float MOTOR_TORQUE = 300.0f;
 
     struct CarPose
     {
@@ -56,42 +49,34 @@ namespace Scenes::Train
         return { std::cos(trackAngle), 0.0f, std::sin(trackAngle) };
     }
 
-    inline PS_AGONY3D::Vec3 getSurfaceNormal(float trackAngle)
+    inline PS_AGONY3D::Vec3 getTrackPoint(float radius, float trackAngle, float height)
     {
-        return getRadialDirection(trackAngle) * -BANK_SINE + PS_AGONY3D::Vec3(0.0f, BANK_COSINE, 0.0f);
+        return getRadialDirection(trackAngle) * radius + PS_AGONY3D::Vec3(0.0f, height, 0.0f);
     }
 
-    // Positive lateral offset points outward and up the bank.
-    inline PS_AGONY3D::Vec3 getSurfacePoint(float trackAngle, float lateralOffset)
+    inline PS_AGONY3D::Vec3 getWheelCenter(float trackRadius, float trackAngle, float longitudinalSign, float lateralSign)
     {
-        return getRadialDirection(trackAngle) * (TRACK_RADIUS + lateralOffset * BANK_COSINE)
-            + PS_AGONY3D::Vec3(0.0f, TRACK_HEIGHT + lateralOffset * BANK_SINE, 0.0f);
+        const float wheelAngle = trackAngle + longitudinalSign * HALF_WHEELBASE / trackRadius;
+
+        return getTrackPoint(trackRadius + lateralSign * HALF_GAUGE, wheelAngle, RAIL_HEIGHT + WHEEL_RADIUS);
     }
 
-    inline PS_AGONY3D::Vec3 getWheelCenter(float trackAngle, float longitudinalSign, float lateralSign)
-    {
-        const float wheelAngle = trackAngle + longitudinalSign * HALF_WHEELBASE / TRACK_RADIUS;
-
-        return getSurfacePoint(wheelAngle, lateralSign * HALF_GAUGE) + getSurfaceNormal(wheelAngle) * WHEEL_RADIUS;
-    }
-
-    inline CarPose getCarPose(float trackAngle)
+    inline CarPose getCarPose(float trackRadius, float trackAngle)
     {
         const PS_AGONY3D::Vec3 wheelMidpoint = 0.25f * (
-            getWheelCenter(trackAngle, 1.0f, 1.0f) + getWheelCenter(trackAngle, 1.0f, -1.0f) +
-            getWheelCenter(trackAngle, -1.0f, 1.0f) + getWheelCenter(trackAngle, -1.0f, -1.0f));
+            getWheelCenter(trackRadius, trackAngle, 1.0f, 1.0f) + getWheelCenter(trackRadius, trackAngle, 1.0f, -1.0f) +
+            getWheelCenter(trackRadius, trackAngle, -1.0f, 1.0f) + getWheelCenter(trackRadius, trackAngle, -1.0f, -1.0f));
 
-        // Local +X is forward, +Y is track normal, +Z points inward.
+        // Local +X is forward, +Y is up, +Z points inward.
         const float yawAngle = -(trackAngle + 0.25f * TWO_PI);
-        const PS_AGONY3D::Quat yaw(std::cos(0.5f * yawAngle), 0.0f, std::sin(0.5f * yawAngle), 0.0f);
-        const PS_AGONY3D::Quat roll(std::cos(0.5f * BANK_ANGLE), std::sin(0.5f * BANK_ANGLE), 0.0f, 0.0f);
+        const PS_AGONY3D::Quat rotation(std::cos(0.5f * yawAngle), 0.0f, std::sin(0.5f * yawAngle), 0.0f);
 
-        return { wheelMidpoint + getSurfaceNormal(trackAngle) * AXLE_DROP, yaw * roll, trackAngle };
+        return { wheelMidpoint + PS_AGONY3D::Vec3(0.0f, AXLE_DROP, 0.0f), rotation, trackAngle };
     }
 
-    // Chassis with floor, wheels and axles. Only powered cars get motors.
-    auto createCar(PS_AGONY3D::SimulationAPIs simulation, const CarPose& pose, float chassisMass,
-        PS_AGONY3D::MaterialIndex materialIndex, bool isPowered)
+    // Chassis with floor, wheels and axles. Wheels get motors if torque is positive.
+    inline auto createCar(PS_AGONY3D::SimulationAPIs simulation, float trackRadius, const CarPose& pose, float chassisMass,
+        PS_AGONY3D::MaterialIndex materialIndex, float motorTorque)
     {
         auto& objects = simulation.objects;
         auto& constraints = simulation.constraints;
@@ -100,18 +85,18 @@ namespace Scenes::Train
             .position = pose.position,
             .rotation = pose.rotation,
             .mass = chassisMass,
-            .inertia = PS_AGONY3D::PhysicsGeometry::calculateBoxInertia(chassisMass, FLOOR_LENGTH, 1.0f, FLOOR_WIDTH, {}),
+            .inertia = PS_AGONY3D::PhysicsGeometry::calculateBoxInertia(chassisMass, FLOOR_LENGTH, 2.5f, FLOOR_WIDTH, {}),
             .materialIndex = materialIndex });
 
         objects.createBoxCollider({
-            .base = { .bodyHandle = chassisHandle, .materialIndex = materialIndex },
+            .base = {.bodyHandle = chassisHandle, .materialIndex = materialIndex },
             .size = { FLOOR_LENGTH, FLOOR_THICKNESS, FLOOR_WIDTH } });
 
         for (const float longitudinalSign : { -1.0f, 1.0f })
         {
             for (const float lateralSign : { -1.0f, 1.0f })
             {
-                const PS_AGONY3D::Vec3 wheelCenter = getWheelCenter(pose.trackAngle, longitudinalSign, lateralSign);
+                const PS_AGONY3D::Vec3 wheelCenter = getWheelCenter(trackRadius, pose.trackAngle, longitudinalSign, lateralSign);
                 const float wheelAngle = std::atan2(wheelCenter.z, wheelCenter.x);
 
                 const auto wheelHandle = *objects.createSphereH({
@@ -122,10 +107,8 @@ namespace Scenes::Train
                         .materialIndex = materialIndex },
                     .radius = WHEEL_RADIUS });
 
-                // Every axle crosses the track's central axis, so wheels roll in a circle without scrubbing.
-                const PS_AGONY3D::Vec3 inwardAxis = -(getRadialDirection(wheelAngle) * BANK_COSINE
-                    + PS_AGONY3D::Vec3(0.0f, BANK_SINE, 0.0f));
-                const PS_AGONY3D::Vec3 localAxis = glm::conjugate(pose.rotation) * inwardAxis;
+                // Axles point at the circle's center, so wheels follow the curve.
+                const PS_AGONY3D::Vec3 localAxis = glm::conjugate(pose.rotation) * -getRadialDirection(wheelAngle);
 
                 constraints.createRevoluteJoint({
                     .bodyHandleA = chassisHandle,
@@ -136,16 +119,16 @@ namespace Scenes::Train
                     .stiffness = JOINT_STIFFNESS,
                     .damping = JOINT_DAMPING });
 
-                if (isPowered)
+                if (motorTorque > 0.0f)
                 {
-                    const float contactRadius = TRACK_RADIUS + lateralSign * HALF_GAUGE * BANK_COSINE;
+                    const float wheelTrackRadius = trackRadius + lateralSign * HALF_GAUGE;
 
                     constraints.createMotor({
                         .bodyHandleA = chassisHandle,
                         .bodyHandleB = wheelHandle,
                         .localAxisA = localAxis,
-                        .targetSpeed = -DESIGN_SPEED * contactRadius / (TRACK_RADIUS * WHEEL_RADIUS),
-                        .maxTorque = MOTOR_TORQUE });
+                        .targetSpeed = -TOP_SPEED * wheelTrackRadius / (trackRadius * WHEEL_RADIUS),
+                        .maxTorque = motorTorque });
                 }
             }
         }
