@@ -21,6 +21,8 @@ namespace PS_AGONY2D
 		// Soft perpendicular constraint.
 		Real invK = 0; // Soft inverse effective mass; 0 if the row is inactive this step.
 		Real bias = 0;
+		Real softness = 0; // gamma.
+		Real accumulatedImpulse = 0;
 
 		// Axis limit (hard, one-sided).
 		Real axisInvEffectiveMass = 0; // 0 if the limit is inactive this step.

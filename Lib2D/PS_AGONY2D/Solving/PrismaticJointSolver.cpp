@@ -154,6 +154,8 @@ namespace PS_AGONY2D
 
 					constraintData.bias1 = beta * perpendicularError;
 					constraintData.bias2 = beta * angleError;
+					constraintData.softness = gamma;
+					constraintData.accumulatedImpulse = Vec2(Real(0));
 				}
 			}
 
@@ -236,11 +238,12 @@ namespace PS_AGONY2D
 				const Real perpendicularSpeed = glm::dot(perp, linearVelocityB - linearVelocityA) + s2 * angularVelocityB - s1 * angularVelocityA;
 				const Real relativeAngularSpeed = angularVelocityB - angularVelocityA;
 
-				const Real rhs1 = perpendicularSpeed + constraintData.bias1;
-				const Real rhs2 = relativeAngularSpeed + constraintData.bias2;
+				const Real rhs1 = perpendicularSpeed + constraintData.bias1 + constraintData.softness * constraintData.accumulatedImpulse.x;
+				const Real rhs2 = relativeAngularSpeed + constraintData.bias2 + constraintData.softness * constraintData.accumulatedImpulse.y;
 
 				const Real lambda1 = -(constraintData.invK11 * rhs1 + constraintData.invK12 * rhs2);
 				const Real lambda2 = -(constraintData.invK12 * rhs1 + constraintData.invK22 * rhs2);
+				constraintData.accumulatedImpulse += Vec2(lambda1, lambda2);
 
 				const Vec2 impulse = perp * lambda1;
 				const Real angularImpulseA = lambda1 * s1 + lambda2;

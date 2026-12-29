@@ -126,12 +126,6 @@
     <ClInclude Include="Render\SimulationRenderer.h" />
     <ClInclude Include="Render\SimulationRenderer_Internal.h" />
     <ClInclude Include="Scenes.h" />
-    <ClInclude Include="Scenes\CCDPerfTest.h" />
-    <ClInclude Include="Scenes\ConstraintBridges.h" />
-    <ClInclude Include="Scenes\ConstraintHell.h" />
-    <ClInclude Include="Scenes\LargeWorld.h" />
-    <ClInclude Include="Scenes\NonOverlappingSpheres.h" />
-    <ClInclude Include="Scenes\Shared.h" />
     <ClInclude Include="Threading.h" />
     <ClInclude Include="Windowed.h" />
   </ItemGroup>

@@ -51,7 +51,7 @@ namespace PS_AGONY3D
 
 		for (size_t slot = 0; slot < pass.size; slot++)
 		{
-			const SphericalJointConstraintData& constraintData = constraintDataPtr[slot];
+			SphericalJointConstraintData& constraintData = constraintDataPtr[slot];
 
 			JointMath::BodyPairVelocity velocity = JointMath::loadVelocity(velocityPtr, angularVelocityPtr, constraintData.bodyIndexA, constraintData.bodyIndexB);
 			JointMath::solvePointBlock(constraintData.point, constraintData.mass, velocity);

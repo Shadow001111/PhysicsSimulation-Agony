@@ -77,6 +77,7 @@ namespace PS_AGONY3D
 			}
 			constraintData.bias1 = soft.beta * glm::dot(tangent1, angleError);
 			constraintData.bias2 = soft.beta * glm::dot(tangent2, angleError);
+			constraintData.accumulatedImpulse1 = constraintData.accumulatedImpulse2 = Real(0);
 		}
 	}
 
@@ -90,18 +91,20 @@ namespace PS_AGONY3D
 
 		for (size_t slot = 0; slot < pass.size; slot++)
 		{
-			const RevoluteJointConstraintData& constraintData = constraintDataPtr[slot];
+			RevoluteJointConstraintData& constraintData = constraintDataPtr[slot];
 
 			JointMath::BodyPairVelocity velocity = JointMath::loadVelocity(velocityPtr, angularVelocityPtr, constraintData.bodyIndexA, constraintData.bodyIndexB);
 
 			// Angular block.
 			{
 				const Vec3 relativeVelocity = velocity.angularB - velocity.angularA;
-				const Real rhs1 = glm::dot(constraintData.tangent1, relativeVelocity) + constraintData.bias1;
-				const Real rhs2 = glm::dot(constraintData.tangent2, relativeVelocity) + constraintData.bias2;
+				const Real rhs1 = glm::dot(constraintData.tangent1, relativeVelocity) + constraintData.bias1 + constraintData.point.softness * constraintData.accumulatedImpulse1;
+				const Real rhs2 = glm::dot(constraintData.tangent2, relativeVelocity) + constraintData.bias2 + constraintData.point.softness * constraintData.accumulatedImpulse2;
 
 				const Real lambda1 = -(constraintData.invK11 * rhs1 + constraintData.invK12 * rhs2);
 				const Real lambda2 = -(constraintData.invK12 * rhs1 + constraintData.invK22 * rhs2);
+				constraintData.accumulatedImpulse1 += lambda1;
+				constraintData.accumulatedImpulse2 += lambda2;
 
 				const Vec3 impulse = constraintData.tangent1 * lambda1 + constraintData.tangent2 * lambda2;
 				JointMath::applyImpulse(constraintData.mass, velocity, Vec3(0), impulse, impulse);

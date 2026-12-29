@@ -92,6 +92,8 @@ namespace PS_AGONY3D::JointMath
 		Vec3 anchorB{ 0 };
 		SymmetricMat3 inverseEffectiveMass; // Zero means "nothing to solve".
 		Vec3 bias{ 0 };
+		Real softness = 0; // gamma.
+		Vec3 accumulatedImpulse{ 0 };
 	};
 
 	inline void preparePointBlock(
@@ -132,15 +134,18 @@ namespace PS_AGONY3D::JointMath
 		block.anchorB = anchorB;
 		block.inverseEffectiveMass = inverseOrZero(effectiveMass);
 		block.bias = soft.beta * positionError;
+		block.softness = soft.gamma;
+		block.accumulatedImpulse = Vec3(0);
 	}
 
-	inline void solvePointBlock(const PointBlock& block, const BodyPairMass& mass, BodyPairVelocity& pair) noexcept
+	inline void solvePointBlock(PointBlock& block, const BodyPairMass& mass, BodyPairVelocity& pair) noexcept
 	{
 		const Vec3 relativeVelocity =
 			(pair.linearB + glm::cross(pair.angularB, block.anchorB)) -
 			(pair.linearA + glm::cross(pair.angularA, block.anchorA));
 
-		const Vec3 impulse = -(block.inverseEffectiveMass * (relativeVelocity + block.bias));
+		const Vec3 impulse = -(block.inverseEffectiveMass * (relativeVelocity + block.bias + block.softness * block.accumulatedImpulse));
+		block.accumulatedImpulse += impulse;
 
 		applyImpulse(mass, pair, impulse, glm::cross(block.anchorA, impulse), glm::cross(block.anchorB, impulse));
 	}

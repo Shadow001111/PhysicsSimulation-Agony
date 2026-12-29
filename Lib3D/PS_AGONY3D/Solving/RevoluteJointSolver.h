@@ -21,6 +21,7 @@ namespace PS_AGONY3D
 		// Symmetric inverse effective mass of the angular block: [invK11 invK12; invK12 invK22].
 		Real invK11, invK12, invK22;
 		Real bias1, bias2;
+		Real accumulatedImpulse1, accumulatedImpulse2; // Angular block.
 	};
 
 	// Soft revolute (hinge) joint: a point block plus a 2-DOF block keeping the axes aligned.

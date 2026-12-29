@@ -120,6 +120,8 @@ namespace PS_AGONY2D
 
 					// Perpendicular position error: how far the anchors have drifted off the axis line.
 					constraintData.bias = beta * glm::dot(perp, anchorDelta);
+					constraintData.softness = gamma;
+					constraintData.accumulatedImpulse = Real(0);
 				}
 			}
 
@@ -202,7 +204,8 @@ namespace PS_AGONY2D
 
 				const Real velocityError = glm::dot(perp, linearVelocityB - linearVelocityA) + s2 * angularVelocityB - s1 * angularVelocityA;
 
-				const Real lambda = -constraintData.invK * (velocityError + constraintData.bias);
+				const Real lambda = -constraintData.invK * (velocityError + constraintData.bias + constraintData.softness * constraintData.accumulatedImpulse);
+				constraintData.accumulatedImpulse += lambda;
 
 				const Vec2 impulse = perp * lambda;
 				const Real angularImpulseA = lambda * s1;

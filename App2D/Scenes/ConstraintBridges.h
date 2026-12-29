@@ -36,11 +36,11 @@ namespace Scenes
         constexpr float plankStep = gapWidth / static_cast<float>(plankCount);
         constexpr float plankWidth = plankStep * 0.9f;
 
-        constexpr float springStiffness = 2200.0f;
+        constexpr float springStiffness = 2200.0f * 4.0f;
         constexpr float springDamping = 18.0f;
         constexpr float verticalOffset = plankHeight * 0.35f; // Dual anchor separation against torsional flipping.
 
-        constexpr float jointStiffness = 2200.0f;
+        constexpr float jointStiffness = 2200.0f * 4.0f;
         constexpr float jointDamping = 18.0f;
 
         PS_AGONY2D::Material physicsMaterial = {

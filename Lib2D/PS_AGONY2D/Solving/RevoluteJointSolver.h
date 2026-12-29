@@ -16,6 +16,8 @@ namespace PS_AGONY2D
 		// All three left at 0 means "nothing to solve" (mirrors SpringSolver's invEffectiveMass == 0 sentinel).
 		Real invK11, invK12, invK22;
 		Vec2 bias; // beta * positionError.
+		Real softness; // gamma.
+		Vec2 accumulatedImpulse;
 	};
 
 	// Soft revolute joint: pins two body-local anchor points together (both x and y),

@@ -24,6 +24,8 @@ namespace PS_AGONY2D
 
 		Real bias1 = 0; // Soft bias for the perpendicular constraint.
 		Real bias2 = 0; // Soft bias for the relative-angle (anti-spin) constraint.
+		Real softness = 0; // gamma.
+		Vec2 accumulatedImpulse{ 0 }; // (perpendicular, angle).
 
 		// Axis limit (hard, one-sided).
 		Real axisInvEffectiveMass = 0; // 0 if the limit is inactive this step.

@@ -123,6 +123,9 @@ namespace PS_AGONY3D
 				constraintData.bias1 = soft.beta * glm::dot(tangent1, anchorDelta);
 				constraintData.bias2 = soft.beta * glm::dot(tangent2, anchorDelta);
 				constraintData.angularBias = soft.beta * angleError;
+				constraintData.softness = soft.gamma;
+				constraintData.accumulatedImpulse1 = constraintData.accumulatedImpulse2 = Real(0);
+				constraintData.accumulatedAngularImpulse = Vec3(0);
 			}
 
 			// Axis limit (hard, one-sided stop).
@@ -188,12 +191,12 @@ namespace PS_AGONY3D
 				const Real rhs1 =
 					glm::dot(constraintData.tangent1, linearVelocity) +
 					glm::dot(constraintData.armB1, velocity.angularB) - glm::dot(constraintData.armA1, velocity.angularA) +
-					constraintData.bias1;
+					constraintData.bias1 + constraintData.softness * constraintData.accumulatedImpulse1;
 				const Real rhs2 =
 					glm::dot(constraintData.tangent2, linearVelocity) +
 					glm::dot(constraintData.armB2, velocity.angularB) - glm::dot(constraintData.armA2, velocity.angularA) +
-					constraintData.bias2;
-				const Vec3 angularRhs = velocity.angularB - velocity.angularA + constraintData.angularBias;
+					constraintData.bias2 + constraintData.softness * constraintData.accumulatedImpulse2;
+				const Vec3 angularRhs = velocity.angularB - velocity.angularA + constraintData.angularBias + constraintData.softness * constraintData.accumulatedAngularImpulse;
 
 				const Vec3 reducedRhs = constraintData.invAngular * angularRhs;
 				const Real schurRhs1 = rhs1 - glm::dot(constraintData.coupling1, reducedRhs);
@@ -203,6 +206,9 @@ namespace PS_AGONY3D
 				const Real lambda2 = -(constraintData.invS12 * schurRhs1 + constraintData.invS22 * schurRhs2);
 				const Vec3 angularLambda = -(constraintData.invAngular *
 					(angularRhs + constraintData.coupling1 * lambda1 + constraintData.coupling2 * lambda2));
+				constraintData.accumulatedImpulse1 += lambda1;
+				constraintData.accumulatedImpulse2 += lambda2;
+				constraintData.accumulatedAngularImpulse += angularLambda;
 
 				JointMath::applyImpulse(
 					constraintData.mass, velocity,

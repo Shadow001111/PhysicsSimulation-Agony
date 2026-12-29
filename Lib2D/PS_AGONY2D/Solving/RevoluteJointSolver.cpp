@@ -98,6 +98,8 @@ namespace PS_AGONY2D
 			constraintData.invK22 = k11Soft * invDet;
 			constraintData.invK12 = -k12 * invDet;
 			constraintData.bias = beta * positionError;
+			constraintData.softness = gamma;
+			constraintData.accumulatedImpulse = Vec2(Real(0));
 		}
 	}
 
@@ -115,7 +117,7 @@ namespace PS_AGONY2D
 		// Main loop.
 		for (size_t c = 0; c < pass.size; c++)
 		{
-			const RevoluteJointConstraintData& constraintData = constraintDataPtr[c];
+			RevoluteJointConstraintData& constraintData = constraintDataPtr[c];
 			if (constraintData.invK11 == Real(0) && constraintData.invK12 == Real(0) && constraintData.invK22 == Real(0)) continue;
 
 			// Get body indices.
@@ -144,7 +146,7 @@ namespace PS_AGONY2D
 				(linearVelocityB + angularLinearVelB) -
 				(linearVelocityA + angularLinearVelA);
 
-			const Vec2 rhs = relativeVelocity + constraintData.bias;
+			const Vec2 rhs = relativeVelocity + constraintData.bias - constraintData.softness * constraintData.accumulatedImpulse;
 
 			// Apply the inverse effective mass matrix (symmetric: [invK11 invK12; invK12 invK22]).
 			const Vec2 impulse
@@ -152,6 +154,7 @@ namespace PS_AGONY2D
 				constraintData.invK11 * rhs.x + constraintData.invK12 * rhs.y,
 				constraintData.invK12 * rhs.x + constraintData.invK22 * rhs.y
 			};
+			constraintData.accumulatedImpulse += impulse;
 
 			// Apply impulse.
 			if (invMassA > 0) [[likely]]

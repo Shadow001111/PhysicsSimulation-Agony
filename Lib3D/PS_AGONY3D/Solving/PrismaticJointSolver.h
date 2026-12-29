@@ -28,6 +28,9 @@ namespace PS_AGONY3D
 		Real invS11, invS12, invS22; // Inverse Schur complement of the translation block.
 		Real bias1, bias2;
 		Vec3 angularBias;
+		Real softness; // gamma.
+		Real accumulatedImpulse1, accumulatedImpulse2;
+		Vec3 accumulatedAngularImpulse;
 
 		// Axis limit (hard, one-sided).
 		Vec3 limitArmA, limitArmB;
