@@ -21,6 +21,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\LeafPairTesting.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\SortByMorton.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Broad\TreeTypes.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Narrow\ChunkData.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\CollisionDetection\Narrow\ContactCache.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Constants.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Constraints\ConstraintGroup.h" />

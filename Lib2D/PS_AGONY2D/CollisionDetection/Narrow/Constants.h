@@ -34,4 +34,11 @@ namespace PS_AGONY2D
 	// Capsules.
 	constexpr uint32_t CAPSULE_VERTEX_CONTACT_TAG = 0x40000000u; // Polygon vertex vs capsule core contact ids.
 	constexpr Real CAPSULE_PARALLEL_SIN_SQUARED = Real(1e-3);    // Below this, capsule axes count as parallel (2 contacts).
+
+	// Contact reuse: a manifold whose colliders barely moved since it was computed is reused as it is.
+	//constexpr bool CONTACT_REUSE_PRINT_STATS = false; // Prints the reuse statistics once per narrow phase.
+	//constexpr Real CONTACT_REUSE_LINEAR_TOLERANCE = Real(5e-3); // 5 cm.
+	//constexpr Real CONTACT_REUSE_LINEAR_TOLERANCE_SQUARED = CONTACT_REUSE_LINEAR_TOLERANCE * CONTACT_REUSE_LINEAR_TOLERANCE;
+	//constexpr Real CONTACT_REUSE_ANGULAR_COS_TOLERANCE = 0.99500416527; // Cosine of tolerance. cos(0.1).
+	//constexpr Real CONTACT_REUSE_INVALID_POSITION = Real(1e15); // Snapshot position that never passes the linear check.
 }

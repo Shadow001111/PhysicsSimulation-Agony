@@ -216,7 +216,7 @@ namespace PS_AGONY3D
 		CollisionData* const mergedResults = outCollisionData.end();
 		for (size_t i = 0; i < chunkCount; i++)
 		{
-			ChunkData& chunk = chunks[i];
+			auto& chunk = chunks[i];
 			chunk.results = AppendBuffer<CollisionData>(mergedResults + i * chunkSize);
 			chunk.finished = false;
 		}
@@ -241,7 +241,7 @@ namespace PS_AGONY3D
 			{
 				while (nextToMerge < chunkCount)
 				{
-					const ChunkData& chunk = chunks[nextToMerge];
+					const auto& chunk = chunks[nextToMerge];
 					if (blocking)
 					{
 						chunk.finished.wait(false, std::memory_order_acquire);
@@ -277,7 +277,7 @@ namespace PS_AGONY3D
 						break;
 					}
 
-					ChunkData& chunk = chunks[chunkIndex];
+					auto& chunk = chunks[chunkIndex];
 					const size_t begin = chunkIndex * chunkSize;
 					const size_t count = std::min(chunkSize, colliderPairs.size() - begin);
 					processPairs(colliderPairs.subspan(begin, count), partition, chunk.results);

@@ -187,7 +187,6 @@ namespace PS_AGONY3D
 	size_t CollisionSolver::planWorkerCount(size_t collisionCount) const
 	{
 		static constexpr size_t COLLISION_COUNT_PER_WORKER = 1660;
-		static constexpr size_t MIN_COLLISION_COUNT_FOR_THREADING = COLLISION_COUNT_PER_WORKER * 2;
 
 		auto& threadingBackend = Threading::getThreadingBackend();
 

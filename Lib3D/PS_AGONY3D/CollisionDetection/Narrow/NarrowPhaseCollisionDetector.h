@@ -6,6 +6,7 @@
 #include "Common/MemoryUsageTracking.h"
 #include "Common/ScratchStorage/ScratchPool.h"
 #include "Common/Types/ExecutionPolicy.h"
+#include "Common/CollisionDetection/Narrow/ChunkData.h"
 
 #include <algorithm>
 #include <atomic>
@@ -78,22 +79,13 @@ namespace PS_AGONY3D
 
 	class NarrowPhaseCollisionDetector
 	{
-		static constexpr size_t BODY_TYPE_COUNT = static_cast<size_t>(ColliderShapeType::COUNT);
+		// When true, output order is identical for single/multi-threaded runs (and any thread count).
+		// Both paths use the same fixed-size chunking, merged in chunk order.
+		static constexpr bool DETERMINISTIC = true;
+		static constexpr size_t DETERMINISTIC_CHUNK_SIZE = 1024;
 
-		struct alignas(64) ChunkData
-		{
-			AppendBuffer<CollisionData> results;
-			alignas(64) std::atomic<bool> finished{ false };
-
-			ChunkData() = default;
-			ChunkData(const ChunkData&) = delete;
-			ChunkData& operator=(const ChunkData&) = delete;
-
-			ChunkData(ChunkData&& other) noexcept :
-				results(std::move(other.results))
-			{
-			}
-		};
+		// When true, reuse computed manifolds if colliders haven't moved much from reuse time.
+		//static constexpr bool CONTACT_REUSE_ENABLED = true;
 
 		// Per-participant buffers for grouping one chunk of pairs by shape types.
 		struct PartitionScratch
@@ -107,13 +99,13 @@ namespace PS_AGONY3D
 			std::span<const DensePair>, AppendBuffer<CollisionData>&
 			);
 
-		using CollisionFuncMatrix = SymmetricMatrix<CollisionFunc, BODY_TYPE_COUNT>;
+		using CollisionFuncMatrix = SymmetricMatrix<CollisionFunc, COLLIDER_SHAPE_TYPE_COUNT>;
 
 		static const CollisionFuncMatrix collisionFuncs;
 
 		// Fields.
 
-		CacheLineAlignedVector<ChunkData> chunks;
+		CacheLineAlignedVector<NarrowPhaseInternal::ChunkData<CollisionData>> chunks;
 
 		// Owns its buffer: the contents are swapped with a pool scratch every frame.
 		OwningDynamicScratch<CollisionData> previousCollisionArray;
@@ -137,12 +129,6 @@ namespace PS_AGONY3D
 
 		ExecutionPolicy executionPolicy{ UINT32_MAX };
 	public:
-		// When true, output order is identical for single/multi-threaded runs (and any thread count).
-		// Both paths use the same fixed-size chunking, merged in chunk order.
-		// Requires the input pair order to be deterministic as well.
-		static constexpr bool DETERMINISTIC = true;
-		static constexpr size_t DETERMINISTIC_CHUNK_SIZE = 1024;
-
 		NarrowPhaseCollisionDetector() = default;
 		~NarrowPhaseCollisionDetector() = default;
 		NarrowPhaseCollisionDetector(const NarrowPhaseCollisionDetector&) = delete;
