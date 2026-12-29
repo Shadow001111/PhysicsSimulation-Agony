@@ -3,6 +3,8 @@
 #include "Scenes/LargeWorld.h"
 #include "Scenes/StackedPyramid.h"
 #include "Scenes/FlatPyramid.h"
+#include "Scenes/ConstraintBridges.h"
+#include "Scenes/CarRamp.h"
 
 void loadScene(PS_AGONY3D::SimulationAPIs simulation, int scene)
 {
@@ -20,5 +22,13 @@ void loadScene(PS_AGONY3D::SimulationAPIs simulation, int scene)
     else if (scene == 2)
     {
         Scenes::load_FlatPyramid(simulation);
+    }
+    else if (scene == 3)
+    {
+        Scenes::load_ConstraintBridges(simulation, randomGenerator);
+    }
+    else if (scene == 4)
+    {
+        Scenes::load_CarRamp(simulation);
     }
 }
