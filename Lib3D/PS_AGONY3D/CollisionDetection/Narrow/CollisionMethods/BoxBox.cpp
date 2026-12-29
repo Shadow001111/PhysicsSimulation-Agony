@@ -10,6 +10,49 @@
 
 namespace PS_AGONY3D
 {
+	namespace
+	{
+		// Clips a face polygon in reference space, keeping side * point[AXIS] <= limit. Returns the new vertex count.
+		template <int AXIS>
+		[[nodiscard]] inline uint32_t clipFaceSide(
+			const ClipVertex* input,
+			uint32_t count,
+			ClipVertex* output,
+			Real side,
+			Real limit,
+			uint32_t planeIndex
+		)
+		{
+			if (count == 0) return 0;
+
+			uint32_t outputCount = 0;
+			Real startDistance = limit - side * input[0].point[AXIS];
+			for (uint32_t i = 0; i < count && outputCount < 8; i++)
+			{
+				const ClipVertex& start = input[i];
+				const ClipVertex& end = input[i + 1 == count ? 0 : i + 1];
+				const Real endDistance = limit - side * end.point[AXIS];
+
+				if (startDistance >= 0)
+				{
+					output[outputCount++] = start;
+				}
+				if ((startDistance >= 0) != (endDistance >= 0) && outputCount < 8)
+				{
+					const Real t = startDistance / (startDistance - endDistance);
+					// Leaving: the polygon continues along the plane. Entering: along the cut edge.
+					output[outputCount++] = {
+						start.point + (end.point - start.point) * t,
+						8 + start.edge * 4 + planeIndex,
+						startDistance >= 0 ? 4 + planeIndex : start.edge
+					};
+				}
+				startDistance = endDistance;
+			}
+			return outputCount;
+		}
+	}
+
 	// SAT axes: 0-2 faces of A, 3-5 faces of B, 6-14 edge pairs (6 + 3 * edgeA + edgeB).
 	void NarrowPhaseCollisionDetector::collisionBoxBox(
 		std::span<const DensePair> pairs,
@@ -44,14 +87,18 @@ namespace PS_AGONY3D
 
 			const Vec3 centerDelta = positionB - positionA;
 
-			Real absDot[3][3];
+			// B's axes and the center delta in A's local space.
+			Real relative[3][3];
+			Real absRelative[3][3];
 			for (int i = 0; i < 3; i++)
 			{
 				for (int j = 0; j < 3; j++)
 				{
-					absDot[i][j] = std::fabs(glm::dot(axesA[i], axesB[j]));
+					relative[i][j] = glm::dot(axesA[i], axesB[j]);
+					absRelative[i][j] = std::fabs(relative[i][j]);
 				}
 			}
+			const Vec3 localDelta = { glm::dot(centerDelta, axesA[0]), glm::dot(centerDelta, axesA[1]), glm::dot(centerDelta, axesA[2]) };
 
 			// Face axes. Lowest index wins ties.
 			Real depth = std::numeric_limits<Real>::max();
@@ -59,8 +106,8 @@ namespace PS_AGONY3D
 			bool separated = false;
 			for (int i = 0; i < 3 && !separated; i++)
 			{
-				const Real overlap = halfA[i] + absDot[i][0] * halfB.x + absDot[i][1] * halfB.y + absDot[i][2] * halfB.z
-					- std::fabs(glm::dot(centerDelta, axesA[i]));
+				const Real overlap = halfA[i] + absRelative[i][0] * halfB.x + absRelative[i][1] * halfB.y + absRelative[i][2] * halfB.z
+					- std::fabs(localDelta[i]);
 				separated = overlap < 0;
 				if (overlap < depth)
 				{
@@ -70,7 +117,7 @@ namespace PS_AGONY3D
 			}
 			for (int j = 0; j < 3 && !separated; j++)
 			{
-				const Real overlap = halfB[j] + absDot[0][j] * halfA.x + absDot[1][j] * halfA.y + absDot[2][j] * halfA.z
+				const Real overlap = halfB[j] + absRelative[0][j] * halfA.x + absRelative[1][j] * halfA.y + absRelative[2][j] * halfA.z
 					- std::fabs(glm::dot(centerDelta, axesB[j]));
 				separated = overlap < 0;
 				if (overlap < depth)
@@ -81,44 +128,48 @@ namespace PS_AGONY3D
 			}
 
 			// Edge axes. One has to beat the faces by SAT_EPSILON, so resting boxes keep a face manifold.
-			Real edgeDepth = std::numeric_limits<Real>::max();
+			// Depths are compared as squared overlap over squared axis length.
+			Real edgeSquaredOverlap = 1;
+			Real edgeSquaredLength = 0;
 			int edgeA = 0;
 			int edgeB = 0;
-			Vec3 edgeNormal{ 0 };
 			for (int i = 0; i < 3 && !separated; i++)
 			{
+				const int i1 = (i + 1) % 3;
+				const int i2 = (i + 2) % 3;
 				for (int j = 0; j < 3; j++)
 				{
-					Vec3 axis = glm::cross(axesA[i], axesB[j]);
-					const Real squaredLength = glm::dot(axis, axis);
+					const int j1 = (j + 1) % 3;
+					const int j2 = (j + 2) % 3;
+
+					const Real squaredLength = relative[i1][j] * relative[i1][j] + relative[i2][j] * relative[i2][j];
 					if (squaredLength < ZERO_DIVISION_BOUNDARY_SQUARED) continue; // Parallel edges: covered by faces.
-					axis *= Real(1) / std::sqrt(squaredLength);
 
-					Real radiusSum = 0;
-					for (int k = 0; k < 3; k++)
-					{
-						radiusSum += halfA[k] * std::fabs(glm::dot(axesA[k], axis)) + halfB[k] * std::fabs(glm::dot(axesB[k], axis));
-					}
-
-					const Real overlap = radiusSum - std::fabs(glm::dot(centerDelta, axis));
+					const Real radiusSum = halfA[i1] * absRelative[i2][j] + halfA[i2] * absRelative[i1][j]
+						+ halfB[j1] * absRelative[i][j2] + halfB[j2] * absRelative[i][j1];
+					const Real overlap = radiusSum - std::fabs(localDelta[i2] * relative[i1][j] - localDelta[i1] * relative[i2][j]);
 					if (overlap < 0)
 					{
 						separated = true;
 						break;
 					}
-					if (overlap < edgeDepth)
+					if (overlap * overlap * edgeSquaredLength < edgeSquaredOverlap * squaredLength)
 					{
-						edgeDepth = overlap;
+						edgeSquaredOverlap = overlap * overlap;
+						edgeSquaredLength = squaredLength;
 						edgeA = i;
 						edgeB = j;
-						edgeNormal = axis;
 					}
 				}
 			}
 			if (separated) continue;
 
-			if (edgeDepth + SAT_EPSILON < depth)
+			const Real edgeThreshold = depth - SAT_EPSILON;
+			if (edgeThreshold > 0 && edgeSquaredOverlap < edgeThreshold * edgeThreshold * edgeSquaredLength)
 			{
+				const Real inverseLength = Real(1) / std::sqrt(edgeSquaredLength);
+				const Real edgeDepth = std::sqrt(edgeSquaredOverlap) * inverseLength;
+				const Vec3 edgeNormal = glm::cross(axesA[edgeA], axesB[edgeB]) * inverseLength;
 				const Vec3 normal = glm::dot(centerDelta, edgeNormal) < 0 ? -edgeNormal : edgeNormal;
 
 				// Centers of the two touching edges.
@@ -186,36 +237,50 @@ namespace PS_AGONY3D
 			const Vec3 edgeU = axesInc[incU] * halfInc[incU];
 			const Vec3 edgeV = axesInc[incV] * halfInc[incV];
 
-			ClipVertex polygonA[8] = {
-				{ faceCenter + edgeU + edgeV, 0, 0 },
-				{ faceCenter - edgeU + edgeV, 1, 1 },
-				{ faceCenter - edgeU - edgeV, 2, 2 },
-				{ faceCenter + edgeU - edgeV, 3, 3 }
-			};
-			ClipVertex polygonB[8];
-
-			// Clip against the side planes of the reference face.
+			// Incident face in reference face space: x and y along the sides, z along the normal.
 			const int refU = (refAxis + 1) % 3;
 			const int refV = (refAxis + 2) % 3;
-			const Vec3 sideU = axesRef[refU] * halfRef[refU];
-			const Vec3 sideV = axesRef[refV] * halfRef[refV];
+			const Vec3 axisU = axesRef[refU];
+			const Vec3 axisV = axesRef[refV];
+			const Real limitU = halfRef[refU];
+			const Real limitV = halfRef[refV];
 
-			uint32_t count = clipPolygon<4>(polygonA, 4, polygonB, refFaceCenter + sideU, -axesRef[refU], 0);
-			count = clipPolygon<4>(polygonB, count, polygonA, refFaceCenter - sideU, axesRef[refU], 1);
-			count = clipPolygon<4>(polygonA, count, polygonB, refFaceCenter + sideV, -axesRef[refV], 2);
-			count = clipPolygon<4>(polygonB, count, polygonA, refFaceCenter - sideV, axesRef[refV], 3);
+			const Vec3 centerOffset = faceCenter - refFaceCenter;
+			const Vec3 localCenter = { glm::dot(centerOffset, axisU), glm::dot(centerOffset, axisV), glm::dot(centerOffset, refNormal) };
+			const Vec3 localEdgeU = { glm::dot(edgeU, axisU), glm::dot(edgeU, axisV), glm::dot(edgeU, refNormal) };
+			const Vec3 localEdgeV = { glm::dot(edgeV, axisU), glm::dot(edgeV, axisV), glm::dot(edgeV, refNormal) };
+
+			ClipVertex polygonA[8] = {
+				{ localCenter + localEdgeU + localEdgeV, 0, 0 },
+				{ localCenter - localEdgeU + localEdgeV, 1, 1 },
+				{ localCenter - localEdgeU - localEdgeV, 2, 2 },
+				{ localCenter + localEdgeU - localEdgeV, 3, 3 }
+			};
+			uint32_t count = 4;
+
+			// Clip only if the incident face crosses a side of the reference face.
+			const bool crossesU = std::fabs(localCenter.x) + std::fabs(localEdgeU.x) + std::fabs(localEdgeV.x) > limitU;
+			const bool crossesV = std::fabs(localCenter.y) + std::fabs(localEdgeU.y) + std::fabs(localEdgeV.y) > limitV;
+			if (crossesU || crossesV)
+			{
+				ClipVertex polygonB[8];
+				count = clipFaceSide<0>(polygonA, count, polygonB, Real(1), limitU, 0);
+				count = clipFaceSide<0>(polygonB, count, polygonA, Real(-1), limitU, 1);
+				count = clipFaceSide<1>(polygonA, count, polygonB, Real(1), limitV, 2);
+				count = clipFaceSide<1>(polygonB, count, polygonA, Real(-1), limitV, 3);
+			}
 
 			// Keep points below the reference face.
 			Vec3 candidates[8];
 			uint32_t candidateIds[8];
 			uint32_t candidateCount = 0;
-			const Real refPlaneDist = glm::dot(refFaceCenter, refNormal);
 			const uint32_t contactIdBase = bestAxis << 8;
 			for (uint32_t i = 0; i < count; i++)
 			{
-				if (glm::dot(polygonA[i].point, refNormal) <= refPlaneDist + SAT_EPSILON)
+				const Vec3& point = polygonA[i].point;
+				if (point.z <= SAT_EPSILON)
 				{
-					candidates[candidateCount] = polygonA[i].point;
+					candidates[candidateCount] = refFaceCenter + axisU * point.x + axisV * point.y + refNormal * point.z;
 					candidateIds[candidateCount] = contactIdBase | polygonA[i].id;
 					candidateCount++;
 				}
