@@ -18,8 +18,8 @@ namespace PS_AGONY3D
 
 	struct PersistentImpulses
 	{
-		Real normalImpulseAccumulator = 0;
-		Vec3 tangentImpulseAccumulator{ 0 }; // World space.
+		std::array<Real, 4> normalImpulseAccumulator{};
+		std::array<Vec3, 4> tangentImpulseAccumulator{}; // World space.
 	};
 
 	// Persistent manifold between two colliders, identified by handles (stable under swap-remove).
@@ -46,7 +46,7 @@ namespace PS_AGONY3D
 		uint32_t contactCount;
 		Vec3 contactPoints[4];
 		uint32_t contactIds[4];
-		std::array<PersistentImpulses, 4> persistentContactData{};
+		PersistentImpulses persistentContactData{};
 
 		CollisionData() noexcept :
 			colliderA(), colliderB()
@@ -86,7 +86,8 @@ namespace PS_AGONY3D
 					const uint32_t jId = from.contactIds[j];
 					if (iId == jId)
 					{
-						persistentContactData[i] = from.persistentContactData[j];
+						persistentContactData.normalImpulseAccumulator[i] = from.persistentContactData.normalImpulseAccumulator[j];
+						persistentContactData.tangentImpulseAccumulator[i] = from.persistentContactData.tangentImpulseAccumulator[j];
 					}
 				}
 			}

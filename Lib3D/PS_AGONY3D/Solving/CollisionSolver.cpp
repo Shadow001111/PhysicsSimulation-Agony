@@ -260,14 +260,21 @@ namespace PS_AGONY3D
 						velocityHot.contactCount = data.contactCount;
 						velocityHot.tangent1 = tangent1;
 						velocityHot.tangent2 = tangent2;
-						velocityHot.impulses = data.persistentContactData;
 
+						// Copy impulses.
+						// +
 						// The normal may have rotated since the last step. Keep friction impulses tangential.
 						for (uint32_t i = 0; i < data.contactCount; i++)
 						{
-							Vec3& tangentImpulse = velocityHot.impulses[i].tangentImpulseAccumulator;
+							auto& imp = velocityHot.impulses[i];
+							const auto& pers = data.persistentContactData;
+							imp.normalImpulseAccumulator  = pers.normalImpulseAccumulator[i];
+							imp.tangentImpulseAccumulator = pers.tangentImpulseAccumulator[i];
+
+							Vec3& tangentImpulse = imp.tangentImpulseAccumulator;
 							tangentImpulse -= data.normal * glm::dot(tangentImpulse, data.normal);
 						}
+
 						velocityHot.invMassA = invMassA;
 						velocityHot.invMassB = invMassB;
 						velocityHot.invInertiaA = invInertiaA;
@@ -424,14 +431,32 @@ namespace PS_AGONY3D
 		{
 			for (size_t i = 0; i < collisionCount; i++)
 			{
-				targetPtr[order[i]].persistentContactData = hotPtr[i].impulses;
+				const auto& hot = hotPtr[i];
+				auto& data = targetPtr[order[i]];
+				auto& pers = data.persistentContactData;
+				for (size_t j = 0; j < data.contactCount; j++)
+				{
+					const auto& imp = hot.impulses[j];
+
+					pers.normalImpulseAccumulator[j] = imp.normalImpulseAccumulator;
+					pers.tangentImpulseAccumulator[j] = imp.tangentImpulseAccumulator;
+				}
 			}
 		}
 		else
 		{
 			for (size_t i = 0; i < collisionCount; i++)
 			{
-				targetPtr[i].persistentContactData = hotPtr[i].impulses;
+				const auto& hot = hotPtr[i];
+				auto& data = targetPtr[i];
+				auto& pers = data.persistentContactData;
+				for (size_t j = 0; j < data.contactCount; j++)
+				{
+					const auto& imp = hot.impulses[j];
+
+					pers.normalImpulseAccumulator[j] = imp.normalImpulseAccumulator;
+					pers.tangentImpulseAccumulator[j] = imp.tangentImpulseAccumulator;
+				}
 			}
 		}
 	}

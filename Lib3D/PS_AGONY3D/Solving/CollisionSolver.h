@@ -41,6 +41,12 @@ namespace PS_AGONY3D
 			Real dynamicFriction;
 		};
 
+		struct PersistentImpulsesAoS
+		{
+			Real normalImpulseAccumulator = 0;
+			Vec3 tangentImpulseAccumulator{ 0 }; // World space.
+		};
+
 		// Lean per-constraint streams: the solver loops never touch the full BodyCollisionData
 		// (colliders, contact points, ids, penetration). Built once in computeConstraintData.
 		struct VelocityHotData
@@ -49,7 +55,7 @@ namespace PS_AGONY3D
 			Vec3 normal;
 			Vec3 tangent1, tangent2;
 			uint32_t contactCount;
-			std::array<PersistentImpulses, 4> impulses; // Working copy; scattered back to the detector's data at the end.
+			std::array<PersistentImpulsesAoS, 4> impulses; // Working copy; scattered back to the detector's data at the end.
 			Real invMassA, invMassB;
 			SymmetricMat3 invInertiaA, invInertiaB; // World space.
 		};
@@ -166,14 +172,14 @@ namespace PS_AGONY3D
 		static void solveNormal(
 			const VelocityConstraintData::ContactData& contactData,
 			const VelocityHotData& collisionData,
-			PersistentImpulses& impulses,
+			PersistentImpulsesAoS& impulses,
 			BodyVelocities& velocities
 		);
 
 		static void solveFriction(
 			const VelocityConstraintData::ContactData& contactData,
 			const VelocityHotData& collisionData,
-			PersistentImpulses& impulses,
+			PersistentImpulsesAoS& impulses,
 			BodyVelocities& velocities,
 			const FrictionData& frictionData
 		);

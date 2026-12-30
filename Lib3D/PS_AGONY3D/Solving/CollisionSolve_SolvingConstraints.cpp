@@ -24,7 +24,7 @@ namespace PS_AGONY3D
 	__forceinline void CollisionSolver::solveNormal(
 		const VelocityConstraintData::ContactData& contactData,
 		const VelocityHotData& collisionData,
-		PersistentImpulses& impulses,
+		PersistentImpulsesAoS& impulses,
 		BodyVelocities& velocities
 	)
 	{
@@ -44,7 +44,7 @@ namespace PS_AGONY3D
 	__forceinline void CollisionSolver::solveFriction(
 		const VelocityConstraintData::ContactData& contactData,
 		const VelocityHotData& collisionData,
-		PersistentImpulses& impulses,
+		PersistentImpulsesAoS& impulses,
 		BodyVelocities& velocities,
 		const FrictionData& frictionData
 	)

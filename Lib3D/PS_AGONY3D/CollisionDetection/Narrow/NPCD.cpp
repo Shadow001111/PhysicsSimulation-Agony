@@ -2,6 +2,7 @@
 #include "Constants.h"
 
 #include "Common/Threading.h"
+#include "Common/Simd.h"
 #include "Common/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portability.h"
@@ -115,17 +116,19 @@ namespace PS_AGONY3D
 		{
 			const CollisionData& previous = previousPtr[i];
 
+			const Real* impulsePtr = reinterpret_cast<const Real*>(previous.persistentContactData.normalImpulseAccumulator.data());
+
+			// Load 4 normal impulses in single register.
+			const RealV4 impulses = Simd::loadu<RealV4::ValueType, RealV4::bits>(impulsePtr);
+
+			// Compare them to zero.
+			uint32_t impulseMask = Simd::movemask(impulses != Simd::fillLanesWithZero<RealV4::ValueType, RealV4::bits>());
+
+			// Trim.
+			impulseMask &= (1u << (2u * previous.contactCount)) - 1;
+
 			// Zero accumulators are identical to a lookup miss: don't store them.
-			// Friction is bounded by the normal impulse, so checking the normal is enough.
-			bool hasImpulse = false;
-			for (uint32_t contact = 0; contact < previous.contactCount; contact++)
-			{
-				hasImpulse |= previous.persistentContactData[contact].normalImpulseAccumulator != Real(0);
-			}
-			if (!hasImpulse)
-			{
-				continue;
-			}
+			if (impulseMask == 0) continue;
 
 			contactCache.insert(makePairKey(previous.colliderA, previous.colliderB), uint32_t(i));
 		}
