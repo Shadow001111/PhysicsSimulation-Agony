@@ -92,7 +92,7 @@ namespace PS_AGONY2D
 			Real* centroidYPtr
 		);
 
-		uint32_t buildNodes(uint32_t count, const uint32_t* mortonCodePtr); // Returns leaf count.
+		uint32_t buildNodes(uint32_t count, const MortonCode* mortonCodePtr); // Returns leaf count.
 		void fitNodes(const AABBSoAViewer& aabbs, bool isRebuild);
 	};
 

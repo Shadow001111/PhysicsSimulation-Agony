@@ -11,9 +11,9 @@ namespace PS_AGONY_COMMON::BroadPhaseInternal::SortByMorton
 		std::same_as<T, uint32_t> || std::same_as<T, uint64_t>;
 
 	template<MortonCodeType MortonCode>
-	void radixSort8(
+	void radix8(
 		ScratchPool& scratchPool,
-		uint32_t count,
+		IndexRange colliderRange,
 		MortonCode* ECSTASY_RESTRICT mortonCodePtr,
 		DenseIndex* ECSTASY_RESTRICT outIndexPtr
 	)
@@ -23,6 +23,8 @@ namespace PS_AGONY_COMMON::BroadPhaseInternal::SortByMorton
 		constexpr uint32_t RADIX_MASK = RADIX_SIZE - 1u;
 		constexpr uint32_t RADIX_PASSES = sizeof(MortonCode);
 
+		const uint32_t count = colliderRange.size();
+
 		ScratchSpan<MortonCode> keyScratch = scratchPool.acquireSpan<MortonCode>(count);
 		ScratchSpan<DenseIndex> indexScratch = scratchPool.acquireSpan<DenseIndex>(count);
 
@@ -31,6 +33,10 @@ namespace PS_AGONY_COMMON::BroadPhaseInternal::SortByMorton
 
 		DenseIndex* ECSTASY_RESTRICT indexSource = outIndexPtr;
 		DenseIndex* ECSTASY_RESTRICT indexTarget = indexScratch.data();
+
+		// Initialize indices using the actual collider range.
+		for (uint32_t i = 0; i < count; i++)
+			indexSource[i] = colliderRange.begin + i;
 
 		alignas(64) uint32_t counts[RADIX_PASSES][RADIX_SIZE] = {};
 

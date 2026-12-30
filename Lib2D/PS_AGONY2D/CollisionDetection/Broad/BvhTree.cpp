@@ -63,7 +63,14 @@ namespace PS_AGONY2D
 		{
 			PROFILE_SCOPE_N("Sort indices by morton codes");
 			// Profiling also touches scratch memory allocation :(.
-			SortByMorton::packedRadix8(scratchPool, colliderRange, mortonCodes.data(), colliderIndices.data());
+			if constexpr (std::is_same_v<MortonCode, uint64_t>)
+			{
+				SortByMorton::radix8(scratchPool, colliderRange, mortonCodes.data(), colliderIndices.data());
+			}
+			else
+			{
+				SortByMorton::packedRadix8(scratchPool, colliderRange, mortonCodes.data(), colliderIndices.data());
+			}
 		}
 
 		const uint32_t leafCount = buildNodes(count, mortonCodes.data());
@@ -226,11 +233,11 @@ namespace PS_AGONY2D
 
 	// Top-down split on the highest differing Morton bit of the node's first and last code.
 	// Equal codes fall back to a median split.
-	uint32_t BvhTree::buildNodes(uint32_t count, const uint32_t* mortonCodePtr)
+	uint32_t BvhTree::buildNodes(uint32_t count, const MortonCode* mortonCodePtr)
 	{
 		PROFILE_SCOPE_N("Build nodes");
 
-		const uint32_t* ECSTASY_RESTRICT codePtr = mortonCodePtr;
+		const MortonCode* ECSTASY_RESTRICT codePtr = mortonCodePtr;
 
 		uint32_t leafCount = 0;
 
@@ -255,8 +262,8 @@ namespace PS_AGONY2D
 				continue;
 			}
 
-			const uint32_t mcFirst = codePtr[nodeStart];
-			const uint32_t mcLast = codePtr[nodeEnd - 1];
+			const MortonCode mcFirst = codePtr[nodeStart];
+			const MortonCode mcLast = codePtr[nodeEnd - 1];
 
 			uint32_t mid;
 			if (mcFirst == mcLast) [[unlikely]]
@@ -266,7 +273,7 @@ namespace PS_AGONY2D
 			else
 			{
 				// Codes are sorted: [nodeStart, mid) have splitBit clear, [mid, nodeEnd) have it set.
-				const uint32_t splitBit = std::bit_floor(mcFirst ^ mcLast);
+				const MortonCode splitBit = std::bit_floor(mcFirst ^ mcLast);
 
 				uint32_t lo = nodeStart, hi = nodeEnd - 1;
 				while (lo < hi)
