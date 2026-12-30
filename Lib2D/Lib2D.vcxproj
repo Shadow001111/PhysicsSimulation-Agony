@@ -133,6 +133,7 @@
     <ClCompile Include="PS_AGONY2D\Scene\SceneEditorCommands.cpp" />
     <ClCompile Include="PS_AGONY2D\Scene\SceneEditorConstraints.cpp" />
     <ClCompile Include="PS_AGONY2D\Simulation.cpp" />
+    <ClCompile Include="PS_AGONY2D\SimulationBenchmarks.cpp" />
     <ClCompile Include="PS_AGONY2D\SimulationImpl\ColliderAABBBuilder.cpp" />
     <ClCompile Include="PS_AGONY2D\SimulationImpl\LeftOutFunctions.cpp" />
     <ClCompile Include="PS_AGONY2D\SimulationImpl\UpdaterManager.cpp" />

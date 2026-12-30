@@ -133,6 +133,7 @@
     <ClCompile Include="PS_AGONY3D\Scene\SceneEditorCommands.cpp" />
     <ClCompile Include="PS_AGONY3D\Scene\SceneEditorConstraints.cpp" />
     <ClCompile Include="PS_AGONY3D\Simulation.cpp" />
+    <ClCompile Include="PS_AGONY3D\SimulationBenchmarks.cpp" />
     <ClCompile Include="PS_AGONY3D\SimulationImpl\ColliderAABBBuilder.cpp" />
     <ClCompile Include="PS_AGONY3D\SimulationImpl\UpdaterManager.cpp" />
     <ClCompile Include="PS_AGONY3D\Sleep\SleepDetector.cpp" />

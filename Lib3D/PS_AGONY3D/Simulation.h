@@ -29,6 +29,7 @@
 #include <optional>
 #include <array>
 #include <span>
+#include <string_view>
 
 namespace PS_AGONY3D
 {
@@ -166,6 +167,10 @@ namespace PS_AGONY3D
 
 		void requestStep() noexcept { stepRequested = true; }
 
+		// Profiles a single part of the physics step 'stepCount' times. Changes the simulation state.
+		// Returns false for an unknown name.
+		bool runBenchmark(std::string_view name, uint64_t stepCount);
+
 		// Collision callbacks. Fired at the end of a physics step, per collider side, when the impact impulse
 		// (approach speed * effective mass) reaches the collider's threshold.
 		// nullopt if 'function' is null or the table is full.
@@ -292,5 +297,29 @@ namespace PS_AGONY3D
 		void computeColliderWorldPoses(IndexRange colliderRange);
 
 		void applyBodyHolderConstraint(Real deltaTime, const Interactivity::BodyHolder& holder);
+
+		// Benchmarks.
+
+		struct BodyMotion
+		{
+			CacheLineAlignedVector<Vec3> com;
+			CacheLineAlignedVector<Vec3> velocity;
+			CacheLineAlignedVector<Vec3> angularVelocity;
+		};
+
+		BodyMotion saveBodyMotion() const;
+		void restoreBodyMotion(const BodyMotion& motion);
+
+		DynamicScratch<DensePair> findBenchmarkPairs();
+		// Contacts with accumulated impulses, as in a running simulation. Bodies are left unchanged.
+		std::span<CollisionData> prepareBenchmarkContacts(std::span<const DensePair> pairs);
+		void solveBenchmarkContacts(std::span<CollisionData> contacts);
+
+		void benchmarkIntegration(uint64_t stepCount);
+		void benchmarkBroadPhaseRebuild(uint64_t stepCount);
+		void benchmarkBroadPhaseRefit(uint64_t stepCount);
+		void benchmarkBroadPhaseQuery(uint64_t stepCount);
+		void benchmarkNarrowPhase(uint64_t stepCount);
+		void benchmarkSolver(uint64_t stepCount);
 	};
 }

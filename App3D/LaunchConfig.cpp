@@ -14,6 +14,7 @@ LaunchConfig parseCmd(int argc, char* argv[])
     parser.addFlag("--ecores", config.ecores);
     parser.addFlag("--smt", config.smtEnabled);
     parser.addU64("--steps", config.runStepCount);
+    parser.addString("--benchmark", config.benchmarkName);
 
     parser.parse(args);
     return config;

@@ -11,6 +11,25 @@ void runHeadless(const LaunchConfig& launchCfg)
     createThreadingBackend(launchCfg);
 
     PS_AGONY2D::Simulation simulation{};
+
+    if (!launchCfg.benchmarkName.empty())
+    {
+        if (launchCfg.runStepCount == 0)
+        {
+            std::cerr << "Benchmarks require '--steps' greater than 0." << std::endl;
+            return;
+        }
+
+        loadBenchmarkScene(simulation.apis());
+
+        std::cout << "Running benchmark '" << launchCfg.benchmarkName << "' (" << launchCfg.runStepCount << " steps)." << std::endl;
+        if (!simulation.runBenchmark(launchCfg.benchmarkName, launchCfg.runStepCount))
+        {
+            std::cerr << "Unknown benchmark '" << launchCfg.benchmarkName << "'." << std::endl;
+        }
+        return;
+    }
+
     loadScene(simulation.apis(), PICKED_SCENE);
     simulation.setPause(true);
 

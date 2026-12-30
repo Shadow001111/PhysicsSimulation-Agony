@@ -105,6 +105,7 @@
     <ClInclude Include="Render\SimulationRenderer.h" />
     <ClInclude Include="Render\SimulationRenderer_Internal.h" />
     <ClInclude Include="Scenes.h" />
+    <ClInclude Include="Scenes\BenchmarkWorld.h" />
     <ClInclude Include="Scenes\CacheLayoutWorld.h" />
     <ClInclude Include="Scenes\CarRamp.h" />
     <ClInclude Include="Scenes\CCDPerfTest.h" />

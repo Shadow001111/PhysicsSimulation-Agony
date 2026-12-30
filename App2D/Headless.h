@@ -2,5 +2,6 @@
 
 #include "LaunchConfig.h"
 
-// Steps the simulation as fast as possible until the process is killed.
-[[noreturn]] void runHeadless(const LaunchConfig& launchCfg);
+// Runs the picked benchmark, or steps the simulation as fast as possible.
+// Without a step count it runs until the process is killed.
+void runHeadless(const LaunchConfig& launchCfg);

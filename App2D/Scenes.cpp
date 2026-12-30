@@ -11,6 +11,15 @@
 #include "Scenes/ConstraintHell.h"
 #include "Scenes/ProfilingWorld.h"
 #include "Scenes/CacheLayoutWorld.h"
+#include "Scenes/BenchmarkWorld.h"
+
+void loadBenchmarkScene(PS_AGONY2D::SimulationAPIs simulation)
+{
+    Ecstasy::Random::Generator randomGenerator{};
+    randomGenerator.setSeed(0);
+
+    Scenes::load_BenchmarkWorld(simulation, randomGenerator);
+}
 
 void loadScene(PS_AGONY2D::SimulationAPIs simulation, int scene)
 {

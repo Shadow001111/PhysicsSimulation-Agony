@@ -143,6 +143,7 @@
     <ClInclude Include="Render\SimulationRenderer.h" />
     <ClInclude Include="Render\SimulationRenderer_Internal.h" />
     <ClInclude Include="Scenes.h" />
+    <ClInclude Include="Scenes\BenchmarkWorld.h" />
     <ClInclude Include="Scenes\CircularTrain.h" />
     <ClInclude Include="Scenes\Dzhanibekov.h" />
     <ClInclude Include="Scenes\Gallery.h" />

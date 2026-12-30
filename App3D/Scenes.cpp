@@ -9,6 +9,15 @@
 #include "Scenes/CircularTrain.h"
 #include "Scenes/Gallery.h"
 #include "Scenes/Dzhanibekov.h"
+#include "Scenes/BenchmarkWorld.h"
+
+void loadBenchmarkScene(PS_AGONY3D::SimulationAPIs simulation)
+{
+    Ecstasy::Random::Generator randomGenerator{};
+    randomGenerator.setSeed(0);
+
+    Scenes::load_BenchmarkWorld(simulation, randomGenerator);
+}
 
 void loadScene(PS_AGONY3D::SimulationAPIs simulation, int scene)
 {
