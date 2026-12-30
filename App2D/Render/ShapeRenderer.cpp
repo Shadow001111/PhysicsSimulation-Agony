@@ -1,12 +1,12 @@
 #include "ShapeRenderer.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 namespace PS_AGONY_RENDER
 {
     void ShapeRenderer::init()
     {
-        TRACY_SCOPE_N("ShapeRenderer init");
+        PROFILE_SCOPE_N("ShapeRenderer init");
 
         initShaders();
         initBuffers();
@@ -271,7 +271,7 @@ namespace PS_AGONY_RENDER
 
     void ShapeRenderer::renderCircleShapes(std::span<const CircleInstanceData> instances, const glm::mat4& viewProjectionMatrix)
     {
-        TRACY_SCOPE_N("Render circle shapes");
+        PROFILE_SCOPE_N("Render circle shapes");
 
         const size_t count = instances.size();
         if (count == 0) return;
@@ -294,7 +294,7 @@ namespace PS_AGONY_RENDER
 
     void ShapeRenderer::renderSimplePointCircles(std::span<const SimplePointInstanceData> instances, const glm::mat4& viewProjectionMatrix)
     {
-        TRACY_SCOPE_N("Render simple point circles");
+        PROFILE_SCOPE_N("Render simple point circles");
 
         const size_t count = instances.size();
         if (count == 0) return;
@@ -317,7 +317,7 @@ namespace PS_AGONY_RENDER
 
     void ShapeRenderer::renderHollowCircleShapes(std::span<const HollowCircleInstanceData> instances, const glm::mat4& viewProjectionMatrix)
     {
-        TRACY_SCOPE_N("Render hollow circles");
+        PROFILE_SCOPE_N("Render hollow circles");
 
         const size_t count = instances.size();
         if (count == 0) return;
@@ -340,7 +340,7 @@ namespace PS_AGONY_RENDER
 
     void ShapeRenderer::renderBoxShapes(std::span<const BoxInstanceData> instances, const glm::mat4& viewProjectionMatrix)
     {
-        TRACY_SCOPE_N("Render box shapes");
+        PROFILE_SCOPE_N("Render box shapes");
 
         const size_t count = instances.size();
         if (count == 0) return;
@@ -363,7 +363,7 @@ namespace PS_AGONY_RENDER
 
     void ShapeRenderer::renderCapsuleShapes(std::span<const BoxInstanceData> instances, const glm::mat4& viewProjectionMatrix)
     {
-        TRACY_SCOPE_N("Render capsule shapes");
+        PROFILE_SCOPE_N("Render capsule shapes");
 
         const size_t count = instances.size();
         if (count == 0) return;
@@ -387,7 +387,7 @@ namespace PS_AGONY_RENDER
         const glm::mat4& viewProjectionMatrix
     )
     {
-        TRACY_SCOPE_N("Render polygon shapes");
+        PROFILE_SCOPE_N("Render polygon shapes");
 
         const size_t polygonCount = drawCommands.size();
         if (polygonCount == 0) return;
@@ -421,7 +421,7 @@ namespace PS_AGONY_RENDER
 
     void ShapeRenderer::renderAABBShapes(std::span<const FloatAABB> instances, const glm::vec3& color, const glm::mat4& viewProjectionMatrix)
     {
-        TRACY_SCOPE_N("Render AABB shapes");
+        PROFILE_SCOPE_N("Render AABB shapes");
 
         const size_t count = instances.size();
         if (count == 0) return;
@@ -703,7 +703,7 @@ namespace PS_AGONY_RENDER
 
     void ShapeRenderer::renderLines(std::span<const LineVertex> vertices, const glm::mat4& viewProjectionMatrix)
     {
-        TRACY_SCOPE_N("Render lines");
+        PROFILE_SCOPE_N("Render lines");
 
         const size_t count = vertices.size();
         if (count == 0) return;
@@ -756,7 +756,7 @@ namespace PS_AGONY_RENDER
 
     void ShapeRenderer::renderConstraintIcons(std::span<const ConstraintIconInstanceData> instances, const glm::mat4& viewProjectionMatrix, float iconHalfSize)
     {
-        TRACY_SCOPE_N("Render constraint icons");
+        PROFILE_SCOPE_N("Render constraint icons");
 
         const size_t count = instances.size();
         if (count == 0) return;
@@ -776,7 +776,7 @@ namespace PS_AGONY_RENDER
 
     void ShapeRenderer::renderOutlines(GLuint idTextureID, const glm::vec3& outlineColor)
     {
-        TRACY_SCOPE_N("Render outlines");
+        PROFILE_SCOPE_N("Render outlines");
 
         outlineResources.shader.use();
         outlineResources.shader.setVec3("outlineColor", outlineColor.x, outlineColor.y, outlineColor.z);

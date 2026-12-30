@@ -3,7 +3,7 @@
 #include "Common/Threading.h"
 #include "Common/ContainerUtilities.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 #include "Ecstasy/Core/Portability.h"
 
 namespace PS_AGONY_COMMON
@@ -104,7 +104,7 @@ namespace PS_AGONY_COMMON
 		workerFunc(0);
 
 		{
-			TRACY_SCOPE_NC("Wait for workers to finish", Profiling::Color::Brown);
+			PROFILE_SCOPE_NC("Wait for workers to finish", Profiling::Color::Brown);
 			for (size_t i = 1; i < participants; i++)
 			{
 				workerResources.workerData[i].isDestroyed.wait(false, std::memory_order_acquire);

@@ -1,7 +1,7 @@
 #include "../NarrowPhaseCollisionDetector.h"
 #include "../Constants.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 #include "Ecstasy/Core/Portability.h"
 
 namespace PS_AGONY2D
@@ -10,7 +10,7 @@ namespace PS_AGONY2D
 		std::span<const DensePair> pairs,
 		AppendBuffer<CollisionData>& outCollisionData)
 	{
-		TRACY_SCOPE_N("Circle-box collision");
+		PROFILE_SCOPE_N("Circle-box collision");
 
 		const Real* ECSTASY_RESTRICT positionXPtr = colliders.worldPosX;
 		const Real* ECSTASY_RESTRICT positionYPtr = colliders.worldPosY;

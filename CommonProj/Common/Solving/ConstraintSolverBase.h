@@ -9,7 +9,7 @@
 #include "Common/ScratchStorage/ScratchPool.h"
 
 #include "Ecstasy/Core/Portability.h"
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include <algorithm>
 #include <new>
@@ -229,7 +229,7 @@ namespace PS_AGONY_COMMON
 
 		void planExecution(size_t workerCount, std::span<const DensePair> bodyRefSpan)
 		{
-			TRACY_SCOPE_N("Plan pair constraint execution");
+			PROFILE_SCOPE_N("Plan pair constraint execution");
 
 			const IndexRange staticRange = this->bodies->range(BodyGroup::Static);
 			const IndexRange dynamicRange = this->bodies->range(BodyGroup::Dynamic);
@@ -262,7 +262,7 @@ namespace PS_AGONY_COMMON
 
 		void planExecution(size_t workerCount, std::span<const DenseIndex> bodyRefSpan)
 		{
-			TRACY_SCOPE_N("Plan single constraint execution");
+			PROFILE_SCOPE_N("Plan single constraint execution");
 
 			const IndexRange staticRange = this->bodies->range(BodyGroup::Static);
 			const IndexRange dynamicRange = this->bodies->range(BodyGroup::Dynamic);

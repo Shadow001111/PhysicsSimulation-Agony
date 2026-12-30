@@ -1,6 +1,6 @@
 #include "ShapeRenderer.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include <cstddef>
 #include <vector>
@@ -45,7 +45,7 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::init()
 	{
-		TRACY_SCOPE_N("ShapeRenderer init");
+		PROFILE_SCOPE_N("ShapeRenderer init");
 
 		initShaders();
 		initBuffers();
@@ -128,7 +128,7 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::renderSphereShapes(std::span<const SphereInstanceData> instances, const FrameUniforms& frame)
 	{
-		TRACY_SCOPE_N("Render sphere shapes");
+		PROFILE_SCOPE_N("Render sphere shapes");
 
 		if (instances.empty())
 		{
@@ -155,7 +155,7 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::renderBoxShapes(std::span<const BoxInstanceData> instances, const FrameUniforms& frame)
 	{
-		TRACY_SCOPE_N("Render box shapes");
+		PROFILE_SCOPE_N("Render box shapes");
 
 		if (instances.empty())
 		{
@@ -181,7 +181,7 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::renderCapsuleShapes(std::span<const CapsuleInstanceData> instances, const FrameUniforms& frame)
 	{
-		TRACY_SCOPE_N("Render capsule shapes");
+		PROFILE_SCOPE_N("Render capsule shapes");
 
 		if (instances.empty())
 		{
@@ -226,7 +226,7 @@ namespace PS_AGONY_RENDER
 		const FrameUniforms& frame
 	)
 	{
-		TRACY_SCOPE_N("Render polyhedron shapes");
+		PROFILE_SCOPE_N("Render polyhedron shapes");
 
 		if (commands.empty())
 		{
@@ -257,7 +257,7 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::renderSimplePointCircles(std::span<const SimplePointInstanceData> instances, const FrameUniforms& frame)
 	{
-		TRACY_SCOPE_N("Render simple point circles");
+		PROFILE_SCOPE_N("Render simple point circles");
 
 		if (instances.empty())
 		{
@@ -277,7 +277,7 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::renderHollowCircleShapes(std::span<const HollowCircleInstanceData> instances, const FrameUniforms& frame)
 	{
-		TRACY_SCOPE_N("Render hollow circles");
+		PROFILE_SCOPE_N("Render hollow circles");
 
 		if (instances.empty())
 		{
@@ -297,7 +297,7 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::renderAABBShapes(std::span<const FloatAABB> instances, const glm::vec3& color, const FrameUniforms& frame)
 	{
-		TRACY_SCOPE_N("Render AABB shapes");
+		PROFILE_SCOPE_N("Render AABB shapes");
 
 		if (instances.empty())
 		{
@@ -319,7 +319,7 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::renderLines(std::span<const LineVertex> vertices, const FrameUniforms& frame, float hiddenOpacity)
 	{
-		TRACY_SCOPE_N("Render lines");
+		PROFILE_SCOPE_N("Render lines");
 
 		if (vertices.empty())
 		{
@@ -368,7 +368,7 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::renderConstraintIcons(std::span<const ConstraintIconInstanceData> instances, const FrameUniforms& frame, float iconHalfSize)
 	{
-		TRACY_SCOPE_N("Render constraint icons");
+		PROFILE_SCOPE_N("Render constraint icons");
 
 		if (instances.empty())
 		{
@@ -390,7 +390,7 @@ namespace PS_AGONY_RENDER
 
 	void ShapeRenderer::renderOutlines(GLuint idTextureID, const glm::vec3& outlineColor)
 	{
-		TRACY_SCOPE_N("Render outlines");
+		PROFILE_SCOPE_N("Render outlines");
 
 		outlineResources.shader.use();
 		outlineResources.shader.setVec3("outlineColor", outlineColor.x, outlineColor.y, outlineColor.z);

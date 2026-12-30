@@ -1,7 +1,7 @@
 #include "CollisionSolver.h"
 
 #include "Common/Threading.h"
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -54,7 +54,7 @@ namespace PS_AGONY3D
 
 	std::span<const DensePair> CollisionSolver::fillCollidingBodyPairs(std::span<const CollisionData> collisionData)
 	{
-		TRACY_SCOPE_NC("Collect body pairs from collision data", Profiling::Color::Red);
+		PROFILE_SCOPE_NC("Collect body pairs from collision data", Profiling::Color::Red);
 		const DenseIndex* ECSTASY_RESTRICT bodyOwnerPtr = colliders.bodyIndex;
 
 		collidingBodyPairs.resize(collisionData.size());
@@ -81,7 +81,7 @@ namespace PS_AGONY3D
 			return;
 		}
 
-		TRACY_SCOPE_NC("Solve collisions", Profiling::Color::OliveDrab);
+		PROFILE_SCOPE_NC("Solve collisions", Profiling::Color::OliveDrab);
 
 		const size_t collisionCount = collisionData.size();
 		const size_t workerCount = planWorkerCount(collisionCount);
@@ -103,7 +103,7 @@ namespace PS_AGONY3D
 			computeConstraintData(collisionData, nullptr);
 
 			{
-				TRACY_SCOPE_N("Solve collision constraints (Single-threaded)");
+				PROFILE_SCOPE_N("Solve collision constraints (Single-threaded)");
 
 				const SolvingPlan::Pass fullPass{ 0, static_cast<uint32_t>(collisionCount) };
 
@@ -125,7 +125,7 @@ namespace PS_AGONY3D
 
 		// Multi-threading path.
 		{
-			TRACY_SCOPE_NC("Plan execution", Profiling::Color::Blue);
+			PROFILE_SCOPE_NC("Plan execution", Profiling::Color::Blue);
 
 			const IndexRange staticRange = bodies->range(BodyGroup::Static);
 			const IndexRange dynamicRange = bodies->range(BodyGroup::Dynamic);
@@ -155,7 +155,7 @@ namespace PS_AGONY3D
 		computeConstraintData(collisionData, flatIndicesPtr, workerCount);
 
 		{
-			TRACY_SCOPE_N("Solve collision constraints (Multi-threaded)");
+			PROFILE_SCOPE_N("Solve collision constraints (Multi-threaded)");
 			solveConstraintsThreaded(velocityIterations, positionIterations);
 		}
 
@@ -202,7 +202,7 @@ namespace PS_AGONY3D
 		size_t workerCount
 	)
 	{
-		TRACY_SCOPE_NC("Compute constraint data", Profiling::Color::Chocolate);
+		PROFILE_SCOPE_NC("Compute constraint data", Profiling::Color::Chocolate);
 
 		Vec3* ECSTASY_RESTRICT comPtr = bodies->com.data();
 		const Vec3* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
@@ -421,7 +421,7 @@ namespace PS_AGONY3D
 
 	void CollisionSolver::scatterImpulses(std::span<CollisionData> target, const size_t* ECSTASY_RESTRICT order) const
 	{
-		TRACY_SCOPE_N("Scatter persistent contact data back");
+		PROFILE_SCOPE_N("Scatter persistent contact data back");
 
 		const VelocityHotData* ECSTASY_RESTRICT hotPtr = velocityHotContainer.data();
 		CollisionData* ECSTASY_RESTRICT targetPtr = target.data();
@@ -463,7 +463,7 @@ namespace PS_AGONY3D
 
 	void CollisionSolver::applyWarmStarting(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Apply warm starting (body collisions)", Profiling::Color::Violet);
+		PROFILE_SCOPE_NC("Apply warm starting (body collisions)", Profiling::Color::Violet);
 
 		std::span<const VelocityHotData> collisionDataSpan(velocityHotContainer.data() + pass.begin, pass.size);
 		std::span<const VelocityConstraintData> constraintDataSpan(velocityConstraintContainer.data() + pass.begin, pass.size);

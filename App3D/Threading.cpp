@@ -1,7 +1,7 @@
 #include "Threading.h"
 #include "EcstasyThreadingBackend.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include <format>
 #include <iostream>

@@ -1,7 +1,7 @@
 #include "SimulationRenderer.h"
 #include "SimulationRenderer_Internal.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include <cmath>
 
@@ -50,7 +50,7 @@ namespace PS_AGONY_RENDER
 
 	void SimulationRenderer::renderColliders(const BodyTransformContext& transformContext, const GroupColors& groupColors)
 	{
-		TRACY_SCOPE_N("Render colliders");
+		PROFILE_SCOPE_N("Render colliders");
 
 		renderSphereColliders(foundColliders.getRange(ColliderShapeType::Sphere), groupColors, transformContext);
 		renderBoxColliders(foundColliders.getRange(ColliderShapeType::Box), groupColors, transformContext);

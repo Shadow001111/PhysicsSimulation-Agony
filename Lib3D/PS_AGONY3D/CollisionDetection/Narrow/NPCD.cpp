@@ -3,7 +3,7 @@
 
 #include "Common/Threading.h"
 #include "Common/Simd.h"
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -59,7 +59,7 @@ namespace PS_AGONY3D
 		std::span<const DensePair> colliderPairs
 	)
 	{
-		TRACY_SCOPE_N("Narrow phase");
+		PROFILE_SCOPE_N("Narrow phase");
 
 		if (colliderPairs.empty())
 		{
@@ -104,7 +104,7 @@ namespace PS_AGONY3D
 
 	void NarrowPhaseCollisionDetector::rebuildContactCache()
 	{
-		TRACY_SCOPE_N("Rebuild contact cache");
+		PROFILE_SCOPE_N("Rebuild contact cache");
 
 		contactCacheDirty = false;
 
@@ -322,12 +322,12 @@ namespace PS_AGONY3D
 
 		workerFunc(true);
 		{
-			TRACY_SCOPE_N("Wait for workers to finish and combine data");
+			PROFILE_SCOPE_N("Wait for workers to finish and combine data");
 			mergeReady(true);
 		}
 		if (launchCount > 0)
 		{
-			TRACY_SCOPE_N("Wait for workers to get destroyed");
+			PROFILE_SCOPE_N("Wait for workers to get destroyed");
 			while (true)
 			{
 				const auto value = destroyedWorkerCount.load(std::memory_order_acquire);
@@ -348,7 +348,7 @@ namespace PS_AGONY3D
 		AppendBuffer<CollisionData>& outCollisionData
 	)
 	{
-		TRACY_SCOPE_N("Process pair range");
+		PROFILE_SCOPE_N("Process pair range");
 
 		constexpr size_t GROUP_COUNT = CollisionFuncMatrix::STORED_COUNT;
 
@@ -424,7 +424,7 @@ namespace PS_AGONY3D
 
 	void NarrowPhaseCollisionDetector::finalizeResults(size_t firstResult, std::span<CollisionData> results)
 	{
-		TRACY_SCOPE_N("Finalize results");
+		PROFILE_SCOPE_N("Finalize results");
 
 		const HandleTable& handles = *colliders.handles;
 		CollisionData* ECSTASY_RESTRICT resultPtr = results.data();

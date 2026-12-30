@@ -1,7 +1,7 @@
 #include "ContinuousCollisionDetector.h"
 #include "Common.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -44,7 +44,7 @@ namespace PS_AGONY3D
 		const BvhTree* sleepingTree
 	)
 	{
-		TRACY_SCOPE_N("Continuous collision");
+		PROFILE_SCOPE_N("Continuous collision");
 
 		const bool hasStatic = staticTree && !staticTree->empty();
 		const bool hasSleeping = sleepingTree && !sleepingTree->empty();
@@ -99,38 +99,38 @@ namespace PS_AGONY3D
 		if (settings.cheapMode)
 		{
 			{
-				TRACY_SCOPE_N("CCD: Spheres");
+				PROFILE_SCOPE_N("CCD: Spheres");
 				processCheap(PASS(spheres));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Boxes");
+				PROFILE_SCOPE_N("CCD: Boxes");
 				processCheap(PASS(boxes));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Polyhedra");
+				PROFILE_SCOPE_N("CCD: Polyhedra");
 				processCheap(PASS(polyhedra));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Capsules");
+				PROFILE_SCOPE_N("CCD: Capsules");
 				processCheap(PASS(capsules));
 			}
 		}
 		else
 		{
 			{
-				TRACY_SCOPE_N("CCD: Spheres");
+				PROFILE_SCOPE_N("CCD: Spheres");
 				processExact<ColliderShapeType::Sphere>(PASS(spheres));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Boxes");
+				PROFILE_SCOPE_N("CCD: Boxes");
 				processExact<ColliderShapeType::Box>(PASS(boxes));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Polyhedra");
+				PROFILE_SCOPE_N("CCD: Polyhedra");
 				processExact<ColliderShapeType::Polyhedron>(PASS(polyhedra));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Capsules");
+				PROFILE_SCOPE_N("CCD: Capsules");
 				processExact<ColliderShapeType::Capsule>(PASS(capsules));
 			}
 		}
@@ -150,7 +150,7 @@ namespace PS_AGONY3D
 		Real* ECSTASY_RESTRICT worldPosZPtr = colliders.worldPosZ.data();
 		const Vec3* ECSTASY_RESTRICT shiftedHitShiftPtr = bodyHitShiftSB.data() - bodyRange.begin;
 		{
-			TRACY_SCOPE_N("CCD: Shift hit bodies");
+			PROFILE_SCOPE_N("CCD: Shift hit bodies");
 			for (const DenseIndex body : hitBodies)
 			{
 				shiftedHitTimePtr[body] = Real(1); // Restore invariant.

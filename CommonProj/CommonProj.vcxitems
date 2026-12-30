@@ -36,7 +36,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Objects\BodyGroup.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Objects\BodySoABase.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Objects\ColliderSoABase.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Profiling\TracyProfiler.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Profiling\Profiler.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Scene\StaticEditTracker.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\AppendBuffer.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\DynamicScratch.h" />

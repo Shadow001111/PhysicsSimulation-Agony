@@ -1,6 +1,6 @@
 #include "SleepDetector.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -36,7 +36,7 @@ namespace PS_AGONY3D
 			return {};
 		}
 
-		TRACY_SCOPE_N("Find sleepy bodies");
+		PROFILE_SCOPE_N("Find sleepy bodies");
 
 		float* ECSTASY_RESTRICT sleepingTimerPtr = bodies.sleepingTimer.data();
 		const Vec3* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
@@ -111,7 +111,7 @@ namespace PS_AGONY3D
 			return;
 		}
 
-		TRACY_SCOPE_N("Get quiet mask");
+		PROFILE_SCOPE_N("Get quiet mask");
 
 		const Vec3* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data() + dynamicRange.begin;
 		const Vec3* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data() + dynamicRange.begin;

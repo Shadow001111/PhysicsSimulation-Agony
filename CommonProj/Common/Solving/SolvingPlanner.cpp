@@ -4,7 +4,7 @@
 
 #include "Common/Types/FloatingPoint.h"
 #include "Common/ContainerUtilities.h"
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include <algorithm>
 #include <bit>
@@ -71,7 +71,7 @@ namespace PS_AGONY_COMMON
 
 		void appendWave(SolvingPlan& outPlan, std::span<const std::vector<size_t>> queues, size_t workerCount, size_t waveStartPass)
 		{
-			TRACY_SCOPE_NC("Append to flatIndices", Profiling::Color::Magenta);
+			PROFILE_SCOPE_NC("Append to flatIndices", Profiling::Color::Magenta);
 			for (size_t w = 0; w < workerCount; w++)
 			{
 				Pass& pass = outPlan.passOffsets[waveStartPass + w];
@@ -243,7 +243,7 @@ namespace PS_AGONY_COMMON
 				queue.clear();
 
 			{
-				TRACY_SCOPE_NC("Pass1", Profiling::Color::Cyan);
+				PROFILE_SCOPE_NC("Pass1", Profiling::Color::Cyan);
 				if (first)
 				{
 					for (size_t i = 0; i < collisionCount; i++)
@@ -271,7 +271,7 @@ namespace PS_AGONY_COMMON
 			}
 
 			{
-				TRACY_SCOPE_NC("Pass2", Profiling::Color::Yellow);
+				PROFILE_SCOPE_NC("Pass2", Profiling::Color::Yellow);
 				for (size_t idx : halfClaimed)
 				{
 					const GroupPair g = pairsPtr[idx];
@@ -402,7 +402,7 @@ namespace PS_AGONY_COMMON
 				simdRetry.clear();
 
 				{
-					TRACY_SCOPE_NC("Pass1", Profiling::Color::Cyan);
+					PROFILE_SCOPE_NC("Pass1", Profiling::Color::Cyan);
 					for (size_t idx : wavePool)
 					{
 						const GroupPair g = pairsPtr[idx];
@@ -426,7 +426,7 @@ namespace PS_AGONY_COMMON
 				}
 
 				{
-					TRACY_SCOPE_NC("Pass2", Profiling::Color::Yellow);
+					PROFILE_SCOPE_NC("Pass2", Profiling::Color::Yellow);
 					for (size_t idx : halfClaimed)
 					{
 						const GroupPair g = pairsPtr[idx];

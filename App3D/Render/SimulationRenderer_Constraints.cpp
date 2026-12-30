@@ -1,7 +1,7 @@
 #include "SimulationRenderer.h"
 #include "SimulationRenderer_Internal.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 namespace PS_AGONY_RENDER
 {
@@ -98,7 +98,7 @@ namespace PS_AGONY_RENDER
 		float iconSize,
 		float hiddenLineOpacity)
 	{
-		TRACY_SCOPE_N("Render constraints");
+		PROFILE_SCOPE_N("Render constraints");
 
 		const auto& springs = simulation.constraints().getSprings();
 		const auto& revoluteJoints = simulation.constraints().getRevoluteJoints();

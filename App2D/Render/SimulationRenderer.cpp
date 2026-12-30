@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Simulation.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include <algorithm>
 #include <utility>
@@ -33,7 +33,7 @@ namespace PS_AGONY_RENDER
 		GLuint idTextureID
 	)
 	{
-		TRACY_SCOPE_N("Render simulation");
+		PROFILE_SCOPE_N("Render simulation");
 
 		bodies = simulation.objects().getBodies();
 		colliders = simulation.objects().getColliders();
@@ -133,7 +133,7 @@ namespace PS_AGONY_RENDER
 
 	void SimulationRenderer::renderBroadPhaseAABBs(const Simulation& simulation, const AABB& cameraAABB, const RenderOptions::BroadPhaseAABBs& options)
 	{
-		TRACY_SCOPE_N("Broad phase leaf AABBs");
+		PROFILE_SCOPE_N("Broad phase leaf AABBs");
 
 		constexpr std::pair<BvhTreeType, BvhTreeTypeFlag> trees[] = {
 			{ BvhTreeType::Dynamic,  BvhTreeTypeFlag::Dynamic },
@@ -300,7 +300,7 @@ namespace PS_AGONY_RENDER
 	void SimulationRenderer::queryCollidersForRender(const Simulation& simulation, const AABB& cameraAABB)
 	{
 		{
-			TRACY_SCOPE_N("Find colliders for render");
+			PROFILE_SCOPE_N("Find colliders for render");
 
 			const auto& collisionDetector = simulation.getBroadPhaseCollisionDetector();
 			const PS_AGONY2D::BroadPhaseInternal::AABBQuery query(cameraAABB);

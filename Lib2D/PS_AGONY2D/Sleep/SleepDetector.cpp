@@ -1,6 +1,6 @@
 #include "SleepDetector.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -32,7 +32,7 @@ namespace PS_AGONY2D
 		const IndexRange dynamicRange = bodies.range(BodyGroup::Dynamic);
 		if (dynamicRange.empty()) return {};
 
-		TRACY_SCOPE_N("Find sleepy bodies");
+		PROFILE_SCOPE_N("Find sleepy bodies");
 
 		float* ECSTASY_RESTRICT sleepingTimerPtr = bodies.sleepingTimer.data();
 		const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data();
@@ -104,7 +104,7 @@ namespace PS_AGONY2D
 		outMask.resize(dynamicRange.size());
 		if (dynamicRange.empty()) return;
 
-		TRACY_SCOPE_N("Get quiet mask");
+		PROFILE_SCOPE_N("Get quiet mask");
 
 		const Vec2* ECSTASY_RESTRICT velocityPtr = bodies.velocity.data() + dynamicRange.begin;
 		const Real* ECSTASY_RESTRICT angularVelocityPtr = bodies.angularVelocity.data() + dynamicRange.begin;

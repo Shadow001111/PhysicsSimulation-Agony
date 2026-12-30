@@ -1,6 +1,6 @@
 #include "Integrator.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -8,7 +8,7 @@ namespace PS_AGONY2D::Integrator
 {
 	void semiImplicit_Velocities(const Context& context)
 	{
-		TRACY_SCOPE_NC("Integrate velocities (semi-implicit)", Profiling::Color::Red);
+		PROFILE_SCOPE_NC("Integrate velocities (semi-implicit)", Profiling::Color::Red);
 
 		const IndexRange range = context.range;
 		const Real deltaTime = context.deltaTime;
@@ -29,7 +29,7 @@ namespace PS_AGONY2D::Integrator
 
 	void semiImplicit_Kinematics(const Context& context)
 	{
-		TRACY_SCOPE_NC("Integrate kinematics (semi-implicit)", Profiling::Color::Blue);
+		PROFILE_SCOPE_NC("Integrate kinematics (semi-implicit)", Profiling::Color::Blue);
 
 		const IndexRange range = context.range;
 		const Real deltaTime = context.deltaTime;
@@ -49,7 +49,7 @@ namespace PS_AGONY2D::Integrator
 
 	void velocityVerlet_Phase1(const Context& context)
 	{
-		TRACY_SCOPE_NC("Integrate phase1 (velocity-verlet)", Profiling::Color::Red);
+		PROFILE_SCOPE_NC("Integrate phase1 (velocity-verlet)", Profiling::Color::Red);
 
 		const IndexRange range = context.range;
 		const Real deltaTime = context.deltaTime;
@@ -74,7 +74,7 @@ namespace PS_AGONY2D::Integrator
 
 	void velocityVerlet_Phase2(const Context& context)
 	{
-		TRACY_SCOPE_NC("Integrate phase2 (velocity-verlet)", Profiling::Color::Red);
+		PROFILE_SCOPE_NC("Integrate phase2 (velocity-verlet)", Profiling::Color::Red);
 
 		const IndexRange range = context.range;
 		const Real deltaTime = context.deltaTime;

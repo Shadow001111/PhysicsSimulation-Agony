@@ -2,7 +2,7 @@
 #include "PS_AGONY3D/Geometry/HullQueries.h"
 
 #include "Common/Simd.h"
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -396,7 +396,7 @@ namespace PS_AGONY3D
 		const RaycastFilter& filter
 	) const
 	{
-		TRACY_SCOPE_N("Raycast");
+		PROFILE_SCOPE_N("Raycast");
 		return executeRaycast<false>(ray, tree, filter);
 	}
 
@@ -406,7 +406,7 @@ namespace PS_AGONY3D
 		const RaycastFilter& filter
 	) const
 	{
-		TRACY_SCOPE_N("RaycastAny");
+		PROFILE_SCOPE_N("RaycastAny");
 		return executeRaycast<true>(ray, tree, filter).hit;
 	}
 }

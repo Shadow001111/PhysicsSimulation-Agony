@@ -3,7 +3,7 @@
 #include "../HelperMethods.h"
 
 #include "Common/Simd.h"
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 #include "Common/ScratchStorage/ScratchPool.h"
 
 #include "Ecstasy/Core/Portability.h"
@@ -16,7 +16,7 @@ namespace PS_AGONY2D
 		std::span<const DensePair> pairs,
 		AppendBuffer<CollisionData>& outCollisionData)
 	{
-		TRACY_SCOPE_N("Box-box collision");
+		PROFILE_SCOPE_N("Box-box collision");
 
 		enum class SATAxis : uint32_t
 		{

@@ -2,7 +2,7 @@
 #include "../Constants.h"
 #include "../HelperMethods.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -12,7 +12,7 @@ namespace PS_AGONY2D
 		std::span<const DensePair> pairs,
 		AppendBuffer<CollisionData>& outCollisionData)
 	{
-		TRACY_SCOPE_N("Box-polygon collision");
+		PROFILE_SCOPE_N("Box-polygon collision");
 
 		// NOTE: This routine works in Polygon B's local space rather than Box A's.
 		// The box is described by only a center point and two axes, so transforming

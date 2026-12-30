@@ -1,6 +1,6 @@
 #include "SphericalJointSolver.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -8,7 +8,7 @@ namespace PS_AGONY3D
 {
 	void SphericalJointSolver::computeConstraintData(Real deltaTime, std::span<const size_t> jointIndices, size_t outOffset)
 	{
-		TRACY_SCOPE_NC("Compute spherical joint constraint data", Profiling::Color::Chocolate);
+		PROFILE_SCOPE_NC("Compute spherical joint constraint data", Profiling::Color::Chocolate);
 
 		const Vec3* ECSTASY_RESTRICT comPtr = bodies->com.data();
 		const Quat* ECSTASY_RESTRICT rotationPtr = bodies->rotation.data();
@@ -43,7 +43,7 @@ namespace PS_AGONY3D
 
 	void SphericalJointSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Solve spherical joint velocity constraints", Profiling::Color::Violet);
+		PROFILE_SCOPE_NC("Solve spherical joint velocity constraints", Profiling::Color::Violet);
 
 		Vec3* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Vec3* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();

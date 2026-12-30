@@ -1,5 +1,4 @@
 #pragma once
-#include <tracy/Tracy.hpp>
 #include <cstdint>
 
 namespace PS_AGONY_COMMON::Profiling
@@ -64,11 +63,16 @@ namespace PS_AGONY_COMMON::Profiling
 }
 
 #ifdef TRACY_ENABLE
-	#define TRACY_SCOPE_N(name) ZoneScopedN(name)
-	#define TRACY_SCOPE_NC(name, color) ZoneScopedNC(name, static_cast<uint32_t>(color))
+#include <tracy/Tracy.hpp>
+	#define PROFILE_SCOPE_N(name) ZoneScopedN(name)
+	#define PROFILE_SCOPE_NC(name, color) ZoneScopedNC(name, static_cast<uint32_t>(color))
+#elifdef DREAM_PROFILER_ENABLE
+	#include "DreamProfiler.h"
+	#define PROFILE_SCOPE_N(name) ProfileScopedN(name)
+	#define PROFILE_SCOPE_NC(name, color) ProfileScopedNC(name, static_cast<uint32_t>(color))
 #else
-	#define TRACY_SCOPE_N(name)
-	#define TRACY_SCOPE_NC(name, color)
+	#define PROFILE_SCOPE_N(name)
+	#define PROFILE_SCOPE_NC(name, color)
 #endif
 
 //#if TRACY_ENABLE

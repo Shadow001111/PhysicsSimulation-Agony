@@ -1,7 +1,7 @@
 #include "Threading.h"
 #include "EcstasyThreadingBackend.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include <format>
 #include <iostream>
@@ -26,7 +26,9 @@ void createThreadingBackend(const LaunchConfig& launchCfg)
                 break;
             }
 
+            #ifdef TRACY_ENABLE
             tracy::SetThreadName(threadName.c_str());
+            #endif
         };
 
     auto coreSet = launchCfg.ecores ? Ecstasy::Threading::CoreSet::All : Ecstasy::Threading::CoreSet::Performance;

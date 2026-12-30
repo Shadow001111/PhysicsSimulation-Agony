@@ -3,7 +3,7 @@
 #include "Scenes.h"
 #include "Threading.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Editor/Editor.h"
 
@@ -23,7 +23,7 @@ static bool createFramebuffer(
     Ecstasy::OpenGL::FrameBuffer& framebuffer
 )
 {
-    TRACY_SCOPE_N("Create framebuffer");
+    PROFILE_SCOPE_N("Create framebuffer");
 
     framebuffer.create(wnd.getWidth(), wnd.getHeight());
 
@@ -210,7 +210,7 @@ int runWindowed(const LaunchConfig& launchCfg)
 
     PS_AGONY_EDITOR::Editor editor;
 
-    loadScene(simulation.apis(), 0);
+    loadScene(simulation.apis(), PICKED_SCENE);
 
     // Simulation renderer.
     PS_AGONY_RENDER::SimulationRenderer simulationRenderer;

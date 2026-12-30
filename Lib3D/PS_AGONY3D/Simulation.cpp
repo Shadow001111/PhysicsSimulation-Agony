@@ -4,7 +4,7 @@
 
 #include "SimulationImpl/ColliderAABBBuilder.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Sleep/SleepDetector.h"
 
@@ -24,7 +24,7 @@ namespace PS_AGONY3D
 
 	void Simulation::update(Real deltaTime, bool enableRenderInterpolation)
 	{
-		TRACY_SCOPE_NC("Simulation update", Profiling::Color::Wheat);
+		PROFILE_SCOPE_NC("Simulation update", Profiling::Color::Wheat);
 
 		if (deltaTime <= 0 && !stepRequested)
 		{
@@ -52,7 +52,7 @@ namespace PS_AGONY3D
 			preUpdate(enableRenderInterpolation);
 			for (uint32_t i = 0; i < stepCount; i++)
 			{
-				TRACY_SCOPE_NC("Physics step", Profiling::Color::Orange);
+				PROFILE_SCOPE_NC("Physics step", Profiling::Color::Orange);
 				physicsStep(fixedDeltaTime);
 			}
 			postUpdate(enableRenderInterpolation);
@@ -151,7 +151,7 @@ namespace PS_AGONY3D
 
 	void Simulation::dispatchCollisionEvents()
 	{
-		TRACY_SCOPE_N("Dispatch collision events");
+		PROFILE_SCOPE_N("Dispatch collision events");
 
 		std::span<const CollisionEvent> events = collisionSolver.getCollisionEvents();
 		auto apis_ = apis();
@@ -352,7 +352,7 @@ namespace PS_AGONY3D
 		uint32_t islandCount;
 		if (sleepingEnabled)
 		{
-			TRACY_SCOPE_N("Build islands");
+			PROFILE_SCOPE_N("Build islands");
 
 			IslandBuilder builder;
 
@@ -500,7 +500,7 @@ namespace PS_AGONY3D
 
 	void Simulation::solveConstraints(Real deltaTime)
 	{
-		TRACY_SCOPE_NC("Solve constraints", Profiling::Color::OliveDrab);
+		PROFILE_SCOPE_NC("Solve constraints", Profiling::Color::OliveDrab);
 
 		std::array<ConstraintScheduler::ScheduledSolver, size_t(ConstraintType::COUNT)> scheduledSolvers;
 		size_t scheduledCount = 0;
@@ -539,7 +539,7 @@ namespace PS_AGONY3D
 	{
 		objectStorage.bodies.acquireInertiaScratchField(scratchPool);
 		{
-			TRACY_SCOPE_N("Update world inertia");
+			PROFILE_SCOPE_N("Update world inertia");
 			objectStorage.bodies.updateWorldInertia(objectStorage.bodies.range(BodyGroup::Dynamic));
 		}
 	}
@@ -568,7 +568,7 @@ namespace PS_AGONY3D
 
 		// Wake colliding sleeping bodies before solving.
 		{
-			TRACY_SCOPE_N("Wake colliding bodies");
+			PROFILE_SCOPE_N("Wake colliding bodies");
 			sleepManager.wakeIslandsOfContacts(narrow);
 		}
 		wakeSleepingContactData();
@@ -646,7 +646,7 @@ namespace PS_AGONY3D
 			return;
 		}
 
-		TRACY_SCOPE_N("Wake on static change");
+		PROFILE_SCOPE_N("Wake on static change");
 
 		// TODO: Static colliders created or moved onto sleeping bodies are not detected: no contact exists yet.
 		staticEditIslandIds.clear();
@@ -741,7 +741,7 @@ namespace PS_AGONY3D
 			return;
 		}
 
-		TRACY_SCOPE_N("Reorder dynamic objects");
+		PROFILE_SCOPE_N("Reorder dynamic objects");
 
 		const BvhTree& dynamicTree = *broadPhaseCollisionDetector.getTree(BvhTreeType::Dynamic);
 		const IndexRange dynamicColliders = objectStorage.colliders.range(BodyGroup::Dynamic);
@@ -825,7 +825,7 @@ namespace PS_AGONY3D
 		// Set old positions.
 		if (enableRenderInterpolation)
 		{
-			TRACY_SCOPE_NC("Set old position/rotation", Profiling::Color::Black);
+			PROFILE_SCOPE_NC("Set old position/rotation", Profiling::Color::Black);
 
 			// Only dynamic bodies move. Static/sleeping ones keep render-old == current.
 			BodySoA& bodies = objectStorage.bodies;
@@ -862,7 +862,7 @@ namespace PS_AGONY3D
 
 	void Simulation::buildColliderAABBs(bool includeStaticAndSleeping)
 	{
-		TRACY_SCOPE_NC("Build collider AABBs", Profiling::Color::Green);
+		PROFILE_SCOPE_NC("Build collider AABBs", Profiling::Color::Green);
 
 		// Ranges are in SHAPE index space.
 		const auto shapeRange = [includeStaticAndSleeping](const auto& shapes)
@@ -878,7 +878,7 @@ namespace PS_AGONY3D
 
 	void Simulation::computeColliderWorldPoses(IndexRange colliderRange)
 	{
-		TRACY_SCOPE_N("Compute collider world poses");
+		PROFILE_SCOPE_N("Compute collider world poses");
 
 		const Vec3* ECSTASY_RESTRICT comPtr = objectStorage.bodies.com.data();
 		const Quat* ECSTASY_RESTRICT bodyRotationPtr = objectStorage.bodies.rotation.data();

@@ -1,6 +1,6 @@
 #include "../HullCollision.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -66,7 +66,7 @@ namespace PS_AGONY3D
 		std::span<const DensePair> pairs,
 		AppendBuffer<CollisionData>& outCollisionData)
 	{
-		TRACY_SCOPE_N("Box-polyhedron collision");
+		PROFILE_SCOPE_N("Box-polyhedron collision");
 
 		const Real* ECSTASY_RESTRICT positionXPtr = colliders.worldPosX;
 		const Real* ECSTASY_RESTRICT positionYPtr = colliders.worldPosY;

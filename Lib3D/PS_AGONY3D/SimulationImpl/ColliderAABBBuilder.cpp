@@ -1,6 +1,6 @@
 #include "ColliderAABBBuilder.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -15,7 +15,7 @@ namespace PS_AGONY3D
 			return;
 		}
 
-		TRACY_SCOPE_NC("Build sphere AABBs", Profiling::Color::DarkGreen);
+		PROFILE_SCOPE_NC("Build sphere AABBs", Profiling::Color::DarkGreen);
 
 		const Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
 		const Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
@@ -57,7 +57,7 @@ namespace PS_AGONY3D
 			return;
 		}
 
-		TRACY_SCOPE_NC("Build box AABBs", Profiling::Color::DarkGreen);
+		PROFILE_SCOPE_NC("Build box AABBs", Profiling::Color::DarkGreen);
 
 		const Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
 		const Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
@@ -108,7 +108,7 @@ namespace PS_AGONY3D
 			return;
 		}
 
-		TRACY_SCOPE_NC("Build capsule AABBs", Profiling::Color::DarkGreen);
+		PROFILE_SCOPE_NC("Build capsule AABBs", Profiling::Color::DarkGreen);
 
 		const Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
 		const Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
@@ -153,7 +153,7 @@ namespace PS_AGONY3D
 			return;
 		}
 
-		TRACY_SCOPE_NC("Build polyhedron AABBs", Profiling::Color::DarkGreen);
+		PROFILE_SCOPE_NC("Build polyhedron AABBs", Profiling::Color::DarkGreen);
 
 		const Real* ECSTASY_RESTRICT worldPosXPtr = colliders.worldPosX.data();
 		const Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();

@@ -17,6 +17,7 @@ Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
 		Release|x64 = Release|x64
+		ReleaseDream|x64 = ReleaseDream|x64
 		ReleaseTracy|x64 = ReleaseTracy|x64
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
@@ -24,25 +25,33 @@ Global
 		{BD3ACDF7-15A4-4230-AF2B-BDAAEC1EB442}.Debug|x64.Build.0 = Debug|x64
 		{BD3ACDF7-15A4-4230-AF2B-BDAAEC1EB442}.Release|x64.ActiveCfg = Release|x64
 		{BD3ACDF7-15A4-4230-AF2B-BDAAEC1EB442}.Release|x64.Build.0 = Release|x64
+		{BD3ACDF7-15A4-4230-AF2B-BDAAEC1EB442}.ReleaseDream|x64.ActiveCfg = ReleaseDream|x64
 		{BD3ACDF7-15A4-4230-AF2B-BDAAEC1EB442}.ReleaseTracy|x64.ActiveCfg = ReleaseTracy|x64
+		{BD3ACDF7-15A4-4230-AF2B-BDAAEC1EB442}.ReleaseDream|x64.Build.0 = ReleaseDream|x64
 		{BD3ACDF7-15A4-4230-AF2B-BDAAEC1EB442}.ReleaseTracy|x64.Build.0 = ReleaseTracy|x64
 		{AE746FF7-5FD7-40A4-A4BB-29663C29A830}.Debug|x64.ActiveCfg = Debug|x64
 		{AE746FF7-5FD7-40A4-A4BB-29663C29A830}.Debug|x64.Build.0 = Debug|x64
 		{AE746FF7-5FD7-40A4-A4BB-29663C29A830}.Release|x64.ActiveCfg = Release|x64
 		{AE746FF7-5FD7-40A4-A4BB-29663C29A830}.Release|x64.Build.0 = Release|x64
+		{AE746FF7-5FD7-40A4-A4BB-29663C29A830}.ReleaseDream|x64.ActiveCfg = ReleaseDream|x64
 		{AE746FF7-5FD7-40A4-A4BB-29663C29A830}.ReleaseTracy|x64.ActiveCfg = ReleaseTracy|x64
+		{AE746FF7-5FD7-40A4-A4BB-29663C29A830}.ReleaseDream|x64.Build.0 = ReleaseDream|x64
 		{AE746FF7-5FD7-40A4-A4BB-29663C29A830}.ReleaseTracy|x64.Build.0 = ReleaseTracy|x64
 		{E326B663-A225-4269-B37F-1C7A34711C84}.Debug|x64.ActiveCfg = Debug|x64
 		{E326B663-A225-4269-B37F-1C7A34711C84}.Debug|x64.Build.0 = Debug|x64
 		{E326B663-A225-4269-B37F-1C7A34711C84}.Release|x64.ActiveCfg = Release|x64
 		{E326B663-A225-4269-B37F-1C7A34711C84}.Release|x64.Build.0 = Release|x64
+		{E326B663-A225-4269-B37F-1C7A34711C84}.ReleaseDream|x64.ActiveCfg = ReleaseDream|x64
 		{E326B663-A225-4269-B37F-1C7A34711C84}.ReleaseTracy|x64.ActiveCfg = ReleaseTracy|x64
+		{E326B663-A225-4269-B37F-1C7A34711C84}.ReleaseDream|x64.Build.0 = ReleaseDream|x64
 		{E326B663-A225-4269-B37F-1C7A34711C84}.ReleaseTracy|x64.Build.0 = ReleaseTracy|x64
 		{80D2578D-93FA-4F07-B2A9-B6F40A5C1FAF}.Debug|x64.ActiveCfg = Debug|x64
 		{80D2578D-93FA-4F07-B2A9-B6F40A5C1FAF}.Debug|x64.Build.0 = Debug|x64
 		{80D2578D-93FA-4F07-B2A9-B6F40A5C1FAF}.Release|x64.ActiveCfg = Release|x64
 		{80D2578D-93FA-4F07-B2A9-B6F40A5C1FAF}.Release|x64.Build.0 = Release|x64
+		{80D2578D-93FA-4F07-B2A9-B6F40A5C1FAF}.ReleaseDream|x64.ActiveCfg = ReleaseDream|x64
 		{80D2578D-93FA-4F07-B2A9-B6F40A5C1FAF}.ReleaseTracy|x64.ActiveCfg = ReleaseTracy|x64
+		{80D2578D-93FA-4F07-B2A9-B6F40A5C1FAF}.ReleaseDream|x64.Build.0 = ReleaseDream|x64
 		{80D2578D-93FA-4F07-B2A9-B6F40A5C1FAF}.ReleaseTracy|x64.Build.0 = ReleaseTracy|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution

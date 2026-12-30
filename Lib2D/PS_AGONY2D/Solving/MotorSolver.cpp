@@ -1,6 +1,6 @@
 #include "MotorSolver.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -10,7 +10,7 @@ namespace PS_AGONY2D
 {
 	void MotorSolver::computeConstraintData(Real deltaTime, std::span<const size_t> constraintIndices, size_t outOffset)
 	{
-		TRACY_SCOPE_NC("Compute motor constraint data", Profiling::Color::Chocolate);
+		PROFILE_SCOPE_NC("Compute motor constraint data", Profiling::Color::Chocolate);
 
 		// Body data is read-only here; the warm start is applied separately in warmStart().
 		const Real* ECSTASY_RESTRICT invInertiaPtr = bodies->invInertia.data();
@@ -58,7 +58,7 @@ namespace PS_AGONY2D
 
 	void MotorSolver::warmStart(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Warm start motors", Profiling::Color::Violet);
+		PROFILE_SCOPE_NC("Warm start motors", Profiling::Color::Violet);
 
 		const MotorConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + pass.begin;
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
@@ -73,7 +73,7 @@ namespace PS_AGONY2D
 
 	void MotorSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Solve motor velocity constraints", Profiling::Color::Violet);
+		PROFILE_SCOPE_NC("Solve motor velocity constraints", Profiling::Color::Violet);
 
 		MotorConstraintData* ECSTASY_RESTRICT constraintDataPtr = constraintScratch.data() + pass.begin;
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();

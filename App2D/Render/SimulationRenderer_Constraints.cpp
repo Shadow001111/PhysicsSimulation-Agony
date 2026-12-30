@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Simulation.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include <cmath>
 
@@ -84,7 +84,7 @@ namespace PS_AGONY_RENDER
         const ConstraintGroupColors& groupColors,
         float iconSize)
     {
-        TRACY_SCOPE_N("Render constraints");
+        PROFILE_SCOPE_N("Render constraints");
 
         const auto& springs = simulation.constraints().getSprings();
         const auto& revoluteJoints = simulation.constraints().getRevoluteJoints();

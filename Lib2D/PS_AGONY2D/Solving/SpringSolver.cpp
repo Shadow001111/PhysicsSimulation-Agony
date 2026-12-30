@@ -1,6 +1,6 @@
 #include "SpringSolver.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -8,7 +8,7 @@ namespace PS_AGONY2D
 {
 	void SpringSolver::computeConstraintData(Real deltaTime, std::span<const size_t> springIndices, size_t outOffset)
 	{
-		TRACY_SCOPE_NC("Compute spring constraint data", Profiling::Color::Chocolate);
+		PROFILE_SCOPE_NC("Compute spring constraint data", Profiling::Color::Chocolate);
 
 		auto rotate = [](const Vec2& v, Real cos, Real sin) -> Vec2
 			{
@@ -112,7 +112,7 @@ namespace PS_AGONY2D
 
 	void SpringSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Solve spring velocity constraints", Profiling::Color::Violet);
+		PROFILE_SCOPE_NC("Solve spring velocity constraints", Profiling::Color::Violet);
 
 		// Get pointers.
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();

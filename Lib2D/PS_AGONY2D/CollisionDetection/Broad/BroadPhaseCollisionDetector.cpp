@@ -5,7 +5,7 @@
 
 #include "Common/Threading.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include <algorithm>
 #include <array>
@@ -97,7 +97,7 @@ namespace PS_AGONY2D
 
 	void BroadPhaseCollisionDetector::updateTrees(const TreesUpdateParams& params, ScratchPool& scratchPool)
 	{
-		TRACY_SCOPE_N("Update broad-phase trees");
+		PROFILE_SCOPE_N("Update broad-phase trees");
 
 		for (size_t i = 0; i < params.ranges.size(); i++)
 		{
@@ -121,7 +121,7 @@ namespace PS_AGONY2D
 		DynamicScratch<DensePair>& outPairs
 	)
 	{
-		TRACY_SCOPE_N("Find broad-phase collisions");
+		PROFILE_SCOPE_N("Find broad-phase collisions");
 
 		outPairs.clear();
 
@@ -214,7 +214,7 @@ namespace PS_AGONY2D
 
 	void BroadPhaseCollisionDetector::queryPairs(ScratchPool& scratchPool, DynamicScratch<DensePair>& outPairs)
 	{
-		TRACY_SCOPE_N("Query pairs");
+		PROFILE_SCOPE_N("Query pairs");
 
 		const auto views = makeViews(trees);
 		const BvhTreeView& dynamicView = views[size_t(BvhTreeType::Dynamic)];
@@ -234,7 +234,7 @@ namespace PS_AGONY2D
 		}
 
 		{
-			TRACY_SCOPE_N("Traverse");
+			PROFILE_SCOPE_N("Traverse");
 
 			Traversal::traverseRootForInitialPairs<BvhNode, BPI::MAX_STACK_CAPACITY>(dynamicView.nodes, selfNodePairs, selfLeafPairs, selfLeaves);
 			for (size_t i = selfNodePairs.size(); i-- > 0; )
@@ -256,7 +256,7 @@ namespace PS_AGONY2D
 		}
 
 		{
-			TRACY_SCOPE_N("Test collisions in leaves");
+			PROFILE_SCOPE_N("Test collisions in leaves");
 
 			LeafTester tester(dynamicView, colliderBodyIndex, outPairs);
 
@@ -291,7 +291,7 @@ namespace PS_AGONY2D
 
 	void BroadPhaseCollisionDetector::queryPairsThreaded(ScratchPool& scratchPool, size_t workerCount, DynamicScratch<DensePair>& outPairs)
 	{
-		TRACY_SCOPE_N("Query pairs (Threaded)");
+		PROFILE_SCOPE_N("Query pairs (Threaded)");
 
 		const size_t participants = workerCount; // Pool workers + main thread.
 
@@ -312,7 +312,7 @@ namespace PS_AGONY2D
 
 		// Initial frontiers (same as single-threaded, so ordering is shared).
 		{
-			TRACY_SCOPE_N("Initial traverse");
+			PROFILE_SCOPE_N("Initial traverse");
 
 			Traversal::traverseRootForInitialPairs<BvhNode, BPI::MAX_STACK_CAPACITY>(dynamicView.nodes, selfNodePairs, selfLeafPairs, selfLeaves);
 
@@ -381,7 +381,7 @@ namespace PS_AGONY2D
 
 		auto runWorker = [&](uint32_t workerIndex)
 			{
-				TRACY_SCOPE_N("Query pairs worker thread");
+				PROFILE_SCOPE_N("Query pairs worker thread");
 
 				auto& worker = resources.workerData[workerIndex];
 
@@ -465,7 +465,7 @@ namespace PS_AGONY2D
 		auto& threadingBackend = Threading::getThreadingBackend();
 
 		{
-			TRACY_SCOPE_N("Launch workers");
+			PROFILE_SCOPE_N("Launch workers");
 
 			for (size_t i = 0; i < launchCount; i++) // Includes main slot 0.
 			{
@@ -497,7 +497,7 @@ namespace PS_AGONY2D
 
 		// Wait for pool workers only (slots 1..launchCount), then concatenate in canonical task order.
 		{
-			TRACY_SCOPE_N("Wait for workers to finish and combine data");
+			PROFILE_SCOPE_N("Wait for workers to finish and combine data");
 
 			for (size_t i = 1; i < launchCount; i++)
 			{
@@ -505,7 +505,7 @@ namespace PS_AGONY2D
 			}
 		}
 		{
-			TRACY_SCOPE_N("Combine");
+			PROFILE_SCOPE_N("Combine");
 
 			size_t total = 0;
 			for (const auto& output : resources.taskOutputs)

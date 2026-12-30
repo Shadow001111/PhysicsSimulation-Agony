@@ -1,7 +1,7 @@
 #include "ContinuousCollisionDetector.h"
 #include "Common.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -42,7 +42,7 @@ namespace PS_AGONY2D
 		const BvhTree* sleepingTree
 	)
 	{
-		TRACY_SCOPE_N("Continuous collision");
+		PROFILE_SCOPE_N("Continuous collision");
 
 		const bool hasStatic = staticTree && !staticTree->empty();
 		const bool hasSleeping = sleepingTree && !sleepingTree->empty();
@@ -97,38 +97,38 @@ namespace PS_AGONY2D
 		if (settings.cheapMode)
 		{
 			{
-				TRACY_SCOPE_N("CCD: Circles");
+				PROFILE_SCOPE_N("CCD: Circles");
 				processCheap(PASS(circles));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Boxes");
+				PROFILE_SCOPE_N("CCD: Boxes");
 				processCheap(PASS(boxes));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Polygons");
+				PROFILE_SCOPE_N("CCD: Polygons");
 				processCheap(PASS(polygons));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Capsules");
+				PROFILE_SCOPE_N("CCD: Capsules");
 				processCheap(PASS(capsules));
 			}
 		}
 		else
 		{
 			{
-				TRACY_SCOPE_N("CCD: Circles");
+				PROFILE_SCOPE_N("CCD: Circles");
 				processExact<ColliderShapeType::Circle>(PASS(circles));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Boxes");
+				PROFILE_SCOPE_N("CCD: Boxes");
 				processExact<ColliderShapeType::Box>(PASS(boxes));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Polygons");
+				PROFILE_SCOPE_N("CCD: Polygons");
 				processExact<ColliderShapeType::Polygon>(PASS(polygons));
 			}
 			{
-				TRACY_SCOPE_N("CCD: Capsules");
+				PROFILE_SCOPE_N("CCD: Capsules");
 				processExact<ColliderShapeType::Capsule>(PASS(capsules));
 			}
 		}
@@ -147,7 +147,7 @@ namespace PS_AGONY2D
 		Real* ECSTASY_RESTRICT worldPosYPtr = colliders.worldPosY.data();
 		const Vec2* ECSTASY_RESTRICT shiftedHitShiftPtr = bodyHitShiftSB.data() - bodyRange.begin;
 		{
-			TRACY_SCOPE_N("CCD: Shift hit bodies");
+			PROFILE_SCOPE_N("CCD: Shift hit bodies");
 			for (const DenseIndex body : hitBodies)
 			{
 				shiftedHitTimePtr[body] = Real(1); // Restore invariant.

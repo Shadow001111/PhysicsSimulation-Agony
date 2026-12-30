@@ -1,6 +1,6 @@
 #include "MotorSolver.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -10,7 +10,7 @@ namespace PS_AGONY3D
 {
 	void MotorSolver::computeConstraintData(Real deltaTime, std::span<const size_t> jointIndices, size_t outOffset)
 	{
-		TRACY_SCOPE_NC("Compute motor constraint data", Profiling::Color::Chocolate);
+		PROFILE_SCOPE_NC("Compute motor constraint data", Profiling::Color::Chocolate);
 
 		const Quat* ECSTASY_RESTRICT rotationPtr = bodies->rotation.data();
 		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
@@ -66,7 +66,7 @@ namespace PS_AGONY3D
 
 	void MotorSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Solve motor velocity constraints", Profiling::Color::Violet);
+		PROFILE_SCOPE_NC("Solve motor velocity constraints", Profiling::Color::Violet);
 
 		Vec3* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Vec3* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();

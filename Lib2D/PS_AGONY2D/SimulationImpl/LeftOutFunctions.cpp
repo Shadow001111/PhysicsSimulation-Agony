@@ -3,7 +3,7 @@
 #include "Common/Simd.h"
 #include "Common/Constants.h"
 #include "Common/FastCosSin.h"
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -11,7 +11,7 @@ namespace PS_AGONY2D
 {
 	void wrapBodyRotations(BodySoA& bodies, IndexRange range)
 	{
-		TRACY_SCOPE_NC("Wrap body rotations", Profiling::Color::Cyan);
+		PROFILE_SCOPE_NC("Wrap body rotations", Profiling::Color::Cyan);
 
 		// Get pointers.
 		Real* ECSTASY_RESTRICT rotationPtr = bodies.rotation.data();
@@ -60,7 +60,7 @@ namespace PS_AGONY2D
 
 	void wrapColliderRotations(ColliderSoA& colliders, IndexRange range)
 	{
-		TRACY_SCOPE_NC("Wrap collider rotations", Profiling::Color::Cyan);
+		PROFILE_SCOPE_NC("Wrap collider rotations", Profiling::Color::Cyan);
 
 		// Get pointers.
 		Real* ECSTASY_RESTRICT rotationPtr = colliders.worldRotation.data();
@@ -102,7 +102,7 @@ namespace PS_AGONY2D
 
 	void computeRotationCosSin(BodySoA& bodies, IndexRange range)
 	{
-		TRACY_SCOPE_NC("Compute rotation cos/sin", Profiling::Color::Teal);
+		PROFILE_SCOPE_NC("Compute rotation cos/sin", Profiling::Color::Teal);
 
 		FastCosSin::array(
 			bodies.rotation.data() + range.begin,

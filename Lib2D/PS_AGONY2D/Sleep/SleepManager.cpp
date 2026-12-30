@@ -1,7 +1,7 @@
 #include "SleepManager.h"
 #include "SleepDetector.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include <algorithm>
 
@@ -117,7 +117,7 @@ namespace PS_AGONY2D
 		uint32_t islandCount, const Interactivity::BodyHolder& holder
 	)
 	{
-		TRACY_SCOPE_N("Update sleeping");
+		PROFILE_SCOPE_N("Update sleeping");
 
 		auto result = SleepDetector::findSleepyBodies(
 			scratchPool, objectStorage.bodies, deltaTime, speedThreshold, sleepTimeThreshold, islandCount, holder, sleepIslands

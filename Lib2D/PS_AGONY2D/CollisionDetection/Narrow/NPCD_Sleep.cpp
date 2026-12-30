@@ -1,7 +1,7 @@
 ﻿#include "NarrowPhaseCollisionDetector.h"
 #include "Constants.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 #include "Ecstasy/Core/Portability.h"
 
 #include <algorithm>
@@ -10,7 +10,7 @@ namespace PS_AGONY2D
 {
 	void NarrowPhaseCollisionDetector::sleepContactData(IndexRange sleepingBodies)
 	{
-		TRACY_SCOPE_N("Sleep contact data");
+		PROFILE_SCOPE_N("Sleep contact data");
 
 		if (sleepingBodies.empty() || previousCollisionArray->empty())
 		{
@@ -77,7 +77,7 @@ namespace PS_AGONY2D
 
 	void NarrowPhaseCollisionDetector::wakeContactData(ScratchPool& scratchPool, std::span<const uint32_t> islandIds)
 	{
-		TRACY_SCOPE_N("Wake contact data");
+		PROFILE_SCOPE_N("Wake contact data");
 
 		size_t storedCount = 0;
 		for (const uint32_t islandId : islandIds)

@@ -2,7 +2,7 @@
 #include "MortonCodes.h"
 
 #include "Common/Simd.h"
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 #include "Common/CollisionDetection/Broad/SortByMorton.h"
 
 #include <algorithm>
@@ -36,7 +36,7 @@ namespace PS_AGONY3D
 
 	void BvhTree::build(const AABBSoAViewer& aabbs, IndexRange colliderRange, ScratchPool& scratchPool)
 	{
-		TRACY_SCOPE_N("Build tree");
+		PROFILE_SCOPE_N("Build tree");
 
 		if (colliderRange.empty())
 		{
@@ -59,12 +59,12 @@ namespace PS_AGONY3D
 			const AABB bounds = gatherCentroids(aabbs, colliderRange, centroidX.data(), centroidY.data(), centroidZ.data());
 			transformCentroids(count, bounds, centroidX.data(), centroidY.data(), centroidZ.data());
 			{
-				TRACY_SCOPE_N("Compute morton codes");
+				PROFILE_SCOPE_N("Compute morton codes");
 				MortonCodes::encode3D<MortonCode, Real>(count, centroidX.data(), centroidY.data(), centroidZ.data(), mortonCodes.data());
 			}
 		}
 		{
-			TRACY_SCOPE_N("Sort indices by morton codes");
+			PROFILE_SCOPE_N("Sort indices by morton codes");
 			// Profiling also touches scratch memory allocation :(.
 			SortByMorton::packedRadix8(scratchPool, colliderRange, mortonCodes.data(), colliderIndices.data());
 		}
@@ -129,7 +129,7 @@ namespace PS_AGONY3D
 		Real* centroidZPtr
 	)
 	{
-		TRACY_SCOPE_N("Gather centroids");
+		PROFILE_SCOPE_N("Gather centroids");
 
 		const Real* ECSTASY_RESTRICT minXPtr = aabbs.minX + colliderRange.begin;
 		const Real* ECSTASY_RESTRICT maxXPtr = aabbs.maxX + colliderRange.begin;
@@ -184,7 +184,7 @@ namespace PS_AGONY3D
 		Real* centroidZPtr
 	)
 	{
-		TRACY_SCOPE_N("Transform centroids");
+		PROFILE_SCOPE_N("Transform centroids");
 
 		// Prevent division by zero for degenerate scenes.
 		constexpr Real MIN_EXTENT = Real(1e-5);
@@ -262,7 +262,7 @@ namespace PS_AGONY3D
 	// Equal codes fall back to a median split.
 	uint32_t BvhTree::buildNodes(uint32_t count, const uint32_t* mortonCodePtr)
 	{
-		TRACY_SCOPE_N("Build nodes");
+		PROFILE_SCOPE_N("Build nodes");
 
 		const uint32_t* ECSTASY_RESTRICT codePtr = mortonCodePtr;
 
@@ -334,7 +334,7 @@ namespace PS_AGONY3D
 
 	void BvhTree::fitNodes(const AABBSoAViewer& aabbs, bool isRebuild)
 	{
-		TRACY_SCOPE_N("Fit bvh nodes");
+		PROFILE_SCOPE_N("Fit bvh nodes");
 
 		const DenseIndex* ECSTASY_RESTRICT indicesPtr = colliderIndices.data();
 		const Real* ECSTASY_RESTRICT bodyMinXPtr = aabbs.minX;
@@ -351,7 +351,7 @@ namespace PS_AGONY3D
 		if (isRebuild)
 		{
 			// Writing the whole range at once is faster than padding each leaf.
-			TRACY_SCOPE_N("Dead writes");
+			PROFILE_SCOPE_N("Dead writes");
 
 			const size_t totalReals = leafAABBs.minX.size() * BvhNode::KD_LEAF_SIZE;
 

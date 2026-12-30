@@ -1,6 +1,6 @@
 #include "PrismaticJointSolver.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
@@ -23,7 +23,7 @@ namespace PS_AGONY2D
 
 	void PrismaticJointSolver::computeConstraintData(Real deltaTime, std::span<const size_t> jointIndices, size_t outOffset)
 	{
-		TRACY_SCOPE_NC("Compute prismatic joint constraint data", Profiling::Color::Chocolate);
+		PROFILE_SCOPE_NC("Compute prismatic joint constraint data", Profiling::Color::Chocolate);
 
 		auto rotate = [](const Vec2& v, Real cos, Real sin) -> Vec2
 			{
@@ -200,7 +200,7 @@ namespace PS_AGONY2D
 
 	void PrismaticJointSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Solve prismatic joint velocity constraints", Profiling::Color::Violet);
+		PROFILE_SCOPE_NC("Solve prismatic joint velocity constraints", Profiling::Color::Violet);
 
 		// Get pointers.
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();

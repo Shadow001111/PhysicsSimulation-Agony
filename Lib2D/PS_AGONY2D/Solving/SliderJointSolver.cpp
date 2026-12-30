@@ -1,6 +1,6 @@
 #include "SliderJointSolver.h"
 
-#include "Common/Profiling/TracyProfiler.h"
+#include "Common/Profiling/Profiler.h"
 #include "Ecstasy/Core/Portability.h"
 
 #include <cmath>
@@ -9,7 +9,7 @@ namespace PS_AGONY2D
 {
 	void SliderJointSolver::computeConstraintData(Real deltaTime, std::span<const size_t> jointIndices, size_t outOffset)
 	{
-		TRACY_SCOPE_NC("Compute slider joint constraint data", Profiling::Color::Chocolate);
+		PROFILE_SCOPE_NC("Compute slider joint constraint data", Profiling::Color::Chocolate);
 
 		auto rotate = [](const Vec2& v, Real cos, Real sin) -> Vec2
 			{
@@ -166,7 +166,7 @@ namespace PS_AGONY2D
 
 	void SliderJointSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
 	{
-		TRACY_SCOPE_NC("Solve slider joint velocity constraints", Profiling::Color::Violet);
+		PROFILE_SCOPE_NC("Solve slider joint velocity constraints", Profiling::Color::Violet);
 
 		// Get pointers.
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
