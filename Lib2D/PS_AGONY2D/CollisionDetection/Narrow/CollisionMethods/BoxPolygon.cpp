@@ -88,11 +88,22 @@ namespace PS_AGONY2D
 			Real polyCenterXDoubled;
 			Real polyCenterYDoubled;
 
+			// Extents of the polygon along both box axes.
+			polyMinX = polyMinY = std::numeric_limits<Real>::max();
+			polyMaxX = polyMaxY = -std::numeric_limits<Real>::max();
+			for (uint32_t i = 0; i < vertexCount; i++)
+			{
+				const Real projectionX = glm::dot(localVertsB[i], rightA_inB);
+				const Real projectionY = glm::dot(localVertsB[i], upA_inB);
+				polyMinX = std::fmin(polyMinX, projectionX);
+				polyMaxX = std::fmax(polyMaxX, projectionX);
+				polyMinY = std::fmin(polyMinY, projectionY);
+				polyMaxY = std::fmax(polyMaxY, projectionY);
+			}
+
 			// Test Box X axis (rightA_inB), values kept relative to the box center
 			// to match the box-local-space convention the rest of the routine uses.
 			{
-				projectVerticesOnAxis(localVertsB, vertexCount, rightA_inB, polyMinX, polyMaxX);
-
 				const Real boxCenterProjX = glm::dot(boxCenterInB, rightA_inB);
 				polyMinX -= boxCenterProjX;
 				polyMaxX -= boxCenterProjX;
@@ -112,8 +123,6 @@ namespace PS_AGONY2D
 
 			// Test Box Y axis (upA_inB).
 			{
-				projectVerticesOnAxis(localVertsB, vertexCount, upA_inB, polyMinY, polyMaxY);
-
 				const Real boxCenterProjY = glm::dot(boxCenterInB, upA_inB);
 				polyMinY -= boxCenterProjY;
 				polyMaxY -= boxCenterProjY;

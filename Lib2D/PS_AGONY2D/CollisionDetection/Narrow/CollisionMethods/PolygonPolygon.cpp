@@ -3,12 +3,76 @@
 #include "../HelperMethods.h"
 
 #include "PS_AGONY2D/Limits.h"
+#include "Common/Simd.h"
 #include "Common/Profiling/TracyProfiler.h"
 
 #include "Ecstasy/Core/Portability.h"
 
 namespace PS_AGONY2D
 {
+	namespace
+	{
+		// Vertex counts rounded up to whole SIMD registers.
+		constexpr size_t PADDED_VERTEX_COUNT = (MAX_POLYGON_VERTEX_COUNT + RealV::lanes - 1) / RealV::lanes * RealV::lanes;
+
+		// Polygon as separate coordinate arrays. Padding repeats the first edge.
+		struct PolygonLanes
+		{
+			alignas(RealV::bytes) Real vertexX[PADDED_VERTEX_COUNT];
+			alignas(RealV::bytes) Real vertexY[PADDED_VERTEX_COUNT];
+			alignas(RealV::bytes) Real normalX[PADDED_VERTEX_COUNT];
+			alignas(RealV::bytes) Real normalY[PADDED_VERTEX_COUNT];
+
+			void set(size_t index, const Vec2& vertex, const Vec2& normal) noexcept
+			{
+				vertexX[index] = vertex.x;
+				vertexY[index] = vertex.y;
+				normalX[index] = normal.x;
+				normalY[index] = normal.y;
+			}
+
+			void pad(size_t count) noexcept
+			{
+				const size_t paddedCount = (count + RealV::lanes - 1) / RealV::lanes * RealV::lanes;
+				for (size_t i = count; i < paddedCount; i++)
+				{
+					set(i, { vertexX[0], vertexY[0] }, { normalX[0], normalY[0] });
+				}
+			}
+		};
+
+		// Overlap of 'other' along every edge normal of 'reference'. Returns false on a separating axis.
+		[[nodiscard]] inline bool computeOverlaps(
+			PolygonLanes& reference,
+			uint32_t referenceCount,
+			const PolygonLanes& other,
+			uint32_t otherCount,
+			Real* overlaps
+		)
+		{
+			const RealV zero(Real(0));
+			for (uint32_t first = 0; first < referenceCount; first += uint32_t(RealV::lanes))
+			{
+				const RealV normalX = Simd::load(reference.normalX + first);
+				const RealV normalY = Simd::load(reference.normalY + first);
+
+				RealV minProjection(std::numeric_limits<Real>::max());
+				for (uint32_t i = 0; i < otherCount; i++)
+				{
+					const RealV projection = RealV(other.vertexX[i]) * normalX + RealV(other.vertexY[i]) * normalY;
+					minProjection = Simd::blendv(minProjection, projection, projection < minProjection);
+				}
+
+				const RealV overlap = Simd::load(reference.vertexX + first) * normalX
+					+ Simd::load(reference.vertexY + first) * normalY - minProjection;
+				if (Simd::movemask(overlap < zero) != 0) return false;
+
+				Simd::store(overlaps + first, overlap);
+			}
+			return true;
+		}
+	}
+
 	// Tried to compute 'axisFacing' before projection and compare it to 0, to cull and skip work.
 	//    Execution time grew by 20%. Probably because of branch mispredictions.
 
@@ -34,6 +98,11 @@ namespace PS_AGONY2D
 
 		alignas(std::hardware_destructive_interference_size) Vec2 vertsB_inA[MAX_POLYGON_VERTEX_COUNT];
 		alignas(std::hardware_destructive_interference_size) Vec2 normalsB_inA[MAX_POLYGON_VERTEX_COUNT];  // B edge normals rotated into A-local.
+
+		PolygonLanes lanesA;
+		PolygonLanes lanesB;
+		alignas(RealV::bytes) Real overlapsA[PADDED_VERTEX_COUNT];
+		alignas(RealV::bytes) Real overlapsB[PADDED_VERTEX_COUNT];
 
 		for (auto [indexA, indexB] : pairs)
 		{
@@ -71,14 +140,26 @@ namespace PS_AGONY2D
 			const Vec2* localVertsB = localVertsBContainer.vertices();
 			const Vec2* normalsB = localVertsBContainer.normals();
 
-			for (size_t i = 0; i < countB; i++)
+			for (uint32_t i = 0; i < countB; i++)
 			{
 				const Vec2 v = localVertsB[i];
 				vertsB_inA[i] = {
 					bodyDeltaLocal.x + relCos * v.x - relSin * v.y,
 					bodyDeltaLocal.y + relSin * v.x + relCos * v.y
 				};
+				const Vec2 nB = normalsB[i];
+				normalsB_inA[i] = { relCos * nB.x - relSin * nB.y, relSin * nB.x + relCos * nB.y };
+				lanesB.set(i, vertsB_inA[i], normalsB_inA[i]);
 			}
+			for (uint32_t i = 0; i < countA; i++)
+			{
+				lanesA.set(i, localVertsA[i], normalsA[i]);
+			}
+			lanesA.pad(countA);
+			lanesB.pad(countB);
+
+			if (!computeOverlaps(lanesA, countA, lanesB, countB, overlapsA)) continue;
+			if (!computeOverlaps(lanesB, countB, lanesA, countA, overlapsB)) continue;
 
 			Vec2 normalLocal;
 			Real depth = std::numeric_limits<Real>::max();
@@ -90,15 +171,7 @@ namespace PS_AGONY2D
 			{
 				const Vec2 axisLocal = normalsA[i];
 
-				Real minB = std::numeric_limits<Real>::max();
-				for (uint32_t j = 0; j < countB; j++)
-				{
-					const Real p = glm::dot(vertsB_inA[j], axisLocal);
-					minB = std::fmin(minB, p);
-				}
-
-				const Real overlap = glm::dot(localVertsA[i], axisLocal) - minB;
-				if (overlap < Real(0)) goto nextPair;
+				const Real overlap = overlapsA[i];
 
 				const Real axisFacing = -glm::dot(axisLocal, bodyDeltaLocal);
 
@@ -115,19 +188,8 @@ namespace PS_AGONY2D
 
 			for (uint32_t i = 0; i < countB; i++)
 			{
-				const Vec2 nB = normalsB[i];
-				const Vec2 axisLocal = { relCos * nB.x - relSin * nB.y, relSin * nB.x + relCos * nB.y };
-				normalsB_inA[i] = axisLocal;
-
-				Real minA = std::numeric_limits<Real>::max();
-				for (uint32_t j = 0; j < countA; j++)
-				{
-					const Real p = glm::dot(localVertsA[j], axisLocal);
-					minA = std::fmin(minA, p);
-				}
-
-				const Real overlap = glm::dot(vertsB_inA[i], axisLocal) - minA;
-				if (overlap < Real(0)) goto nextPair;
+				const Vec2 axisLocal = normalsB_inA[i];
+				const Real overlap = overlapsB[i];
 
 				const Real axisFacing = glm::dot(axisLocal, bodyDeltaLocal);
 
