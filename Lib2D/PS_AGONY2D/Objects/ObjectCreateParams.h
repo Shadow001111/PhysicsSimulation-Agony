@@ -9,15 +9,6 @@
 #include <span>
 #include <vector>
 
-namespace PS_AGONY2D
-{
-	// A concave outline may be split into several convex colliders on the same body.
-	struct PolygonColliderCreateResult
-	{
-		std::vector<DenseIndex> colliderIndices;
-	};
-}
-
 namespace PS_AGONY2D::CreateParams
 {
 	struct Body
@@ -53,11 +44,11 @@ namespace PS_AGONY2D::CreateParams
 		Vec2 size{ 0 };
 	};
 
+	// A concave outline may be split into several convex colliders on the same body.
 	struct PolygonCollider
 	{
 		Collider base;
-		Vec2* localVertices = nullptr;
-		size_t verticesCount = 0;
+		std::span<const Vec2> localVertices;
 		PhysicsGeometry::ConcaveDecompositionMethod concaveDecompositionMethod = PhysicsGeometry::ConcaveDecompositionMethod::Bayazit;
 		PhysicsGeometry::ConvexDecompositionMethod convexDecompositionMethod = PhysicsGeometry::ConvexDecompositionMethod::Fan;
 	};
@@ -87,7 +78,7 @@ namespace PS_AGONY2D::CreateParams
 	struct Polygon
 	{
 		Body base;
-		std::span<Vec2> localVertices;
+		std::span<const Vec2> localVertices;
 		PhysicsGeometry::ConcaveDecompositionMethod concaveDecompositionMethod = PhysicsGeometry::ConcaveDecompositionMethod::Bayazit;
 		PhysicsGeometry::ConvexDecompositionMethod convexDecompositionMethod = PhysicsGeometry::ConvexDecompositionMethod::Fan;
 	};

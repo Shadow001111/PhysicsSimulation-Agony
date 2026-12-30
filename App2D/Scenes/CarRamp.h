@@ -89,7 +89,7 @@ namespace Scenes
             .base.position = { 0.0f, 0.0f },
             .base.mass = 0,
             .base.materialIndex = environmentMaterialIndex,
-            .localVertices = { leftVertices.data(), leftVertices.size() },
+            .localVertices = leftVertices,
             .concaveDecompositionMethod = PS_AGONY2D::PhysicsGeometry::ConcaveDecompositionMethod::ReflexAngleBisector
             });
 
@@ -97,7 +97,7 @@ namespace Scenes
             .base.position = { 0.0f, 0.0f },
             .base.mass = 0,
             .base.materialIndex = environmentMaterialIndex,
-            .localVertices = { rightVertices.data(), rightVertices.size() },
+            .localVertices = rightVertices,
             .concaveDecompositionMethod = PS_AGONY2D::PhysicsGeometry::ConcaveDecompositionMethod::ReflexAngleBisector
             });
 
@@ -172,7 +172,7 @@ namespace Scenes
                         .base.rotation = 0.0f,
                         .base.mass = 2.5f,
                         .base.materialIndex = environmentMaterialIndex,
-                        .localVertices = { boxPolygonVertices, 4 },
+                        .localVertices = boxPolygonVertices,
                         });
                 }
                 else if (column == 3 && (row & 1) == 0)

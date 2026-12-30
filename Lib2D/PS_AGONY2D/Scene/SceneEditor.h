@@ -89,7 +89,7 @@ namespace PS_AGONY2D
 		// Returns std::nullopt if the body handle is stale.
 		std::optional<DenseIndex> createCircleCollider(const CreateParams::CircleCollider& params);
 		std::optional<DenseIndex> createBoxCollider(const CreateParams::BoxCollider& params);
-		std::optional<PolygonColliderCreateResult> createPolygonCollider(const CreateParams::PolygonCollider& params);
+		std::optional<std::vector<Handle>> createPolygonCollider(const CreateParams::PolygonCollider& params);
 		std::optional<DenseIndex> createCapsuleCollider(const CreateParams::CapsuleCollider& params);
 
 
@@ -195,7 +195,7 @@ namespace PS_AGONY2D
 		// Appends a single convex-polygon collider (assumed convex, CCW, >=3 vertices; not validated) to bodyIndex.
 		DenseIndex createConvexPolygonColliderInternal(
 			DenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
-			MaterialIndex materialIndex, std::vector<Vec2> convexVertices
+			MaterialIndex materialIndex, std::span<Vec2> convexVertices
 		);
 		// Removes a single collider (and its shape-SoA entry) from bodyIndex's owned list.
 		void destroyColliderInternal(DenseIndex bodyIndex, DenseIndex colliderIndex);

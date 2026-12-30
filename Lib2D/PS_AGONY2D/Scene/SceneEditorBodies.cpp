@@ -153,17 +153,6 @@ namespace PS_AGONY2D
 
 	std::optional<DenseIndex> SceneEditor::createPolygon(const CreateParams::Polygon& params)
 	{
-		if (params.localVertices.data() == nullptr)
-		{
-			std::cerr << "[AGONY][Simulation::createPolygon]: Failed to create a polygon: Vertices container is nullptr.\n";
-			return std::nullopt;
-		}
-		if (params.localVertices.size() < 3)
-		{
-			std::cerr << "[AGONY][Simulation::createPolygon]: Failed to create a polygon: Vertices count is less than three.\n";
-			return std::nullopt;
-		}
-
 		const Real mass = std::fmax(Real(0), params.base.mass);
 
 		// Decompose BEFORE touching storage so a failure leaves no orphan body.
@@ -181,7 +170,6 @@ namespace PS_AGONY2D
 		const Real inertia = build.inertia;
 		const Vec2 trueCenterOfMass = build.trueCenterOfMass;
 		const Vec2 neededCenterOfMass = build.neededCenterOfMass;
-		std::span<std::vector<Vec2>> convexPieces = build.pieces;
 
 		// The outline is centered on the true COM, so the body origin sits there.
 		const Real cosR = std::cos(params.base.rotation);
@@ -206,10 +194,10 @@ namespace PS_AGONY2D
 
 		const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
 
-		for (std::vector<Vec2>& piece : convexPieces)
+		for (std::vector<Vec2>& piece : build.pieces)
 		{
 			createConvexPolygonColliderInternal(
-				newBodyIndex, Vec2(0), Real(0), materialIndex, std::move(piece)
+				newBodyIndex, Vec2(0), Real(0), materialIndex, piece
 			);
 		}
 

@@ -1,16 +1,34 @@
 #include "PhysicsGeometry.h"
 #include "PolygonBuild.h"
 
-#include "PS_AGONY2D/Limits.h"
 #include "Common/Constants.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <cmath>
+#include <iterator>
 #include <limits>
 
 namespace PS_AGONY2D::PhysicsGeometry
 {
+	namespace
+	{
+		constexpr Real DUPLICATE_DISTANCE_SQUARED = Real(1e-10);
+
+		Real calculateSignedArea(std::span<const Vec2> vertices)
+		{
+			const size_t count = vertices.size();
+			Real twiceArea = Real(0);
+			for (size_t i = 0; i < count; i++)
+			{
+				const Vec2& p0 = vertices[i];
+				const Vec2& p1 = vertices[(i + 1 == count) ? 0 : i + 1];
+				twiceArea += p0.x * p1.y - p1.x * p0.y;
+			}
+			return twiceArea * Real(0.5);
+		}
+	}
+
 	Real calculateCircleInertia(Real mass, Real radius, Vec2 centerOfMass)
 	{
 		const Real radiusSquared = radius * radius;
@@ -129,18 +147,9 @@ namespace PS_AGONY2D::PhysicsGeometry
 
 	Real calculatePolygonArea(std::span<const Vec2> vertices)
 	{
-		const size_t count = vertices.size();
-		if (count < 3) return Real(0);
+		if (vertices.size() < 3) return Real(0);
 
-		const Vec2* v = vertices.data();
-		Real twiceArea = Real(0);
-		for (size_t i = 0; i < count; i++)
-		{
-			const Vec2& p0 = v[i];
-			const Vec2& p1 = v[(i + 1 == count) ? 0 : i + 1];
-			twiceArea += p0.x * p1.y - p1.x * p0.y;
-		}
-		return std::fmax(Real(0), twiceArea * Real(0.5));
+		return std::fmax(Real(0), calculateSignedArea(vertices));
 	}
 
 	Real calculatePolygonInnerRadius(const PolygonGeometry& geometry)
@@ -172,76 +181,29 @@ namespace PS_AGONY2D::PhysicsGeometry
 
 	std::optional<std::vector<Vec2>> preparePolygonOutline(std::span<const Vec2> vertices)
 	{
-		std::vector<Vec2> out = filterDuplicateVertices(vertices);
-
-		// Strip straight (collinear, same-direction) vertices; repeat since removals can expose new ones.
-		bool removed = true;
-		while (removed && out.size() >= 3)
+		const auto isDuplicate = [](const Vec2& a, const Vec2& b)
 		{
-			removed = false;
-			const size_t n = out.size();
-			std::vector<Vec2> kept;
-			kept.reserve(n);
-			for (size_t i = 0; i < n; ++i)
-			{
-				const Vec2 e1 = out[i] - out[(i + n - 1) % n];
-				const Vec2 e2 = out[(i + 1) % n] - out[i];
-				const bool straight = glm::dot(e1, e2) > Real(0) &&
-					std::abs(e1.x * e2.y - e1.y * e2.x) <= Real(1e-6) * glm::length(e1) * glm::length(e2);
-				if (straight) removed = true;
-				else kept.push_back(out[i]);
-			}
-			out = std::move(kept);
-		}
-		if (out.size() < 3) return std::nullopt;
+			const Vec2 delta = a - b;
+			return glm::dot(delta, delta) <= DUPLICATE_DISTANCE_SQUARED;
+		};
 
-		Real area2 = Real(0);
-		for (size_t i = 0, n = out.size(); i < n; ++i)
+		std::vector<Vec2> outline;
+		outline.reserve(vertices.size());
+		std::unique_copy(vertices.begin(), vertices.end(), std::back_inserter(outline), isDuplicate);
+		while (outline.size() > 1 && isDuplicate(outline.back(), outline.front()))
 		{
-			const Vec2& p0 = out[i];
-			const Vec2& p1 = out[(i + 1) % n];
-			area2 += p0.x * p1.y - p1.x * p0.y;
-		}
-		if (area2 < Real(0)) std::reverse(out.begin(), out.end()); // Auto-fix CW -> CCW.
-		if (std::abs(area2) * Real(0.5) <= std::numeric_limits<Real>::epsilon()) return std::nullopt;
-
-		if (!isSimplePolygon(out)) return std::nullopt;
-		return out;
-	}
-
-	std::vector<Vec2> filterDuplicateVertices(std::span<const Vec2> vertices, Real epsilon)
-	{
-		if (vertices.empty())
-		{
-			return {};
+			outline.pop_back();
 		}
 
-		const Real epsSq = epsilon * epsilon;
-		auto isClose = [epsSq](const Vec2& a, const Vec2& b)
-			{
-				const auto dpos = a - b;
-				return glm::dot(dpos, dpos) <= epsSq;
-			};
+		removeStraightCorners(outline);
+		if (outline.size() < 3) return std::nullopt;
 
-		std::vector<Vec2> uniqueVertices;
-		uniqueVertices.reserve(vertices.size());
+		const Real signedArea = calculateSignedArea(outline);
+		if (std::abs(signedArea) <= std::numeric_limits<Real>::epsilon()) return std::nullopt;
+		if (signedArea < Real(0)) std::reverse(outline.begin(), outline.end());
 
-		// Forward pass collapsing contiguous duplicate neighbors in sequence.
-		for (const Vec2& current : vertices)
-		{
-			if (uniqueVertices.empty() || !isClose(uniqueVertices.back(), current))
-			{
-				uniqueVertices.push_back(current);
-			}
-		}
-
-		// Cyclic wrap-around pass (checking boundary adjacency between last and first vertex).
-		while (uniqueVertices.size() > 1 && isClose(uniqueVertices.back(), uniqueVertices.front()))
-		{
-			uniqueVertices.pop_back();
-		}
-
-		return uniqueVertices;
+		if (!isSimplePolygon(outline)) return std::nullopt;
+		return outline;
 	}
 
 	const char* polygonBuildErrorMessage(PolygonBuildError error) noexcept
@@ -251,7 +213,6 @@ namespace PS_AGONY2D::PhysicsGeometry
 		case PolygonBuildError::None:                return "";
 		case PolygonBuildError::TooFewVertices:      return "Needs at least 3 vertices.";
 		case PolygonBuildError::InvalidOutline:      return "Outline is degenerate or self-intersecting.";
-		case PolygonBuildError::DecompositionFailed: return "Convex decomposition produced no pieces.";
 		}
 		return "Unknown error.";
 	}
@@ -277,23 +238,19 @@ namespace PS_AGONY2D::PhysicsGeometry
 			result.error = PolygonBuildError::InvalidOutline;
 			return result;
 		}
-		result.outline = std::move(*outline); // Deduped, no collinear points, CCW, simple.
-
 		// Shoelace formulas are valid for any simple polygon, so the full (possibly concave) outline is used.
-		const auto [inertiaAboutTrueCOM, trueCOM] = calculatePolygonInertia(mass, result.outline, std::nullopt);
+		const auto [inertiaAboutTrueCOM, trueCOM] = calculatePolygonInertia(mass, *outline, std::nullopt);
 
 		result.trueCenterOfMass = trueCOM;
 		result.neededCenterOfMass = centerOfMass.value_or(trueCOM) - trueCOM;
 
 		// Origin == true COM from here on.
-		for (Vec2& v : result.outline) v -= trueCOM;
+		for (Vec2& vertex : *outline) vertex -= trueCOM;
 
 		// Parallel-axis shift to the requested pivot.
 		result.inertia = inertiaAboutTrueCOM + mass * glm::dot(result.neededCenterOfMass, result.neededCenterOfMass);
 
-		result.pieces = decomposeConcave(result.outline, concaveMethod);
-		limitConvexPieceVertexCount(result.pieces, MAX_POLYGON_VERTEX_COUNT, convexMethod);
-		if (result.pieces.empty()) result.error = PolygonBuildError::DecompositionFailed;
+		result.pieces = decomposePolygon(std::move(*outline), concaveMethod, convexMethod);
 		return result;
 	}
 }

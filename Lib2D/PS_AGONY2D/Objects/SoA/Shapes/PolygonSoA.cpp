@@ -5,12 +5,6 @@
 
 namespace PS_AGONY2D
 {
-	void PolygonGeometry::allocate(size_t count)
-	{
-		verticesCount = count;
-		dataPtr.reset(new Vec2[count * 2]);
-	}
-
 	void PolygonGeometry::computeNormals() noexcept
 	{
 		const Vec2* v = dataPtr.get();
@@ -29,24 +23,11 @@ namespace PS_AGONY2D
 		}
 	}
 
-	PolygonGeometry::PolygonGeometry(const std::vector<Vec2>& vec)
+	PolygonGeometry::PolygonGeometry(std::span<const Vec2> source) :
+		dataPtr(new Vec2[source.size() * 2]),
+		verticesCount(source.size())
 	{
-		allocate(vec.size());
-		std::copy(vec.begin(), vec.end(), dataPtr.get());
-		computeNormals();
-	}
-
-	PolygonGeometry::PolygonGeometry(std::vector<Vec2>&& vec)
-	{
-		allocate(vec.size());
-		std::move(vec.begin(), vec.end(), dataPtr.get());
-		computeNormals();
-	}
-
-	PolygonGeometry::PolygonGeometry(const Vec2* verticesPtr, size_t count)
-	{
-		allocate(count);
-		std::copy(verticesPtr, verticesPtr + count, dataPtr.get());
+		std::copy(source.begin(), source.end(), dataPtr.get());
 		computeNormals();
 	}
 

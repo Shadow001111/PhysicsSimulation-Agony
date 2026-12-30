@@ -30,33 +30,14 @@ namespace PS_AGONY2D::PhysicsGeometry
 	// no coincident non-adjacent vertices. O(n^2); meant for creation-time validation.
 	bool isSimplePolygon(std::span<const Vec2> vertices);
 
-	// Individual decomposition algorithm implementations.
-	std::vector<std::vector<Vec2>> decomposeConcaveEarClipping(std::span<const Vec2> vertices);
-	std::vector<std::vector<Vec2>> decomposeConcaveBayazit(std::span<const Vec2> vertices);
-	std::vector<std::vector<Vec2>> decomposeConcaveReflexBisector(std::span<const Vec2> vertices);
+	// Removes vertices lying on a straight line between their neighbors.
+	void removeStraightCorners(std::vector<Vec2>& vertices);
 
-	// Main entry point decomposing simple polygons into non-overlapping convex polygons.
-	// Precondition: simple, CCW, no duplicate/collinear vertices (see PhysicsGeometry::preparePolygonOutline).
-	std::vector<std::vector<Vec2>> decomposeConcave(
-		std::span<const Vec2> vertices,
-		ConcaveDecompositionMethod method = ConcaveDecompositionMethod::Bayazit
-	);
-
-	// Splits a CONVEX CCW polygon into convex pieces of at most maxVertexCount vertices (clamped to >= 3).
-	// A polygon already within the limit is returned as a single piece.
-	std::vector<std::vector<Vec2>> decomposeConvexFan(std::span<const Vec2> vertices, size_t maxVertexCount);
-	std::vector<std::vector<Vec2>> decomposeConvexBisect(std::span<const Vec2> vertices, size_t maxVertexCount);
-	std::vector<std::vector<Vec2>> decomposeConvex(
-		std::span<const Vec2> vertices,
-		size_t maxVertexCount,
-		ConvexDecompositionMethod method = ConvexDecompositionMethod::Fan
-	);
-
-	// In-place: replaces every convex piece exceeding maxVertexCount with its decomposition.
-	// No-op (no allocation) when all pieces already fit. Call after decomposeConcave().
-	void limitConvexPieceVertexCount(
-		std::vector<std::vector<Vec2>>& pieces,
-		size_t maxVertexCount,
-		ConvexDecompositionMethod method = ConvexDecompositionMethod::Fan
+	// Splits a simple CCW outline into convex pieces of at most MAX_POLYGON_VERTEX_COUNT vertices.
+	// Expects the output of PhysicsGeometry::preparePolygonOutline.
+	std::vector<std::vector<Vec2>> decomposePolygon(
+		std::vector<Vec2> outline,
+		ConcaveDecompositionMethod concaveMethod = ConcaveDecompositionMethod::Bayazit,
+		ConvexDecompositionMethod convexMethod = ConvexDecompositionMethod::Fan
 	);
 }

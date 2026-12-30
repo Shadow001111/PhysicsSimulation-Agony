@@ -1,84 +1,76 @@
 #include "PolygonDecomposition.h"
+#include "PhysicsGeometry.h"
+
+#include "PS_AGONY2D/Limits.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
+#include <numeric>
 #include <optional>
+#include <utility>
 
 namespace PS_AGONY2D::PhysicsGeometry
 {
 	namespace
 	{
 		constexpr Real kConvexEpsilon = Real(1e-9);
+		constexpr Real kParallelTolerance = Real(1e-6);
+		constexpr Real kTouchEpsSq = Real(1e-12);
+		constexpr Real kMinPieceArea = Real(1e-8);
+
+		using Piece = std::vector<uint32_t>;
 
 		inline Real cross2D(Vec2 a, Vec2 b)
 		{
 			return a.x * b.y - a.y * b.x;
 		}
 
-		inline Real crossZ(const Vec2& a, const Vec2& b, const Vec2& c)
+		inline Real orientation(Vec2 a, Vec2 b, Vec2 c)
 		{
-			return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+			return cross2D(b - a, c - a);
 		}
 
-		Real polygonArea(std::span<const Vec2> poly)
+		inline bool areParallel(Vec2 a, Vec2 b)
 		{
-			const size_t n = poly.size();
-			if (n < 3) return Real(0);
-			Real area = Real(0);
-			for (size_t i = 0; i < n; ++i)
+			return std::abs(cross2D(a, b)) <= kParallelTolerance * glm::length(a) * glm::length(b);
+		}
+
+		bool isReflexCorner(Vec2 previous, Vec2 corner, Vec2 next)
+		{
+			return orientation(previous, corner, next) < -kConvexEpsilon;
+		}
+
+		template<typename VertexAt>
+		std::optional<size_t> findReflexCorner(size_t count, VertexAt vertexAt)
+		{
+			if (count < 4)
 			{
-				const Vec2& p0 = poly[i];
-				const Vec2& p1 = poly[(i + 1) % n];
-				area += p0.x * p1.y - p1.x * p0.y;
+				return std::nullopt;
 			}
-			return area * Real(0.5);
-		}
 
-		bool isReflexVertex(const Vec2& prev, const Vec2& curr, const Vec2& next)
-		{
-			return crossZ(prev, curr, next) < -kConvexEpsilon;
-		}
-
-		bool pointInPolygon(Vec2 pt, std::span<const Vec2> polygon)
-		{
-			const size_t n = polygon.size();
-			bool inside = false;
-			for (size_t i = 0; i < n; ++i)
+			for (size_t i = 0; i < count; i++)
 			{
-				Vec2 p1 = polygon[i];
-				Vec2 p2 = polygon[(i + 1) % n];
-				if ((p1.y > pt.y) != (p2.y > pt.y))
+				if (isReflexCorner(vertexAt((i + count - 1) % count), vertexAt(i), vertexAt((i + 1) % count)))
 				{
-					Real xInt = (p2.x - p1.x) * (pt.y - p1.y) / (p2.y - p1.y + Real(1e-12)) + p1.x;
-					if (pt.x < xInt)
-					{
-						inside = !inside;
-					}
+					return i;
 				}
 			}
-			return inside;
+			return std::nullopt;
 		}
 
 		bool segmentsIntersect(Vec2 a, Vec2 b, Vec2 c, Vec2 d)
 		{
-			auto ccw = [](Vec2 p1, Vec2 p2, Vec2 p3)
+			const auto areOpposite = [](Real first, Real second)
 			{
-				return (p2.x - p1.x) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.x - p1.x);
-				};
+				return (first > kConvexEpsilon && second < -kConvexEpsilon) || (first < -kConvexEpsilon && second > kConvexEpsilon);
+			};
 
-			Real cp1 = ccw(a, b, c);
-			Real cp2 = ccw(a, b, d);
-			Real cp3 = ccw(c, d, a);
-			Real cp4 = ccw(c, d, b);
-
-			return ((cp1 > kConvexEpsilon && cp2 < -kConvexEpsilon) || (cp1 < -kConvexEpsilon && cp2 > kConvexEpsilon)) &&
-				((cp3 > kConvexEpsilon && cp4 < -kConvexEpsilon) || (cp3 < -kConvexEpsilon && cp4 > kConvexEpsilon));
+			return areOpposite(orientation(a, b, c), orientation(a, b, d)) && areOpposite(orientation(c, d, a), orientation(c, d, b));
 		}
 
-		constexpr Real kTouchEpsSq = Real(1e-12); // (1e-6)^2
-
-		inline Real pointSegDistSq(const Vec2& p, const Vec2& a, const Vec2& b)
+		inline Real pointSegDistSq(Vec2 p, Vec2 a, Vec2 b)
 		{
 			const Vec2 ab = b - a;
 			const Real len2 = glm::dot(ab, ab);
@@ -88,747 +80,495 @@ namespace PS_AGONY2D::PhysicsGeometry
 			return glm::dot(d, d);
 		}
 
-		bool isValidDiagonal(std::span<const Vec2> polygon, size_t i, size_t j)
+		bool isInsidePolygon(Vec2 point, std::span<const Vec2> vertices, std::span<const uint32_t> polygon)
 		{
-			const size_t n = polygon.size();
-			if (i == j || (i + 1) % n == j || (j + 1) % n == i) return false;
-
-			Vec2 pi = polygon[i];
-			Vec2 pj = polygon[j];
-
-			for (size_t k = 0; k < n; ++k)
+			const size_t count = polygon.size();
+			bool inside = false;
+			for (size_t i = 0; i < count; i++)
 			{
-				size_t kNext = (k + 1) % n;
-				if (k != i && k != j && pointSegDistSq(polygon[k], pi, pj) <= kTouchEpsSq) return false; // Diagonal grazes a vertex.
-				if (k == i || k == j || kNext == i || kNext == j) continue;
-				if (segmentsIntersect(pi, pj, polygon[k], polygon[kNext])) return false;
-			}
-
-			Vec2 midpt = (pi + pj) * Real(0.5);
-			if (!pointInPolygon(midpt, polygon)) return false;
-
-			// Cone test at i
-			Vec2 prevI = polygon[(i + n - 1) % n];
-			Vec2 currI = polygon[i];
-			Vec2 nextI = polygon[(i + 1) % n];
-			Vec2 vDiag = pj - currI;
-			Vec2 vIn = nextI - currI;
-			Vec2 vOut = prevI - currI;
-
-			if (isReflexVertex(prevI, currI, nextI))
-			{
-				if (cross2D(vIn, vDiag) <= kConvexEpsilon && cross2D(vDiag, vOut) <= kConvexEpsilon) return false;
-			}
-			else
-			{
-				if (cross2D(vIn, vDiag) <= kConvexEpsilon || cross2D(vDiag, vOut) <= kConvexEpsilon) return false;
-			}
-
-			// Cone test at j
-			Vec2 prevJ = polygon[(j + n - 1) % n];
-			Vec2 currJ = polygon[j];
-			Vec2 nextJ = polygon[(j + 1) % n];
-			Vec2 vDiagJ = currI - currJ;
-			Vec2 vInJ = nextJ - currJ;
-			Vec2 vOutJ = prevJ - currJ;
-
-			if (isReflexVertex(prevJ, currJ, nextJ))
-			{
-				if (cross2D(vInJ, vDiagJ) <= kConvexEpsilon && cross2D(vDiagJ, vOutJ) <= kConvexEpsilon) return false;
-			}
-			else
-			{
-				if (cross2D(vInJ, vDiagJ) <= kConvexEpsilon || cross2D(vDiagJ, vOutJ) <= kConvexEpsilon) return false;
-			}
-
-			return true;
-		}
-
-		std::vector<Vec2> convexHull2D(std::span<const Vec2> pts)
-		{
-			std::vector<Vec2> cleaned;
-			for (const Vec2& p : pts)
-			{
-				bool exists = false;
-				for (const Vec2& c : cleaned)
+				const Vec2 start = vertices[polygon[i]];
+				const Vec2 end = vertices[polygon[(i + 1) % count]];
+				if ((start.y > point.y) != (end.y > point.y))
 				{
-					if (glm::distance(p, c) < Real(1e-7)) { exists = true; break; }
-				}
-				if (!exists) cleaned.push_back(p);
-			}
-			if (cleaned.size() < 3) return cleaned;
-
-			std::sort(cleaned.begin(), cleaned.end(), [](const Vec2& a, const Vec2& b)
-			{
-				if (a.x != b.x) return a.x < b.x;
-				return a.y < b.y;
-				});
-
-			std::vector<Vec2> lower;
-			for (const Vec2& p : cleaned)
-			{
-				while (lower.size() >= 2)
-				{
-					Vec2 v1 = lower.back() - lower[lower.size() - 2];
-					Vec2 v2 = p - lower.back();
-					if (cross2D(v1, v2) <= Real(1e-9)) lower.pop_back();
-					else break;
-				}
-				lower.push_back(p);
-			}
-
-			std::vector<Vec2> upper;
-			for (auto it = cleaned.rbegin(); it != cleaned.rend(); ++it)
-			{
-				const Vec2& p = *it;
-				while (upper.size() >= 2)
-				{
-					Vec2 v1 = upper.back() - upper[upper.size() - 2];
-					Vec2 v2 = p - upper.back();
-					if (cross2D(v1, v2) <= Real(1e-9)) upper.pop_back();
-					else break;
-				}
-				upper.push_back(p);
-			}
-
-			lower.pop_back();
-			upper.pop_back();
-			lower.insert(lower.end(), upper.begin(), upper.end());
-
-			return lower; // Monotone-chain output is already CCW.
-		}
-
-		std::optional<std::vector<Vec2>> tryMergeConvex(std::span<const Vec2> polyA, std::span<const Vec2> polyB)
-		{
-			Real areaA = std::abs(polygonArea(polyA));
-			Real areaB = std::abs(polygonArea(polyB));
-			if (areaA < Real(1e-8) || areaB < Real(1e-8)) return std::nullopt;
-
-			std::vector<Vec2> combined;
-			combined.reserve(polyA.size() + polyB.size());
-			combined.insert(combined.end(), polyA.begin(), polyA.end());
-			combined.insert(combined.end(), polyB.begin(), polyB.end());
-
-			std::vector<Vec2> hull = convexHull2D(combined);
-			Real areaHull = std::abs(polygonArea(hull));
-
-			if (std::abs(areaHull - (areaA + areaB)) < Real(1e-6))
-			{
-				return hull;
-			}
-			return std::nullopt;
-		}
-
-		std::vector<std::vector<Vec2>> mergeConvexPolygons(std::vector<std::vector<Vec2>> polygons)
-		{
-			if (polygons.size() <= 1) return polygons;
-
-			std::vector<std::vector<Vec2>> polys;
-			for (auto& p : polygons)
-			{
-				if (std::abs(polygonArea(p)) > Real(1e-8))
-				{
-					polys.push_back(std::move(p));
-				}
-			}
-
-			bool mergedAny = true;
-			while (mergedAny)
-			{
-				mergedAny = false;
-				size_t n = polys.size();
-				for (size_t i = 0; i < n && !mergedAny; ++i)
-				{
-					for (size_t j = i + 1; j < n && !mergedAny; ++j)
+					const Real intersectionX = (end.x - start.x) * (point.y - start.y) / (end.y - start.y + Real(1e-12)) + start.x;
+					if (point.x < intersectionX)
 					{
-						auto merged = tryMergeConvex(polys[i], polys[j]);
-						if (merged.has_value())
-						{
-							polys[i] = std::move(*merged);
-							polys.erase(polys.begin() + j);
-							mergedAny = true;
-						}
+						inside = !inside;
 					}
 				}
 			}
-			return polys;
+			return inside;
 		}
 
-		// ==============================================================================
-		// 1. PURE BAYAZIT (No cross-calling)
-		// ==============================================================================
-
-		std::optional<std::vector<std::vector<Vec2>>> tryBayazitRec(std::vector<Vec2> polygon)
+		bool isInsideCorner(Vec2 previous, Vec2 corner, Vec2 next, Vec2 target)
 		{
-			const size_t n = polygon.size();
-			if (n <= 3 || isConvexPolygon(polygon)) return std::vector<std::vector<Vec2>>{ polygon };
+			const bool pastOutgoing = cross2D(next - corner, target - corner) > kConvexEpsilon;
+			const bool beforeIncoming = cross2D(target - corner, previous - corner) > kConvexEpsilon;
 
-			int reflexIdx = -1;
-			for (size_t i = 0; i < n; ++i)
+			return isReflexCorner(previous, corner, next)
+				? pastOutgoing || beforeIncoming
+				: pastOutgoing && beforeIncoming;
+		}
+
+		bool isValidDiagonal(std::span<const Vec2> vertices, std::span<const uint32_t> polygon, size_t first, size_t second)
+		{
+			const size_t count = polygon.size();
+			if (first == second || (first + 1) % count == second || (second + 1) % count == first)
 			{
-				if (isReflexVertex(polygon[(i + n - 1) % n], polygon[i], polygon[(i + 1) % n]))
-				{
-					reflexIdx = static_cast<int>(i);
-					break;
-				}
+				return false;
 			}
 
-			if (reflexIdx == -1) return std::vector<std::vector<Vec2>>{ polygon };
+			const auto vertexAt = [&](size_t i) { return vertices[polygon[i % count]]; };
+			const Vec2 start = vertexAt(first);
+			const Vec2 end = vertexAt(second);
 
-			int bestJ = -1;
-			Real minDist = std::numeric_limits<Real>::max();
-
-			for (size_t j = 0; j < n; ++j)
+			for (size_t i = 0; i < count; i++)
 			{
-				int ij = static_cast<int>(j);
-				if (ij == reflexIdx || ij == (reflexIdx - 1 + static_cast<int>(n)) % static_cast<int>(n) || ij == (reflexIdx + 1) % static_cast<int>(n))
+				const size_t next = (i + 1) % count;
+				if (i != first && i != second && pointSegDistSq(vertexAt(i), start, end) <= kTouchEpsSq)
+				{
+					return false;
+				}
+				if (i == first || i == second || next == first || next == second)
 				{
 					continue;
 				}
-
-				if (isValidDiagonal(polygon, reflexIdx, ij))
-				{
-					Real dist = glm::distance(polygon[ij], polygon[reflexIdx]);
-					if (dist < minDist)
-					{
-						minDist = dist;
-						bestJ = ij;
-					}
-				}
-			}
-
-			// Dead-end: No valid diagonal found. Signal failure.
-			if (bestJ == -1)
-			{
-				return std::nullopt;
-			}
-
-			int iIdx = std::min(reflexIdx, bestJ);
-			int jIdx = std::max(reflexIdx, bestJ);
-
-			std::vector<Vec2> poly1(polygon.begin() + iIdx, polygon.begin() + jIdx + 1);
-
-			std::vector<Vec2> poly2;
-			poly2.reserve(polygon.size() - (jIdx - iIdx) + 1);
-			for (size_t idx = jIdx; idx < polygon.size(); ++idx) poly2.push_back(polygon[idx]);
-			for (int idx = 0; idx <= iIdx; ++idx) poly2.push_back(polygon[idx]);
-
-			auto res1 = tryBayazitRec(std::move(poly1));
-			if (!res1.has_value()) return std::nullopt;
-
-			auto res2 = tryBayazitRec(std::move(poly2));
-			if (!res2.has_value()) return std::nullopt;
-
-			res1->insert(res1->end(), std::make_move_iterator(res2->begin()), std::make_move_iterator(res2->end()));
-			return res1;
-		}
-
-		std::optional<std::vector<std::vector<Vec2>>> tryBayazit(std::span<const Vec2> vertices)
-		{
-			std::vector<Vec2> poly(vertices.begin(), vertices.end());
-			auto raw = tryBayazitRec(std::move(poly));
-			if (!raw.has_value()) return std::nullopt;
-			return mergeConvexPolygons(std::move(*raw));
-		}
-
-		// ==============================================================================
-		// 2. PURE REFLEX ANGLE BISECTOR (No cross-calling)
-		// ==============================================================================
-
-		std::optional<std::vector<std::vector<Vec2>>> tryReflexBisectorRec(std::vector<Vec2> polygon)
-		{
-			const size_t n = polygon.size();
-			if (n <= 3 || isConvexPolygon(polygon)) return std::vector<std::vector<Vec2>>{ polygon };
-
-			int reflexIdx = -1;
-			for (size_t i = 0; i < n; ++i)
-			{
-				if (isReflexVertex(polygon[(i + n - 1) % n], polygon[i], polygon[(i + 1) % n]))
-				{
-					reflexIdx = static_cast<int>(i);
-					break;
-				}
-			}
-
-			if (reflexIdx == -1) return std::vector<std::vector<Vec2>>{ polygon };
-
-			Vec2 curr = polygon[reflexIdx];
-			Vec2 prevPt = polygon[(reflexIdx + n - 1) % n];
-			Vec2 nextPt = polygon[(reflexIdx + 1) % n];
-
-			Vec2 vPrev = prevPt - curr;
-			Real lenPrev = glm::length(vPrev);
-			if (lenPrev > Real(1e-12)) vPrev /= lenPrev;
-
-			Vec2 vNext = nextPt - curr;
-			Real lenNext = glm::length(vNext);
-			if (lenNext > Real(1e-12)) vNext /= lenNext;
-
-			Vec2 bisector = -(vPrev + vNext);
-			Real normB = glm::length(bisector);
-			if (normB < Real(1e-9))
-			{
-				bisector = Vec2(-vPrev.y, vPrev.x);
-			}
-			else
-			{
-				bisector /= normB;
-			}
-
-			Real bestT = std::numeric_limits<Real>::max();
-			Vec2 bestHit(0);
-			int bestEdgeK = -1;
-
-			for (size_t k = 0; k < n; ++k)
-			{
-				size_t kNext = (k + 1) % n;
-				if (static_cast<int>(k) == reflexIdx || static_cast<int>(kNext) == reflexIdx) continue;
-
-				Vec2 p1 = polygon[k];
-				Vec2 p2 = polygon[kNext];
-				Vec2 vEdge = p2 - p1;
-				Real denom = cross2D(bisector, vEdge);
-
-				if (std::fabs(denom) < Real(1e-9)) continue;
-
-				Real t = cross2D(p1 - curr, vEdge) / denom;
-				Real u = cross2D(p1 - curr, bisector) / denom;
-
-				if (t > Real(1e-6) && u >= Real(0) && u <= Real(1))
-				{
-					if (t < bestT)
-					{
-						bestT = t;
-						bestHit = curr + bisector * t;
-						bestEdgeK = static_cast<int>(k);
-					}
-				}
-			}
-
-			// Dead-end: Ray failed to hit a valid edge. Signal failure.
-			if (bestEdgeK == -1)
-			{
-				return std::nullopt;
-			}
-
-			Vec2 p1 = polygon[bestEdgeK];
-			Vec2 p2 = polygon[(bestEdgeK + 1) % n];
-
-			int targetIdx = -1;
-			if (glm::distance(bestHit, p1) < Real(1e-5))
-			{
-				targetIdx = bestEdgeK;
-			}
-			else if (glm::distance(bestHit, p2) < Real(1e-5))
-			{
-				targetIdx = (bestEdgeK + 1) % static_cast<int>(n);
-			}
-			else
-			{
-				int splitIdx = bestEdgeK + 1;
-				polygon.insert(polygon.begin() + splitIdx, bestHit);
-				if (splitIdx <= reflexIdx)
-				{
-					reflexIdx++;
-				}
-				targetIdx = splitIdx;
-			}
-
-			// Degenerate hit (reflex vertex or its neighbor): the split would not shrink the polygon.
-			const int m = static_cast<int>(polygon.size());
-			if (targetIdx == reflexIdx || (targetIdx + 1) % m == reflexIdx || (reflexIdx + 1) % m == targetIdx)
-			{
-				return std::nullopt;
-			}
-
-			int iIdx = std::min(reflexIdx, targetIdx);
-			int jIdx = std::max(reflexIdx, targetIdx);
-
-			std::vector<Vec2> poly1(polygon.begin() + iIdx, polygon.begin() + jIdx + 1);
-
-			std::vector<Vec2> poly2;
-			poly2.reserve(polygon.size() - (jIdx - iIdx) + 1);
-			for (size_t idx = jIdx; idx < polygon.size(); ++idx) poly2.push_back(polygon[idx]);
-			for (int idx = 0; idx <= iIdx; ++idx) poly2.push_back(polygon[idx]);
-
-			auto res1 = tryReflexBisectorRec(std::move(poly1));
-			if (!res1.has_value()) return std::nullopt;
-
-			auto res2 = tryReflexBisectorRec(std::move(poly2));
-			if (!res2.has_value()) return std::nullopt;
-
-			res1->insert(res1->end(), std::make_move_iterator(res2->begin()), std::make_move_iterator(res2->end()));
-			return res1;
-		}
-
-		std::optional<std::vector<std::vector<Vec2>>> tryReflexBisector(std::span<const Vec2> vertices)
-		{
-			std::vector<Vec2> poly(vertices.begin(), vertices.end());
-			auto raw = tryReflexBisectorRec(std::move(poly));
-			if (!raw.has_value()) return std::nullopt;
-			return mergeConvexPolygons(std::move(*raw));
-		}
-
-		// ==============================================================================
-		// 3. EAR CLIPPING
-		// ==============================================================================
-
-		bool pointInTriangle(const Vec2& p, const Vec2& a, const Vec2& b, const Vec2& c)
-		{
-			const Real d1 = crossZ(a, b, p);
-			const Real d2 = crossZ(b, c, p);
-			const Real d3 = crossZ(c, a, p);
-			const bool hasNeg = (d1 < Real(0)) || (d2 < Real(0)) || (d3 < Real(0));
-			const bool hasPos = (d1 > Real(0)) || (d2 > Real(0)) || (d3 > Real(0));
-			return !(hasNeg && hasPos);
-		}
-
-		bool isConvexIndexed(std::span<const int> poly, std::span<const Vec2> v)
-		{
-			const size_t n = poly.size();
-			if (n < 4) return true;
-
-			for (size_t i = 0; i < n; ++i)
-			{
-				const Vec2& a = v[poly[(i + n - 1) % n]];
-				const Vec2& b = v[poly[i]];
-				const Vec2& c = v[poly[(i + 1) % n]];
-				if (crossZ(a, b, c) < -kConvexEpsilon)
+				if (segmentsIntersect(start, end, vertexAt(i), vertexAt(next)))
 				{
 					return false;
 				}
 			}
-			return true;
+
+			return isInsidePolygon((start + end) * Real(0.5), vertices, polygon)
+				&& isInsideCorner(vertexAt(first + count - 1), start, vertexAt(first + 1), end)
+				&& isInsideCorner(vertexAt(second + count - 1), end, vertexAt(second + 1), start);
 		}
 
-		std::vector<std::vector<int>> triangulateEarClip(std::vector<int> poly, std::span<const Vec2> v)
-		{
-			std::vector<std::vector<int>> triangles;
+		// Positions within a polygon to be connected by a split.
+		using Cut = std::optional<std::pair<size_t, size_t>>;
 
-			while (poly.size() > 3)
+		Cut findShortestCut(std::vector<Vec2>& vertices, Piece& polygon, size_t reflex)
+		{
+			Cut cut;
+			Real minDistance = std::numeric_limits<Real>::max();
+
+			for (size_t i = 0; i < polygon.size(); i++)
 			{
-				const size_t n = poly.size();
+				if (!isValidDiagonal(vertices, polygon, reflex, i))
+				{
+					continue;
+				}
+
+				const Real distance = glm::distance(vertices[polygon[i]], vertices[polygon[reflex]]);
+				if (distance < minDistance)
+				{
+					minDistance = distance;
+					cut.emplace(reflex, i);
+				}
+			}
+			return cut;
+		}
+
+		Cut findBisectorCut(std::vector<Vec2>& vertices, Piece& polygon, size_t reflex)
+		{
+			const size_t count = polygon.size();
+			const Vec2 corner = vertices[polygon[reflex]];
+
+			Vec2 toPrevious = vertices[polygon[(reflex + count - 1) % count]] - corner;
+			const Real previousLength = glm::length(toPrevious);
+			if (previousLength > Real(1e-12))
+			{
+				toPrevious /= previousLength;
+			}
+
+			Vec2 toNext = vertices[polygon[(reflex + 1) % count]] - corner;
+			const Real nextLength = glm::length(toNext);
+			if (nextLength > Real(1e-12))
+			{
+				toNext /= nextLength;
+			}
+
+			Vec2 bisector = -(toPrevious + toNext);
+			const Real bisectorLength = glm::length(bisector);
+			bisector = bisectorLength < Real(1e-9) ? Vec2(-toPrevious.y, toPrevious.x) : bisector / bisectorLength;
+
+			Real bestDistance = std::numeric_limits<Real>::max();
+			std::optional<size_t> hitEdge;
+
+			for (size_t i = 0; i < count; i++)
+			{
+				const size_t next = (i + 1) % count;
+				if (i == reflex || next == reflex)
+				{
+					continue;
+				}
+
+				const Vec2 start = vertices[polygon[i]];
+				const Vec2 edge = vertices[polygon[next]] - start;
+				const Real denominator = cross2D(bisector, edge);
+				if (std::fabs(denominator) < Real(1e-9))
+				{
+					continue;
+				}
+
+				const Real rayDistance = cross2D(start - corner, edge) / denominator;
+				const Real edgeFraction = cross2D(start - corner, bisector) / denominator;
+				if (rayDistance > Real(1e-6) && edgeFraction >= Real(0) && edgeFraction <= Real(1) && rayDistance < bestDistance)
+				{
+					bestDistance = rayDistance;
+					hitEdge = i;
+				}
+			}
+
+			if (!hitEdge)
+			{
+				return std::nullopt;
+			}
+
+			const Vec2 hit = corner + bisector * bestDistance;
+			const size_t edgeEnd = (*hitEdge + 1) % count;
+			size_t target = *hitEdge;
+
+			if (glm::distance(hit, vertices[polygon[*hitEdge]]) >= Real(1e-5))
+			{
+				if (glm::distance(hit, vertices[polygon[edgeEnd]]) < Real(1e-5))
+				{
+					target = edgeEnd;
+				}
+				else
+				{
+					target = *hitEdge + 1;
+					polygon.insert(polygon.begin() + target, static_cast<uint32_t>(vertices.size()));
+					vertices.push_back(hit);
+					if (target <= reflex)
+					{
+						reflex++;
+					}
+				}
+			}
+
+			// Cutting to the reflex vertex or its neighbor would not shrink the polygon.
+			const size_t newCount = polygon.size();
+			if (target == reflex || (target + 1) % newCount == reflex || (reflex + 1) % newCount == target)
+			{
+				return std::nullopt;
+			}
+			return Cut{ { reflex, target } };
+		}
+
+		template<typename FindCut>
+		bool splitAtReflexCorners(std::vector<Vec2>& vertices, Piece polygon, FindCut findCut, std::vector<Piece>& pieces)
+		{
+			const std::optional<size_t> reflex = findReflexCorner(polygon.size(), [&](size_t i) { return vertices[polygon[i]]; });
+			if (!reflex)
+			{
+				pieces.push_back(std::move(polygon));
+				return true;
+			}
+
+			const Cut cut = findCut(vertices, polygon, *reflex);
+			if (!cut)
+			{
+				return false;
+			}
+
+			const size_t first = std::min(cut->first, cut->second);
+			const size_t last = std::max(cut->first, cut->second);
+
+			Piece firstHalf(polygon.begin() + first, polygon.begin() + last + 1);
+			Piece secondHalf(polygon.begin() + last, polygon.end());
+			secondHalf.insert(secondHalf.end(), polygon.begin(), polygon.begin() + first + 1);
+
+			return splitAtReflexCorners(vertices, std::move(firstHalf), findCut, pieces)
+				&& splitAtReflexCorners(vertices, std::move(secondHalf), findCut, pieces);
+		}
+
+		bool isInTriangle(Vec2 p, Vec2 a, Vec2 b, Vec2 c)
+		{
+			const Real d1 = orientation(a, b, p);
+			const Real d2 = orientation(b, c, p);
+			const Real d3 = orientation(c, a, p);
+			const bool hasNegative = (d1 < Real(0)) || (d2 < Real(0)) || (d3 < Real(0));
+			const bool hasPositive = (d1 > Real(0)) || (d2 > Real(0)) || (d3 > Real(0));
+			return !(hasNegative && hasPositive);
+		}
+
+		std::vector<Piece> triangulateEarClipping(std::span<const Vec2> vertices, Piece polygon)
+		{
+			std::vector<Piece> triangles;
+			triangles.reserve(polygon.size() - 2);
+
+			while (polygon.size() > 3)
+			{
+				const size_t count = polygon.size();
 				bool clipped = false;
 
-				for (size_t i = 0; i < n; ++i)
+				for (size_t i = 0; i < count && !clipped; i++)
 				{
-					const size_t prev = (i + n - 1) % n;
-					const size_t next = (i + 1) % n;
-					const Vec2& a = v[poly[prev]];
-					const Vec2& b = v[poly[i]];
-					const Vec2& c = v[poly[next]];
+					const size_t previous = (i + count - 1) % count;
+					const size_t next = (i + 1) % count;
+					const Vec2 a = vertices[polygon[previous]];
+					const Vec2 b = vertices[polygon[i]];
+					const Vec2 c = vertices[polygon[next]];
 
-					if (crossZ(a, b, c) <= kConvexEpsilon) continue;
+					if (orientation(a, b, c) <= kConvexEpsilon)
+					{
+						continue;
+					}
 
 					bool anyInside = false;
-					for (size_t k = 0; k < n; ++k)
+					for (size_t k = 0; k < count && !anyInside; k++)
 					{
-						if (k == prev || k == i || k == next) continue;
-						if (pointInTriangle(v[poly[k]], a, b, c))
-						{
-							anyInside = true;
-							break;
-						}
+						anyInside = k != previous && k != i && k != next && isInTriangle(vertices[polygon[k]], a, b, c);
 					}
-					if (anyInside) continue;
+					if (anyInside)
+					{
+						continue;
+					}
 
-					triangles.push_back({ poly[prev], poly[i], poly[next] });
-					poly.erase(poly.begin() + i);
+					triangles.push_back({ polygon[previous], polygon[i], polygon[next] });
+					polygon.erase(polygon.begin() + i);
 					clipped = true;
-					break;
 				}
 
 				if (!clipped)
 				{
-					for (size_t i = 1; i + 1 < poly.size(); ++i)
-					{
-						triangles.push_back({ poly[0], poly[i], poly[i + 1] });
-					}
-					poly.clear();
 					break;
 				}
 			}
 
-			if (poly.size() == 3)
+			// Fans whatever is left, which is the last triangle unless clipping got stuck.
+			for (size_t i = 1; i + 1 < polygon.size(); i++)
 			{
-				triangles.push_back({ poly[0], poly[1], poly[2] });
+				triangles.push_back({ polygon[0], polygon[i], polygon[i + 1] });
 			}
 			return triangles;
 		}
 
-		bool findSharedEdge(std::span<const int> a, std::span<const int> b, size_t& edgeA, size_t& edgeB)
+		// Joins two pieces across a shared edge if the result stays convex.
+		bool tryMergePieces(std::span<const Vec2> vertices, const Piece& first, const Piece& second, Piece& merged)
 		{
-			const size_t na = a.size();
-			const size_t nb = b.size();
-			for (size_t i = 0; i < na; ++i)
+			const size_t firstCount = first.size();
+			const size_t secondCount = second.size();
+
+			for (size_t i = 0; i < firstCount; i++)
 			{
-				const int a0 = a[i];
-				const int a1 = a[(i + 1) % na];
-				for (size_t j = 0; j < nb; ++j)
+				const uint32_t edgeStart = first[i];
+				const uint32_t edgeEnd = first[(i + 1) % firstCount];
+
+				for (size_t j = 0; j < secondCount; j++)
 				{
-					if (b[j] == a1 && b[(j + 1) % nb] == a0)
+					if (second[j] != edgeEnd || second[(j + 1) % secondCount] != edgeStart)
 					{
-						edgeA = i;
-						edgeB = j;
-						return true;
+						continue;
 					}
+
+					merged.assign(first.begin(), first.begin() + i + 1);
+					for (size_t k = 2; k < secondCount; k++)
+					{
+						merged.push_back(second[(j + k) % secondCount]);
+					}
+					merged.insert(merged.end(), first.begin() + i + 1, first.end());
+
+					return !findReflexCorner(merged.size(), [&](size_t k) { return vertices[merged[k]]; });
 				}
 			}
 			return false;
 		}
 
-		std::vector<int> mergeAcrossEdge(std::span<const int> a, std::span<const int> b, size_t edgeA, size_t edgeB)
+		void mergeConvexPieces(std::span<const Vec2> vertices, std::vector<Piece>& pieces)
 		{
-			const size_t na = a.size();
-			const size_t nb = b.size();
-
-			std::vector<int> merged;
-			merged.reserve(na + nb - 2);
-
-			for (size_t k = 0; k <= edgeA; ++k) merged.push_back(a[k]);
-			for (size_t c = 0; c < nb - 2; ++c) merged.push_back(b[(edgeB + 2 + c) % nb]);
-			for (size_t k = edgeA + 1; k < na; ++k) merged.push_back(a[k]);
-
-			return merged;
-		}
-
-		void mergeConvexPieces(std::vector<std::vector<int>>& pieces, std::span<const Vec2> v)
-		{
-			bool changed = true;
-			while (changed)
+			Piece merged;
+			for (size_t first = 0; first < pieces.size(); first++)
 			{
-				changed = false;
-				for (size_t a = 0; a < pieces.size() && !changed; ++a)
+				for (size_t second = first + 1; second < pieces.size();)
 				{
-					for (size_t b = a + 1; b < pieces.size() && !changed; ++b)
+					if (tryMergePieces(vertices, pieces[first], pieces[second], merged))
 					{
-						size_t edgeA, edgeB;
-						if (!findSharedEdge(pieces[a], pieces[b], edgeA, edgeB)) continue;
-
-						std::vector<int> merged = mergeAcrossEdge(pieces[a], pieces[b], edgeA, edgeB);
-						if (!isConvexIndexed(merged, v)) continue;
-
-						pieces[a] = std::move(merged);
-						pieces.erase(pieces.begin() + b);
-						changed = true;
+						pieces[first].swap(merged);
+						pieces.erase(pieces.begin() + second);
+						second = first + 1;
+					}
+					else
+					{
+						second++;
 					}
 				}
+			}
+		}
+
+		// Appends a convex polygon, split as needed to respect MAX_POLYGON_VERTEX_COUNT.
+		void appendWithinVertexLimit(
+			std::vector<std::vector<Vec2>>& pieces,
+			std::vector<Vec2> polygon,
+			ConvexDecompositionMethod method
+		)
+		{
+			const size_t count = polygon.size();
+			if (count <= MAX_POLYGON_VERTEX_COUNT)
+			{
+				pieces.push_back(std::move(polygon));
+				return;
+			}
+
+			if (method == ConvexDecompositionMethod::Bisect)
+			{
+				const size_t half = count / 2;
+				std::vector<Vec2> secondHalf(polygon.begin() + half, polygon.end());
+				secondHalf.push_back(polygon.front());
+				polygon.resize(half + 1);
+
+				appendWithinVertexLimit(pieces, std::move(polygon), method);
+				appendWithinVertexLimit(pieces, std::move(secondHalf), method);
+				return;
+			}
+
+			for (size_t begin = 1; begin + 1 < count; begin += MAX_POLYGON_VERTEX_COUNT - 2)
+			{
+				const size_t end = std::min(begin + MAX_POLYGON_VERTEX_COUNT - 1, count);
+
+				std::vector<Vec2>& piece = pieces.emplace_back();
+				piece.reserve(end - begin + 1);
+				piece.push_back(polygon.front());
+				piece.insert(piece.end(), polygon.begin() + begin, polygon.begin() + end);
 			}
 		}
 	}
 
 	bool isConvexPolygon(std::span<const Vec2> vertices)
 	{
-		const size_t n = vertices.size();
-		if (n < 4) return true;
-
-		for (size_t i = 0; i < n; ++i)
-		{
-			const Vec2& a = vertices[(i + n - 1) % n];
-			const Vec2& b = vertices[i];
-			const Vec2& c = vertices[(i + 1) % n];
-			if (crossZ(a, b, c) < -kConvexEpsilon)
-			{
-				return false;
-			}
-		}
-		return true;
+		return !findReflexCorner(vertices.size(), [vertices](size_t i) { return vertices[i]; });
 	}
 
-	bool isSimplePolygon(std::span<const Vec2> v)
+	bool isSimplePolygon(std::span<const Vec2> vertices)
 	{
-		const size_t n = v.size();
-		if (n < 3) return false;
-
-		// Spikes (180-degree reversals) overlap their own edge.
-		for (size_t i = 0; i < n; ++i)
+		const size_t count = vertices.size();
+		if (count < 3)
 		{
-			const Vec2 e1 = v[i] - v[(i + n - 1) % n];
-			const Vec2 e2 = v[(i + 1) % n] - v[i];
-			if (glm::dot(e1, e2) < Real(0) &&
-				std::abs(cross2D(e1, e2)) <= Real(1e-6) * glm::length(e1) * glm::length(e2))
+			return false;
+		}
+
+		// Spikes overlap their own edge.
+		for (size_t i = 0; i < count; i++)
+		{
+			const Vec2 incoming = vertices[i] - vertices[(i + count - 1) % count];
+			const Vec2 outgoing = vertices[(i + 1) % count] - vertices[i];
+			if (glm::dot(incoming, outgoing) < Real(0) && areParallel(incoming, outgoing))
 			{
 				return false;
 			}
 		}
 
-		for (size_t i = 0; i < n; ++i)
+		for (size_t i = 0; i < count; i++)
 		{
-			const Vec2& a = v[i];
-			const Vec2& b = v[(i + 1) % n];
-			for (size_t j = i + 1; j < n; ++j)
+			const Vec2 a = vertices[i];
+			const Vec2 b = vertices[(i + 1) % count];
+			for (size_t j = i + 2; j < count; j++)
 			{
-				if (j == i + 1 || (i == 0 && j == n - 1)) continue; // Adjacent edges share a vertex.
-				const Vec2& c = v[j];
-				const Vec2& d = v[(j + 1) % n];
-				if (segmentsIntersect(a, b, c, d)) return false;
-				if (pointSegDistSq(a, c, d) <= kTouchEpsSq || pointSegDistSq(b, c, d) <= kTouchEpsSq ||
+				if (i == 0 && j == count - 1)
+				{
+					continue;
+				}
+
+				const Vec2 c = vertices[j];
+				const Vec2 d = vertices[(j + 1) % count];
+				if (segmentsIntersect(a, b, c, d) ||
+					pointSegDistSq(a, c, d) <= kTouchEpsSq || pointSegDistSq(b, c, d) <= kTouchEpsSq ||
 					pointSegDistSq(c, a, b) <= kTouchEpsSq || pointSegDistSq(d, a, b) <= kTouchEpsSq)
 				{
-					return false; // Touching, T-junction, collinear overlap or coincident vertices.
+					return false;
 				}
 			}
 		}
 		return true;
 	}
 
-	std::vector<std::vector<Vec2>> decomposeConcaveEarClipping(std::span<const Vec2> vertices)
+	void removeStraightCorners(std::vector<Vec2>& vertices)
 	{
-		std::vector<int> indices(vertices.size());
-		for (size_t i = 0; i < indices.size(); ++i) indices[i] = static_cast<int>(i);
+		bool removed = true;
+		while (removed)
+		{
+			removed = false;
+			for (size_t i = 0; i < vertices.size() && vertices.size() >= 3;)
+			{
+				const size_t count = vertices.size();
+				const Vec2 incoming = vertices[i] - vertices[(i + count - 1) % count];
+				const Vec2 outgoing = vertices[(i + 1) % count] - vertices[i];
+				if (glm::dot(incoming, outgoing) > Real(0) && areParallel(incoming, outgoing))
+				{
+					vertices.erase(vertices.begin() + i);
+					removed = true;
+				}
+				else
+				{
+					i++;
+				}
+			}
+		}
+	}
 
-		std::vector<std::vector<int>> pieces = triangulateEarClip(std::move(indices), vertices);
-		mergeConvexPieces(pieces, vertices);
-
+	std::vector<std::vector<Vec2>> decomposePolygon(
+		std::vector<Vec2> outline,
+		ConcaveDecompositionMethod concaveMethod,
+		ConvexDecompositionMethod convexMethod
+	)
+	{
 		std::vector<std::vector<Vec2>> result;
+		if (outline.size() < 3)
+		{
+			return result;
+		}
+
+		if (isConvexPolygon(outline))
+		{
+			appendWithinVertexLimit(result, std::move(outline), convexMethod);
+			return result;
+		}
+
+		const size_t outlineCount = outline.size();
+		Piece indices(outlineCount);
+		std::iota(indices.begin(), indices.end(), 0u);
+
+		std::vector<Piece> pieces;
+		const auto trySplit = [&](auto findCut)
+		{
+			if (splitAtReflexCorners(outline, indices, findCut, pieces))
+			{
+				return true;
+			}
+			pieces.clear();
+			outline.resize(outlineCount);
+			return false;
+		};
+
+		bool isSplit = concaveMethod == ConcaveDecompositionMethod::ReflexAngleBisector && trySplit(findBisectorCut);
+		if (!isSplit && concaveMethod != ConcaveDecompositionMethod::EarClipping)
+		{
+			isSplit = trySplit(findShortestCut);
+		}
+		if (!isSplit)
+		{
+			pieces = triangulateEarClipping(outline, std::move(indices));
+		}
+
+		mergeConvexPieces(outline, pieces);
+
 		result.reserve(pieces.size());
-		for (const std::vector<int>& piece : pieces)
+		for (const Piece& piece : pieces)
 		{
-			std::vector<Vec2> poly;
-			poly.reserve(piece.size());
-			for (int idx : piece) poly.push_back(vertices[idx]);
-			result.push_back(std::move(poly));
-		}
-		return result;
-	}
-
-	std::vector<std::vector<Vec2>> decomposeConcaveBayazit(std::span<const Vec2> vertices)
-	{
-		return decomposeConcave(vertices, ConcaveDecompositionMethod::Bayazit);
-	}
-
-	std::vector<std::vector<Vec2>> decomposeConcaveReflexBisector(std::span<const Vec2> vertices)
-	{
-		return decomposeConcave(vertices, ConcaveDecompositionMethod::ReflexAngleBisector);
-	}
-
-	// High-level pipeline dispatcher
-	std::vector<std::vector<Vec2>> decomposeConcave(
-		std::span<const Vec2> vertices,
-		ConcaveDecompositionMethod method
-	)
-	{
-		if (vertices.size() < 3)
-		{
-			return {};
-		}
-
-		if (isConvexPolygon(vertices))
-		{
-			return { std::vector<Vec2>(vertices.begin(), vertices.end()) };
-		}
-
-		switch (method)
-		{
-		case ConcaveDecompositionMethod::ReflexAngleBisector:
-		{
-			auto res = tryReflexBisector(vertices);
-			if (res.has_value()) return std::move(*res);
-			[[fallthrough]];
-		}
-		case ConcaveDecompositionMethod::Bayazit:
-		{
-			auto res = tryBayazit(vertices);
-			if (res.has_value()) return std::move(*res);
-			[[fallthrough]];
-		}
-		case ConcaveDecompositionMethod::EarClipping:
-		default:
-			return decomposeConcaveEarClipping(vertices);
-		}
-	}
-
-	namespace
-	{
-		void bisectConvexRec(std::span<const Vec2> v, size_t maxCount, std::vector<std::vector<Vec2>>& out)
-		{
-			const size_t n = v.size();
-			if (n <= maxCount)
+			std::vector<Vec2> polygon;
+			polygon.reserve(piece.size());
+			for (const uint32_t index : piece)
 			{
-				out.emplace_back(v.begin(), v.end());
-				return;
+				polygon.push_back(outline[index]);
 			}
-			const size_t j = n / 2; // Diagonal 0 -> j; both halves have >= 3 vertices for n >= 4.
-			bisectConvexRec(v.subspan(0, j + 1), maxCount, out);
 
-			std::vector<Vec2> second(v.begin() + j, v.end());
-			second.push_back(v[0]);
-			bisectConvexRec(second, maxCount, out);
-		}
-	}
-
-	std::vector<std::vector<Vec2>> decomposeConvexFan(std::span<const Vec2> vertices, size_t maxVertexCount)
-	{
-		const size_t n = vertices.size();
-		if (n < 3) return {};
-		maxVertexCount = std::max<size_t>(maxVertexCount, 3);
-		if (n <= maxVertexCount) return { std::vector<Vec2>(vertices.begin(), vertices.end()) };
-
-		std::vector<std::vector<Vec2>> result;
-		result.reserve((n - 2 + maxVertexCount - 3) / (maxVertexCount - 2));
-
-		size_t begin = 1;
-		while (true)
-		{
-			const size_t end = std::min(begin + maxVertexCount - 2, n - 1);
-			std::vector<Vec2> piece;
-			piece.reserve(end - begin + 2);
-			piece.push_back(vertices[0]);
-			for (size_t k = begin; k <= end; ++k) piece.push_back(vertices[k]);
-			result.push_back(std::move(piece));
-			if (end == n - 1) break;
-			begin = end; // Shared fan edge.
-		}
-		return result;
-	}
-
-	std::vector<std::vector<Vec2>> decomposeConvexBisect(std::span<const Vec2> vertices, size_t maxVertexCount)
-	{
-		if (vertices.size() < 3) return {};
-		maxVertexCount = std::max<size_t>(maxVertexCount, 3);
-
-		std::vector<std::vector<Vec2>> result;
-		bisectConvexRec(vertices, maxVertexCount, result);
-		return result;
-	}
-
-	std::vector<std::vector<Vec2>> decomposeConvex(
-		std::span<const Vec2> vertices,
-		size_t maxVertexCount,
-		ConvexDecompositionMethod method
-	)
-	{
-		switch (method)
-		{
-		case ConvexDecompositionMethod::Bisect: return decomposeConvexBisect(vertices, maxVertexCount);
-		case ConvexDecompositionMethod::Fan:
-		default:                                return decomposeConvexFan(vertices, maxVertexCount);
-		}
-	}
-
-	void limitConvexPieceVertexCount(
-		std::vector<std::vector<Vec2>>& pieces,
-		size_t maxVertexCount,
-		ConvexDecompositionMethod method
-	)
-	{
-		maxVertexCount = std::max<size_t>(maxVertexCount, 3);
-		const bool anyOversized = std::any_of(pieces.begin(), pieces.end(),
-			[maxVertexCount](const std::vector<Vec2>& p) { return p.size() > maxVertexCount; });
-		if (!anyOversized) return;
-
-		std::vector<std::vector<Vec2>> out;
-		out.reserve(pieces.size() + 4);
-		for (std::vector<Vec2>& piece : pieces)
-		{
-			if (piece.size() <= maxVertexCount)
+			removeStraightCorners(polygon);
+			if (calculatePolygonArea(polygon) > kMinPieceArea)
 			{
-				out.push_back(std::move(piece));
-				continue;
+				appendWithinVertexLimit(result, std::move(polygon), convexMethod);
 			}
-			for (std::vector<Vec2>& sub : decomposeConvex(piece, maxVertexCount, method))
-				out.push_back(std::move(sub));
 		}
-		pieces = std::move(out);
+		return result;
 	}
 }

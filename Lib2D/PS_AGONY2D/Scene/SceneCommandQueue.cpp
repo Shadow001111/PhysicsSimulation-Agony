@@ -29,7 +29,7 @@ namespace PS_AGONY2D
 		if (!PhysicsGeometry::isConvexPolygon(*outline)) return false;
 
 		const uint32_t slot = static_cast<uint32_t>(pendingPolygons.size());
-		pendingPolygons.emplace_back(std::move(*outline));
+		pendingPolygons.emplace_back(*outline);
 		push(SceneCommandType::SetPolygonGeometry, collider, 0, 0, slot);
 		return true;
 	}

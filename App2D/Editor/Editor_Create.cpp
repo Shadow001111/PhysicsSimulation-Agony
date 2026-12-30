@@ -36,7 +36,7 @@ namespace PS_AGONY_EDITOR
 				polygonScratch[i] = Vec2(std::cos(angle) * shapeRadius, std::sin(angle) * shapeRadius);
 			}
 		}
-		polygonParams.localVertices = std::span<Vec2>(polygonScratch);
+		polygonParams.localVertices = polygonScratch;
 	}
 
 	// Creates a body from the ghost params (not for free polygons) and selects it.

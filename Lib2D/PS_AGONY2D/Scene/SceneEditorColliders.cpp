@@ -3,8 +3,6 @@
 
 #include "PS_AGONY2D/Geometry/PhysicsGeometry.h"
 
-#include "PS_AGONY2D/Limits.h"
-
 #include <cmath>
 #include <iostream>
 
@@ -56,61 +54,36 @@ namespace PS_AGONY2D
 		return objectStorage.placeNewCollider(newCollider);
 	}
 
-	std::optional<PolygonColliderCreateResult> SceneEditor::createPolygonCollider(const CreateParams::PolygonCollider& params)
+	std::optional<std::vector<Handle>> SceneEditor::createPolygonCollider(const CreateParams::PolygonCollider& params)
 	{
-		if (params.localVertices == nullptr)
-		{
-			std::cerr << "[AGONY][Simulation::createPolygonCollider]: Failed: vertices pointer is nullptr.\n";
-			return std::nullopt;
-		}
-		if (params.verticesCount < 3)
-		{
-			std::cerr << "[AGONY][Simulation::createPolygonCollider]: Failed: vertices count is less than three.\n";
-			return std::nullopt;
-		}
 		DenseIndex bodyIndex = findBody(params.base.bodyHandle, "createPolygonCollider");
 		if (bodyIndex == Handle::NULL_DENSE_INDEX) return std::nullopt;
 
-		std::optional<std::vector<Vec2>> outline = PhysicsGeometry::preparePolygonOutline({ params.localVertices, params.verticesCount });
+		std::optional<std::vector<Vec2>> outline = PhysicsGeometry::preparePolygonOutline(params.localVertices);
 		if (!outline)
 		{
 			std::cerr << "[AGONY][Simulation::createPolygonCollider]: Failed: outline is degenerate or self-intersecting.\n";
 			return std::nullopt;
 		}
-		std::span<Vec2> uniqueVertices = *outline; // Deduped, no collinear points, CCW, simple.
 
 		const MaterialIndex materialIndex = materialManager.validMaterialIndex(params.base.materialIndex);
 
-		std::vector<std::vector<Vec2>> convexPieces = PhysicsGeometry::decomposeConcave(uniqueVertices, params.concaveDecompositionMethod);
-		PhysicsGeometry::limitConvexPieceVertexCount(
-			convexPieces, MAX_POLYGON_VERTEX_COUNT, params.convexDecompositionMethod
+		std::vector<std::vector<Vec2>> convexPieces = PhysicsGeometry::decomposePolygon(
+			std::move(*outline), params.concaveDecompositionMethod, params.convexDecompositionMethod
 		);
-
-		if (convexPieces.empty())
-		{
-			std::cerr << "[AGONY][Simulation::createPolygonCollider]: Failed: decomposition produced no pieces.\n";
-			return std::nullopt;
-		}
 
 		bodyIndex = sleepManager.wakeBody(bodyIndex);
 
 		std::vector<Handle> handles;
-		handles.resize(convexPieces.size());
-		for (size_t i = 0; i < convexPieces.size(); i++)
+		handles.reserve(convexPieces.size());
+		for (std::vector<Vec2>& piece : convexPieces)
 		{
-			handles[i] = colliders.handleAtUnchecked(createConvexPolygonColliderInternal(
-				bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, std::move(convexPieces[i])
-			));
+			handles.push_back(colliders.handleAtUnchecked(createConvexPolygonColliderInternal(
+				bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, piece
+			)));
 		}
 
-		std::vector<DenseIndex> indices;
-		indices.resize(handles.size());
-		for (size_t i = 0; i < handles.size(); i++)
-		{
-			indices[i] = colliders.indexOfUnchecked(handles[i]);
-		}
-
-		return PolygonColliderCreateResult{ std::move(indices) };
+		return handles;
 	}
 
 	std::optional<DenseIndex> SceneEditor::createCapsuleCollider(const CreateParams::CapsuleCollider& params)
@@ -163,7 +136,7 @@ namespace PS_AGONY2D
 
 	DenseIndex SceneEditor::createConvexPolygonColliderInternal(
 		DenseIndex bodyIndex, Vec2 localOffset, Real localRotation,
-		MaterialIndex materialIndex, std::vector<Vec2> convexVertices
+		MaterialIndex materialIndex, std::span<Vec2> convexVertices
 	)
 	{
 		const DenseIndex newShapeIndex = static_cast<DenseIndex>(polygons.getCount());

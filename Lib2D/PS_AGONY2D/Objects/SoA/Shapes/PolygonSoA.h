@@ -21,13 +21,10 @@ namespace PS_AGONY2D
 		std::unique_ptr<Vec2[]> dataPtr;
 		size_t verticesCount = 0;
 
-		void allocate(size_t count);
 		void computeNormals() noexcept;
 	public:
 		PolygonGeometry() = default;
-		explicit PolygonGeometry(const std::vector<Vec2>& vec);
-		explicit PolygonGeometry(std::vector<Vec2>&& vec);
-		explicit PolygonGeometry(const Vec2* verticesPtr, size_t count);
+		explicit PolygonGeometry(std::span<const Vec2> source);
 
 		PolygonGeometry(const PolygonGeometry&) = delete;
 		PolygonGeometry& operator=(const PolygonGeometry&) = delete;
