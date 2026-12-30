@@ -144,12 +144,6 @@ namespace PS_AGONY3D
 
 	std::optional<DenseIndex> SceneEditor::createPolyhedron(const CreateParams::Polyhedron& params)
 	{
-		if (params.localVertices.data() == nullptr)
-		{
-			std::cerr << "[AGONY][Simulation::createPolyhedron]: Failed to create a polyhedron: Vertices container is nullptr.\n";
-			return std::nullopt;
-		}
-
 		const Real mass = std::fmax(Real(0), params.base.mass);
 
 		// Decompose BEFORE touching storage so a failure leaves no orphan body.

@@ -88,7 +88,7 @@ namespace PS_AGONY3D
 		// Returns std::nullopt if the body handle is stale.
 		std::optional<DenseIndex> createSphereCollider(const CreateParams::SphereCollider& params);
 		std::optional<DenseIndex> createBoxCollider(const CreateParams::BoxCollider& params);
-		std::optional<PolyhedronColliderCreateResult> createPolyhedronCollider(const CreateParams::PolyhedronCollider& params);
+		std::optional<std::vector<Handle>> createPolyhedronCollider(const CreateParams::PolyhedronCollider& params);
 		std::optional<DenseIndex> createCapsuleCollider(const CreateParams::CapsuleCollider& params);
 
 		std::optional<DenseIndex> createSphere(const CreateParams::Sphere& params);

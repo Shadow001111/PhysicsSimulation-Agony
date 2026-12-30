@@ -25,7 +25,7 @@ namespace PS_AGONY3D
 		std::optional<DenseIndex> createBody(const CreateParams::Body& params) { return sceneEditor.createBody(params); }
 		std::optional<DenseIndex> createSphereCollider(const CreateParams::SphereCollider& params) { return sceneEditor.createSphereCollider(params); }
 		std::optional<DenseIndex> createBoxCollider(const CreateParams::BoxCollider& params) { return sceneEditor.createBoxCollider(params); }
-		std::optional<PolyhedronColliderCreateResult> createPolyhedronCollider(const CreateParams::PolyhedronCollider& params) { return sceneEditor.createPolyhedronCollider(params); }
+		std::optional<std::vector<Handle>> createPolyhedronCollider(const CreateParams::PolyhedronCollider& params) { return sceneEditor.createPolyhedronCollider(params); }
 		std::optional<DenseIndex> createCapsuleCollider(const CreateParams::CapsuleCollider& params) { return sceneEditor.createCapsuleCollider(params); }
 		std::optional<DenseIndex> createSphere(const CreateParams::Sphere& params) { return sceneEditor.createSphere(params); }
 		std::optional<DenseIndex> createBox(const CreateParams::Box& params) { return sceneEditor.createBox(params); }

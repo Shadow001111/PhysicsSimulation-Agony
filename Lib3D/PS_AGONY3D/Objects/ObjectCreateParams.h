@@ -7,15 +7,6 @@
 #include <span>
 #include <vector>
 
-namespace PS_AGONY3D
-{
-	// A hull over the limits is split into several convex colliders on the same body.
-	struct PolyhedronColliderCreateResult
-	{
-		std::vector<DenseIndex> colliderIndices;
-	};
-}
-
 namespace PS_AGONY3D::CreateParams
 {
 	struct Body
@@ -51,11 +42,11 @@ namespace PS_AGONY3D::CreateParams
 		Vec3 size{ 0 };
 	};
 
+	// A hull over the limits is split into several convex colliders on the same body.
 	struct PolyhedronCollider
 	{
 		Collider base;
-		const Vec3* localVertices = nullptr;
-		size_t verticesCount = 0;
+		std::span<const Vec3> localVertices;
 	};
 
 	// The capsule axis is local +Y. 'length' is the distance between the cap centers.

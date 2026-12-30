@@ -222,8 +222,7 @@ namespace Scenes
                         .localRotation = { 1.0f, 0.0f, 0.0f, 0.0f },
                         .materialIndex = discMaterial
                     },
-                    .localVertices = discVertices.data(),
-                    .verticesCount = discVertices.size()
+                    .localVertices = discVertices
                     });
 
                 objects.createCapsuleCollider({

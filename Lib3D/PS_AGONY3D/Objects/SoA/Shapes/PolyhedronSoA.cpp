@@ -1,4 +1,5 @@
 #include "PolyhedronSoA.h"
+#include "PS_AGONY3D/Limits.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,8 +11,19 @@ namespace PS_AGONY3D
 {
 	PolyhedronGeometry::PolyhedronGeometry(const PhysicsGeometry::HullMesh& mesh)
 	{
+		// Face that walks each directed edge.
+		uint8_t edgeFaces[MAX_POLYHEDRON_VERTEX_COUNT][MAX_POLYHEDRON_VERTEX_COUNT]{};
+
 		size_t indexCount = 0;
-		for (const auto& face : mesh.faces) indexCount += face.size();
+		for (size_t faceIndex = 0; faceIndex < mesh.faces.size(); faceIndex++)
+		{
+			const std::vector<uint32_t>& face = mesh.faces[faceIndex];
+			for (size_t i = 0; i < face.size(); i++)
+			{
+				edgeFaces[face[i]][face[(i + 1) % face.size()]] = uint8_t(faceIndex);
+			}
+			indexCount += face.size();
+		}
 
 		const size_t vertexCount = mesh.vertices.size();
 		const size_t faceCount = mesh.faces.size();
@@ -49,18 +61,7 @@ namespace PS_AGONY3D
 				// The other face of the edge walks it in the opposite direction.
 				if (from < to)
 				{
-					size_t neighbor = 0;
-					for (; neighbor < faceCount; neighbor++)
-					{
-						const auto& other = mesh.faces[neighbor];
-						const auto found = std::find(other.begin(), other.end(), to);
-						if (neighbor != faceIndex && found != other.end()
-							&& other[(size_t(found - other.begin()) + 1) % other.size()] == from)
-						{
-							break;
-						}
-					}
-					edges[edgeIndex++] = { uint8_t(from), uint8_t(to), uint8_t(faceIndex), uint8_t(neighbor) };
+					edges[edgeIndex++] = { uint8_t(from), uint8_t(to), uint8_t(faceIndex), edgeFaces[to][from] };
 				}
 			}
 			normal = glm::normalize(normal);

@@ -1,7 +1,6 @@
 #include "SceneEditor.h"
 #include "PS_AGONY3D/Objects/ObjectHelpers.h"
 #include "PS_AGONY3D/Geometry/PolyhedronBuild.h"
-#include "PS_AGONY3D/Limits.h"
 
 #include <cmath>
 #include <iostream>
@@ -57,22 +56,12 @@ namespace PS_AGONY3D
 		return objectStorage.placeNewCollider(newCollider);
 	}
 
-	std::optional<PolyhedronColliderCreateResult> SceneEditor::createPolyhedronCollider(const CreateParams::PolyhedronCollider& params)
+	std::optional<std::vector<Handle>> SceneEditor::createPolyhedronCollider(const CreateParams::PolyhedronCollider& params)
 	{
-		if (params.localVertices == nullptr)
-		{
-			std::cerr << "[AGONY][Simulation::createPolyhedronCollider]: Failed: vertices pointer is nullptr.\n";
-			return std::nullopt;
-		}
-		if (params.verticesCount < MIN_POLYHEDRON_VERTEX_COUNT)
-		{
-			std::cerr << "[AGONY][Simulation::createPolyhedronCollider]: Failed: vertices count is less than four.\n";
-			return std::nullopt;
-		}
 		DenseIndex bodyIndex = findBody(params.base.bodyHandle, "createPolyhedronCollider");
 		if (bodyIndex == Handle::NULL_DENSE_INDEX) return std::nullopt;
 
-		std::optional<PhysicsGeometry::HullMesh> hull = PhysicsGeometry::buildConvexHull({ params.localVertices, params.verticesCount });
+		std::optional<PhysicsGeometry::HullMesh> hull = PhysicsGeometry::buildConvexHull(params.localVertices);
 		if (!hull)
 		{
 			std::cerr << "[AGONY][Simulation::createPolyhedronCollider]: Failed: points are flat or degenerate.\n";
@@ -90,21 +79,15 @@ namespace PS_AGONY3D
 		bodyIndex = sleepManager.wakeBody(bodyIndex);
 
 		std::vector<Handle> handles;
-		handles.resize(convexPieces.size());
-		for (size_t i = 0; i < convexPieces.size(); i++)
+		handles.reserve(convexPieces.size());
+		for (PhysicsGeometry::HullMesh& piece : convexPieces)
 		{
-			handles[i] = colliders.handleAtUnchecked(createConvexPolyhedronColliderInternal(
-				bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, std::move(convexPieces[i])
-			));
+			handles.push_back(colliders.handleAtUnchecked(createConvexPolyhedronColliderInternal(
+				bodyIndex, params.base.localOffset, params.base.localRotation, materialIndex, std::move(piece)
+			)));
 		}
 
-		std::vector<DenseIndex> indices;
-		indices.resize(handles.size());
-		for (size_t i = 0; i < handles.size(); i++)
-		{
-			indices[i] = colliders.indexOfUnchecked(handles[i]);
-		}
-		return PolyhedronColliderCreateResult{ std::move(indices) };
+		return handles;
 	}
 
 	std::optional<DenseIndex> SceneEditor::createCapsuleCollider(const CreateParams::CapsuleCollider& params)

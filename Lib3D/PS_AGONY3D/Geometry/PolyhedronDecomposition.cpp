@@ -319,9 +319,9 @@ namespace PS_AGONY3D::PhysicsGeometry
 				}
 			}
 
-			for (const auto& side : { lower, upper })
+			for (const std::vector<Vec3>* side : { &lower, &upper })
 			{
-				std::optional<HullMesh> half = buildConvexHull(side);
+				std::optional<HullMesh> half = buildConvexHull(*side);
 				if (!half || !appendLimited(std::move(*half), pieces, depth + 1)) return false;
 			}
 			return true;
