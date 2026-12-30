@@ -26,7 +26,11 @@ void createThreadingBackend(const LaunchConfig& launchConfig)
                 break;
             }
 
+            #ifdef TRACY_ENABLE
             tracy::SetThreadName(threadName.c_str());
+            #elifdef DREAM_PROFILER_ENABLE
+            Dream::SetThreadName(threadName);
+            #endif
         };
 
     auto coreSet = launchConfig.ecores ? Ecstasy::Threading::CoreSet::All : Ecstasy::Threading::CoreSet::Performance;

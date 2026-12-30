@@ -28,6 +28,8 @@ void createThreadingBackend(const LaunchConfig& launchCfg)
 
             #ifdef TRACY_ENABLE
             tracy::SetThreadName(threadName.c_str());
+            #elifdef DREAM_PROFILER_ENABLE
+            Dream::SetThreadName(threadName);
             #endif
         };
 
