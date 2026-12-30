@@ -14,19 +14,52 @@ namespace PS_AGONY3D
 	constexpr uint32_t HULL_EDGE_CONTACT_TAG = 0x40000000u;
 
 	// Face of 'reference' with the largest separation from 'other'. Stops at the first separating one.
-	inline Real queryFaces(const HullView& reference, const HullView& other, uint32_t& faceOut)
+	// Faces that can't reach 'threshold' are skipped: if all are, the lowest Real is returned.
+	inline Real queryFaces(
+		const HullView& reference, const HullView& other, uint32_t& faceOut,
+		Real threshold = -std::numeric_limits<Real>::max()
+	)
 	{
-		Real maxSeparation = -std::numeric_limits<Real>::max();
-		faceOut = 0;
-		for (uint32_t i = 0; i < uint32_t(reference.planes.size()); i++)
+		// Inscribed spheres bound the separation of a face by dot(normal, centerOffset) - radiusSum.
+		const Vec3 centerOffset = other.center - reference.center;
+		const Real radiusSum = reference.innerRadius + other.innerRadius - INNER_RADIUS_MARGIN;
+		const uint32_t faceCount = uint32_t(reference.planes.size());
+
+		uint32_t seedFace = 0;
+		Real seedAlignment = -std::numeric_limits<Real>::max();
+		for (uint32_t i = 0; i < faceCount; i++)
 		{
-			const HullPlane& plane = reference.planes[i];
-			const Real separation = minProjection(other, plane.normal) - plane.offset;
-			if (separation > maxSeparation)
+			const Real alignment = glm::dot(reference.planes[i].normal, centerOffset);
+			if (alignment > seedAlignment)
 			{
-				maxSeparation = separation;
-				faceOut = i;
-				if (separation > Real(0)) break;
+				seedAlignment = alignment;
+				seedFace = i;
+			}
+		}
+
+		Real maxSeparation = -std::numeric_limits<Real>::max();
+		faceOut = seedFace;
+
+		const auto testFace = [&](uint32_t faceIndex)
+			{
+				const HullPlane& plane = reference.planes[faceIndex];
+				const Real upperBound = glm::dot(plane.normal, centerOffset) - radiusSum;
+				if (upperBound < std::fmax(maxSeparation, threshold)) return;
+
+				const Real separation = minProjection(other, plane.normal) - plane.offset;
+				if (separation > maxSeparation)
+				{
+					maxSeparation = separation;
+					faceOut = faceIndex;
+				}
+			};
+
+		testFace(seedFace);
+		for (uint32_t i = 0; i < faceCount && maxSeparation <= Real(0); i++)
+		{
+			if (i != seedFace)
+			{
+				testFace(i);
 			}
 		}
 		return maxSeparation;
@@ -48,30 +81,64 @@ namespace PS_AGONY3D
 		Vec3 arcNormal;
 		Vec3 point;
 		Vec3 direction;
+		uint32_t index;
 	};
 
-	// The origin must be inside A.
-	inline EdgeQuery queryEdges(const HullView& hullA, const HullView& hullB)
+	// True when some normal on the arc between 'normalA' and 'normalB' has dot(normal, centerOffset) >= bound.
+	inline bool isEdgeCandidate(const Vec3& normalA, const Vec3& normalB, const Vec3& centerOffset, Real bound) noexcept
 	{
+		const Real projectionA = glm::dot(normalA, centerOffset);
+		const Real projectionB = glm::dot(normalB, centerOffset);
+		const Real cosine = glm::dot(normalA, normalB);
+		const Real sineSquared = Real(1) - cosine * cosine;
+
+		// Squared length of 'centerOffset' projected on the arc plane, times 'sineSquared'.
+		const Real scaledSquaredLength = projectionA * projectionA + projectionB * projectionB
+			- Real(2) * projectionA * projectionB * cosine;
+
+		const bool isEndCandidate = std::fmax(projectionA, projectionB) >= bound;
+		const bool isInteriorCandidate =
+			(projectionA >= cosine * projectionB) & (projectionB >= cosine * projectionA)
+			& ((bound <= Real(0)) | (sineSquared < CULL_PARALLEL_SIN_SQUARED)
+				| (scaledSquaredLength >= bound * bound * sineSquared));
+
+		return isEndCandidate | isInteriorCandidate;
+	}
+
+	// Edge pairs that can't reach 'threshold' are skipped.
+	inline EdgeQuery queryEdges(
+		const HullView& hullA, const HullView& hullB,
+		Real threshold = -std::numeric_limits<Real>::max()
+	)
+	{
+		const Vec3 centerOffset = hullB.center - hullA.center;
+		const Real bound = threshold + hullA.innerRadius + hullB.innerRadius - INNER_RADIUS_MARGIN;
+
 		static thread_local std::vector<HullEdgeData> edgesB;
 		const uint32_t edgeCountB = uint32_t(hullB.edges.size());
 		edgesB.resize(edgeCountB);
+		uint32_t candidateCountB = 0;
 		for (uint32_t j = 0; j < edgeCountB; j++)
 		{
 			const HullEdge edge = hullB.edges[j];
+			if (!isEdgeCandidate(hullB.planes[edge.faceA].normal, hullB.planes[edge.faceB].normal, -centerOffset, bound)) continue;
+
 			const Vec3 negatedNormalA = -hullB.planes[edge.faceA].normal;
 			const Vec3 negatedNormalB = -hullB.planes[edge.faceB].normal;
 			const Vec3 point = hullB.vertices[edge.vertexA];
-			edgesB[j] = {
+			edgesB[candidateCountB++] = {
 				negatedNormalA,
 				negatedNormalB,
 				glm::cross(negatedNormalB, negatedNormalA),
 				point,
-				hullB.vertices[edge.vertexB] - point
+				hullB.vertices[edge.vertexB] - point,
+				j
 			};
 		}
 
 		EdgeQuery result;
+		if (candidateCountB == 0) return result;
+
 		bool found = false;
 		Real bestSignedSquare = 0; // Separation times its absolute value.
 		Real bestSquaredLength = 1;
@@ -83,11 +150,13 @@ namespace PS_AGONY3D
 			const HullEdge edgeA = hullA.edges[i];
 			const Vec3 normalA = hullA.planes[edgeA.faceA].normal;
 			const Vec3 normalB = hullA.planes[edgeA.faceB].normal;
+			if (!isEdgeCandidate(normalA, normalB, centerOffset, bound)) continue;
+
 			const Vec3 arcNormal = glm::cross(normalB, normalA);
 			const Vec3 pointA = hullA.vertices[edgeA.vertexA];
 			const Vec3 directionA = hullA.vertices[edgeA.vertexB] - pointA;
 
-			for (uint32_t j = 0; j < edgeCountB; j++)
+			for (uint32_t j = 0; j < candidateCountB; j++)
 			{
 				const HullEdgeData& edgeB = edgesB[j];
 
@@ -104,7 +173,7 @@ namespace PS_AGONY3D
 				const Real squaredLength = glm::dot(axis, axis);
 				if (squaredLength < ZERO_DIVISION_BOUNDARY_SQUARED) continue;
 
-				if (glm::dot(axis, pointA) < Real(0)) axis = -axis;
+				if (glm::dot(axis, pointA - hullA.center) < Real(0)) axis = -axis;
 
 				const Real projection = glm::dot(axis, edgeB.point - pointA);
 				const Real signedSquare = projection * std::fabs(projection);
@@ -116,7 +185,7 @@ namespace PS_AGONY3D
 				bestProjection = projection;
 				bestAxis = axis;
 				result.edgeA = i;
-				result.edgeB = j;
+				result.edgeB = edgeB.index;
 
 				if (projection > Real(0)) break;
 			}
@@ -144,11 +213,11 @@ namespace PS_AGONY3D
 	{
 		constexpr uint32_t FACE_CAPACITY = MAX_POLYHEDRON_FACE_VERTEX_COUNT;
 
-		const EdgeQuery edges = queryEdges(hullA, hullB);
-		if (edges.separation > Real(0)) return;
-
 		const bool refIsA = separationB <= separationA + SAT_EPSILON;
 		const Real faceSeparation = refIsA ? separationA : separationB;
+
+		const EdgeQuery edges = queryEdges(hullA, hullB, std::fmin(faceSeparation + SAT_EPSILON, Real(0)));
+		if (edges.separation > Real(0)) return;
 
 		// One has to beat the faces by SAT_EPSILON, so resting hulls keep a face manifold.
 		if (edges.separation > faceSeparation + SAT_EPSILON)
@@ -273,7 +342,7 @@ namespace PS_AGONY3D
 		if (separationA > Real(0)) return;
 
 		uint32_t faceB;
-		const Real separationB = queryFaces(hullB, hullA, faceB);
+		const Real separationB = queryFaces(hullB, hullA, faceB, std::fmin(separationA + SAT_EPSILON, Real(0)));
 		if (separationB > Real(0)) return;
 
 		collideQueriedHulls(

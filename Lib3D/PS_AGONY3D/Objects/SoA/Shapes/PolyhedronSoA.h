@@ -40,6 +40,8 @@ namespace PS_AGONY3D
 		std::span<const HullFace> faces;
 		std::span<const HullEdge> edges;
 		const uint8_t* faceIndices = nullptr;
+		Vec3 center{ 0 };
+		Real innerRadius = 0; // Sphere at 'center' inside the hull.
 	};
 
 	// Convex polyhedron local-space geometry. Single allocation laid out as

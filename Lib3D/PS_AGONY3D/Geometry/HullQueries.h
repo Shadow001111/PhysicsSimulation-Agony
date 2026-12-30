@@ -49,7 +49,9 @@ namespace PS_AGONY3D
 
 		HullView view() const noexcept
 		{
-			return { vertices, planes, FACES, EDGES, FACE_INDICES };
+			const Vec3& halfExtents = vertices[7];
+			const Real innerRadius = std::fmin(halfExtents.x, std::fmin(halfExtents.y, halfExtents.z));
+			return { vertices, planes, FACES, EDGES, FACE_INDICES, Vec3(0), innerRadius };
 		}
 	};
 
@@ -74,6 +76,7 @@ namespace PS_AGONY3D
 			hull = source;
 			hull.vertices = { vertices, source.vertices.size() };
 			hull.planes = { planes, source.planes.size() };
+			hull.center = position + rotation * source.center;
 		}
 	};
 

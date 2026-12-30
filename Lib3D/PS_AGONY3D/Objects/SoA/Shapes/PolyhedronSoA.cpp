@@ -1,6 +1,8 @@
 #include "PolyhedronSoA.h"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -74,6 +76,22 @@ namespace PS_AGONY3D
 			{ edges, edgeCount },
 			faceIndices
 		};
+
+		Vec3 hullCenter(0);
+		for (size_t i = 0; i < vertexCount; i++)
+		{
+			hullCenter += vertices[i];
+		}
+		hullCenter /= Real(vertexCount);
+
+		Real innerRadius = std::numeric_limits<Real>::max();
+		for (size_t i = 0; i < faceCount; i++)
+		{
+			innerRadius = std::fmin(innerRadius, planes[i].offset - glm::dot(planes[i].normal, hullCenter));
+		}
+
+		hull.center = hullCenter;
+		hull.innerRadius = innerRadius;
 	}
 
 	void PolyhedronGeometry::translate(const Vec3& offset) noexcept
@@ -83,6 +101,7 @@ namespace PS_AGONY3D
 
 		for (size_t i = 0; i < hull.vertices.size(); i++) vertices[i] += offset;
 		for (size_t i = 0; i < hull.planes.size(); i++) planes[i].offset += glm::dot(planes[i].normal, offset);
+		hull.center += offset;
 	}
 
 	void PolyhedronSoA::append(

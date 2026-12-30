@@ -8,6 +8,10 @@ namespace PS_AGONY3D
 	constexpr Real ZERO_DIVISION_BOUNDARY_SQUARED = 1e-8;
 	constexpr Real SAT_EPSILON = 1e-4;
 
+	// Inscribed sphere culling. Both only make it more conservative.
+	constexpr Real INNER_RADIUS_MARGIN = Real(1e-4);
+	constexpr Real CULL_PARALLEL_SIN_SQUARED = Real(1e-4);
+
 	// Fallback normal for coincident circle centers.
 	constexpr Vec3 DEFAULT_NORMAL = { 1, 0, 0 };
 
