@@ -2,6 +2,7 @@
 #include "PS_AGONY3D/Objects/AllObjectSoA.h"
 #include "PS_AGONY3D/Constraints/ConstraintStorage.h"
 
+#include <span>
 #include <vector>
 
 namespace PS_AGONY3D
@@ -39,6 +40,8 @@ namespace PS_AGONY3D
 		// Moves an appended collider and shape to its body's group. Returns the new collider index.
 		DenseIndex placeNewCollider(DenseIndex colliderIndex);
 		void popBackShape(ColliderShapeType type);
+		// Rearranges dynamic bodies, colliders and shapes to follow 'colliderOrder'.
+		void reorderDynamicObjects(std::span<const DenseIndex> colliderOrder);
 	private:
 		// Swaps two bodies and re-points their colliders and constraints.
 		void swapBodies(DenseIndex indexA, DenseIndex indexB);

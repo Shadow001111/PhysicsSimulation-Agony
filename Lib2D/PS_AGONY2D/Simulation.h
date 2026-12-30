@@ -82,6 +82,9 @@ namespace PS_AGONY2D
 			// BVH.
 			bool adaptiveTreeRefit = true;
 			Real adaptiveTreeRebuildRatio = Real(1.5);
+
+			// Memory layout. Physics steps between spatial reorders of dynamic objects. 0 disables.
+			uint32_t spatialReorderInterval = 60;
 		};
 	private:
 		// Materials. Declared before sceneEditor, which references it.
@@ -122,6 +125,7 @@ namespace PS_AGONY2D
 
 		// Time.
 		Real simulationRunTimer = 0;
+		uint32_t stepsSinceSpatialReorder = 0;
 
 		// Debug data.
 		Real debugDataTimeAccumulator = 0;
@@ -269,6 +273,9 @@ namespace PS_AGONY2D
 
 		// Held bodies are modified by the holder every step, so they must be awake before integration.
 		void wakeHeldBodies();
+
+		// Periodically sorts dynamic objects in memory by the dynamic tree order.
+		void reorderDynamicObjects();
 
 		// Consume and clear sceneEditor.wokenBodies / sleptBodies.
 		// Saved contact data is restored on wake (warm starting) and stored on sleep.

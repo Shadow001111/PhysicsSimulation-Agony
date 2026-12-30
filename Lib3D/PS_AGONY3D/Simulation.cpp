@@ -279,6 +279,9 @@ namespace PS_AGONY3D
 		wakeHeldBodies();
 		setDataViewers();
 
+		// Must run while no dense indices are held by the step.
+		reorderDynamicObjects();
+
 		// Edits don't update collider poses, and continuous collision reads them before integration.
 		if (objectStorage.spatialDirty)
 		{
@@ -726,6 +729,36 @@ namespace PS_AGONY3D
 		params.ranges[size_t(BvhTreeType::Dynamic)] = objectStorage.colliders.range(BodyGroup::Dynamic);
 		params.ranges[size_t(BvhTreeType::Static)] = objectStorage.colliders.range(BodyGroup::Static);
 		params.ranges[size_t(BvhTreeType::Sleeping)] = objectStorage.colliders.range(BodyGroup::Sleeping);
+
+		broadPhaseCollisionDetector.updateTrees(params, scratchPool);
+	}
+
+	void Simulation::reorderDynamicObjects()
+	{
+		const uint32_t interval = simulationSettings.spatialReorderInterval;
+		if (interval == 0 || ++stepsSinceSpatialReorder < interval || objectStorage.spatialDirty)
+		{
+			return;
+		}
+
+		TRACY_SCOPE_N("Reorder dynamic objects");
+
+		const BvhTree& dynamicTree = *broadPhaseCollisionDetector.getTree(BvhTreeType::Dynamic);
+		const IndexRange dynamicColliders = objectStorage.colliders.range(BodyGroup::Dynamic);
+		if (dynamicTree.colliderCount() != dynamicColliders.end - dynamicColliders.begin)
+		{
+			return;
+		}
+
+		stepsSinceSpatialReorder = 0;
+		objectStorage.reorderDynamicObjects({ dynamicTree.colliderIndexData(), dynamicTree.colliderCount() });
+
+		// The tree stores collider indices, so it has to be rebuilt before anything queries it.
+		TreesUpdateParams params{};
+		params.types[size_t(BvhTreeType::Dynamic)] = TreeUpdate::Rebuild;
+		params.types[size_t(BvhTreeType::Static)] = TreeUpdate::None;
+		params.types[size_t(BvhTreeType::Sleeping)] = TreeUpdate::None;
+		params.ranges[size_t(BvhTreeType::Dynamic)] = dynamicColliders;
 
 		broadPhaseCollisionDetector.updateTrees(params, scratchPool);
 	}

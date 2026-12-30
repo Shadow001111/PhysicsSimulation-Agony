@@ -1,6 +1,8 @@
 #include "ObjectStorage.h"
 #include "ObjectHelpers.h"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace PS_AGONY2D
@@ -21,6 +23,52 @@ namespace PS_AGONY2D
 		}
 
 		constraintStorage.remapBodies(bodies, indexA, indexB);
+	}
+
+	void ObjectStorage::reorderDynamicObjects(std::span<const DenseIndex> colliderOrder)
+	{
+		// Bodies follow the first appearance of their colliders.
+		const DenseIndex firstBodyIndex = static_cast<DenseIndex>(bodies.range(BodyGroup::Dynamic).begin);
+		DenseIndex nextBodyIndex = firstBodyIndex;
+		for (const DenseIndex colliderIndex : colliderOrder)
+		{
+			const DenseIndex bodyIndex = colliders.bodyIndex[colliderIndex];
+			if (bodyIndex >= nextBodyIndex)
+			{
+				swapBodies(nextBodyIndex++, bodyIndex);
+			}
+		}
+
+		// Colliders follow their bodies, so colliders of one body are adjacent.
+		const DenseIndex firstColliderIndex = static_cast<DenseIndex>(colliders.range(BodyGroup::Dynamic).begin);
+		DenseIndex nextColliderIndex = firstColliderIndex;
+		for (DenseIndex bodyIndex = firstBodyIndex; bodyIndex < nextBodyIndex; bodyIndex++)
+		{
+			const auto& bodyColliders = bodies.colliderIndices[bodyIndex];
+			while (true)
+			{
+				const auto unplaced = std::find_if(bodyColliders.begin(), bodyColliders.end(),
+					[nextColliderIndex](DenseIndex colliderIndex) { return colliderIndex >= nextColliderIndex; });
+				if (unplaced == bodyColliders.end())
+				{
+					break;
+				}
+				swapColliders(nextColliderIndex++, *unplaced);
+			}
+		}
+
+		// Shapes follow their colliders within each shape type.
+		std::array<DenseIndex, size_t(ColliderShapeType::COUNT)> nextShapeIndex{};
+		nextShapeIndex[size_t(ColliderShapeType::Circle)] = static_cast<DenseIndex>(circles.range(BodyGroup::Dynamic).begin);
+		nextShapeIndex[size_t(ColliderShapeType::Box)] = static_cast<DenseIndex>(boxes.range(BodyGroup::Dynamic).begin);
+		nextShapeIndex[size_t(ColliderShapeType::Polygon)] = static_cast<DenseIndex>(polygons.range(BodyGroup::Dynamic).begin);
+		nextShapeIndex[size_t(ColliderShapeType::Capsule)] = static_cast<DenseIndex>(capsules.range(BodyGroup::Dynamic).begin);
+
+		for (DenseIndex colliderIndex = firstColliderIndex; colliderIndex < nextColliderIndex; colliderIndex++)
+		{
+			const ColliderShapeType type = ColliderShapeType(colliders.shapeType[colliderIndex]);
+			swapShapes(type, nextShapeIndex[size_t(type)]++, colliders.shapeIndex[colliderIndex]);
+		}
 	}
 
 	DenseIndex ObjectStorage::moveBodyToGroup(DenseIndex bodyIndex, BodyGroup target)
