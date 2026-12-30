@@ -533,22 +533,9 @@ namespace PS_AGONY3D
 			return;
 		}
 
-		const uint32_t positionSolvingStartTick = static_cast<uint32_t>(waveCount) * velocityIterations;
+		const uint32_t warmStartingEndTick = static_cast<uint32_t>(waveCount);
+		const uint32_t positionSolvingStartTick = warmStartingEndTick + static_cast<uint32_t>(waveCount) * velocityIterations;
 		const uint32_t totalTicks = positionSolvingStartTick + static_cast<uint32_t>(waveCount) * positionIterations;
-
-		runThreadedWaves(workerCount, waveCount, static_cast<uint32_t>(waveCount),
-			[&](size_t waveIndex, size_t workerIndex, uint32_t passTicket)
-			{
-				const size_t passGlobalIndex = waveIndex * workerCount + workerIndex;
-				const auto& passOffset = passOffsetsPtr[passGlobalIndex];
-				if (passOffset.size == 0)
-				{
-					return;
-				}
-
-				applyWarmStarting(passOffset);
-			}
-		);
 
 		runThreadedWaves(workerCount, waveCount, totalTicks,
 			[&](size_t waveIndex, size_t workerIndex, uint32_t passTicket)
@@ -557,12 +544,13 @@ namespace PS_AGONY3D
 				const auto& passOffset = passOffsetsPtr[passGlobalIndex];
 
 				// Get work from current wave and execute it. If empty, skip.
-				if (passOffset.size == 0)
-				{
-					[[unlikely]] return;
-				}
+				if (passOffset.size == 0) [[unlikely]] return;
 
-				if (passTicket >= positionSolvingStartTick)
+				if (passTicket < warmStartingEndTick)
+				{
+					applyWarmStarting(passOffset);
+				}
+				else if (passTicket >= positionSolvingStartTick)
 				{
 					solvePositionConstraints(passOffset);
 				}
