@@ -102,11 +102,17 @@ namespace PS_AGONY_COMMON
 			return slots[h.slot].index;
 		}
 
-		// Dense index -> handle. Index must be in range.
+		// Index must be in range.
 		Handle handleAtUnchecked(uint32_t dense) const noexcept
 		{
 			const uint32_t s = denseToSlot[dense];
 			return { s, slots[s].generation };
+		}
+
+		// Index must be in range.
+		uint32_t handleSlotAtUnchecked(uint32_t dense) const noexcept
+		{
+			return denseToSlot[dense];
 		}
 
 		size_t getMemoryUsage() const noexcept

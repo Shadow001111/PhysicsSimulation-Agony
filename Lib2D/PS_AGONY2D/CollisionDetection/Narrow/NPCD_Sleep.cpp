@@ -163,17 +163,7 @@ namespace PS_AGONY2D
 				continue;
 			}
 
-			for (uint32_t contact = 0; contact < current.contactCount; contact++)
-			{
-				for (uint32_t savedContact = 0; savedContact < saved.contactCount; savedContact++)
-				{
-					if (current.contactIds[contact] == saved.contactIds[savedContact])
-					{
-						current.persistentContactData[contact] = saved.persistentContactData[savedContact];
-						break;
-					}
-				}
-			}
+			current.matchConctats(saved);
 		}
 
 		// Not generated this frame (partner static, or broad phase skipped the pair): restore the whole manifold.

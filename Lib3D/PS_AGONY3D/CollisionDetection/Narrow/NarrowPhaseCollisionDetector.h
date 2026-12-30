@@ -9,7 +9,6 @@
 #include "Common/CollisionDetection/Narrow/ChunkData.h"
 
 #include <algorithm>
-#include <atomic>
 #include <array>
 #include <span>
 
@@ -74,6 +73,23 @@ namespace PS_AGONY3D
 			contactIds[1] = contactId2;
 			contactIds[2] = contactId3;
 			contactIds[3] = contactId4;
+		}
+
+		// Copies contact data if ids match.
+		inline void matchConctats(const CollisionData& from)
+		{
+			for (uint32_t i = 0; i < contactCount; i++)
+			{
+				const uint32_t iId = contactIds[i];
+				for (uint32_t j = 0; j < from.contactCount; j++)
+				{
+					const uint32_t jId = from.contactIds[j];
+					if (iId == jId)
+					{
+						persistentContactData[i] = from.persistentContactData[j];
+					}
+				}
+			}
 		}
 	};
 

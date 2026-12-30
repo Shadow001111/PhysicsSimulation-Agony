@@ -361,32 +361,25 @@ namespace PS_AGONY3D
 
 		// Group the pairs by shape types (stable counting sort).
 		{
-			TRACY_SCOPE_N("Partition");
+			const HandleTable& handles = *colliders.handles;
 
 			for (size_t i = 0; i < pairCount; i++)
 			{
 				auto [colliderIndexA, colliderIndexB] = pairs[i];
 
-				// Cast to u64 for indexing into matrix and for bitwise operations.
 				const uint64_t typeA = uint64_t(shapeTypePtr[colliderIndexA]);
 				const uint64_t typeB = uint64_t(shapeTypePtr[colliderIndexB]);
 
-				// Combine type and collider index into single number.
-				// Type will occupy higher bits, so it will matter more for comparison.
-				// Collider index will only matter if types are the same.
-				const uint64_t combinedA = (typeA << 32) | colliderIndexA;
-				const uint64_t combinedB = (typeB << 32) | colliderIndexB;
+				// Ordered by type, then by handle slot.
+				const uint64_t orderKeyA = (typeA << 32) | handles.handleSlotAtUnchecked(colliderIndexA);
+				const uint64_t orderKeyB = (typeB << 32) | handles.handleSlotAtUnchecked(colliderIndexB);
 
-				// Canonizes.
-				// If types are different, 'lower' gets smaller type and collider index with it.
-				// If types are same, 'lower' gets smaller collider index.
-				const uint64_t lower = std::min(combinedA, combinedB);
-				const uint64_t upper = std::max(combinedA, combinedB);
+				const size_t groupIndex = collisionFuncs.unsafeIndex(std::max(typeA, typeB), std::min(typeA, typeB));
 
-				const size_t groupIndex = collisionFuncs.unsafeIndex(upper >> 32, lower >> 32);
+				const uint32_t swapMask = 0u - uint32_t(orderKeyB < orderKeyA);
+				const uint32_t swapBits = (colliderIndexA ^ colliderIndexB) & swapMask;
 
-				// Cast to 32-bit throws higher bits away.
-				canonicalPairs[i] = { DenseIndex(lower), DenseIndex(upper) };
+				canonicalPairs[i] = { colliderIndexA ^ swapBits, colliderIndexB ^ swapBits };
 				groupIndices[i] = uint8_t(groupIndex);
 				groupOffsets[groupIndex]++;
 			}
@@ -486,33 +479,21 @@ namespace PS_AGONY3D
 				contactCache.prefetch(nextKey);
 			}
 
-			CollisionData& current = resultPtr[i];
 			const uint32_t previousIndex = contactCache.find(key);
 			if (previousIndex == ContactCache::NONE)
 			{
 				continue;
 			}
 
+			CollisionData& current = resultPtr[i];
 			const CollisionData& previous = previousPtr[previousIndex];
 			if (previous.colliderA != current.colliderA || previous.colliderB != current.colliderB)
 			{
 				continue;
 			}
-			const uint32_t previousContactCount = previous.contactCount;
 
 			// Match current contacts with previous frame contacts using contactIds.
-			for (uint32_t contact = 0; contact < current.contactCount; contact++)
-			{
-				const uint32_t contactId = current.contactIds[contact];
-				for (uint32_t previousContact = 0; previousContact < previousContactCount; previousContact++)
-				{
-					if (contactId == previous.contactIds[previousContact])
-					{
-						current.persistentContactData[contact] = previous.persistentContactData[previousContact];
-						break;
-					}
-				}
-			}
+			current.matchConctats(previous);
 		}
 	}
 }
