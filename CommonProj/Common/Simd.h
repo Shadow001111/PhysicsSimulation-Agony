@@ -35,6 +35,6 @@ namespace PS_AGONY_COMMON
 	// Builds a 4-lane vector in registers. 'a' goes to lane 0 (Simd::set loads in reverse order).
 	inline RealV4 makeReal4(Real a, Real b, Real c, Real d)
 	{
-		return Simd::set<Real, RealV4::bits>(d, c, b, a);
+		return Simd::set<RealV4>(d, c, b, a);
 	}
 }

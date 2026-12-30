@@ -54,7 +54,7 @@ namespace PS_AGONY2D
 		alignas(RealV::bytes) Real centerDeltaOnAxisBatch[4][RealV::lanes];
 
 		const RealV zero(Real(0));
-		const auto absMask = Simd::getAbsMask<RealV::ValueType, RealV::bits>();
+		const auto absMask = Simd::getAbsMask<RealV>();
 
 		const size_t pairCount = pairs.size();
 		for (size_t first = 0; first < pairCount; first += RealV::lanes)

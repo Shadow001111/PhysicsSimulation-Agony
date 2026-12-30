@@ -421,14 +421,14 @@ namespace PS_AGONY3D
 				uint32_t k = 0;
 				for (; k + RealV4::lanes <= nodeRange; k += RealV4::lanes)
 				{
-					const I32V4 colliderIndex = Simd::loadu<I32V4::ValueType, I32V4::bits>(reinterpret_cast<const int32_t*>(indicesPtr) + nodeStart + k);
+					const I32V4 colliderIndex = Simd::loadu<I32V4>(reinterpret_cast<const int32_t*>(indicesPtr) + nodeStart + k);
 
-					const RealV4 bodyMinX = Simd::gather<RealV4::ValueType, RealV4::bits, I32V4::bits>(bodyMinXPtr, colliderIndex);
-					const RealV4 bodyMaxX = Simd::gather<RealV4::ValueType, RealV4::bits, I32V4::bits>(bodyMaxXPtr, colliderIndex);
-					const RealV4 bodyMinY = Simd::gather<RealV4::ValueType, RealV4::bits, I32V4::bits>(bodyMinYPtr, colliderIndex);
-					const RealV4 bodyMaxY = Simd::gather<RealV4::ValueType, RealV4::bits, I32V4::bits>(bodyMaxYPtr, colliderIndex);
-					const RealV4 bodyMinZ = Simd::gather<RealV4::ValueType, RealV4::bits, I32V4::bits>(bodyMinZPtr, colliderIndex);
-					const RealV4 bodyMaxZ = Simd::gather<RealV4::ValueType, RealV4::bits, I32V4::bits>(bodyMaxZPtr, colliderIndex);
+					const RealV4 bodyMinX = Simd::gather<RealV4>(bodyMinXPtr, colliderIndex);
+					const RealV4 bodyMaxX = Simd::gather<RealV4>(bodyMaxXPtr, colliderIndex);
+					const RealV4 bodyMinY = Simd::gather<RealV4>(bodyMinYPtr, colliderIndex);
+					const RealV4 bodyMaxY = Simd::gather<RealV4>(bodyMaxYPtr, colliderIndex);
+					const RealV4 bodyMinZ = Simd::gather<RealV4>(bodyMinZPtr, colliderIndex);
+					const RealV4 bodyMaxZ = Simd::gather<RealV4>(bodyMaxZPtr, colliderIndex);
 
 					Simd::storeu(leafMinXPtr + k, bodyMinX);
 					Simd::storeu(leafMaxXPtr + k, bodyMaxX);

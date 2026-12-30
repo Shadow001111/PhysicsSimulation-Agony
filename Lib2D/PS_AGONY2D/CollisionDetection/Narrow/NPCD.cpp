@@ -122,10 +122,10 @@ namespace PS_AGONY2D
 			const Real* impulsePtr = reinterpret_cast<const Real*>(previous.persistentContactData.data());
 
 			// Load 4 impulses in single register.
-			const RealV4 impulses = Simd::loadu<RealV4::ValueType, RealV4::bits>(impulsePtr);
+			const RealV4 impulses = Simd::loadu<RealV4>(impulsePtr);
 
 			// Compare them to zero.
-			uint32_t impulseMask = Simd::movemask(impulses != Simd::fillLanesWithZero<RealV4::ValueType, RealV4::bits>());
+			uint32_t impulseMask = Simd::movemask(impulses != Simd::fillLanesWithZero<RealV4>());
 
 			// Trim.
 			impulseMask &= (1u << (2u * previous.contactCount)) - 1;

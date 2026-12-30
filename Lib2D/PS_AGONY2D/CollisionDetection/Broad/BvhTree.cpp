@@ -303,7 +303,7 @@ namespace PS_AGONY2D
 		PROFILE_SCOPE_N("Fit bvh nodes");
 
 		const auto minMaxBlendMask = Simd::simdToMask(Simd::as<RealV4>(
-			Simd::set<RealIntV4::ValueType, RealIntV4::bits>(-1, 0, -1, 0)
+			Simd::set<RealIntV4>(-1, 0, -1, 0)
 		));
 
 		const DenseIndex* ECSTASY_RESTRICT indicesPtr = colliderIndices.data();
@@ -349,8 +349,8 @@ namespace PS_AGONY2D
 				const BvhNode& left = nodes[node.leftChildIndex];
 				const BvhNode& right = nodes[node.leftChildIndex + 1];
 
-				const RealV4 leftV = Simd::loadu<RealV4::ValueType, RealV4::bits>(&left.minX);
-				const RealV4 rightV = Simd::loadu<RealV4::ValueType, RealV4::bits>(&right.minX);
+				const RealV4 leftV = Simd::loadu<RealV4>(&left.minX);
+				const RealV4 rightV = Simd::loadu<RealV4>(&right.minX);
 				const auto minV = Simd::min(leftV, rightV);
 				const auto maxV = Simd::max(leftV, rightV);
 				const auto result = Simd::blendv(minV, maxV, minMaxBlendMask);
@@ -380,12 +380,12 @@ namespace PS_AGONY2D
 				uint32_t k = 0;
 				for (; k + RealV4::lanes <= nodeRange; k += RealV4::lanes)
 				{
-					const I32V4 colliderIndex = Simd::loadu<I32V4::ValueType, I32V4::bits>(reinterpret_cast<const int32_t*>(indicesPtr) + nodeStart + k);
+					const I32V4 colliderIndex = Simd::loadu<I32V4>(reinterpret_cast<const int32_t*>(indicesPtr) + nodeStart + k);
 
-					const RealV4 bodyMinX = Simd::gather<RealV4::ValueType, RealV4::bits, I32V4::bits>(bodyMinXPtr, colliderIndex);
-					const RealV4 bodyMaxX = Simd::gather<RealV4::ValueType, RealV4::bits, I32V4::bits>(bodyMaxXPtr, colliderIndex);
-					const RealV4 bodyMinY = Simd::gather<RealV4::ValueType, RealV4::bits, I32V4::bits>(bodyMinYPtr, colliderIndex);
-					const RealV4 bodyMaxY = Simd::gather<RealV4::ValueType, RealV4::bits, I32V4::bits>(bodyMaxYPtr, colliderIndex);
+					const RealV4 bodyMinX = Simd::gather<RealV4>(bodyMinXPtr, colliderIndex);
+					const RealV4 bodyMaxX = Simd::gather<RealV4>(bodyMaxXPtr, colliderIndex);
+					const RealV4 bodyMinY = Simd::gather<RealV4>(bodyMinYPtr, colliderIndex);
+					const RealV4 bodyMaxY = Simd::gather<RealV4>(bodyMaxYPtr, colliderIndex);
 
 					Simd::storeu(leafMinXPtr + k, bodyMinX);
 					Simd::storeu(leafMaxXPtr + k, bodyMaxX);
