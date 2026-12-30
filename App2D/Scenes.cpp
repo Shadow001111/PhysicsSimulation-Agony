@@ -10,6 +10,7 @@
 #include "Scenes/NonOverlappingCircles.h"
 #include "Scenes/ConstraintHell.h"
 #include "Scenes/ProfilingWorld.h"
+#include "Scenes/CacheLayoutWorld.h"
 
 void loadScene(PS_AGONY2D::SimulationAPIs simulation, int scene)
 {
@@ -65,5 +66,9 @@ void loadScene(PS_AGONY2D::SimulationAPIs simulation, int scene)
     else if (scene == 9)
     {
         Scenes::load_ProfilingWorld(simulation, randomGenerator, {});
+    }
+    else if (scene == 10)
+    {
+        Scenes::load_CacheLayoutWorld(simulation, randomGenerator, {}, 2500, false);
     }
 }
