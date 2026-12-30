@@ -149,7 +149,7 @@ namespace PS_AGONY3D
 			workerCount = std::min<size_t>({ availableThreadCount, neededWorkerCount, executionPolicy.maxWorkerCount });
 		}
 
-		if (workerCount >= 1)
+		if (workerCount > 1)
 		{
 			queryPairsThreaded(scratchPool, workerCount, outPairs);
 		}
