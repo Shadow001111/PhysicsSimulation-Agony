@@ -3,6 +3,7 @@
 #include "Threading.h"
 
 #include "Common/Profiling/Profiler.h"
+#include "Common/Video/VideoRecorder.h"
 
 #include "Render/DebugRenderer.h"
 
@@ -117,6 +118,7 @@ static void renderFrame(
     PS_AGONY_RENDER::RenderOptions& renderOptions,
     const DebugData& debugData,
     PS_AGONY3D::MemoryUsageTracking& memoryTracking,
+    PS_AGONY_COMMON::Video::VideoRecorder& videoRecorder,
     double deltaTime
 )
 {
@@ -149,6 +151,7 @@ static void renderFrame(
     memoryTracking.finalize();
     renderGUI(simulation, renderers, renderOptions, debugData, memoryTracking);
     mode.drawUI(simulation);
+    videoRecorder.drawUI();
 
     // Render simulation to FBO.
     renderOptions.bodies.interpolation = deltaTime < simulation.getSimulationSettings().clockSettings.updateInterval;
@@ -165,9 +168,13 @@ static void renderFrame(
     // Unbind offscreen FBO containing integer attachment before rendering UI.
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
+    videoRecorder.captureScene(window.getWidth(), window.getHeight());
+
     // Render ImGui draw data to default backbuffer
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+    videoRecorder.captureInterface(window.getWidth(), window.getHeight());
 
     // Rebind offscreen FBO for next frame initialization.
     framebuffer.bind();
@@ -184,7 +191,7 @@ int runApp(const LaunchConfig& launchConfig, AppMode& mode, const char* title)
         .height = 1080,//.height = 900,
         .title = title,
         .nativeFullscreen = false,
-        .bolderlessFullscreen = true,
+        .bolderlessFullscreen = false,
         .resizable = true,
         .vsync = true,
         .openglDebug = true,
@@ -225,6 +232,9 @@ int runApp(const LaunchConfig& launchConfig, AppMode& mode, const char* title)
     {
         return 1;
     }
+
+    PS_AGONY_COMMON::Video::VideoRecorder videoRecorder;
+    videoRecorder.registerSettings();
 
     // Setup threading backend.
     createThreadingBackend(launchConfig);
@@ -317,7 +327,7 @@ int runApp(const LaunchConfig& launchConfig, AppMode& mode, const char* title)
         }
         else if (framebuffer.isComplete()) [[likely]]
         {
-            renderFrame(window, framebuffer, simulation, camera, renderers, overlay, mode, renderOptions, debugData, memoryTracking, deltaTime);
+            renderFrame(window, framebuffer, simulation, camera, renderers, overlay, mode, renderOptions, debugData, memoryTracking, videoRecorder, deltaTime);
         }
         else [[unlikely]]
         {

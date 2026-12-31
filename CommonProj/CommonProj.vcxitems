@@ -67,6 +67,10 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\GroupRanges.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\Material.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\Ptr.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Video\FfmpegEncoder.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Video\RecorderSettings.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Video\SaveDialog.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Video\VideoRecorder.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\CmdParser.cpp" />
@@ -82,5 +86,9 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Solving\SolvingPlanner.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Solving\WaveRunner.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Threading.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Video\FfmpegEncoder.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Video\RecorderPanel.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Video\SaveDialog.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Video\VideoRecorder.cpp" />
   </ItemGroup>
 </Project>

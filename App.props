@@ -13,7 +13,8 @@
       <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PreBuildEvent>
-      <Command>taskkill /f /fi "imagename eq $(TargetFileName)"</Command>
+      <Command>taskkill /f /fi "imagename eq $(TargetFileName)"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)CommonProj\Common\Video\FetchFfmpeg.ps1" -OutputDirectory "$(OutDir)."</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>if exist "$(ProjectDir)res" xcopy "$(ProjectDir)res" "$(TargetDir)res" /E /I /Y</Command>

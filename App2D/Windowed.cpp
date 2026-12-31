@@ -4,6 +4,7 @@
 #include "Threading.h"
 
 #include "Common/Profiling/Profiler.h"
+#include "Common/Video/VideoRecorder.h"
 
 #include "Editor/Editor.h"
 #include "Render/DebugRenderer.h"
@@ -110,6 +111,7 @@ static void renderFrame(
     PS_AGONY_RENDER::RenderOptions& renderOptions,
     const DebugData& debugData,
     PS_AGONY2D::MemoryUsageTracking& memoryTracking,
+    PS_AGONY_COMMON::Video::VideoRecorder& videoRecorder,
     double deltaTime
 )
 {
@@ -131,6 +133,7 @@ static void renderFrame(
     memoryTracking.finalize();
     renderGUI(simulation, renderers, renderOptions, debugData, memoryTracking);
     editor.drawUI(simulation);
+    videoRecorder.drawUI();
 
     // Render simulation to FBO.
     renderOptions.bodies.interpolation = deltaTime < simulation.getSimulationSettings().clockSettings.updateInterval;
@@ -147,9 +150,13 @@ static void renderFrame(
     // Unbind offscreen FBO containing integer attachment before rendering UI.
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
+    videoRecorder.captureScene(wnd.getWidth(), wnd.getHeight());
+
     // Render ImGui draw data to default backbuffer
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+    videoRecorder.captureInterface(wnd.getWidth(), wnd.getHeight());
 
     // Rebind offscreen FBO for next frame initialization.
     framebuffer.bind();
@@ -191,6 +198,9 @@ int runWindowed(const LaunchConfig& launchCfg)
     // Create framebuffer.
     Ecstasy::OpenGL::FrameBuffer framebuffer;
     if (!createFramebuffer(wnd, framebuffer)) return 1;
+
+    PS_AGONY_COMMON::Video::VideoRecorder videoRecorder;
+    videoRecorder.registerSettings();
 
     // Setup threading backend.
     createThreadingBackend(launchCfg);
@@ -279,7 +289,7 @@ int runWindowed(const LaunchConfig& launchCfg)
         }
         else if (framebuffer.isComplete()) [[likely]]
         {
-            renderFrame(wnd, framebuffer, simulation, camera, renderers, overlay, editor, renderOptions, debugData, memoryTracking, deltaTime);
+            renderFrame(wnd, framebuffer, simulation, camera, renderers, overlay, editor, renderOptions, debugData, memoryTracking, videoRecorder, deltaTime);
         }
         else [[unlikely]]
         {
