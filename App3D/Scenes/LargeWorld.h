@@ -22,7 +22,7 @@ namespace Scenes
         updaters.create<PS_AGONY3D::AccelerationUpdater>(PS_AGONY3D::UpdaterPhase::Acceleration, 0, PS_AGONY3D::Vec3(0.0f, -9.81f, 0.0f));
 
         constexpr int terrainCellsPerSide = 5;
-        constexpr float terrainCellWidth = 16.0f;
+        constexpr float terrainCellWidth = 8.0f;
         constexpr float worldWidth = terrainCellsPerSide * terrainCellWidth;
         constexpr float wallThickness = 5.0f;
         constexpr float wallHeight = 40.0f;

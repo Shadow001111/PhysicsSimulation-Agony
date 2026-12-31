@@ -180,11 +180,11 @@ int runApp(const LaunchConfig& launchConfig, AppMode& mode, const char* title)
 {
     // Window.
     Ecstasy::Graphics::WindowManager window({
-        .width = 1600,
-        .height = 900,
+        .width = 1920,//.width = 1600,
+        .height = 1080,//.height = 900,
         .title = title,
         .nativeFullscreen = false,
-        .bolderlessFullscreen = false,
+        .bolderlessFullscreen = true,
         .resizable = true,
         .vsync = true,
         .openglDebug = true,
@@ -231,7 +231,7 @@ int runApp(const LaunchConfig& launchConfig, AppMode& mode, const char* title)
 
     // Simulation.
     PS_AGONY3D::Simulation simulation{};
-    //simulation.getSimulationSettings().clockSettings.updateInterval = 1.0 / 40.0;
+    simulation.getSimulationSettings().clockSettings.updateInterval = 1.0 / 120.0;
 
     // Renderers.
     PS_AGONY_RENDER::ShapeRenderer shapeRenderer;

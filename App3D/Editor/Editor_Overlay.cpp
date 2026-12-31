@@ -5,6 +5,7 @@ namespace PS_AGONY_EDITOR
 	// Collider outlines and the center of mass of every selected body.
 	void Editor::drawSelectionOverlay(Simulation& simulation, ImDrawList* drawList)
 	{
+		return;
 		const Real pixelsAtUnitDistance = static_cast<Real>(ImGui::GetIO().DisplaySize.y) * Real(0.5) / viewCamera.getHalfExtentsAtUnitDistance().y;
 		const Vec3 forward = viewCamera.getForward();
 
