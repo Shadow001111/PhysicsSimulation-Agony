@@ -197,7 +197,7 @@ namespace PS_AGONY_EDITOR
 		}
 	}
 
-	void Editor::renderPreview(PS_AGONY_RENDER::SimulationRenderer& renderer)
+	void Editor::renderPreview(PS_AGONY_RENDER::DebugOverlay& overlay)
 	{
 		if (tool != Tool::Create || !isGhostVisible)
 		{
@@ -205,10 +205,10 @@ namespace PS_AGONY_EDITOR
 		}
 		switch (createShape)
 		{
-		case CreateShape::Sphere: renderer.renderObjectPreview(sphereParams); break;
-		case CreateShape::Box: renderer.renderObjectPreview(boxParams); break;
-		case CreateShape::Polyhedron: renderer.renderObjectPreview(polyhedronParams); break;
-		case CreateShape::Capsule: renderer.renderObjectPreview(capsuleParams); break;
+		case CreateShape::Sphere: overlay.renderObjectPreview(sphereParams); break;
+		case CreateShape::Box: overlay.renderObjectPreview(boxParams); break;
+		case CreateShape::Polyhedron: overlay.renderObjectPreview(polyhedronParams); break;
+		case CreateShape::Capsule: overlay.renderObjectPreview(capsuleParams); break;
 		}
 	}
 

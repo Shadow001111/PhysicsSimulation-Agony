@@ -1,11 +1,10 @@
-#include "SimulationRenderer.h"
-#include "SimulationRenderer_Internal.h"
-
-#include "PS_AGONY2D/Simulation.h"
+#include "DebugOverlay.h"
+#include "RenderInternal.h"
 
 #include "Common/Profiling/Profiler.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <utility>
 
 namespace PS_AGONY_RENDER
@@ -15,70 +14,35 @@ namespace PS_AGONY_RENDER
 		constexpr uint32_t previewColor = 0x00FF00;
 	}
 
-	void SimulationRenderer::init()
+	void DebugOverlay::render(const FrameContext& frame)
 	{
-		shapeRenderer.init();
-	}
+		PROFILE_SCOPE_N("Render debug overlay");
 
-	void SimulationRenderer::updateViewProjectionMatrix()
-	{
-		viewProjectionMatrix = camera.getProjectionMatrix() * camera.getViewMatrix();
-	}
-
-	void SimulationRenderer::renderSimulation(
-		const Simulation& simulation,
-		Real simRenderAlpha,
-		const AABB& cameraAABB,
-		const RenderOptions& renderOptions,
-		GLuint idTextureID
-	)
-	{
-		PROFILE_SCOPE_N("Render simulation");
+		const Simulation& simulation = frame.simulation;
+		const RenderOptions& renderOptions = frame.options;
 
 		bodies = simulation.objects().getBodies();
 		colliders = simulation.objects().getColliders();
-		circles = simulation.objects().getCircles();
-		boxes = simulation.objects().getBoxes();
-		capsules = simulation.objects().getCapsules();
-		polygons = simulation.objects().getPolygons();
 
-		updateViewProjectionMatrix();
+		viewProjectionMatrix = frame.camera.getProjectionMatrix() * frame.camera.getViewMatrix();
 
-		const BodyTransformContext transformContext = BodyTransformContext::make(bodies, simRenderAlpha, renderOptions.bodies.interpolation);
+		const BodyTransformContext transformContext = BodyTransformContext::make(bodies, frame.interpolationAlpha, renderOptions.bodies.interpolation);
+		const AABB cameraAABB = getCameraBounds(frame.camera);
 
-		queryCollidersForRender(simulation, cameraAABB);
-
-		GroupColors groupColors;
-		for (size_t g = 0; g < FoundColliders::groupCount; g++)
+		visibleColliders.clear();
+		if (renderOptions.colliders.aabbs || renderOptions.colliders.minExtent
+			|| renderOptions.colliders.maxExtent || renderOptions.bodies.boundRadius)
 		{
-			groupColors[g] = packColor(renderOptions.bodies.groupColors[g]);
+			queryVisibleColliders(simulation, cameraAABB);
 		}
 
-		if (renderOptions.bodies.quietMask)
-		{
-			simulation.getQuietMask(quietMask);
-			dynamicBodyBegin = simulation.objects().getBodyRange(BodyGroup::Dynamic).begin;
-			quietColor = packColor(renderOptions.bodies.quietColor);
-		}
-		else
-		{
-			quietMask.clear();
-		}
-
-		renderColliders(transformContext, groupColors);
-
-		// Color-only from here: avoids a feedback loop when sampling the id texture.
+		// The id attachment cannot be blended or overwritten by overlays.
 		glDrawBuffers(1, &RenderAttachments::COLOR_DRAW_BUFFER);
 
-		if (renderOptions.colliders.outline)
-		{
-			shapeRenderer.renderOutlines(idTextureID, renderOptions.colliders.outlineColor);
-		}
-
 		ConstraintGroupColors constraintColors;
-		for (size_t g = 0; g < constraintColors.size(); g++)
+		for (size_t group = 0; group < constraintColors.size(); group++)
 		{
-			constraintColors[g] = packColor(renderOptions.constraints.groupColors[g]);
+			constraintColors[group] = packColor(renderOptions.constraints.groupColors[group]);
 		}
 		renderConstraints(
 			simulation,
@@ -90,33 +54,25 @@ namespace PS_AGONY_RENDER
 
 		if (renderOptions.colliders.aabbs)
 		{
-			renderColliderAABBs(foundColliders.raw);
+			renderColliderAABBs(visibleColliders);
 		}
 		if (renderOptions.colliders.minExtent)
 		{
-			renderColliderExtents(foundColliders.raw, renderOptions.colliders.minExtentColor, colliders.minExtent, transformContext);
+			renderColliderExtents(visibleColliders, renderOptions.colliders.minExtentColor, colliders.minExtent, transformContext);
 		}
 		if (renderOptions.colliders.maxExtent)
 		{
-			renderColliderExtents(foundColliders.raw, renderOptions.colliders.maxExtentColor, colliders.maxExtent, transformContext);
+			renderColliderExtents(visibleColliders, renderOptions.colliders.maxExtentColor, colliders.maxExtent, transformContext);
 		}
 
 		if (renderOptions.bodies.boundRadius)
 		{
-			// Get body indices.
-			const DenseIndex* ECSTASY_RESTRICT ownerPtr = colliders.bodyIndex;
-
-			const size_t colliderCount = foundColliders.raw.size();
-
 			foundBodies.clear();
-			foundBodies.resize(colliderCount);
-			for (size_t i = 0; i < colliderCount; i++)
+			for (const DenseIndex colliderIndex : visibleColliders)
 			{
-				DenseIndex colliderIndex = foundColliders.raw[i];
-				foundBodies[i] = ownerPtr[colliderIndex];
+				foundBodies.push_back(colliders.bodyIndex[colliderIndex]);
 			}
 
-			// Dedupe.
 			std::sort(foundBodies.begin(), foundBodies.end());
 			foundBodies.erase(std::unique(foundBodies.begin(), foundBodies.end()), foundBodies.end());
 
@@ -131,7 +87,20 @@ namespace PS_AGONY_RENDER
 		}
 	}
 
-	void SimulationRenderer::renderBroadPhaseAABBs(const Simulation& simulation, const AABB& cameraAABB, const RenderOptions::BroadPhaseAABBs& options)
+	void DebugOverlay::queryVisibleColliders(const Simulation& simulation, const AABB& cameraAABB)
+	{
+		PROFILE_SCOPE_N("Find colliders for overlay");
+
+		const auto& collisionDetector = simulation.getBroadPhaseCollisionDetector();
+		const PS_AGONY2D::BroadPhaseInternal::AABBQuery query(cameraAABB);
+
+		for (const BvhTreeTypeFlag tree : { BvhTreeTypeFlag::Dynamic, BvhTreeTypeFlag::Static, BvhTreeTypeFlag::Sleeping })
+		{
+			collisionDetector.queryCollidersInShape(query, tree, visibleColliders);
+		}
+	}
+
+	void DebugOverlay::renderBroadPhaseAABBs(const Simulation& simulation, const AABB& cameraAABB, const RenderOptions::BroadPhaseAABBs& options)
 	{
 		PROFILE_SCOPE_N("Broad phase leaf AABBs");
 
@@ -154,11 +123,9 @@ namespace PS_AGONY_RENDER
 		}
 	}
 
-	const char* SimulationRenderer::renderObjectPreview(const void* params, ColliderShapeType type)
+	const char* DebugOverlay::renderObjectPreview(const void* params, ColliderShapeType type)
 	{
 		if (params == nullptr) return nullptr;
-
-		updateViewProjectionMatrix();
 
 		if (type == ColliderShapeType::Circle)
 		{
@@ -261,91 +228,21 @@ namespace PS_AGONY_RENDER
 		return nullptr;
 	}
 
-	void SimulationRenderer::FoundColliders::build(const ColliderSoAViewer& colliders)
-	{
-		const size_t n = raw.size();
-		shapes.resize(n);
-		sorted.resize(n);
-		offsets.fill(0);
-
-		// Count per bin and cache shape.
-		for (size_t g = 0; g < groupCount; g++)
-		{
-			for (size_t i = groupBegin[g]; i < groupBegin[g + 1]; i++)
-			{
-				const size_t shape = size_t(colliders.shapeType[raw[i]]);
-				shapes[i] = static_cast<uint8_t>(shape);
-				offsets[shape * groupCount + g + 1]++;
-			}
-		}
-
-		for (size_t b = 0; b < binCount; b++)
-		{
-			offsets[b + 1] += offsets[b];
-		}
-
-		// Scatter.
-		std::array<uint32_t, binCount> cursor;
-		std::copy_n(offsets.begin(), binCount, cursor.begin());
-
-		for (size_t g = 0; g < groupCount; g++)
-		{
-			for (size_t i = groupBegin[g]; i < groupBegin[g + 1]; i++)
-			{
-				sorted[cursor[size_t(shapes[i]) * groupCount + g]++] = raw[i];
-			}
-		}
-	}
-
-	void SimulationRenderer::queryCollidersForRender(const Simulation& simulation, const AABB& cameraAABB)
-	{
-		{
-			PROFILE_SCOPE_N("Find colliders for render");
-
-			const auto& collisionDetector = simulation.getBroadPhaseCollisionDetector();
-			const PS_AGONY2D::BroadPhaseInternal::AABBQuery query(cameraAABB);
-
-			BvhTreeTypeFlag groupTree[FoundColliders::groupCount];
-			groupTree[size_t(BodyGroup::Dynamic)] = BvhTreeTypeFlag::Dynamic;
-			groupTree[size_t(BodyGroup::Static)] = BvhTreeTypeFlag::Static;
-			groupTree[size_t(BodyGroup::Sleeping)] = BvhTreeTypeFlag::Sleeping;
-
-			foundColliders.raw.clear();
-			for (size_t g = 0; g < FoundColliders::groupCount; g++)
-			{
-				foundColliders.groupBegin[g] = static_cast<uint32_t>(foundColliders.raw.size());
-				collisionDetector.queryCollidersInShape(query, groupTree[g], foundColliders.raw);
-			}
-			foundColliders.groupBegin[FoundColliders::groupCount] = static_cast<uint32_t>(foundColliders.raw.size());
-		}
-
-		foundColliders.build(colliders);
-	}
-
-	size_t SimulationRenderer::getMemoryUsage() const noexcept
+	size_t DebugOverlay::getMemoryUsage() const noexcept
 	{
 		size_t total = 0;
 
-		total += getVectorMemoryUsage(foundColliders.raw);
-		total += getVectorMemoryUsage(foundColliders.sorted);
-		total += getVectorMemoryUsage(foundColliders.shapes);
-
+		total += getVectorMemoryUsage(visibleColliders);
+		total += getVectorMemoryUsage(foundBodies);
 		total += getVectorMemoryUsage(queriedAABBs);
-		total += getVectorMemoryUsage(quietMask);
-
-		total += getVectorMemoryUsage(circleInstanceData);
 		total += getVectorMemoryUsage(simplePointInstanceData);
-		total += getVectorMemoryUsage(boxInstanceData);
-
-		total += getVectorMemoryUsage(polygonVertexData);
-		total += getVectorMemoryUsage(polygonInstanceData);
-		total += getVectorMemoryUsage(polygonDrawCommands);
-
 		total += getVectorMemoryUsage(aabbInstanceData);
 		total += getVectorMemoryUsage(lineVertexData);
 		total += getVectorMemoryUsage(constraintIconData);
 		total += getVectorMemoryUsage(hollowCircleData);
-
+		total += getVectorMemoryUsage(circleInstanceData);
+		total += getVectorMemoryUsage(boxInstanceData);
+		total += getVectorMemoryUsage(polygonInstanceData);
 		total += getVectorMemoryUsage(polygonPreviewCache.sourceVertices);
 		total += getVectorMemoryUsage(polygonPreviewCache.vertices);
 		total += getVectorMemoryUsage(polygonPreviewCache.commands);

@@ -6,6 +6,7 @@
 #include "Common/Profiling/Profiler.h"
 
 #include "Editor/Editor.h"
+#include "Render/DebugRenderer.h"
 
 #include "Ecstasy/Graphics/WindowManager.h"
 
@@ -111,7 +112,9 @@ static void renderFrame(
     Ecstasy::Graphics::WindowManager& window,
     Ecstasy::OpenGL::FrameBuffer& framebuffer,
     PS_AGONY3D::Simulation& simulation,
-    PS_AGONY_RENDER::SimulationRenderer& simulationRenderer,
+    PS_AGONY3D::Camera3D& camera,
+    PS_AGONY_RENDER::RendererList& renderers,
+    PS_AGONY_RENDER::DebugOverlay& overlay,
     PS_AGONY_EDITOR::Editor& editor,
     PS_AGONY_RENDER::RenderOptions& renderOptions,
     const DebugData& debugData,
@@ -119,6 +122,8 @@ static void renderFrame(
     double deltaTime
 )
 {
+    renderers.applyRequests();
+
     framebuffer.setDrawBuffers({ "color", "id" });
 
     glDisable(GL_BLEND);
@@ -144,15 +149,17 @@ static void renderFrame(
 
     // Build GUI window commands.
     memoryTracking.finalize();
-    renderGUI(simulation, simulationRenderer, renderOptions, debugData, memoryTracking);
-    editor.drawUI(simulation, simulationRenderer);
+    renderGUI(simulation, renderers, renderOptions, debugData, memoryTracking);
+    editor.drawUI(simulation);
 
     // Render simulation to FBO.
     renderOptions.bodies.interpolation = deltaTime < simulation.getSimulationSettings().clockSettings.updateInterval;
     const GLuint idTex = framebuffer.getTexture("id").value()->getID();
-    simulationRenderer.renderSimulation(simulation, simulation.getRenderAlpha(), renderOptions, idTex);
+    const PS_AGONY_RENDER::FrameContext frame{ simulation, camera, renderOptions, static_cast<PS_AGONY3D::Real>(simulation.getRenderAlpha()), idTex };
+    renderers.getActive().render(frame);
+    overlay.render(frame);
 
-    editor.renderPreview(simulationRenderer);
+    editor.renderPreview(overlay);
 
     // Blit scene color attachment.
     framebuffer.blitToDefaultFramebuffer(window.getWidth(), window.getHeight());
@@ -232,11 +239,17 @@ int runWindowed(const LaunchConfig& launchConfig)
 
     loadScene(simulation.apis(), PICKED_SCENE);
 
-    // Simulation renderer.
-    PS_AGONY_RENDER::SimulationRenderer simulationRenderer;
-    simulationRenderer.init();
+    // Renderers.
+    PS_AGONY_RENDER::ShapeRenderer shapeRenderer;
+    shapeRenderer.init();
 
-    auto& camera = simulationRenderer.getCamera();
+    PS_AGONY_RENDER::RendererList renderers;
+    renderers.add("Debug", [&shapeRenderer] { return std::make_unique<PS_AGONY_RENDER::DebugRenderer>(shapeRenderer); });
+    renderers.applyRequests();
+
+    PS_AGONY_RENDER::DebugOverlay overlay(shapeRenderer);
+
+    PS_AGONY3D::Camera3D camera;
     camera.position = PS_AGONY3D::Vec3(0.0, 25.0, 70.0);
     camera.pitch = static_cast<PS_AGONY3D::Real>(-0.3);
     camera.aspectRatio = window.getAspectRatio();
@@ -289,7 +302,7 @@ int runWindowed(const LaunchConfig& launchConfig)
         }
 
         // Editor: picking, dragging, creation, camera pan/zoom.
-        editor.update(window.getWindow(), simulation, simulationRenderer, deltaTime);
+        editor.update(window.getWindow(), simulation, camera, deltaTime);
 
         // Simulation.
         simulation.update(deltaTime, true);
@@ -309,7 +322,7 @@ int runWindowed(const LaunchConfig& launchConfig)
         }
         else if (framebuffer.isComplete()) [[likely]]
         {
-            renderFrame(window, framebuffer, simulation, simulationRenderer, editor, renderOptions, debugData, memoryTracking, deltaTime);
+            renderFrame(window, framebuffer, simulation, camera, renderers, overlay, editor, renderOptions, debugData, memoryTracking, deltaTime);
         }
         else [[unlikely]]
         {

@@ -3,7 +3,7 @@
 
 
 #include "EditorBridge.h"
-#include "Render/SimulationRenderer.h"
+#include "Render/DebugOverlay.h"
 
 #include <optional>
 #include <string>
@@ -25,9 +25,9 @@ namespace PS_AGONY_EDITOR
 		enum class CreateShape : uint8_t { Circle, Box, Capsule, RegularPolygon, FreePolygon };
 		enum class DragMode : uint8_t { None, Holder };
 
-		void update(Simulation& sim, PS_AGONY_RENDER::SimulationRenderer& renderer, Real deltaTime);
-		void drawUI(Simulation& sim, PS_AGONY_RENDER::SimulationRenderer& renderer);
-		void renderPreview(PS_AGONY_RENDER::SimulationRenderer& renderer);
+		void update(Simulation& sim, Camera2D& camera, Real deltaTime);
+		void drawUI(Simulation& sim);
+		void renderPreview(PS_AGONY_RENDER::DebugOverlay& overlay);
 	private:
 		static constexpr size_t CONSTRAINT_TYPE_COUNT = static_cast<size_t>(ConstraintType::COUNT);
 

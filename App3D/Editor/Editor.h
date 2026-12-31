@@ -2,7 +2,7 @@
 #include "PS_AGONY3D/Simulation.h"
 
 #include "EditorBridge.h"
-#include "Render/SimulationRenderer.h"
+#include "Render/DebugOverlay.h"
 
 #include <optional>
 #include <string>
@@ -26,9 +26,9 @@ namespace PS_AGONY_EDITOR
 		enum class PolyhedronPreset : uint8_t { Tetrahedron, Octahedron, Dodecahedron, Icosahedron, Prism, RandomHull };
 		enum class DragMode : uint8_t { None, Holder };
 
-		void update(GLFWwindow* window, Simulation& simulation, PS_AGONY_RENDER::SimulationRenderer& renderer, Real deltaTime);
-		void drawUI(Simulation& simulation, PS_AGONY_RENDER::SimulationRenderer& renderer);
-		void renderPreview(PS_AGONY_RENDER::SimulationRenderer& renderer);
+		void update(GLFWwindow* window, Simulation& simulation, Camera3D& camera, Real deltaTime);
+		void drawUI(Simulation& simulation);
+		void renderPreview(PS_AGONY_RENDER::DebugOverlay& overlay);
 	private:
 		static constexpr size_t CONSTRAINT_TYPE_COUNT = static_cast<size_t>(ConstraintType::COUNT);
 

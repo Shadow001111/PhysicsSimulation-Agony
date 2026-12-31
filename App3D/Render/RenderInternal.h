@@ -1,6 +1,8 @@
 #pragma once
 
-// Private helpers shared by the SimulationRenderer translation units.
+// Private helpers shared by the renderer translation units.
+
+#include "FrameContext.h"
 
 #include "PS_AGONY3D/Objects/AllObjectSoA.h"
 #include "Ecstasy/Core/Portability.h"
@@ -11,6 +13,27 @@
 namespace PS_AGONY_RENDER
 {
 	using namespace PS_AGONY3D;
+
+	inline constexpr Real RENDER_DISTANCE = Real(5000);
+
+	[[nodiscard]] inline ShapeRenderer::FrameUniforms makeFrameUniforms(Camera3D& camera, const RenderOptions::Lighting& lighting)
+	{
+		const Mat4 view = camera.getViewMatrix();
+		const Mat4 projection = camera.getProjectionMatrix();
+
+		ShapeRenderer::FrameUniforms uniforms{};
+		uniforms.view = glm::mat4(view);
+		uniforms.viewProjection = glm::mat4(projection * view);
+		uniforms.projectionScale = glm::vec2(projection[0][0], projection[1][1]);
+		uniforms.cameraRight = glm::vec3(camera.getRight());
+		uniforms.cameraUp = glm::vec3(camera.getUp());
+		uniforms.nearPlane = static_cast<float>(camera.nearPlane);
+		uniforms.lighting = {
+			glm::dot(lighting.direction, lighting.direction) > 0.0f ? glm::normalize(lighting.direction) : glm::vec3(0.0f, 1.0f, 0.0f),
+			lighting.strength
+		};
+		return uniforms;
+	}
 
 	[[nodiscard]] inline uint32_t idToHexColor(uint32_t value) noexcept
 	{

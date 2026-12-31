@@ -6,6 +6,7 @@
 #include "Common/Profiling/Profiler.h"
 
 #include "Editor/Editor.h"
+#include "Render/DebugRenderer.h"
 
 #include "Ecstasy/Graphics/WindowManager.h"
 
@@ -102,7 +103,9 @@ static void renderFrame(
     Ecstasy::Graphics::WindowManager& wnd,
     Ecstasy::OpenGL::FrameBuffer& framebuffer,
     PS_AGONY2D::Simulation& simulation,
-    PS_AGONY_RENDER::SimulationRenderer& simulationRenderer,
+    PS_AGONY2D::Camera2D& camera,
+    PS_AGONY_RENDER::RendererList& renderers,
+    PS_AGONY_RENDER::DebugOverlay& overlay,
     PS_AGONY_EDITOR::Editor& editor,
     PS_AGONY_RENDER::RenderOptions& renderOptions,
     const DebugData& debugData,
@@ -110,6 +113,8 @@ static void renderFrame(
     double deltaTime
 )
 {
+    renderers.applyRequests();
+
     framebuffer.setDrawBuffers({ "color", "id" });
 
     glDisable(GL_BLEND);
@@ -122,33 +127,19 @@ static void renderFrame(
     const uint32_t idClear[4] = { 0, 0, 0, 0 };
     framebuffer.clearDrawBufferUint("id", idClear);
 
-    auto& camera = simulationRenderer.getCamera();
-
-    // Get camera AABB.
-    PS_AGONY2D::AABB cameraAABB;
-    {
-        const PS_AGONY2D::Vec2 minCorner = camera.screenToWorldSpace({ -1.0, -1.0 });
-        const PS_AGONY2D::Vec2 maxCorner = camera.screenToWorldSpace({ 1.0,  1.0 });
-
-        cameraAABB = {
-            .minX = std::fmin(minCorner.x, maxCorner.x),
-            .minY = std::fmin(minCorner.y, maxCorner.y),
-            .maxX = std::fmax(minCorner.x, maxCorner.x),
-            .maxY = std::fmax(minCorner.y, maxCorner.y)
-        };
-    }
-
     // Build GUI window commands.
     memoryTracking.finalize();
-    renderGUI(simulation, simulationRenderer, renderOptions, debugData, memoryTracking);
-    editor.drawUI(simulation, simulationRenderer);
+    renderGUI(simulation, renderers, renderOptions, debugData, memoryTracking);
+    editor.drawUI(simulation);
 
     // Render simulation to FBO.
     renderOptions.bodies.interpolation = deltaTime < simulation.getSimulationSettings().clockSettings.updateInterval;
     const GLuint idTex = framebuffer.getTexture("id").value()->getID();
-    simulationRenderer.renderSimulation(simulation, simulation.getRenderAlpha(), cameraAABB, renderOptions, idTex);
+    const PS_AGONY_RENDER::FrameContext frame{ simulation, camera, renderOptions, static_cast<PS_AGONY2D::Real>(simulation.getRenderAlpha()), idTex };
+    renderers.getActive().render(frame);
+    overlay.render(frame);
 
-    editor.renderPreview(simulationRenderer);
+    editor.renderPreview(overlay);
 
     // Blit scene color attachment.
     framebuffer.blitToDefaultFramebuffer(wnd.getWidth(), wnd.getHeight());
@@ -212,11 +203,17 @@ int runWindowed(const LaunchConfig& launchCfg)
 
     loadScene(simulation.apis(), PICKED_SCENE);
 
-    // Simulation renderer.
-    PS_AGONY_RENDER::SimulationRenderer simulationRenderer;
-    simulationRenderer.init();
+    // Renderers.
+    PS_AGONY_RENDER::ShapeRenderer shapeRenderer;
+    shapeRenderer.init();
 
-    auto& camera = simulationRenderer.getCamera();
+    PS_AGONY_RENDER::RendererList renderers;
+    renderers.add("Debug", [&shapeRenderer] { return std::make_unique<PS_AGONY_RENDER::DebugRenderer>(shapeRenderer); });
+    renderers.applyRequests();
+
+    PS_AGONY_RENDER::DebugOverlay overlay(shapeRenderer);
+
+    PS_AGONY2D::Camera2D camera;
     camera.setViewRangeH(20.0f, wnd.getAspectRatio());
 
     PS_AGONY_RENDER::RenderOptions renderOptions{}; // Default.
@@ -264,7 +261,7 @@ int runWindowed(const LaunchConfig& launchCfg)
             handleKeyboardInput(wnd, windowInputManager, simulation, camera, deltaTime);
 
         // Editor: picking, dragging, creation, camera pan/zoom.
-        editor.update(simulation, simulationRenderer, deltaTime);
+        editor.update(simulation, camera, deltaTime);
 
         // Simulation.
         simulation.update(deltaTime, true);
@@ -282,7 +279,7 @@ int runWindowed(const LaunchConfig& launchCfg)
         }
         else if (framebuffer.isComplete()) [[likely]]
         {
-            renderFrame(wnd, framebuffer, simulation, simulationRenderer, editor, renderOptions, debugData, memoryTracking, deltaTime);
+            renderFrame(wnd, framebuffer, simulation, camera, renderers, overlay, editor, renderOptions, debugData, memoryTracking, deltaTime);
         }
         else [[unlikely]]
         {

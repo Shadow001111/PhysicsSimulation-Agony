@@ -1,5 +1,5 @@
-#include "SimulationRenderer.h"
-#include "SimulationRenderer_Internal.h"
+#include "DebugOverlay.h"
+#include "RenderInternal.h"
 
 #include "Common/Profiling/Profiler.h"
 
@@ -90,7 +90,7 @@ namespace PS_AGONY_RENDER
 		}
 	}
 
-	void SimulationRenderer::renderConstraints(
+	void DebugOverlay::renderConstraints(
 		const Simulation& simulation,
 		const BodyTransformContext& transformContext,
 		const CullFrustum& cull,

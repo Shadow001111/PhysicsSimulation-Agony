@@ -1,6 +1,8 @@
 #pragma once
 
-// Private helpers shared by the SimulationRenderer translation units.
+// Private helpers shared by the renderer translation units.
+
+#include "FrameContext.h"
 
 #include "PS_AGONY2D/Objects/AllObjectSoA.h"
 #include "Common/Constants.h"
@@ -12,6 +14,19 @@
 namespace PS_AGONY_RENDER
 {
 	using namespace PS_AGONY2D;
+
+	[[nodiscard]] inline AABB getCameraBounds(Camera2D& camera) noexcept
+	{
+		const Vec2 minCorner = camera.screenToWorldSpace({ -1.0, -1.0 });
+		const Vec2 maxCorner = camera.screenToWorldSpace({ 1.0,  1.0 });
+
+		return {
+			.minX = std::fmin(minCorner.x, maxCorner.x),
+			.minY = std::fmin(minCorner.y, maxCorner.y),
+			.maxX = std::fmax(minCorner.x, maxCorner.x),
+			.maxY = std::fmax(minCorner.y, maxCorner.y)
+		};
+	}
 
 	[[nodiscard]] inline uint32_t idToHexColor(uint32_t x) noexcept
 	{

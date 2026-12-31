@@ -117,10 +117,9 @@ namespace PS_AGONY_EDITOR
 	}
 
 	// Per-frame input pass: stale handles, mouse and camera cache, camera control, hotkeys, then the active tool.
-	void Editor::update(Simulation& sim, PS_AGONY_RENDER::SimulationRenderer& renderer, Real deltaTime)
+	void Editor::update(Simulation& sim, Camera2D& camera, Real deltaTime)
 	{
 		const ImGuiIO& io = ImGui::GetIO();
-		PS_AGONY2D::Camera2D& camera = renderer.getCamera();
 
 		statusTimer -= static_cast<float>(deltaTime);
 		dropStaleHandles(sim);

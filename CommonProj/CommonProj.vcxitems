@@ -38,6 +38,8 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Objects\ColliderSoABase.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Profiling\Profiler.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Scene\StaticEditTracker.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Render\BaseRenderer.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Render\RendererSlots.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\AppendBuffer.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\DynamicScratch.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\ScratchStorage\ScratchBlocks.h" />

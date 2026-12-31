@@ -155,17 +155,17 @@ namespace PS_AGONY_EDITOR
 		}
 	}
 
-	// Draws the ghost body. The renderer's error is shown by drawUI.
-	void Editor::renderPreview(PS_AGONY_RENDER::SimulationRenderer& renderer)
+	// Draws the ghost body. The preview error is shown by drawUI.
+	void Editor::renderPreview(PS_AGONY_RENDER::DebugOverlay& overlay)
 	{
 		previewError = nullptr;
 		if (tool != Tool::Create || !isGhostVisible) return;
 
 		switch (createShape)
 		{
-		case CreateShape::Circle: previewError = renderer.renderObjectPreview(&circleParams, ColliderShapeType::Circle); break;
-		case CreateShape::Box: previewError = renderer.renderObjectPreview(&boxParams, ColliderShapeType::Box); break;
-		case CreateShape::RegularPolygon: previewError = renderer.renderObjectPreview(&polygonParams, ColliderShapeType::Polygon); break;
+		case CreateShape::Circle: previewError = overlay.renderObjectPreview(&circleParams, ColliderShapeType::Circle); break;
+		case CreateShape::Box: previewError = overlay.renderObjectPreview(&boxParams, ColliderShapeType::Box); break;
+		case CreateShape::RegularPolygon: previewError = overlay.renderObjectPreview(&polygonParams, ColliderShapeType::Polygon); break;
 		case CreateShape::Capsule: break; // Drawn in the overlay.
 		case CreateShape::FreePolygon: break; // Drawn in the overlay.
 		}

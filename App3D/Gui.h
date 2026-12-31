@@ -2,7 +2,7 @@
 
 #include "PS_AGONY3D/Simulation.h"
 #include "Common/MemoryUsageTracking.h"
-#include "Render/SimulationRenderer.h"
+#include "Render/FrameContext.h"
 
 struct DebugData
 {
@@ -14,7 +14,7 @@ struct DebugData
 
 void renderGUI(
     PS_AGONY3D::Simulation& simulation,
-    PS_AGONY_RENDER::SimulationRenderer& simulationRenderer,
+    PS_AGONY_RENDER::RendererList& renderers,
     PS_AGONY_RENDER::RenderOptions& renderOptions,
     const DebugData& debugData,
     const PS_AGONY3D::MemoryUsageTracking& memoryTracking

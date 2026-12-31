@@ -260,6 +260,28 @@ static void renderThreading(PS_AGONY2D::Simulation& simulation)
     }
 }
 
+static void renderRendererList(PS_AGONY_RENDER::RendererList& renderers)
+{
+    for (size_t index = 0; index < renderers.getCount(); index++)
+    {
+        const bool isActive = index == renderers.getActiveIndex();
+
+        ImGui::PushID(static_cast<int>(index));
+        if (ImGui::RadioButton(renderers.getName(index), isActive))
+        {
+            renderers.requestActivate(index);
+        }
+        ImGui::SameLine();
+        ImGui::BeginDisabled(isActive || !renderers.isCreated(index));
+        if (ImGui::SmallButton("Destroy"))
+        {
+            renderers.requestDestroy(index);
+        }
+        ImGui::EndDisabled();
+        ImGui::PopID();
+    }
+}
+
 static void renderRenderOptions(PS_AGONY_RENDER::RenderOptions& renderOptions)
 {
     if (ImGui::TreeNode("Bodies"))
@@ -448,7 +470,7 @@ static void renderMemory(const PS_AGONY2D::MemoryUsageTracking& tracking)
 
 void renderGUI(
     PS_AGONY2D::Simulation& simulation,
-    PS_AGONY_RENDER::SimulationRenderer& simulationRenderer,
+    PS_AGONY_RENDER::RendererList& renderers,
     PS_AGONY_RENDER::RenderOptions& renderOptions,
     const DebugData& debugData,
     const PS_AGONY2D::MemoryUsageTracking& memoryTracking
@@ -477,6 +499,8 @@ void renderGUI(
         }
         if (ImGui::BeginTabItem("Rendering"))
         {
+            renderRendererList(renderers);
+            ImGui::Separator();
             renderRenderOptions(renderOptions);
             ImGui::EndTabItem();
         }
