@@ -53,6 +53,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Sleep\SleepIslands.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Constraints\Solvers\ConstraintScheduler.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Constraints\Solvers\ConstraintSolverBase.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\SolverCore\CollisionSolverBase.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\SolverCore\SolverBase.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\SolverCore\SolvingPlanner.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Constraints\Solvers\WaveRunner.h" />
@@ -91,5 +92,8 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Video\RecorderPanel.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Video\SaveDialog.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Video\VideoRecorder.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)Common\SolverCore\CollisionSolverBase.inl" />
   </ItemGroup>
 </Project>

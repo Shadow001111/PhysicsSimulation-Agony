@@ -80,7 +80,7 @@ namespace PS_AGONY3D
 
 		VelocityHotData* ECSTASY_RESTRICT collisionDataPtr = velocityHotContainer.data();
 		const VelocityConstraintData* ECSTASY_RESTRICT constraintDataPtr = velocityConstraintContainer.data();
-		const FrictionData* ECSTASY_RESTRICT frictionDataSpanPtr = frictionDataContainer.data();
+		const auto* ECSTASY_RESTRICT frictionDataSpanPtr = frictionDataContainer.data();
 
 		Vec3* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Vec3* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
@@ -89,7 +89,7 @@ namespace PS_AGONY3D
 		{
 			VelocityHotData& collisionData = collisionDataPtr[constraintIndex];
 			const VelocityConstraintData& velocityConstraintData = constraintDataPtr[constraintIndex];
-			const FrictionData& frictionData = frictionDataSpanPtr[constraintIndex];
+			const auto& frictionData = frictionDataSpanPtr[constraintIndex];
 
 			const DenseIndex bodyIndexA = collisionData.bodyA;
 			const DenseIndex bodyIndexB = collisionData.bodyB;
@@ -131,54 +131,6 @@ namespace PS_AGONY3D
 			{
 				velocityPtr[bodyIndexB] = velocities.linearB;
 				angularVelocityPtr[bodyIndexB] = velocities.angularB;
-			}
-		}
-	}
-
-	void CollisionSolver::solvePositionConstraints(SolvingPlan::Pass pass)
-	{
-		PROFILE_SCOPE_NC("Solve collision position constraints", Profiling::Color::Indigo);
-
-		const PositionHotData* ECSTASY_RESTRICT collisionDataPtr = positionHotContainer.data();
-
-		Vec3* ECSTASY_RESTRICT comPtr = bodies->com.data();
-		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
-
-		for (size_t constraintIndex = pass.begin; constraintIndex < pass.begin + pass.size; constraintIndex++)
-		{
-			const auto& data = collisionDataPtr[constraintIndex];
-			const DenseIndex bodyIndexA = data.bodyA;
-			const DenseIndex bodyIndexB = data.bodyB;
-
-			const Vec3 comA = comPtr[bodyIndexA];
-			const Vec3 comB = comPtr[bodyIndexB];
-
-			// Penetration already resolved since measurement is the change of relative position along the normal.
-			const Real currentPenetration = data.penetrationBase - glm::dot(comB - comA, data.normal);
-
-			if (currentPenetration <= Real(0))
-			{
-				continue;
-			}
-
-			const Real invMassA = invMassPtr[bodyIndexA];
-			const Real invMassB = invMassPtr[bodyIndexB];
-
-			const Real totalCorrection = currentPenetration / (invMassA + invMassB) * simulationSettings.positionCorrectionPercent;
-			const Real correctionA = invMassA * totalCorrection;
-			const Real correctionB = invMassB * totalCorrection;
-
-			const Vec3 correctionAVec = data.normal * correctionA;
-			const Vec3 correctionBVec = data.normal * correctionB;
-
-			// Store results.
-			if (invMassA > 0) [[likely]]
-			{
-				comPtr[bodyIndexA] -= correctionAVec;
-			}
-			if (invMassB > 0) [[likely]]
-			{
-				comPtr[bodyIndexB] += correctionBVec;
 			}
 		}
 	}

@@ -323,7 +323,7 @@ namespace PS_AGONY2D
 
 		VelocityHotData* ECSTASY_RESTRICT collisionDataPtr = velocityHotContainer.data();
 		const VelocityConstraintData* ECSTASY_RESTRICT constraintDataPtr = velocityConstraintContainer.data();
-		const FrictionData* ECSTASY_RESTRICT frictionDataSpanPtr = frictionDataContainer.data();
+		const auto* ECSTASY_RESTRICT frictionDataSpanPtr = frictionDataContainer.data();
 
 		Vec2* ECSTASY_RESTRICT velocityPtr = bodies->velocity.data();
 		Real* ECSTASY_RESTRICT angularVelocityPtr = bodies->angularVelocity.data();
@@ -332,7 +332,7 @@ namespace PS_AGONY2D
 		{
 			VelocityHotData& collisionData = collisionDataPtr[c];
 			const VelocityConstraintData& velocityConstraintData = constraintDataPtr[c];
-			const FrictionData& frictionData = frictionDataSpanPtr[c];
+			const auto& frictionData = frictionDataSpanPtr[c];
 
 			const DenseIndex bodyIndexA = collisionData.bodyA;
 			const DenseIndex bodyIndexB = collisionData.bodyB;
@@ -856,49 +856,4 @@ namespace PS_AGONY2D
 	//	while (current < size)
 	//		solveSingle(begin + current++);
 	//}
-
-	void CollisionSolver::solvePositionConstraints(SolvingPlan::Pass pass)
-	{
-		PROFILE_SCOPE_NC("Solve collision position constraints", Profiling::Color::Indigo);
-
-		const PositionHotData* ECSTASY_RESTRICT collisionDataPtr = positionHotContainer.data();
-
-		Vec2* ECSTASY_RESTRICT comPtr = bodies->com.data();
-		const Real* ECSTASY_RESTRICT invMassPtr = bodies->invMass.data();
-
-		for (size_t c = pass.begin; c < pass.begin + pass.size; c++)
-		{
-			const auto& data = collisionDataPtr[c];
-			const DenseIndex bodyIndexA = data.bodyA;
-			const DenseIndex bodyIndexB = data.bodyB;
-
-			const Vec2 comA = comPtr[bodyIndexA];
-			const Vec2 comB = comPtr[bodyIndexB];
-
-			// Penetration already resolved since measurement is the change of relative position along the normal.
-			const Real currentPenetration = data.penetrationBase - glm::dot(comB - comA, data.normal);
-
-			if (currentPenetration <= Real(0)) continue;
-
-			const Real invMassA = invMassPtr[bodyIndexA];
-			const Real invMassB = invMassPtr[bodyIndexB];
-
-			const Real totalCorrection = currentPenetration / (invMassA + invMassB) * simulationSettings.positionCorrectionPercent;
-			const Real correctionA = invMassA * totalCorrection;
-			const Real correctionB = invMassB * totalCorrection;
-
-			const Vec2 correctionAVec = data.normal * correctionA;
-			const Vec2 correctionBVec = data.normal * correctionB;
-
-			// Store results.
-			if (invMassA > 0) [[likely]]
-			{
-				comPtr[bodyIndexA] -= correctionAVec;
-			}
-			if (invMassB > 0) [[likely]]
-			{
-				comPtr[bodyIndexB] += correctionBVec;
-			}
-		}
-	}
 }
