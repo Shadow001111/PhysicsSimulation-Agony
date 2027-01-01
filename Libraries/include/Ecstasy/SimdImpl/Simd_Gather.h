@@ -23,8 +23,10 @@ namespace Ecstasy::Simd
         }
     }
 
+    // TODO: 8-bit and 16-bit gather.
     template<SimdElement T, size_t Bits = REG_WIDTH_FOR<T>, size_t IdxBits>
     [[nodiscard]] Simd<T, Bits> gather(const T* ptr, const Simd<int32_t, IdxBits>& indices) noexcept
+        requires (sizeof(T) >= 4)
     {
         constexpr size_t lanes = Simd<T, Bits>::lanes;
         static_assert(Simd<int32_t, IdxBits>::lanes >= lanes, "Index vector does not contain enough lanes.");

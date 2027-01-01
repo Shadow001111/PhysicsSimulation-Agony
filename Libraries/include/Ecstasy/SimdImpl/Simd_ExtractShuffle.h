@@ -105,8 +105,10 @@ namespace Ecstasy::Simd
     }
 
     // 32-bit: 8-bit immediate. 64-bit: 2-bit immediate. Always in-lane.
+    // TODO: 8-bit and 16-bit shuffle.
     template<int Imm, SimdElement T, size_t Bits>
     [[nodiscard]] Simd<T, Bits> shuffle(const Simd<T, Bits>& a) noexcept
+        requires (sizeof(T) >= 4)
     {
         if constexpr (sizeof(T) == 8)
         {
@@ -142,23 +144,50 @@ namespace Ecstasy::Simd
         return s;
     }
 
-    // Narrow-saturate (int32_t, 128-bit only).
+    // Saturating narrow of two registers. Packs within each 128-bit lane.
+    // Unsigned variants take signed input.
 
-    template<SimdElement T>
-    [[nodiscard]] Simd<T, 128> narrowSaturate16To8(const Simd<T, 128>& low, const Simd<T, 128>& high) noexcept
-        requires IS_I32<T>
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] Simd<int8_t, Bits> narrowSaturate16To8(const Simd<T, Bits>& low, const Simd<T, Bits>& high) noexcept
+        requires IS_I16<T>
     {
-        Simd<T, 128> s;
-        s.reg = _mm_packs_epi16(low.reg, high.reg);
+        Simd<int8_t, Bits> s;
+        if constexpr (Bits == 512)      s.reg = _mm512_packs_epi16(low.reg, high.reg);
+        else if constexpr (Bits == 256) s.reg = _mm256_packs_epi16(low.reg, high.reg);
+        else                            s.reg = _mm_packs_epi16(low.reg, high.reg);
         return s;
     }
 
-    template<SimdElement T>
-    [[nodiscard]] Simd<T, 128> narrowSaturate32To16(const Simd<T, 128>& low, const Simd<T, 128>& high) noexcept
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] Simd<int16_t, Bits> narrowSaturate32To16(const Simd<T, Bits>& low, const Simd<T, Bits>& high) noexcept
         requires IS_I32<T>
     {
-        Simd<T, 128> s;
-        s.reg = _mm_packs_epi32(low.reg, high.reg);
+        Simd<int16_t, Bits> s;
+        if constexpr (Bits == 512)      s.reg = _mm512_packs_epi32(low.reg, high.reg);
+        else if constexpr (Bits == 256) s.reg = _mm256_packs_epi32(low.reg, high.reg);
+        else                            s.reg = _mm_packs_epi32(low.reg, high.reg);
+        return s;
+    }
+
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] Simd<uint8_t, Bits> narrowSaturateUnsigned16To8(const Simd<T, Bits>& low, const Simd<T, Bits>& high) noexcept
+        requires IS_I16<T>
+    {
+        Simd<uint8_t, Bits> s;
+        if constexpr (Bits == 512)      s.reg = _mm512_packus_epi16(low.reg, high.reg);
+        else if constexpr (Bits == 256) s.reg = _mm256_packus_epi16(low.reg, high.reg);
+        else                            s.reg = _mm_packus_epi16(low.reg, high.reg);
+        return s;
+    }
+
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] Simd<uint16_t, Bits> narrowSaturateUnsigned32To16(const Simd<T, Bits>& low, const Simd<T, Bits>& high) noexcept
+        requires IS_I32<T>
+    {
+        Simd<uint16_t, Bits> s;
+        if constexpr (Bits == 512)      s.reg = _mm512_packus_epi32(low.reg, high.reg);
+        else if constexpr (Bits == 256) s.reg = _mm256_packus_epi32(low.reg, high.reg);
+        else                            s.reg = _mm_packus_epi32(low.reg, high.reg);
         return s;
     }
 }

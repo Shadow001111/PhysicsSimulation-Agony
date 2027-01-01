@@ -12,7 +12,19 @@ namespace Ecstasy::Simd
     {
         Simd<T, Bits> s;
         #if defined(ECSTASY_SIMD_AVX512)
-        if constexpr (IS_32BIT_INTEGER<T>)
+        if constexpr (IS_8BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_movm_epi8(mask.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_movm_epi8(mask.reg);
+            else                            s.reg = _mm_movm_epi8(mask.reg);
+        }
+        else if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_movm_epi16(mask.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_movm_epi16(mask.reg);
+            else                            s.reg = _mm_movm_epi16(mask.reg);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_movm_epi32(mask.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_movm_epi32(mask.reg);
@@ -48,7 +60,19 @@ namespace Ecstasy::Simd
     {
         SimdMask<T, Bits> s;
         #if defined(ECSTASY_SIMD_AVX512)
-        if constexpr (IS_32BIT_INTEGER<T>)
+        if constexpr (IS_8BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_movepi8_mask(a.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_movepi8_mask(a.reg);
+            else                            s.reg = _mm_movepi8_mask(a.reg);
+        }
+        else if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_movepi16_mask(a.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_movepi16_mask(a.reg);
+            else                            s.reg = _mm_movepi16_mask(a.reg);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_movepi32_mask(a.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_movepi32_mask(a.reg);
@@ -73,7 +97,26 @@ namespace Ecstasy::Simd
             else                            s.reg = _mm_movepi64_mask(_mm_castpd_si128(a.reg));
         }
         #else
-        s.reg = a.reg;
+        // Integer blends select per byte, so the sign bit must fill the whole lane.
+        if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 256) s.reg = _mm256_srai_epi16(a.reg, 15);
+            else                       s.reg = _mm_srai_epi16(a.reg, 15);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 256) s.reg = _mm256_srai_epi32(a.reg, 31);
+            else                       s.reg = _mm_srai_epi32(a.reg, 31);
+        }
+        else if constexpr (IS_64BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 256) s.reg = _mm256_cmpgt_epi64(_mm256_setzero_si256(), a.reg);
+            else                       s.reg = _mm_cmpgt_epi64(_mm_setzero_si128(), a.reg);
+        }
+        else
+        {
+            s.reg = a.reg;
+        }
         #endif
         return s;
     }
@@ -88,7 +131,9 @@ namespace Ecstasy::Simd
         s.reg = static_cast<typename SimdMask<T, Bits>::RegType>(a.reg & b.reg);
         return s;
         #else
-        return simdToMask(bitwiseAnd(maskToSimd(a), maskToSimd(b)));
+        SimdMask<T, Bits> s;
+        s.reg = bitwiseAnd(maskToSimd(a), maskToSimd(b)).reg;
+        return s;
         #endif
     }
 
@@ -100,7 +145,9 @@ namespace Ecstasy::Simd
         s.reg = static_cast<typename SimdMask<T, Bits>::RegType>(a.reg | b.reg);
         return s;
         #else
-        return simdToMask(bitwiseOr(maskToSimd(a), maskToSimd(b)));
+        SimdMask<T, Bits> s;
+        s.reg = bitwiseOr(maskToSimd(a), maskToSimd(b)).reg;
+        return s;
         #endif
     }
 
@@ -112,7 +159,9 @@ namespace Ecstasy::Simd
         s.reg = static_cast<typename SimdMask<T, Bits>::RegType>(a.reg ^ b.reg);
         return s;
         #else
-        return simdToMask(bitwiseXor(maskToSimd(a), maskToSimd(b)));
+        SimdMask<T, Bits> s;
+        s.reg = bitwiseXor(maskToSimd(a), maskToSimd(b)).reg;
+        return s;
         #endif
     }
 
@@ -121,10 +170,12 @@ namespace Ecstasy::Simd
     {
         #if defined(ECSTASY_SIMD_AVX512)
         SimdMask<T, Bits> s;
-        s.reg = static_cast<typename SimdMask<T, Bits>::RegType>(a.reg ^ ((1u << SimdMask<T, Bits>::lanes) - 1u));
+        s.reg = static_cast<typename SimdMask<T, Bits>::RegType>(a.reg ^ (~0ull >> (64 - SimdMask<T, Bits>::lanes)));
         return s;
         #else
-        return simdToMask(bitwiseNot(maskToSimd(a)));
+        SimdMask<T, Bits> s;
+        s.reg = bitwiseNot(maskToSimd(a)).reg;
+        return s;
         #endif
     }
 
@@ -137,18 +188,28 @@ namespace Ecstasy::Simd
         s.reg = static_cast<typename SimdMask<T, Bits>::RegType>(~a.reg & b.reg);
         return s;
         #else
-        return simdToMask(bitwiseAndnot(maskToSimd(a), maskToSimd(b)));
+        SimdMask<T, Bits> s;
+        s.reg = bitwiseAndnot(maskToSimd(a), maskToSimd(b)).reg;
+        return s;
         #endif
     }
 
     // Movemask. Returns one bit per lane, packed in integer.
+    // TODO: Emulate 16-bit movemask without AVX512.
     template<SimdElement T, size_t Bits>
-    [[nodiscard]] int movemask(const SimdMask<T, Bits>& mask) noexcept
+    [[nodiscard]] auto movemask(const SimdMask<T, Bits>& mask) noexcept
+        requires (!IS_16BIT_INTEGER<T> || HAS_AVX512)
     {
         #if defined(ECSTASY_SIMD_AVX512)
-        return static_cast<int>(mask.reg);
+        using Result = std::conditional_t<SimdMask<T, Bits>::lanes == 64, uint64_t, int>;
+        return static_cast<Result>(mask.reg);
         #else
-        if constexpr (IS_F32<T>)
+        if constexpr (IS_8BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 256) return _mm256_movemask_epi8(mask.reg);
+            else                       return _mm_movemask_epi8(mask.reg);
+        }
+        else if constexpr (IS_F32<T>)
         {
             if constexpr (Bits == 256) return _mm256_movemask_ps(mask.reg);
             else                       return _mm_movemask_ps(mask.reg);
@@ -177,7 +238,19 @@ namespace Ecstasy::Simd
     {
         Simd<T, Bits> s;
         #if defined(ECSTASY_SIMD_AVX512)
-        if constexpr (IS_32BIT_INTEGER<T>)
+        if constexpr (IS_8BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_mask_blend_epi8(mask.reg, a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_mask_blend_epi8(mask.reg, a.reg, b.reg);
+            else                            s.reg = _mm_mask_blend_epi8(mask.reg, a.reg, b.reg);
+        }
+        else if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_mask_blend_epi16(mask.reg, a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_mask_blend_epi16(mask.reg, a.reg, b.reg);
+            else                            s.reg = _mm_mask_blend_epi16(mask.reg, a.reg, b.reg);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_mask_blend_epi32(mask.reg, a.reg, b.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_mask_blend_epi32(mask.reg, a.reg, b.reg);
@@ -219,5 +292,42 @@ namespace Ecstasy::Simd
         }
         #endif
         return s;
+    }
+
+    // Mask tests.
+
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] bool anyTrue(const SimdMask<T, Bits>& mask) noexcept
+    {
+        if constexpr (IS_16BIT_INTEGER<T> && !HAS_AVX512)
+        {
+            if constexpr (Bits == 256) return !_mm256_testz_si256(mask.reg, mask.reg);
+            else                       return !_mm_testz_si128(mask.reg, mask.reg);
+        }
+        else
+        {
+            return movemask(mask) != 0;
+        }
+    }
+
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] bool allTrue(const SimdMask<T, Bits>& mask) noexcept
+    {
+        if constexpr (IS_16BIT_INTEGER<T> && !HAS_AVX512)
+        {
+            if constexpr (Bits == 256) return _mm256_testc_si256(mask.reg, _mm256_set1_epi32(-1));
+            else                       return _mm_testc_si128(mask.reg, _mm_set1_epi32(-1));
+        }
+        else
+        {
+            const auto bits = movemask(mask);
+            return static_cast<std::make_unsigned_t<decltype(bits)>>(bits) == (~0ull >> (64 - SimdMask<T, Bits>::lanes));
+        }
+    }
+
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] bool noneTrue(const SimdMask<T, Bits>& mask) noexcept
+    {
+        return !anyTrue(mask);
     }
 }

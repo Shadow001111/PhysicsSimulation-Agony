@@ -112,12 +112,19 @@ namespace Ecstasy::Simd
         return s;
     }
 
+    // TODO: Emulate 8-bit shifts.
     template<SimdElement T, size_t Bits>
     [[nodiscard]] Simd<T, Bits> logicalShiftLeft(const Simd<T, Bits>& a, int count) noexcept
-        requires IS_INTEGER<T>
+        requires (IS_INTEGER<T> && sizeof(T) > 1)
     {
         Simd<T, Bits> s;
-        if constexpr (IS_32BIT_INTEGER<T>)
+        if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_slli_epi16(a.reg, count);
+            else if constexpr (Bits == 256) s.reg = _mm256_slli_epi16(a.reg, count);
+            else                            s.reg = _mm_slli_epi16(a.reg, count);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_slli_epi32(a.reg, count);
             else if constexpr (Bits == 256) s.reg = _mm256_slli_epi32(a.reg, count);
@@ -134,10 +141,16 @@ namespace Ecstasy::Simd
 
     template<SimdElement T, size_t Bits>
     [[nodiscard]] Simd<T, Bits> logicalShiftRight(const Simd<T, Bits>& a, int count) noexcept
-        requires IS_INTEGER<T>
+        requires (IS_INTEGER<T> && sizeof(T) > 1)
     {
         Simd<T, Bits> s;
-        if constexpr (IS_32BIT_INTEGER<T>)
+        if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_srli_epi16(a.reg, count);
+            else if constexpr (Bits == 256) s.reg = _mm256_srli_epi16(a.reg, count);
+            else                            s.reg = _mm_srli_epi16(a.reg, count);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_srli_epi32(a.reg, count);
             else if constexpr (Bits == 256) s.reg = _mm256_srli_epi32(a.reg, count);
@@ -154,12 +167,20 @@ namespace Ecstasy::Simd
 
     template<SimdElement T, size_t Bits>
     [[nodiscard]] Simd<T, Bits> arithmeticShiftRight(const Simd<T, Bits>& a, int count) noexcept
-        requires IS_INTEGER<T>
+        requires (IS_INTEGER<T> && sizeof(T) > 1)
     {
         if constexpr (IS_UNSIGNED_INTEGER<T>)
         {
             // For unsigned, arithmetic right shift is same as logical shift.
             return logicalShiftRight(a, count);
+        }
+        else if constexpr (IS_I16<T>)
+        {
+            Simd<T, Bits> s;
+            if constexpr (Bits == 512)      s.reg = _mm512_srai_epi16(a.reg, count);
+            else if constexpr (Bits == 256) s.reg = _mm256_srai_epi16(a.reg, count);
+            else                            s.reg = _mm_srai_epi16(a.reg, count);
+            return s;
         }
         else if constexpr (IS_I32<T>)
         {

@@ -49,20 +49,24 @@ namespace Ecstasy::Simd
         }
     }
 
+    // TODO: 8-bit and 16-bit horizontal operations.
     template<SimdElement T, size_t Bits>
     [[nodiscard]] T horizontalAdd(const Simd<T, Bits>& a) noexcept
+        requires (sizeof(T) >= 4)
     {
         return detail::horizontalReduce(a, [](const auto& x, const auto& y) { return add(x, y); });
     }
 
     template<SimdElement T, size_t Bits>
     [[nodiscard]] T horizontalMin(const Simd<T, Bits>& a) noexcept
+        requires (sizeof(T) >= 4)
     {
         return detail::horizontalReduce(a, [](const auto& x, const auto& y) { return min(x, y); });
     }
 
     template<SimdElement T, size_t Bits>
     [[nodiscard]] T horizontalMax(const Simd<T, Bits>& a) noexcept
+        requires (sizeof(T) >= 4)
     {
         return detail::horizontalReduce(a, [](const auto& x, const auto& y) { return max(x, y); });
     }

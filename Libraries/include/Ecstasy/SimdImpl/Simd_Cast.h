@@ -13,6 +13,88 @@ namespace Ecstasy::Simd
 {
     // Value conversions. Lane count is preserved, target register size follows from it.
 
+    namespace detail
+    {
+        // Sign or zero extension, following the source signedness.
+        template<SimdType Target, SimdElement T, size_t Bits>
+        [[nodiscard]] Target widen(const Simd<T, Bits>& a) noexcept
+        {
+            using U = typename Target::ValueType;
+
+            Target s;
+            if constexpr (sizeof(T) == 1 && sizeof(U) == 2)
+            {
+                if constexpr (Target::bits == 512)
+                {
+                    if constexpr (IS_UNSIGNED_INTEGER<T>) s.reg = _mm512_cvtepu8_epi16(a.reg);
+                    else                                  s.reg = _mm512_cvtepi8_epi16(a.reg);
+                }
+                else
+                {
+                    if constexpr (IS_UNSIGNED_INTEGER<T>) s.reg = _mm256_cvtepu8_epi16(a.reg);
+                    else                                  s.reg = _mm256_cvtepi8_epi16(a.reg);
+                }
+            }
+            else if constexpr (sizeof(T) == 1 && sizeof(U) == 4)
+            {
+                if constexpr (IS_UNSIGNED_INTEGER<T>) s.reg = _mm512_cvtepu8_epi32(a.reg);
+                else                                  s.reg = _mm512_cvtepi8_epi32(a.reg);
+            }
+            else if constexpr (sizeof(T) == 2 && sizeof(U) == 4)
+            {
+                if constexpr (Target::bits == 512)
+                {
+                    if constexpr (IS_UNSIGNED_INTEGER<T>) s.reg = _mm512_cvtepu16_epi32(a.reg);
+                    else                                  s.reg = _mm512_cvtepi16_epi32(a.reg);
+                }
+                else
+                {
+                    if constexpr (IS_UNSIGNED_INTEGER<T>) s.reg = _mm256_cvtepu16_epi32(a.reg);
+                    else                                  s.reg = _mm256_cvtepi16_epi32(a.reg);
+                }
+            }
+            else
+            {
+                if constexpr (IS_UNSIGNED_INTEGER<T>) s.reg = _mm512_cvtepu16_epi64(a.reg);
+                else                                  s.reg = _mm512_cvtepi16_epi64(a.reg);
+            }
+            return s;
+        }
+
+        // Truncating narrow.
+        // TODO: Emulate without AVX512.
+        template<SimdType Target, SimdElement T, size_t Bits>
+        [[nodiscard]] Target narrow(const Simd<T, Bits>& a) noexcept
+        {
+            #if defined(ECSTASY_SIMD_AVX512)
+            using U = typename Target::ValueType;
+
+            Target s;
+            if constexpr (sizeof(T) == 2)
+            {
+                if constexpr (Bits == 512) s.reg = _mm512_cvtepi16_epi8(a.reg);
+                else                       s.reg = _mm256_cvtepi16_epi8(a.reg);
+            }
+            else if constexpr (sizeof(T) == 4 && sizeof(U) == 2)
+            {
+                if constexpr (Bits == 512) s.reg = _mm512_cvtepi32_epi16(a.reg);
+                else                       s.reg = _mm256_cvtepi32_epi16(a.reg);
+            }
+            else if constexpr (sizeof(T) == 4)
+            {
+                s.reg = _mm512_cvtepi32_epi8(a.reg);
+            }
+            else
+            {
+                s.reg = _mm512_cvtepi64_epi16(a.reg);
+            }
+            return s;
+            #else
+            static_assert(ALWAYS_FALSE<Target>, "Integer narrowing requires AVX512.");
+            #endif
+        }
+    }
+
     template<SimdType Target, SimdElement T, size_t Bits>
     [[nodiscard]] Target to(const Simd<T, Bits>& a) noexcept
     {
@@ -22,6 +104,22 @@ namespace Ecstasy::Simd
         if constexpr (std::is_same_v<Target, Simd<T, Bits>>)
         {
             return a;
+        }
+        else if constexpr (IS_INTEGER<T> && IS_INTEGER<U> && sizeof(T) < sizeof(U) && sizeof(T) <= 2)
+        {
+            return detail::widen<Target>(a);
+        }
+        else if constexpr (IS_INTEGER<T> && IS_INTEGER<U> && sizeof(T) > sizeof(U) && sizeof(U) <= 2)
+        {
+            return detail::narrow<Target>(a);
+        }
+        else if constexpr (IS_INTEGER<T> && sizeof(T) <= 2 && IS_F32<U>)
+        {
+            return to<Target>(to<Simd<int32_t, Target::bits>>(a));
+        }
+        else if constexpr (IS_F32<T> && IS_INTEGER<U> && sizeof(U) <= 2)
+        {
+            return to<Target>(to<Simd<int32_t, Bits>>(a));
         }
         else if constexpr (IS_F32<T> && IS_I32<U>)
         {
@@ -188,6 +286,68 @@ namespace Ecstasy::Simd
             const Target biased = as<Target>(add(truncated, magic));
             return sub(biased, magicBits);
         }
+        #endif
+    }
+
+    // Saturating narrow. Lane count and signedness are preserved.
+    // TODO: Emulate without AVX512.
+    template<SimdType Target, SimdElement T, size_t Bits>
+    [[nodiscard]] Target toSaturated(const Simd<T, Bits>& a) noexcept
+        requires (IS_INTEGER<T> && IS_INTEGER<typename Target::ValueType>
+            && IS_UNSIGNED_INTEGER<T> == IS_UNSIGNED_INTEGER<typename Target::ValueType>
+            && sizeof(typename Target::ValueType) <= 2 && sizeof(typename Target::ValueType) < sizeof(T))
+    {
+        static_assert(Target::lanes == Simd<T, Bits>::lanes, "Conversion requires equal lane count.");
+
+        #if defined(ECSTASY_SIMD_AVX512)
+        using U = typename Target::ValueType;
+
+        Target s;
+        if constexpr (IS_UNSIGNED_INTEGER<T>)
+        {
+            if constexpr (sizeof(T) == 2)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_cvtusepi16_epi8(a.reg);
+                else                            s.reg = _mm256_cvtusepi16_epi8(a.reg);
+            }
+            else if constexpr (sizeof(T) == 4 && sizeof(U) == 2)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_cvtusepi32_epi16(a.reg);
+                else                            s.reg = _mm256_cvtusepi32_epi16(a.reg);
+            }
+            else if constexpr (sizeof(T) == 4)
+            {
+                s.reg = _mm512_cvtusepi32_epi8(a.reg);
+            }
+            else
+            {
+                s.reg = _mm512_cvtusepi64_epi16(a.reg);
+            }
+        }
+        else
+        {
+            if constexpr (sizeof(T) == 2)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_cvtsepi16_epi8(a.reg);
+                else                            s.reg = _mm256_cvtsepi16_epi8(a.reg);
+            }
+            else if constexpr (sizeof(T) == 4 && sizeof(U) == 2)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_cvtsepi32_epi16(a.reg);
+                else                            s.reg = _mm256_cvtsepi32_epi16(a.reg);
+            }
+            else if constexpr (sizeof(T) == 4)
+            {
+                s.reg = _mm512_cvtsepi32_epi8(a.reg);
+            }
+            else
+            {
+                s.reg = _mm512_cvtsepi64_epi16(a.reg);
+            }
+        }
+        return s;
+        #else
+        static_assert(detail::ALWAYS_FALSE<Target>, "Saturating narrow requires AVX512.");
         #endif
     }
 }

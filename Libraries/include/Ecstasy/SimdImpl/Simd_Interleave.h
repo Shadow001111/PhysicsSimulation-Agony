@@ -34,6 +34,7 @@ namespace Ecstasy::Simd
         }
     }
 
+    // TODO: 8-bit and 16-bit deinterleave.
     template<SimdElement T, size_t Bits>
     void deinterleave(
         const Simd<T, Bits>& x,
@@ -41,6 +42,7 @@ namespace Ecstasy::Simd
         Simd<T, Bits>& outA,
         Simd<T, Bits>& outB
     ) noexcept
+        requires (sizeof(T) >= 4)
     {
         Simd<T, Bits> lo;
         Simd<T, Bits> hi;

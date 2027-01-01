@@ -9,7 +9,19 @@ namespace Ecstasy::Simd
     [[nodiscard]] Simd<T, Bits> add(const Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
     {
         Simd<T, Bits> s;
-        if constexpr (IS_32BIT_INTEGER<T>)
+        if constexpr (IS_8BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_add_epi8(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_add_epi8(a.reg, b.reg);
+            else                            s.reg = _mm_add_epi8(a.reg, b.reg);
+        }
+        else if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_add_epi16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_add_epi16(a.reg, b.reg);
+            else                            s.reg = _mm_add_epi16(a.reg, b.reg);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_add_epi32(a.reg, b.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_add_epi32(a.reg, b.reg);
@@ -40,7 +52,19 @@ namespace Ecstasy::Simd
     [[nodiscard]] Simd<T, Bits> sub(const Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
     {
         Simd<T, Bits> s;
-        if constexpr (IS_32BIT_INTEGER<T>)
+        if constexpr (IS_8BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_sub_epi8(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_sub_epi8(a.reg, b.reg);
+            else                            s.reg = _mm_sub_epi8(a.reg, b.reg);
+        }
+        else if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_sub_epi16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_sub_epi16(a.reg, b.reg);
+            else                            s.reg = _mm_sub_epi16(a.reg, b.reg);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_sub_epi32(a.reg, b.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_sub_epi32(a.reg, b.reg);
@@ -67,13 +91,85 @@ namespace Ecstasy::Simd
         return s;
     }
 
-    // No 64-bit integer multiply before AVX512.
+    // TODO: Emulate 32-bit and 64-bit saturated arithmetic.
     template<SimdElement T, size_t Bits>
-    [[nodiscard]] Simd<T, Bits> mul(const Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
-        requires (!IS_64BIT_INTEGER<T> || HAS_AVX512)
+    [[nodiscard]] Simd<T, Bits> saturatedAdd(const Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
+        requires (IS_8BIT_INTEGER<T> || IS_16BIT_INTEGER<T>)
     {
         Simd<T, Bits> s;
-        if constexpr (IS_32BIT_INTEGER<T>)
+        if constexpr (IS_I8<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_adds_epi8(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_adds_epi8(a.reg, b.reg);
+            else                            s.reg = _mm_adds_epi8(a.reg, b.reg);
+        }
+        else if constexpr (IS_U8<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_adds_epu8(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_adds_epu8(a.reg, b.reg);
+            else                            s.reg = _mm_adds_epu8(a.reg, b.reg);
+        }
+        else if constexpr (IS_I16<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_adds_epi16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_adds_epi16(a.reg, b.reg);
+            else                            s.reg = _mm_adds_epi16(a.reg, b.reg);
+        }
+        else if constexpr (IS_U16<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_adds_epu16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_adds_epu16(a.reg, b.reg);
+            else                            s.reg = _mm_adds_epu16(a.reg, b.reg);
+        }
+        return s;
+    }
+
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] Simd<T, Bits> saturatedSub(const Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
+        requires (IS_8BIT_INTEGER<T> || IS_16BIT_INTEGER<T>)
+    {
+        Simd<T, Bits> s;
+        if constexpr (IS_I8<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_subs_epi8(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_subs_epi8(a.reg, b.reg);
+            else                            s.reg = _mm_subs_epi8(a.reg, b.reg);
+        }
+        else if constexpr (IS_U8<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_subs_epu8(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_subs_epu8(a.reg, b.reg);
+            else                            s.reg = _mm_subs_epu8(a.reg, b.reg);
+        }
+        else if constexpr (IS_I16<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_subs_epi16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_subs_epi16(a.reg, b.reg);
+            else                            s.reg = _mm_subs_epi16(a.reg, b.reg);
+        }
+        else if constexpr (IS_U16<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_subs_epu16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_subs_epu16(a.reg, b.reg);
+            else                            s.reg = _mm_subs_epu16(a.reg, b.reg);
+        }
+        return s;
+    }
+
+    // No 64-bit integer multiply before AVX512.
+    // TODO: Emulate 8-bit multiply.
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] Simd<T, Bits> mul(const Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
+        requires (sizeof(T) > 1 && (!IS_64BIT_INTEGER<T> || HAS_AVX512))
+    {
+        Simd<T, Bits> s;
+        if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_mullo_epi16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_mullo_epi16(a.reg, b.reg);
+            else                            s.reg = _mm_mullo_epi16(a.reg, b.reg);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_mullo_epi32(a.reg, b.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_mullo_epi32(a.reg, b.reg);
@@ -281,5 +377,45 @@ namespace Ecstasy::Simd
         requires IS_REAL<typename Target::ValueType>
     {
         return getAbsMask<typename Target::ValueType, Target::bits>();
+    }
+
+    // TODO: Emulate 64-bit integer abs without AVX512.
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] Simd<T, Bits> abs(const Simd<T, Bits>& a) noexcept
+        requires (!IS_UNSIGNED_INTEGER<T> && (!IS_I64<T> || HAS_AVX512))
+    {
+        if constexpr (IS_REAL<T>)
+        {
+            return bitwiseAnd(a, getAbsMask<T, Bits>());
+        }
+        else
+        {
+            Simd<T, Bits> s;
+            if constexpr (IS_I8<T>)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_abs_epi8(a.reg);
+                else if constexpr (Bits == 256) s.reg = _mm256_abs_epi8(a.reg);
+                else                            s.reg = _mm_abs_epi8(a.reg);
+            }
+            else if constexpr (IS_I16<T>)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_abs_epi16(a.reg);
+                else if constexpr (Bits == 256) s.reg = _mm256_abs_epi16(a.reg);
+                else                            s.reg = _mm_abs_epi16(a.reg);
+            }
+            else if constexpr (IS_I32<T>)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_abs_epi32(a.reg);
+                else if constexpr (Bits == 256) s.reg = _mm256_abs_epi32(a.reg);
+                else                            s.reg = _mm_abs_epi32(a.reg);
+            }
+            else
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_abs_epi64(a.reg);
+                else if constexpr (Bits == 256) s.reg = _mm256_abs_epi64(a.reg);
+                else                            s.reg = _mm_abs_epi64(a.reg);
+            }
+            return s;
+        }
     }
 }

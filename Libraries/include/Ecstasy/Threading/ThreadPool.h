@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "ChaseLevQueue.h"
+#include "TaskQueue.h"
 
 #include <thread>
 #include <future>
@@ -8,6 +8,7 @@
 #include <span>
 #include <functional>
 #include <limits>
+#include <cassert>
 
 #include "ThreadUtils.h"
 #include <vector>
@@ -29,7 +30,8 @@ namespace Ecstasy::Threading
     class alignas(64) WorkerThread
     {
     public:
-        ChaseLevQueue tasks{ 1024 * 64 };
+        TaskQueue sharedTasks{ 1024 * 64 };
+        TaskQueue privateTasks{ 1024 * 4 };     // Only this worker pops from it.
         std::thread thread;
         size_t threadId;
         WorkerInfo info;
@@ -155,15 +157,25 @@ namespace Ecstasy::Threading
         bool reserveWholeCore = false;              // Also exclude SMT siblings (same coreId) of reserved CPUs from workers.
     };
 
+    // 'size' consecutive workers from 'start', wrapping around. Size 0 = all workers.
+    struct WorkerRange
+    {
+        uint32_t start;
+        uint32_t size;
+
+        constexpr WorkerRange(uint32_t start, uint32_t size) noexcept : start(start), size(size) {}
+    };
+
     // TODO: Must use multiproducer queue, because enqueue can come from different threads.
     class ThreadPool
     {
         friend WorkerThread;
+        friend class ParallelForRangeExecutor;
 
         alignas(64) WorkerThreadContainer workers;
         alignas(64) std::atomic<size_t> nextWorker{ 0 };
 
-        // Tasks that are still sitting in queues and can be stolen/picked up.
+        // Tasks that are still sitting in shared queues and can be stolen/picked up.
         alignas(64) std::atomic<size_t> queuedTaskCount{ 0 };
 
         // Tasks that have not finished yet (queued + running).
@@ -182,7 +194,32 @@ namespace Ecstasy::Threading
         void onTaskClaimed();
         void onTaskComplete();
 
-        ChaseLevQueue& getWorkerQueue(size_t idx) { return workers[idx].tasks; }
+        TaskQueue& getWorkerQueue(size_t idx) { return workers[idx].sharedTasks; }
+
+        // Thread count if the caller is not a worker of this pool.
+        size_t getCurrentWorkerIndex() const noexcept;
+
+        template<class F, class... Args>
+        static Task makeTask(F&& f, Args&&... args);
+
+        template<class F, class... Args>
+        static auto makeFutureTask(F&& f, Args&&... args)
+            -> std::pair<Task, std::future<std::invoke_result_t<F, Args...>>>;
+
+        template<typename ResultType>
+        static auto makeFutureTasks(std::vector<std::function<ResultType()>>& funcs)
+            -> std::pair<std::vector<Task>, std::vector<std::future<ResultType>>>;
+
+        enum class QueueKind { Shared, Private };
+
+        static void push(WorkerThread& worker, TaskQueue& queue, Task& task);
+
+        void submit(std::span<Task> tasks, std::span<const uint32_t> targets, QueueKind queueKind);
+        void submit(std::span<Task> tasks, WorkerRange range, QueueKind queueKind);
+
+        // Splits tasks between 'slotCount' workers, 'workerAt' maps a slot to a worker index.
+        template<class WorkerAt>
+        void distribute(std::span<Task> tasks, size_t slotCount, WorkerAt workerAt, QueueKind queueKind);
 
         static void wake(WorkerThread& worker) noexcept
         {
@@ -190,14 +227,6 @@ namespace Ecstasy::Threading
             worker.wakeVersion.notify_one();
         }
 
-        // Empty targets = every worker.
-        size_t workerAt(std::span<const uint32_t> targets, size_t slot) const noexcept
-        {
-            return targets.empty() ? slot : targets[slot] % workers.getThreadCount();
-        }
-
-        // Wakes only the workers that received tasks. Call after counters are updated.
-        void wakeDistributed(std::span<const uint32_t> targets, size_t startSlot, size_t base, size_t remainder);
     public:
         explicit ThreadPool(const ThreadPoolConfig& config = {});
         ~ThreadPool();
@@ -213,9 +242,30 @@ namespace Ecstasy::Threading
 
         // 'targets': worker indices to distribute to and wake. Empty = all workers.
         void enqueueBulk(std::vector<Task>& tasks, std::span<const uint32_t> targets = {});
+        void enqueueBulk(std::vector<Task>& tasks, WorkerRange range);
 
         template<typename ResultType>
-        inline std::vector<std::future<ResultType>> enqueueFutureBulk(std::vector<std::function<ResultType()>> funcs, std::span<const uint32_t> targets = {});
+        std::vector<std::future<ResultType>> enqueueFutureBulk(std::vector<std::function<ResultType()>> funcs, std::span<const uint32_t> targets = {});
+
+        template<typename ResultType>
+        std::vector<std::future<ResultType>> enqueueFutureBulk(std::vector<std::function<ResultType()>> funcs, WorkerRange range);
+
+        // Private tasks cannot be stolen and run before shared ones.
+        // A worker whose own private queue is full runs the task inline.
+        template<class F, class... Args>
+        void enqueuePrivate(F&& f, Args&&... args);
+
+        template<class F, class... Args>
+        auto enqueuePrivateFuture(F&& f, Args&&... args) -> std::future<std::invoke_result_t<F, Args...>>;
+
+        void enqueuePrivateBulk(std::vector<Task>& tasks, std::span<const uint32_t> targets = {});
+        void enqueuePrivateBulk(std::vector<Task>& tasks, WorkerRange range);
+
+        template<typename ResultType>
+        std::vector<std::future<ResultType>> enqueuePrivateFutureBulk(std::vector<std::function<ResultType()>> funcs, std::span<const uint32_t> targets = {});
+
+        template<typename ResultType>
+        std::vector<std::future<ResultType>> enqueuePrivateFutureBulk(std::vector<std::function<ResultType()>> funcs, WorkerRange range);
 
         void shutdown();
         size_t getThreadCount() const noexcept { return workers.getThreadCount(); }
@@ -230,73 +280,62 @@ namespace Ecstasy::Threading
     };
 
     template<class F, class... Args>
+    inline Task ThreadPool::makeTask(F&& f, Args&&... args)
+    {
+        return [f = std::forward<F>(f), ...args = std::forward<Args>(args)]() mutable
+            {
+                std::invoke(std::move(f), std::move(args)...);
+            };
+    }
+
+    template<class F, class... Args>
+    inline auto ThreadPool::makeFutureTask(F&& f, Args&&... args)
+        -> std::pair<Task, std::future<std::invoke_result_t<F, Args...>>>
+    {
+        using return_type = std::invoke_result_t<F, Args...>;
+        auto packaged = std::packaged_task<return_type()>(
+            std::bind(std::forward<F>(f), std::forward<Args>(args)...)
+        );
+        std::future<return_type> result = packaged.get_future();
+
+        return { Task([t = std::move(packaged)]() mutable { t(); }), std::move(result) };
+    }
+
+    template<class F, class... Args>
     inline void ThreadPool::enqueue(F&& f, Args&&... args)
     {
-        if (stopped.load(std::memory_order_relaxed)) [[unlikely]]
-            throw std::runtime_error("enqueue on stopped ThreadPool");
-
-        Task task = [f = std::forward<F>(f),
-            ...args = std::forward<Args>(args)]() mutable {
-            std::invoke(std::move(f), std::move(args)...);
-            };
-
-        if (workers.getThreadCount() == 0) [[unlikely]]
-        {
-            runTask(task);
-            return;
-        }
-
-        // Choose a worker in round-robin order.
-        const size_t workerIndex = nextWorker.fetch_add(1, std::memory_order_relaxed) % workers.getThreadCount();
-        WorkerThread& worker = workers[workerIndex];
-
-        queuedTaskCount.fetch_add(1, std::memory_order_release);
-        unfinishedTaskCount.fetch_add(1, std::memory_order_release);
-
-        // Push task.
-        worker.tasks.push(std::move(task));
-
-        wake(worker);
+        Task task = makeTask(std::forward<F>(f), std::forward<Args>(args)...);
+        submit({ &task, 1 }, std::span<const uint32_t>{}, QueueKind::Shared);
     }
 
     template<class F, class... Args>
     inline auto ThreadPool::enqueueFuture(F&& f, Args&&... args)
         -> std::future<typename std::invoke_result_t<F, Args...>>
     {
-        if (stopped.load(std::memory_order_relaxed)) [[unlikely]]
-            throw std::runtime_error("enqueue on stopped ThreadPool");
+        auto [task, result] = makeFutureTask(std::forward<F>(f), std::forward<Args>(args)...);
+        submit({ &task, 1 }, std::span<const uint32_t>{}, QueueKind::Shared);
+        return std::move(result);
+    }
 
-        using return_type = typename std::invoke_result_t<F, Args...>;
-        auto packaged = std::packaged_task<return_type()>(
-            std::bind(std::forward<F>(f), std::forward<Args>(args)...)
-        );
-        std::future<return_type> result = packaged.get_future();
+    template<class F, class... Args>
+    inline void ThreadPool::enqueuePrivate(F&& f, Args&&... args)
+    {
+        Task task = makeTask(std::forward<F>(f), std::forward<Args>(args)...);
+        submit({ &task, 1 }, std::span<const uint32_t>{}, QueueKind::Private);
+    }
 
-        Task task = [t = std::move(packaged)]() mutable { t(); };
-
-        if (workers.getThreadCount() == 0) [[unlikely]]
-        {
-            runTask(task);
-            return result;
-        }
-
-        // Choose a worker in round-robin order.
-        const size_t workerIndex = nextWorker.fetch_add(1, std::memory_order_relaxed) % workers.getThreadCount();
-        WorkerThread& worker = workers[workerIndex];
-
-        queuedTaskCount.fetch_add(1, std::memory_order_release);
-        unfinishedTaskCount.fetch_add(1, std::memory_order_release);
-
-        // Push task.
-        worker.tasks.push(std::move(task));
-
-        wake(worker);
-        return result;
+    template<class F, class... Args>
+    inline auto ThreadPool::enqueuePrivateFuture(F&& f, Args&&... args)
+        -> std::future<std::invoke_result_t<F, Args...>>
+    {
+        auto [task, result] = makeFutureTask(std::forward<F>(f), std::forward<Args>(args)...);
+        submit({ &task, 1 }, std::span<const uint32_t>{}, QueueKind::Private);
+        return std::move(result);
     }
 
     template<typename ResultType>
-    inline std::vector<std::future<ResultType>> ThreadPool::enqueueFutureBulk(
-        std::vector<std::function<ResultType()>> funcs, std::span<const uint32_t> targets)
+    inline auto ThreadPool::makeFutureTasks(std::vector<std::function<ResultType()>>& funcs)
+        -> std::pair<std::vector<Task>, std::vector<std::future<ResultType>>>
     {
         std::vector<Task> tasks;
         std::vector<std::future<ResultType>> futures;
@@ -310,9 +349,43 @@ namespace Ecstasy::Threading
             tasks.emplace_back([packaged = std::move(packaged)]() mutable { packaged(); });
         }
 
-        enqueueBulk(tasks, targets);
+        return { std::move(tasks), std::move(futures) };
+    }
 
-        return futures;
+    template<typename ResultType>
+    inline std::vector<std::future<ResultType>> ThreadPool::enqueueFutureBulk(
+        std::vector<std::function<ResultType()>> funcs, std::span<const uint32_t> targets)
+    {
+        auto [tasks, futures] = makeFutureTasks(funcs);
+        submit(tasks, targets, QueueKind::Shared);
+        return std::move(futures);
+    }
+
+    template<typename ResultType>
+    inline std::vector<std::future<ResultType>> ThreadPool::enqueueFutureBulk(
+        std::vector<std::function<ResultType()>> funcs, WorkerRange range)
+    {
+        auto [tasks, futures] = makeFutureTasks(funcs);
+        submit(tasks, range, QueueKind::Shared);
+        return std::move(futures);
+    }
+
+    template<typename ResultType>
+    inline std::vector<std::future<ResultType>> ThreadPool::enqueuePrivateFutureBulk(
+        std::vector<std::function<ResultType()>> funcs, std::span<const uint32_t> targets)
+    {
+        auto [tasks, futures] = makeFutureTasks(funcs);
+        submit(tasks, targets, QueueKind::Private);
+        return std::move(futures);
+    }
+
+    template<typename ResultType>
+    inline std::vector<std::future<ResultType>> ThreadPool::enqueuePrivateFutureBulk(
+        std::vector<std::function<ResultType()>> funcs, WorkerRange range)
+    {
+        auto [tasks, futures] = makeFutureTasks(funcs);
+        submit(tasks, range, QueueKind::Private);
+        return std::move(futures);
     }
 
     class ParallelForRangeExecutor
@@ -327,6 +400,9 @@ namespace Ecstasy::Threading
         ParallelForRangeExecutor(ThreadPool& pool, size_t begin, size_t end, size_t loadBalancingFactor);
 
         void execute(std::function<void(size_t, size_t, size_t)>&& func);
+
+        // Chunk i runs on worker i % threadCount, through its private queue.
+        void executePrivate(std::function<void(size_t, size_t, size_t)>&& func);
 
         size_t getChunkCount() const noexcept { return chunkCount; }
 

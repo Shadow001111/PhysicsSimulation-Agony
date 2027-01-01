@@ -10,7 +10,31 @@ namespace Ecstasy::Simd
     [[nodiscard]] Simd<T, Bits> min(const Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
     {
         Simd<T, Bits> s;
-        if constexpr (IS_I32<T>)
+        if constexpr (IS_I8<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_min_epi8(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_min_epi8(a.reg, b.reg);
+            else                            s.reg = _mm_min_epi8(a.reg, b.reg);
+        }
+        else if constexpr (IS_U8<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_min_epu8(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_min_epu8(a.reg, b.reg);
+            else                            s.reg = _mm_min_epu8(a.reg, b.reg);
+        }
+        else if constexpr (IS_I16<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_min_epi16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_min_epi16(a.reg, b.reg);
+            else                            s.reg = _mm_min_epi16(a.reg, b.reg);
+        }
+        else if constexpr (IS_U16<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_min_epu16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_min_epu16(a.reg, b.reg);
+            else                            s.reg = _mm_min_epu16(a.reg, b.reg);
+        }
+        else if constexpr (IS_I32<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_min_epi32(a.reg, b.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_min_epi32(a.reg, b.reg);
@@ -60,7 +84,31 @@ namespace Ecstasy::Simd
     [[nodiscard]] Simd<T, Bits> max(const Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
     {
         Simd<T, Bits> s;
-        if constexpr (IS_I32<T>)
+        if constexpr (IS_I8<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_max_epi8(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_max_epi8(a.reg, b.reg);
+            else                            s.reg = _mm_max_epi8(a.reg, b.reg);
+        }
+        else if constexpr (IS_U8<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_max_epu8(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_max_epu8(a.reg, b.reg);
+            else                            s.reg = _mm_max_epu8(a.reg, b.reg);
+        }
+        else if constexpr (IS_I16<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_max_epi16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_max_epi16(a.reg, b.reg);
+            else                            s.reg = _mm_max_epi16(a.reg, b.reg);
+        }
+        else if constexpr (IS_U16<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_max_epu16(a.reg, b.reg);
+            else if constexpr (Bits == 256) s.reg = _mm256_max_epu16(a.reg, b.reg);
+            else                            s.reg = _mm_max_epu16(a.reg, b.reg);
+        }
+        else if constexpr (IS_I32<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_max_epi32(a.reg, b.reg);
             else if constexpr (Bits == 256) s.reg = _mm256_max_epi32(a.reg, b.reg);

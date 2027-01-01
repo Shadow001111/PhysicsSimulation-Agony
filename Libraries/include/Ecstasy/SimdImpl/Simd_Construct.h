@@ -86,7 +86,19 @@ namespace Ecstasy::Simd
         static_assert((std::is_convertible_v<Args, T> && ...));
 
         Simd<T, Bits> s;
-        if constexpr (IS_32BIT_INTEGER<T>)
+        if constexpr (IS_8BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_set_epi8(static_cast<char>(vals)...);
+            else if constexpr (Bits == 256) s.reg = _mm256_set_epi8(static_cast<char>(vals)...);
+            else                            s.reg = _mm_set_epi8(static_cast<char>(vals)...);
+        }
+        else if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_set_epi16(static_cast<short>(vals)...);
+            else if constexpr (Bits == 256) s.reg = _mm256_set_epi16(static_cast<short>(vals)...);
+            else                            s.reg = _mm_set_epi16(static_cast<short>(vals)...);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 512)      s.reg = _mm512_set_epi32(static_cast<int32_t>(vals)...);
             else if constexpr (Bits == 256) s.reg = _mm256_set_epi32(static_cast<int32_t>(vals)...);

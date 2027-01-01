@@ -28,6 +28,30 @@ namespace Ecstasy::Simd
                 else if constexpr (Bits == 256) s.reg = _mm256_cmp_pd_mask(a.reg, b.reg, RealPredicate);
                 else                            s.reg = _mm_cmp_pd_mask(a.reg, b.reg, RealPredicate);
             }
+            else if constexpr (IS_I8<T>)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_cmp_epi8_mask(a.reg, b.reg, IntPredicate);
+                else if constexpr (Bits == 256) s.reg = _mm256_cmp_epi8_mask(a.reg, b.reg, IntPredicate);
+                else                            s.reg = _mm_cmp_epi8_mask(a.reg, b.reg, IntPredicate);
+            }
+            else if constexpr (IS_U8<T>)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_cmp_epu8_mask(a.reg, b.reg, IntPredicate);
+                else if constexpr (Bits == 256) s.reg = _mm256_cmp_epu8_mask(a.reg, b.reg, IntPredicate);
+                else                            s.reg = _mm_cmp_epu8_mask(a.reg, b.reg, IntPredicate);
+            }
+            else if constexpr (IS_I16<T>)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_cmp_epi16_mask(a.reg, b.reg, IntPredicate);
+                else if constexpr (Bits == 256) s.reg = _mm256_cmp_epi16_mask(a.reg, b.reg, IntPredicate);
+                else                            s.reg = _mm_cmp_epi16_mask(a.reg, b.reg, IntPredicate);
+            }
+            else if constexpr (IS_U16<T>)
+            {
+                if constexpr (Bits == 512)      s.reg = _mm512_cmp_epu16_mask(a.reg, b.reg, IntPredicate);
+                else if constexpr (Bits == 256) s.reg = _mm256_cmp_epu16_mask(a.reg, b.reg, IntPredicate);
+                else                            s.reg = _mm_cmp_epu16_mask(a.reg, b.reg, IntPredicate);
+            }
             else if constexpr (IS_I32<T>)
             {
                 if constexpr (Bits == 512)      s.reg = _mm512_cmp_epi32_mask(a.reg, b.reg, IntPredicate);
@@ -64,7 +88,17 @@ namespace Ecstasy::Simd
         return detail::compareAvx512<_CMP_EQ_OQ, _MM_CMPINT_EQ>(a, b);
         #else
         SimdMask<T, Bits> s;
-        if constexpr (IS_32BIT_INTEGER<T>)
+        if constexpr (IS_8BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 256) s.reg = _mm256_cmpeq_epi8(a.reg, b.reg);
+            else                       s.reg = _mm_cmpeq_epi8(a.reg, b.reg);
+        }
+        else if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 256) s.reg = _mm256_cmpeq_epi16(a.reg, b.reg);
+            else                       s.reg = _mm_cmpeq_epi16(a.reg, b.reg);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
         {
             if constexpr (Bits == 256) s.reg = _mm256_cmpeq_epi32(a.reg, b.reg);
             else                       s.reg = _mm_cmpeq_epi32(a.reg, b.reg);
@@ -129,7 +163,17 @@ namespace Ecstasy::Simd
             constexpr T signBit = static_cast<T>(T(1) << (sizeof(T) * 8 - 1));
             const Simd<T, Bits> aXor = bitwiseXor(a, fillLanesWith<T, Bits>(signBit));
             const Simd<T, Bits> bXor = bitwiseXor(b, fillLanesWith<T, Bits>(signBit));
-            if constexpr (IS_U32<T>)
+            if constexpr (IS_8BIT_INTEGER<T>)
+            {
+                if constexpr (Bits == 256) s.reg = _mm256_cmpgt_epi8(bXor.reg, aXor.reg);
+                else                       s.reg = _mm_cmpgt_epi8(bXor.reg, aXor.reg);
+            }
+            else if constexpr (IS_16BIT_INTEGER<T>)
+            {
+                if constexpr (Bits == 256) s.reg = _mm256_cmpgt_epi16(bXor.reg, aXor.reg);
+                else                       s.reg = _mm_cmpgt_epi16(bXor.reg, aXor.reg);
+            }
+            else if constexpr (IS_32BIT_INTEGER<T>)
             {
                 if constexpr (Bits == 256) s.reg = _mm256_cmpgt_epi32(bXor.reg, aXor.reg);
                 else                       s.reg = _mm_cmpgt_epi32(bXor.reg, aXor.reg);
@@ -139,6 +183,16 @@ namespace Ecstasy::Simd
                 if constexpr (Bits == 256) s.reg = _mm256_cmpgt_epi64(bXor.reg, aXor.reg);
                 else                       s.reg = _mm_cmpgt_epi64(bXor.reg, aXor.reg);
             }
+        }
+        else if constexpr (IS_I8<T>)
+        {
+            if constexpr (Bits == 256) s.reg = _mm256_cmpgt_epi8(b.reg, a.reg);
+            else                       s.reg = _mm_cmpgt_epi8(b.reg, a.reg);
+        }
+        else if constexpr (IS_I16<T>)
+        {
+            if constexpr (Bits == 256) s.reg = _mm256_cmpgt_epi16(b.reg, a.reg);
+            else                       s.reg = _mm_cmpgt_epi16(b.reg, a.reg);
         }
         else if constexpr (IS_I32<T>)
         {

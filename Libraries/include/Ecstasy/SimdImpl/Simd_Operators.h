@@ -17,7 +17,7 @@ namespace Ecstasy::Simd
 
     template<SimdElement T, size_t Bits>
     [[nodiscard]] Simd<T, Bits> operator*(const Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
-        requires (!IS_64BIT_INTEGER<T> || HAS_AVX512)
+        requires (sizeof(T) > 1 && (!IS_64BIT_INTEGER<T> || HAS_AVX512))
     {
         return mul(a, b);
     }
@@ -40,7 +40,7 @@ namespace Ecstasy::Simd
 
     template<SimdElement T, size_t Bits>
     Simd<T, Bits>& operator*=(Simd<T, Bits>& a, const Simd<T, Bits>& b) noexcept
-        requires (!IS_64BIT_INTEGER<T> || HAS_AVX512)
+        requires (sizeof(T) > 1 && (!IS_64BIT_INTEGER<T> || HAS_AVX512))
     {
         a = mul(a, b);
         return a;
@@ -81,21 +81,21 @@ namespace Ecstasy::Simd
 
     template<SimdElement T, size_t Bits>
     [[nodiscard]] Simd<T, Bits> operator<<(const Simd<T, Bits>& a, int count) noexcept
-        requires IS_INTEGER<T>
+        requires (IS_INTEGER<T> && sizeof(T) > 1)
     {
         return logicalShiftLeft(a, count);
     }
 
     template<SimdElement T, size_t Bits>
     [[nodiscard]] Simd<T, Bits> operator>>(const Simd<T, Bits>& a, int count) noexcept
-        requires IS_INTEGER<T>
+        requires (IS_INTEGER<T> && sizeof(T) > 1)
     {
         return logicalShiftRight(a, count);
     }
 
     template<SimdElement T, size_t Bits>
     Simd<T, Bits>& operator<<=(Simd<T, Bits>& a, int count) noexcept
-        requires IS_INTEGER<T>
+        requires (IS_INTEGER<T> && sizeof(T) > 1)
     {
         a = logicalShiftLeft(a, count);
         return a;
@@ -103,7 +103,7 @@ namespace Ecstasy::Simd
 
     template<SimdElement T, size_t Bits>
     Simd<T, Bits>& operator>>=(Simd<T, Bits>& a, int count) noexcept
-        requires IS_INTEGER<T>
+        requires (IS_INTEGER<T> && sizeof(T) > 1)
     {
         a = logicalShiftRight(a, count);
         return a;

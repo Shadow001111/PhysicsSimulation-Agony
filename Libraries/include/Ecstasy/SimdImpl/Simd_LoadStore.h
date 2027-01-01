@@ -194,4 +194,143 @@ namespace Ecstasy::Simd
     {
         _mm_storel_epi64(reinterpret_cast<__m128i*>(ptr), a.reg);
     }
+
+    // Masked unaligned load and store. Masked off lanes are loaded as zero and are not accessed.
+    // TODO: Emulate without AVX2.
+
+    template<SimdElement T, size_t Bits>
+    [[nodiscard]] Simd<T, Bits> maskedLoadu(const T* ptr, const SimdMask<T, Bits>& mask) noexcept
+        requires (sizeof(T) >= 4 || HAS_AVX512)
+    {
+        Simd<T, Bits> s;
+        #if defined(ECSTASY_SIMD_AVX512)
+        if constexpr (IS_8BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_maskz_loadu_epi8(mask.reg, ptr);
+            else if constexpr (Bits == 256) s.reg = _mm256_maskz_loadu_epi8(mask.reg, ptr);
+            else                            s.reg = _mm_maskz_loadu_epi8(mask.reg, ptr);
+        }
+        else if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_maskz_loadu_epi16(mask.reg, ptr);
+            else if constexpr (Bits == 256) s.reg = _mm256_maskz_loadu_epi16(mask.reg, ptr);
+            else                            s.reg = _mm_maskz_loadu_epi16(mask.reg, ptr);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_maskz_loadu_epi32(mask.reg, ptr);
+            else if constexpr (Bits == 256) s.reg = _mm256_maskz_loadu_epi32(mask.reg, ptr);
+            else                            s.reg = _mm_maskz_loadu_epi32(mask.reg, ptr);
+        }
+        else if constexpr (IS_64BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_maskz_loadu_epi64(mask.reg, ptr);
+            else if constexpr (Bits == 256) s.reg = _mm256_maskz_loadu_epi64(mask.reg, ptr);
+            else                            s.reg = _mm_maskz_loadu_epi64(mask.reg, ptr);
+        }
+        else if constexpr (IS_F32<T>)
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_maskz_loadu_ps(mask.reg, ptr);
+            else if constexpr (Bits == 256) s.reg = _mm256_maskz_loadu_ps(mask.reg, ptr);
+            else                            s.reg = _mm_maskz_loadu_ps(mask.reg, ptr);
+        }
+        else
+        {
+            if constexpr (Bits == 512)      s.reg = _mm512_maskz_loadu_pd(mask.reg, ptr);
+            else if constexpr (Bits == 256) s.reg = _mm256_maskz_loadu_pd(mask.reg, ptr);
+            else                            s.reg = _mm_maskz_loadu_pd(mask.reg, ptr);
+        }
+        #elif defined(ECSTASY_SIMD_AVX2)
+        if constexpr (IS_32BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 256)  s.reg = _mm256_maskload_epi32(reinterpret_cast<const int*>(ptr), mask.reg);
+            else                        s.reg = _mm_maskload_epi32(reinterpret_cast<const int*>(ptr), mask.reg);
+        }
+        else if constexpr (IS_64BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 256)  s.reg = _mm256_maskload_epi64(reinterpret_cast<const long long*>(ptr), mask.reg);
+            else                        s.reg = _mm_maskload_epi64(reinterpret_cast<const long long*>(ptr), mask.reg);
+        }
+        else if constexpr (IS_F32<T>)
+        {
+            if constexpr (Bits == 256)  s.reg = _mm256_maskload_ps(ptr, _mm256_castps_si256(mask.reg));
+            else                        s.reg = _mm_maskload_ps(ptr, _mm_castps_si128(mask.reg));
+        }
+        else
+        {
+            if constexpr (Bits == 256)  s.reg = _mm256_maskload_pd(ptr, _mm256_castpd_si256(mask.reg));
+            else                        s.reg = _mm_maskload_pd(ptr, _mm_castpd_si128(mask.reg));
+        }
+        #else
+        static_assert(detail::ALWAYS_FALSE<T>, "Masked load requires AVX2.");
+        #endif
+        return s;
+    }
+
+    template<SimdElement T, size_t Bits>
+    void maskedStoreu(T* ptr, const SimdMask<T, Bits>& mask, const Simd<T, Bits>& a) noexcept
+        requires (sizeof(T) >= 4 || HAS_AVX512)
+    {
+        #if defined(ECSTASY_SIMD_AVX512)
+        if constexpr (IS_8BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      _mm512_mask_storeu_epi8(ptr, mask.reg, a.reg);
+            else if constexpr (Bits == 256) _mm256_mask_storeu_epi8(ptr, mask.reg, a.reg);
+            else                            _mm_mask_storeu_epi8(ptr, mask.reg, a.reg);
+        }
+        else if constexpr (IS_16BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      _mm512_mask_storeu_epi16(ptr, mask.reg, a.reg);
+            else if constexpr (Bits == 256) _mm256_mask_storeu_epi16(ptr, mask.reg, a.reg);
+            else                            _mm_mask_storeu_epi16(ptr, mask.reg, a.reg);
+        }
+        else if constexpr (IS_32BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      _mm512_mask_storeu_epi32(ptr, mask.reg, a.reg);
+            else if constexpr (Bits == 256) _mm256_mask_storeu_epi32(ptr, mask.reg, a.reg);
+            else                            _mm_mask_storeu_epi32(ptr, mask.reg, a.reg);
+        }
+        else if constexpr (IS_64BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 512)      _mm512_mask_storeu_epi64(ptr, mask.reg, a.reg);
+            else if constexpr (Bits == 256) _mm256_mask_storeu_epi64(ptr, mask.reg, a.reg);
+            else                            _mm_mask_storeu_epi64(ptr, mask.reg, a.reg);
+        }
+        else if constexpr (IS_F32<T>)
+        {
+            if constexpr (Bits == 512)      _mm512_mask_storeu_ps(ptr, mask.reg, a.reg);
+            else if constexpr (Bits == 256) _mm256_mask_storeu_ps(ptr, mask.reg, a.reg);
+            else                            _mm_mask_storeu_ps(ptr, mask.reg, a.reg);
+        }
+        else
+        {
+            if constexpr (Bits == 512)      _mm512_mask_storeu_pd(ptr, mask.reg, a.reg);
+            else if constexpr (Bits == 256) _mm256_mask_storeu_pd(ptr, mask.reg, a.reg);
+            else                            _mm_mask_storeu_pd(ptr, mask.reg, a.reg);
+        }
+        #elif defined(ECSTASY_SIMD_AVX2)
+        if constexpr (IS_32BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 256)  _mm256_maskstore_epi32(reinterpret_cast<int*>(ptr), mask.reg, a.reg);
+            else                        _mm_maskstore_epi32(reinterpret_cast<int*>(ptr), mask.reg, a.reg);
+        }
+        else if constexpr (IS_64BIT_INTEGER<T>)
+        {
+            if constexpr (Bits == 256)  _mm256_maskstore_epi64(reinterpret_cast<long long*>(ptr), mask.reg, a.reg);
+            else                        _mm_maskstore_epi64(reinterpret_cast<long long*>(ptr), mask.reg, a.reg);
+        }
+        else if constexpr (IS_F32<T>)
+        {
+            if constexpr (Bits == 256)  _mm256_maskstore_ps(ptr, _mm256_castps_si256(mask.reg), a.reg);
+            else                        _mm_maskstore_ps(ptr, _mm_castps_si128(mask.reg), a.reg);
+        }
+        else
+        {
+            if constexpr (Bits == 256)  _mm256_maskstore_pd(ptr, _mm256_castpd_si256(mask.reg), a.reg);
+            else                        _mm_maskstore_pd(ptr, _mm_castpd_si128(mask.reg), a.reg);
+        }
+        #else
+        static_assert(detail::ALWAYS_FALSE<T>, "Masked store requires AVX2.");
+        #endif
+    }
 }

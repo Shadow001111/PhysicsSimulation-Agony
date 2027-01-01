@@ -11,14 +11,14 @@ namespace Ecstasy::Simd
         {
             return getLowest(castFrom512to128(a));
         }
-        else if constexpr (IS_32BIT_INTEGER<T>)
+        else if constexpr (IS_INTEGER<T> && sizeof(T) <= 4)
         {
             if constexpr (Bits == 256) return static_cast<T>(_mm256_cvtsi256_si32(a.reg));
             else                       return static_cast<T>(_mm_cvtsi128_si32(a.reg));
         }
         else if constexpr (IS_64BIT_INTEGER<T>)
         {
-            if constexpr (Bits == 256) return static_cast<T>(_mm256_cvtsi256_si64(a.reg));
+            if constexpr (Bits == 256) return static_cast<T>(_mm_cvtsi128_si64(_mm256_castsi256_si128(a.reg)));
             else                       return static_cast<T>(_mm_cvtsi128_si64(a.reg));
         }
         else if constexpr (IS_F32<T>)
