@@ -53,6 +53,13 @@ namespace PS_AGONY3D
 			ExecutionPolicy* const narrowPhase;
 			ExecutionPolicy* const collisionSolver;
 			ExecutionPolicy* const constraintSolvers;
+
+			size_t max()
+			{
+				return std::max({
+					1u, broadPhase->maxWorkerCount, narrowPhase->maxWorkerCount, collisionSolver->maxWorkerCount, constraintSolvers->maxWorkerCount
+				});
+			}
 		};
 
 		struct SimulationSettings

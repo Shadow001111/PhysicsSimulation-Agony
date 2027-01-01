@@ -30,6 +30,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\FastCosSin.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\HandleTable.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\IslandBuilder.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\LowLevel\ControlStatus.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Macros\EnumOperators.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Math.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\MemoryUsageTracking.h" />
@@ -78,6 +79,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\CmdParser.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\FastCosSin.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\IslandBuilder.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\LowLevel\ControlStatus.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\MemoryUsageTracking.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Objects\BodySoABase.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Objects\ColliderSoABase.cpp" />

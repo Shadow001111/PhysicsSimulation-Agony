@@ -1,18 +1,19 @@
 ﻿#include "Simulation.h"
 
-#include "Common/IslandBuilder.h"
-
 #include "SimulationImpl/ColliderAABBBuilder.h"
 
-#include "Common/Profiling/Profiler.h"
-
 #include "Sleep/SleepDetector.h"
+
+#include "Common/IslandBuilder.h"
+#include "Common/Profiling/Profiler.h"
+#include "Common/LowLevel/ControlStatus.h"
 
 #include "Ecstasy/Core/Portability.h"
 
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <numeric>
 
 namespace PS_AGONY3D
 {
@@ -29,6 +30,41 @@ namespace PS_AGONY3D
 		if (deltaTime <= 0 && !stepRequested)
 		{
 			return;
+		}
+
+		// Disable subnormals.
+		ControlStatus::RAII raiiCS = {
+			ControlStatus::State
+			{
+				.ftz = true,
+				.daz = true
+			}
+		};
+		{
+			// TODO: Currently broken, because workers steal tasks.
+
+			auto& threadingBackend = Threading::getThreadingBackend();
+			size_t workerCount = std::min<size_t>(threadingBackend.getThreadCount(), getExecutionPolicies().max());
+
+			std::vector<uint32_t> threadIndices;
+			threadIndices.resize(workerCount);
+			std::iota(threadIndices.begin(), threadIndices.end(), 0);
+
+			threadingBackend.launch(
+				workerCount,
+				[](void* context, size_t)
+				{
+					ControlStatus::setState(
+						ControlStatus::State
+						{
+							.ftz = true,
+							.daz = true
+						}
+					);
+				},
+				nullptr,
+				threadIndices
+			);
 		}
 
 		// Apply queued modifications before anything reads the data.
