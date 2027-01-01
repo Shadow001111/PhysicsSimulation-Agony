@@ -82,7 +82,21 @@ namespace PS_AGONY3D
 			const Real positionCorrectionSlop = 0.001;
 		};
 
-		struct alignas(64) WorkerEventBuffer
+		enum class SolvePhase
+		{
+			WarmStarting,
+			Velocity,
+			Position
+		};
+
+		struct PhaseSchedule
+		{
+			SolvePhase phase;
+			uint32_t iterations;
+			uint32_t endTick = 0;
+		};
+
+		struct alignas(64) PassEventBuffer
 		{
 			CacheLineAlignedVector<CollisionEvent> events;
 		};
@@ -151,12 +165,11 @@ namespace PS_AGONY3D
 		// Builds all constraint streams. If 'order' is not null, constraint c is built from source[order[c]].
 		void computeConstraintData(
 			std::span<CollisionData> source,
-			const size_t* order,
-			size_t workerCount = 1
+			const size_t* order
 		);
 
 		// Writes the solved impulses back to the detector's persistent contact data.
-		void scatterImpulses(std::span<CollisionData> target, const size_t* order) const;
+		void scatterImpulses(std::span<CollisionData> target, const size_t* order, SolvingPlan::Pass pass) const;
 
 		void applyWarmStarting(SolvingPlan::Pass pass);
 
@@ -165,6 +178,7 @@ namespace PS_AGONY3D
 		void solvePositionConstraints(SolvingPlan::Pass pass);
 
 		void solveConstraintsThreaded(
+			std::span<CollisionData> collisionData,
 			uint32_t velocityIterations,
 			uint32_t positionIterations
 		);

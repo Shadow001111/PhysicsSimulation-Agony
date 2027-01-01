@@ -87,9 +87,9 @@ namespace PS_AGONY2D
 				{
 					solvePositionConstraints(fullPass);
 				}
-			}
 
-			scatterImpulses(collisionData, nullptr);
+				scatterImpulses(collisionData, nullptr, fullPass);
+			}
 			return;
 		}
 
@@ -122,14 +122,12 @@ namespace PS_AGONY2D
 		const auto& flatIndices = solvingPlan.getFlatIndices();
 		const size_t* flatIndicesPtr = flatIndices.data();
 
-		computeConstraintData(collisionData, flatIndicesPtr, workerCount);
+		computeConstraintData(collisionData, flatIndicesPtr);
 
 		{
 			PROFILE_SCOPE_N("Solve collision constraints (Multi-threaded)");
-			solveConstraintsThreaded(velocityIterations, positionIterations);
+			solveConstraintsThreaded(collisionData, velocityIterations, positionIterations);
 		}
-
-		scatterImpulses(collisionData, flatIndicesPtr);
 	}
 
 	void CollisionSolver::resetCollisionData()
@@ -166,8 +164,7 @@ namespace PS_AGONY2D
 
 	void CollisionSolver::computeConstraintData(
 		std::span<CollisionData> source,
-		const size_t* ECSTASY_RESTRICT order,
-		size_t workerCount
+		const size_t* ECSTASY_RESTRICT order
 	)
 	{
 		PROFILE_SCOPE_NC("Compute constraint data", Profiling::Color::Chocolate);
@@ -185,14 +182,6 @@ namespace PS_AGONY2D
 		const CollisionData* ECSTASY_RESTRICT sourcePtr = source.data();
 
 		const size_t collisionCount = source.size();
-
-		size_t participants = 1;
-		if (order && workerCount > 1)
-		{
-			const size_t poolWorkers = Threading::getThreadingBackend().getThreadCount();
-			const size_t launchCount = std::min(poolWorkers, workerCount - 1);
-			participants = launchCount + 1;
-		}
 
 		const auto computeRange = [&](size_t begin, size_t end, CacheLineAlignedVector<CollisionEvent>& outEvents)
 			{
@@ -337,56 +326,68 @@ namespace PS_AGONY2D
 				}
 			};
 
-		if (participants <= 1)
+		if (!order)
 		{
 			computeRange(0, collisionCount, collisionEvents);
 			return;
 		}
 
-		CacheLineAlignedVector<WorkerEventBuffer> workerEvents;
-		workerEvents.resize(participants);
+		const size_t workerCount = solvingPlan.getWorkerCount();
+		const auto passOffsets = solvingPlan.getPassOffsets();
+		const size_t waveCount = passOffsets.size() / workerCount;
 
+		// One buffer per pass keeps events in solving order.
+		CacheLineAlignedVector<PassEventBuffer> passEvents;
+		if (recordEvents)
+		{
+			passEvents.resize(passOffsets.size());
+		}
+
+		// Each worker builds the constraints it will solve.
 		runThreadedWaves(workerCount, 1, 1,
 			[&](size_t, size_t workerIndex, uint32_t)
 			{
-				const size_t begin = (collisionCount * workerIndex) / participants;
-				const size_t end = (collisionCount * (workerIndex + 1)) / participants;
-				CacheLineAlignedVector<CollisionEvent> dummy;
-				computeRange(begin, end, recordEvents ? workerEvents[workerIndex].events : dummy);
+				CacheLineAlignedVector<CollisionEvent> unusedEvents;
+				for (size_t waveIndex = 0; waveIndex < waveCount; waveIndex++)
+				{
+					const size_t passIndex = waveIndex * workerCount + workerIndex;
+					const auto& pass = passOffsets[passIndex];
+					computeRange(pass.begin, pass.begin + pass.size, recordEvents ? passEvents[passIndex].events : unusedEvents);
+				}
 			}
 		);
 
 		if (recordEvents)
 		{
 			size_t totalEvents = 0;
-			for (const auto& buf : workerEvents) totalEvents += buf.events.size();
+			for (const auto& buffer : passEvents) totalEvents += buffer.events.size();
 			collisionEvents.reserve(totalEvents);
 
-			for (auto& buf : workerEvents)
+			for (const auto& buffer : passEvents)
 			{
-				collisionEvents.insert(collisionEvents.end(), buf.events.begin(), buf.events.end());
+				collisionEvents.insert(collisionEvents.end(), buffer.events.begin(), buffer.events.end());
 			}
 		}
 	}
 
-	void CollisionSolver::scatterImpulses(std::span<CollisionData> target, const size_t* ECSTASY_RESTRICT order) const
+	void CollisionSolver::scatterImpulses(std::span<CollisionData> target, const size_t* ECSTASY_RESTRICT order, SolvingPlan::Pass pass) const
 	{
 		PROFILE_SCOPE_N("Scatter persistent contact data back");
 
 		const VelocityHotData* ECSTASY_RESTRICT hotPtr = velocityHotContainer.data();
 		CollisionData* ECSTASY_RESTRICT targetPtr = target.data();
 
-		const size_t collisionCount = target.size();
+		const size_t end = pass.begin + pass.size;
 		if (order)
 		{
-			for (size_t i = 0; i < collisionCount; i++)
+			for (size_t i = pass.begin; i < end; i++)
 			{
 				targetPtr[order[i]].persistentContactData = hotPtr[i].impulses;
 			}
 		}
 		else
 		{
-			for (size_t i = 0; i < collisionCount; i++)
+			for (size_t i = pass.begin; i < end; i++)
 			{
 				targetPtr[i].persistentContactData = hotPtr[i].impulses;
 			}
@@ -466,6 +467,7 @@ namespace PS_AGONY2D
 	}
 
 	void CollisionSolver::solveConstraintsThreaded(
+		std::span<CollisionData> collisionData,
 		uint32_t velocityIterations,
 		uint32_t positionIterations
 	)
@@ -481,9 +483,28 @@ namespace PS_AGONY2D
 			return;
 		}
 
-		const uint32_t warmStartingEndTick = static_cast<uint32_t>(waveCount);
-		const uint32_t positionSolvingStartTick = warmStartingEndTick + static_cast<uint32_t>(waveCount) * velocityIterations;
-		const uint32_t totalTicks = positionSolvingStartTick + static_cast<uint32_t>(waveCount) * positionIterations;
+		// Phases run in this order, each covering all waves once per iteration.
+		std::array schedule{
+			PhaseSchedule{ SolvePhase::WarmStarting, 1 },
+			PhaseSchedule{ SolvePhase::Velocity, velocityIterations },
+			PhaseSchedule{ SolvePhase::Position, positionIterations }
+		};
+
+		uint32_t totalTicks = 0;
+		uint32_t scatterTick = 0;
+		for (auto& entry : schedule)
+		{
+			totalTicks += static_cast<uint32_t>(waveCount) * entry.iterations;
+			entry.endTick = totalTicks;
+
+			// Impulses are final after the last velocity tick.
+			if (entry.phase == SolvePhase::Velocity)
+			{
+				scatterTick = totalTicks - 1;
+			}
+		}
+
+		const size_t* flatIndicesPtr = solvingPlan.getFlatIndices().data();
 
 		runThreadedWaves(workerCount, waveCount, totalTicks,
 			[&](size_t waveIndex, size_t workerIndex, uint32_t passTicket)
@@ -492,19 +513,35 @@ namespace PS_AGONY2D
 				const auto& passOffset = passOffsetsPtr[passGlobalIndex];
 
 				// Get work from current wave and execute it. If empty, skip.
-				if (passOffset.size == 0) [[unlikely]] return;
+				if (passOffset.size != 0) [[likely]]
+				{
+					size_t phaseIndex = 0;
+					while (passTicket >= schedule[phaseIndex].endTick)
+					{
+						phaseIndex++;
+					}
 
-				if (passTicket < warmStartingEndTick)
-				{
-					applyWarmStarting(passOffset);
+					switch (schedule[phaseIndex].phase)
+					{
+					case SolvePhase::WarmStarting:
+						applyWarmStarting(passOffset);
+						break;
+					case SolvePhase::Velocity:
+						solveVelocityConstraints(passOffset);
+						break;
+					case SolvePhase::Position:
+						solvePositionConstraints(passOffset);
+						break;
+					}
 				}
-				else if (passTicket >= positionSolvingStartTick)
+
+				// Each worker writes back all of its passes at once.
+				if (passTicket == scatterTick)
 				{
-					solvePositionConstraints(passOffset);
-				}
-				else
-				{
-					solveVelocityConstraints(passOffset);
+					for (size_t wave = 0; wave < waveCount; wave++)
+					{
+						scatterImpulses(collisionData, flatIndicesPtr, passOffsetsPtr[wave * workerCount + workerIndex]);
+					}
 				}
 			}
 		);
