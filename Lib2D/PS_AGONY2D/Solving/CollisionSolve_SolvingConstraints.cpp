@@ -124,7 +124,7 @@ namespace PS_AGONY2D
 		}
 	}
 
-	bool CollisionSolver::trySolveBlock2P(
+	__forceinline bool CollisionSolver::trySolveBlock2P(
 		const VelocityConstraintData& velocityConstraintData,
 		Real accumulatedImpulse0,
 		Real accumulatedImpulse1,
@@ -175,7 +175,7 @@ namespace PS_AGONY2D
 		// Case 2: only point 1 active. Point 0 needs w0 = K01 * x1 - b'0 >= 0.
 		if (K11 > 0)
 		{
-			const Real s1 = bPrime1 / K11;
+			const Real s1 = bPrime1 * c1.normalMass;
 			if (s1 >= -EPS && (K01 * s1 - bPrime0) >= -EPS)
 			{
 				outX0 = 0;
@@ -187,7 +187,7 @@ namespace PS_AGONY2D
 		// Case 3: only point 0 active. Point 1 needs w1 = K01 * x0 - b'1 >= 0.
 		if (K00 > 0)
 		{
-			const Real s0 = bPrime0 / K00;
+			const Real s0 = bPrime0 * c0.normalMass;
 			if (s0 >= -EPS && (K01 * s0 - bPrime1) >= -EPS)
 			{
 				outX0 = std::fmax(s0, Real(0));
