@@ -2,7 +2,7 @@
 #include "ConstraintSystemBase.h"
 
 #include "PS_AGONY3D/Constraints/SoA/MotorSoA.h"
-#include "PS_AGONY3D/Solving/MotorSolver.h"
+#include "PS_AGONY3D/Constraints/Solvers/MotorSolver.h"
 
 #include <cmath>
 #include <optional>

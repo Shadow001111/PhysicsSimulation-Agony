@@ -1,6 +1,6 @@
 #pragma once
 #include "Common/Constraints/ConstraintGroup.h"
-#include "Common/Solving/ConstraintSolverBase.h"
+#include "Common/Constraints/Solvers/ConstraintSolverBase.h"
 
 #include "PS_AGONY3D/Objects/SoA/BodySoA.h"
 #include "PS_AGONY3D/Constraints/ConstraintType.h"

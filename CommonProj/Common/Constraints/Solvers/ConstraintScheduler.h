@@ -1,7 +1,7 @@
 #pragma once
 #include "WaveRunner.h"
 
-#include "Common/Solving/ConstraintSolverBase.h"
+#include "Common/Constraints/Solvers/ConstraintSolverBase.h"
 #include "Common/ScratchStorage/ScratchPool.h"
 #include "Common/Types/ExecutionPolicy.h"
 

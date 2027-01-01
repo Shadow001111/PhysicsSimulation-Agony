@@ -109,12 +109,19 @@
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NPCD.cpp" />
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NPCD_Sleep.cpp" />
     <ClCompile Include="PS_AGONY3D\CollisionDetection\Narrow\NPCD_SphereQuery.cpp" />
+    <ClCompile Include="PS_AGONY3D\CollisionSolving\CollisionSolver.cpp" />
+    <ClCompile Include="PS_AGONY3D\CollisionSolving\CollisionSolve_SolvingConstraints.cpp" />
     <ClCompile Include="PS_AGONY3D\Constraints\ConstraintStorage.cpp" />
     <ClCompile Include="PS_AGONY3D\Constraints\SoA\MotorSoA.cpp" />
     <ClCompile Include="PS_AGONY3D\Constraints\SoA\PrismaticJointSoA.cpp" />
     <ClCompile Include="PS_AGONY3D\Constraints\SoA\RevoluteJointSoA.cpp" />
     <ClCompile Include="PS_AGONY3D\Constraints\SoA\SphericalJointSoA.cpp" />
     <ClCompile Include="PS_AGONY3D\Constraints\SoA\SpringSoA.cpp" />
+    <ClCompile Include="PS_AGONY3D\Constraints\Solvers\MotorSolver.cpp" />
+    <ClCompile Include="PS_AGONY3D\Constraints\Solvers\PrismaticJointSolver.cpp" />
+    <ClCompile Include="PS_AGONY3D\Constraints\Solvers\RevoluteJointSolver.cpp" />
+    <ClCompile Include="PS_AGONY3D\Constraints\Solvers\SphericalJointSolver.cpp" />
+    <ClCompile Include="PS_AGONY3D\Constraints\Solvers\SpringSolver.cpp" />
     <ClCompile Include="PS_AGONY3D\Geometry\PhysicsGeometry.cpp" />
     <ClCompile Include="PS_AGONY3D\Geometry\PolyhedronDecomposition.cpp" />
     <ClCompile Include="PS_AGONY3D\Integration\Integrator.cpp" />
@@ -138,13 +145,6 @@
     <ClCompile Include="PS_AGONY3D\SimulationImpl\UpdaterManager.cpp" />
     <ClCompile Include="PS_AGONY3D\Sleep\SleepDetector.cpp" />
     <ClCompile Include="PS_AGONY3D\Sleep\SleepManager.cpp" />
-    <ClCompile Include="PS_AGONY3D\Solving\CollisionSolver.cpp" />
-    <ClCompile Include="PS_AGONY3D\Solving\CollisionSolve_SolvingConstraints.cpp" />
-    <ClCompile Include="PS_AGONY3D\Solving\MotorSolver.cpp" />
-    <ClCompile Include="PS_AGONY3D\Solving\PrismaticJointSolver.cpp" />
-    <ClCompile Include="PS_AGONY3D\Solving\RevoluteJointSolver.cpp" />
-    <ClCompile Include="PS_AGONY3D\Solving\SphericalJointSolver.cpp" />
-    <ClCompile Include="PS_AGONY3D\Solving\SpringSolver.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Broad\BroadPhaseCollisionDetector.h" />
@@ -163,6 +163,7 @@
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\HelperMethods.h" />
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\HullCollision.h" />
     <ClInclude Include="PS_AGONY3D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.h" />
+    <ClInclude Include="PS_AGONY3D\CollisionSolving\CollisionSolver.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\AllConstraintSoA.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\AllConstraintSystem.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\ConstraintStorage.h" />
@@ -178,6 +179,12 @@
     <ClInclude Include="PS_AGONY3D\Constraints\SoA\RevoluteJointSoA.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\SoA\SphericalJointSoA.h" />
     <ClInclude Include="PS_AGONY3D\Constraints\SoA\SpringSoA.h" />
+    <ClInclude Include="PS_AGONY3D\Constraints\Solvers\JointMath.h" />
+    <ClInclude Include="PS_AGONY3D\Constraints\Solvers\MotorSolver.h" />
+    <ClInclude Include="PS_AGONY3D\Constraints\Solvers\PrismaticJointSolver.h" />
+    <ClInclude Include="PS_AGONY3D\Constraints\Solvers\RevoluteJointSolver.h" />
+    <ClInclude Include="PS_AGONY3D\Constraints\Solvers\SphericalJointSolver.h" />
+    <ClInclude Include="PS_AGONY3D\Constraints\Solvers\SpringSolver.h" />
     <ClInclude Include="PS_AGONY3D\Geometry\HullQueries.h" />
     <ClInclude Include="PS_AGONY3D\Geometry\PhysicsGeometry.h" />
     <ClInclude Include="PS_AGONY3D\Geometry\PolyhedronBuild.h" />
@@ -212,13 +219,6 @@
     <ClInclude Include="PS_AGONY3D\SimulationImpl\UpdaterManager.h" />
     <ClInclude Include="PS_AGONY3D\Sleep\SleepDetector.h" />
     <ClInclude Include="PS_AGONY3D\Sleep\SleepManager.h" />
-    <ClInclude Include="PS_AGONY3D\Solving\CollisionSolver.h" />
-    <ClInclude Include="PS_AGONY3D\Solving\JointMath.h" />
-    <ClInclude Include="PS_AGONY3D\Solving\MotorSolver.h" />
-    <ClInclude Include="PS_AGONY3D\Solving\PrismaticJointSolver.h" />
-    <ClInclude Include="PS_AGONY3D\Solving\RevoluteJointSolver.h" />
-    <ClInclude Include="PS_AGONY3D\Solving\SphericalJointSolver.h" />
-    <ClInclude Include="PS_AGONY3D\Solving\SpringSolver.h" />
     <ClInclude Include="PS_AGONY3D\Types\AABB.h" />
     <ClInclude Include="PS_AGONY3D\Types\Camera3D.h" />
     <ClInclude Include="PS_AGONY3D\Types\CollisionEvent.h" />

@@ -2,7 +2,7 @@
 #include "ConstraintSystemBase.h"
 
 #include "PS_AGONY3D/Constraints/SoA/PrismaticJointSoA.h"
-#include "PS_AGONY3D/Solving/PrismaticJointSolver.h"
+#include "PS_AGONY3D/Constraints/Solvers/PrismaticJointSolver.h"
 
 #include <cmath>
 #include <optional>

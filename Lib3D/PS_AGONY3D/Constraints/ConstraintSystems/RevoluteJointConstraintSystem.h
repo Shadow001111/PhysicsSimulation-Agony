@@ -2,7 +2,7 @@
 #include "ConstraintSystemBase.h"
 
 #include "PS_AGONY3D/Constraints/SoA/RevoluteJointSoA.h"
-#include "PS_AGONY3D/Solving/RevoluteJointSolver.h"
+#include "PS_AGONY3D/Constraints/Solvers/RevoluteJointSolver.h"
 
 #include <cmath>
 #include <optional>

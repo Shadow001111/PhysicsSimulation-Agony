@@ -1,5 +1,5 @@
 #pragma once
-#include "Common/Solving/SolverBase.h"
+#include "Common/SolverCore/SolverBase.h"
 
 #include "Common/ScratchStorage/ScratchPool.h"
 

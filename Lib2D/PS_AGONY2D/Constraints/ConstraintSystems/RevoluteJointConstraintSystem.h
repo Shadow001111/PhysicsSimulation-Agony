@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Constraints/SoA/RevoluteJointSoA.h"
 
-#include "PS_AGONY2D/Solving/RevoluteJointSolver.h"
+#include "PS_AGONY2D/Constraints/Solvers/RevoluteJointSolver.h"
 
 namespace PS_AGONY2D
 {

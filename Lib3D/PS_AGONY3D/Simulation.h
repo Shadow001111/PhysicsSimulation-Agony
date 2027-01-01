@@ -9,8 +9,8 @@
 
 #include "Raycast/Raycast.h"
 
-#include "Common/Solving/ConstraintScheduler.h"
-#include "Solving/CollisionSolver.h"
+#include "Common/Constraints/Solvers/ConstraintScheduler.h"
+#include "CollisionSolving/CollisionSolver.h"
 
 #include "Interactivity/BodyHolder.h"
 

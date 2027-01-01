@@ -2,7 +2,7 @@
 #include "ConstraintSystemBase.h"
 
 #include "PS_AGONY3D/Constraints/SoA/SphericalJointSoA.h"
-#include "PS_AGONY3D/Solving/SphericalJointSolver.h"
+#include "PS_AGONY3D/Constraints/Solvers/SphericalJointSolver.h"
 
 #include <cmath>
 #include <optional>

@@ -1,5 +1,5 @@
 #pragma once
-#include "SolverBase.h"
+#include "Common/SolverCore/SolverBase.h"
 
 #include "Common/Objects/BodyGroup.h"
 #include "Common/Types/Dense.h"

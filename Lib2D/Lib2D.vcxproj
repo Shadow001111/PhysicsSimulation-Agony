@@ -109,12 +109,19 @@
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NPCD.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NPCD_CircleQuery.cpp" />
     <ClCompile Include="PS_AGONY2D\CollisionDetection\Narrow\NPCD_Sleep.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionSolving\CollisionSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\CollisionSolving\CollisionSolve_SolvingConstraints.cpp" />
     <ClCompile Include="PS_AGONY2D\Constraints\ConstraintStorage.cpp" />
     <ClCompile Include="PS_AGONY2D\Constraints\SoA\MotorSoA.cpp" />
     <ClCompile Include="PS_AGONY2D\Constraints\SoA\PrismaticJointSoA.cpp" />
     <ClCompile Include="PS_AGONY2D\Constraints\SoA\RevoluteJointSoA.cpp" />
     <ClCompile Include="PS_AGONY2D\Constraints\SoA\SliderJointSoA.cpp" />
     <ClCompile Include="PS_AGONY2D\Constraints\SoA\SpringSoA.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\Solvers\MotorSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\Solvers\PrismaticJointSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\Solvers\RevoluteJointSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\Solvers\SliderJointSolver.cpp" />
+    <ClCompile Include="PS_AGONY2D\Constraints\Solvers\SpringSolver.cpp" />
     <ClCompile Include="PS_AGONY2D\Geometry\PhysicsGeometry.cpp" />
     <ClCompile Include="PS_AGONY2D\Geometry\PolygonDecomposition.cpp" />
     <ClCompile Include="PS_AGONY2D\Integration\Integrator.cpp" />
@@ -139,13 +146,6 @@
     <ClCompile Include="PS_AGONY2D\SimulationImpl\UpdaterManager.cpp" />
     <ClCompile Include="PS_AGONY2D\Sleep\SleepDetector.cpp" />
     <ClCompile Include="PS_AGONY2D\Sleep\SleepManager.cpp" />
-    <ClCompile Include="PS_AGONY2D\Solving\CollisionSolver.cpp" />
-    <ClCompile Include="PS_AGONY2D\Solving\CollisionSolve_SolvingConstraints.cpp" />
-    <ClCompile Include="PS_AGONY2D\Solving\MotorSolver.cpp" />
-    <ClCompile Include="PS_AGONY2D\Solving\PrismaticJointSolver.cpp" />
-    <ClCompile Include="PS_AGONY2D\Solving\RevoluteJointSolver.cpp" />
-    <ClCompile Include="PS_AGONY2D\Solving\SliderJointSolver.cpp" />
-    <ClCompile Include="PS_AGONY2D\Solving\SpringSolver.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Broad\BroadPhaseCollisionDetector.h" />
@@ -162,6 +162,7 @@
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\Constants.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\HelperMethods.h" />
     <ClInclude Include="PS_AGONY2D\CollisionDetection\Narrow\NarrowPhaseCollisionDetector.h" />
+    <ClInclude Include="PS_AGONY2D\CollisionSolving\CollisionSolver.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSoA.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\AllConstraintSystem.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\ConstraintType.h" />
@@ -177,6 +178,11 @@
     <ClInclude Include="PS_AGONY2D\Constraints\SoA\RevoluteJointSoA.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\SoA\SliderJointSoA.h" />
     <ClInclude Include="PS_AGONY2D\Constraints\SoA\SpringSoA.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\Solvers\MotorSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\Solvers\PrismaticJointSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\Solvers\RevoluteJointSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\Solvers\SliderJointSolver.h" />
+    <ClInclude Include="PS_AGONY2D\Constraints\Solvers\SpringSolver.h" />
     <ClInclude Include="PS_AGONY2D\Geometry\PhysicsGeometry.h" />
     <ClInclude Include="PS_AGONY2D\Geometry\PolygonBuild.h" />
     <ClInclude Include="PS_AGONY2D\Geometry\PolygonDecomposition.h" />
@@ -210,12 +216,6 @@
     <ClInclude Include="PS_AGONY2D\SimulationImpl\UpdaterManager.h" />
     <ClInclude Include="PS_AGONY2D\Sleep\SleepDetector.h" />
     <ClInclude Include="PS_AGONY2D\Sleep\SleepManager.h" />
-    <ClInclude Include="PS_AGONY2D\Solving\CollisionSolver.h" />
-    <ClInclude Include="PS_AGONY2D\Solving\MotorSolver.h" />
-    <ClInclude Include="PS_AGONY2D\Solving\PrismaticJointSolver.h" />
-    <ClInclude Include="PS_AGONY2D\Solving\RevoluteJointSolver.h" />
-    <ClInclude Include="PS_AGONY2D\Solving\SliderJointSolver.h" />
-    <ClInclude Include="PS_AGONY2D\Solving\SpringSolver.h" />
     <ClInclude Include="PS_AGONY2D\Types\AABB.h" />
     <ClInclude Include="PS_AGONY2D\Types\Camera2D.h" />
     <ClInclude Include="PS_AGONY2D\Types\CollisionEvent.h" />

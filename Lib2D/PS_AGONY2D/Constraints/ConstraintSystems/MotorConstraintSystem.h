@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Constraints/SoA/MotorSoA.h"
 
-#include "PS_AGONY2D/Solving/MotorSolver.h"
+#include "PS_AGONY2D/Constraints/Solvers/MotorSolver.h"
 
 namespace PS_AGONY2D
 {

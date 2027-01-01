@@ -2,7 +2,7 @@
 #include "ConstraintSystemBase.h"
 
 #include "PS_AGONY3D/Constraints/SoA/SpringSoA.h"
-#include "PS_AGONY3D/Solving/SpringSolver.h"
+#include "PS_AGONY3D/Constraints/Solvers/SpringSolver.h"
 
 #include <cmath>
 #include <optional>

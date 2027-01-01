@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Constraints/SoA/PrismaticJointSoA.h"
 
-#include "PS_AGONY2D/Solving/PrismaticJointSolver.h"
+#include "PS_AGONY2D/Constraints/Solvers/PrismaticJointSolver.h"
 
 namespace PS_AGONY2D
 {

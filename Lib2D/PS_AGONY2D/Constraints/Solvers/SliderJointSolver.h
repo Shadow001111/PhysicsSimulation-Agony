@@ -1,5 +1,5 @@
 #pragma once
-#include "Common/Solving/ConstraintSolverBase.h"
+#include "Common/Constraints/Solvers/ConstraintSolverBase.h"
 #include "PS_AGONY2D/Objects/SoA/BodySoA.h"
 
 #include "PS_AGONY2D/Constraints/SoA/SliderJointSoA.h"

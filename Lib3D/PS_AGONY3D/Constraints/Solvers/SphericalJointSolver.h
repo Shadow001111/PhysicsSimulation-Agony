@@ -1,9 +1,9 @@
 #pragma once
-#include "Common/Solving/ConstraintSolverBase.h"
+#include "Common/Constraints/Solvers/ConstraintSolverBase.h"
 
 #include "PS_AGONY3D/Constraints/SoA/SphericalJointSoA.h"
 #include "PS_AGONY3D/Objects/SoA/BodySoA.h"
-#include "PS_AGONY3D/Solving/JointMath.h"
+#include "PS_AGONY3D/Constraints/Solvers/JointMath.h"
 
 namespace PS_AGONY3D
 {

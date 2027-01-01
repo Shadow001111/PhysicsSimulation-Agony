@@ -3,7 +3,7 @@
 
 #include "PS_AGONY2D/Constraints/SoA/SpringSoA.h"
 
-#include "PS_AGONY2D/Solving/SpringSolver.h"
+#include "PS_AGONY2D/Constraints/Solvers/SpringSolver.h"
 
 namespace PS_AGONY2D
 {

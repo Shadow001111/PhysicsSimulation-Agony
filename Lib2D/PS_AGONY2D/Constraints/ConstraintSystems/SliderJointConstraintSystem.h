@@ -2,7 +2,7 @@
 #include "ConstraintSystemBase.h"
 
 #include "PS_AGONY2D/Constraints/SoA/SliderJointSoA.h"
-#include "PS_AGONY2D/Solving/SliderJointSolver.h"
+#include "PS_AGONY2D/Constraints/Solvers/SliderJointSolver.h"
 
 namespace PS_AGONY2D
 {
