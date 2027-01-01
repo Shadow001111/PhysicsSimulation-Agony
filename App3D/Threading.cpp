@@ -1,7 +1,7 @@
 #include "Threading.h"
-#include "EcstasyThreadingBackend.h"
 
 #include "Common/Profiling/Profiler.h"
+#include "Common/Threading/EcstasyBackend.h"
 
 #include <format>
 #include <iostream>
@@ -35,9 +35,10 @@ void createThreadingBackend(const LaunchConfig& launchConfig)
 
     auto coreSet = launchConfig.ecores ? Ecstasy::Threading::CoreSet::All : Ecstasy::Threading::CoreSet::Performance;
     auto smtMode = launchConfig.smtEnabled ? Ecstasy::Threading::SmtMode::Logical : Ecstasy::Threading::SmtMode::Physical;
+    auto numThreads = launchConfig.threads <= 1 ? 0 : launchConfig.threads - 1;
 
     Ecstasy::Threading::ThreadPoolConfig config = {
-        .numThreads = 0, // Every. Maybe should clamp to some count, idk. Who will run this will 64 cores anyway? No difference, just a lot of empty threads.
+        .numThreads = numThreads,
         .coreSet = coreSet,
         .smtMode = smtMode,
         .pin = true,
@@ -47,9 +48,9 @@ void createThreadingBackend(const LaunchConfig& launchConfig)
     };
 
     static Ecstasy::Threading::ThreadPool pool(config);
-    static PS_AGONY3D::Threading::EcstasyThreadingBackend backend(pool);
+    static PS_AGONY_COMMON::Threading::EcstasyThreadingBackend backend(pool);
 
-    PS_AGONY3D::Threading::setThreadingBackend(&backend);
+    PS_AGONY_COMMON::Threading::setThreadingBackend(&backend);
 
     // Pin main thread to the reserved CPU.
     if (const auto reserved = pool.getReservedCpus(); !reserved.empty())

@@ -11,8 +11,11 @@ LaunchConfig parseCmd(int argc, char* argv[])
     PS_AGONY_COMMON::CmdParser parser;
 
     parser.addFlag("--norender", config.norender);
+
+    parser.addU32("--threads", config.threads);
     parser.addFlag("--ecores", config.ecores);
     parser.addFlag("--smt", config.smtEnabled);
+
     parser.addU64("--steps", config.runStepCount);
     parser.addString("--benchmark", config.benchmarkName);
 

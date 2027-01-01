@@ -7,6 +7,7 @@
 #include <latch>
 #include <span>
 #include <functional>
+#include <limits>
 
 #include "ThreadUtils.h"
 #include <vector>
@@ -135,7 +136,11 @@ namespace Ecstasy::Threading
 
     struct ThreadPoolConfig
     {
-        size_t numThreads = 0;                      // 0 = one worker per selected CPU. Clamped to the selected CPU count.
+        static constexpr size_t AutoThreadCount = std::numeric_limits<size_t>::max();
+
+        // AutoThreadCount = one worker per selected CPU. 0 = no workers, tasks run on the calling thread.
+        // Clamped to the selected CPU count.
+        size_t numThreads = AutoThreadCount;
         CoreSet coreSet = CoreSet::All;
         SmtMode smtMode = SmtMode::Logical;
         bool pin = true;                            // Pin worker i to one CPU of the ordered list.
@@ -170,6 +175,9 @@ namespace Ecstasy::Threading
         std::function<void(const WorkerInfo&)> onThreadStart;
         ThreadPriority priority;
         uint32_t spinCount;
+        std::atomic<bool> stopped{ false };
+
+        static void runTask(Task& task);
 
         void onTaskClaimed();
         void onTaskComplete();
@@ -224,12 +232,7 @@ namespace Ecstasy::Threading
     template<class F, class... Args>
     inline void ThreadPool::enqueue(F&& f, Args&&... args)
     {
-
-        // Choose a worker in round-robin order.
-        size_t idx = nextWorker.fetch_add(1, std::memory_order_relaxed) % workers.getThreadCount();
-        WorkerThread& worker = workers[idx];
-
-        if (worker.stop.load(std::memory_order_relaxed)) [[unlikely]]
+        if (stopped.load(std::memory_order_relaxed)) [[unlikely]]
             throw std::runtime_error("enqueue on stopped ThreadPool");
 
         Task task = [f = std::forward<F>(f),
@@ -237,11 +240,21 @@ namespace Ecstasy::Threading
             std::invoke(std::move(f), std::move(args)...);
             };
 
-        // Push task.
-        worker.tasks.push(std::move(task));
+        if (workers.getThreadCount() == 0) [[unlikely]]
+        {
+            runTask(task);
+            return;
+        }
+
+        // Choose a worker in round-robin order.
+        const size_t workerIndex = nextWorker.fetch_add(1, std::memory_order_relaxed) % workers.getThreadCount();
+        WorkerThread& worker = workers[workerIndex];
 
         queuedTaskCount.fetch_add(1, std::memory_order_release);
         unfinishedTaskCount.fetch_add(1, std::memory_order_release);
+
+        // Push task.
+        worker.tasks.push(std::move(task));
 
         wake(worker);
     }
@@ -250,11 +263,7 @@ namespace Ecstasy::Threading
     inline auto ThreadPool::enqueueFuture(F&& f, Args&&... args)
         -> std::future<typename std::invoke_result_t<F, Args...>>
     {
-
-        const size_t idx = nextWorker.fetch_add(1, std::memory_order_relaxed) % workers.getThreadCount();
-        WorkerThread& worker = workers[idx];
-
-        if (worker.stop.load(std::memory_order_relaxed)) [[unlikely]]
+        if (stopped.load(std::memory_order_relaxed)) [[unlikely]]
             throw std::runtime_error("enqueue on stopped ThreadPool");
 
         using return_type = typename std::invoke_result_t<F, Args...>;
@@ -265,11 +274,21 @@ namespace Ecstasy::Threading
 
         Task task = [t = std::move(packaged)]() mutable { t(); };
 
-        // Push task.
-        worker.tasks.push(std::move(task));
+        if (workers.getThreadCount() == 0) [[unlikely]]
+        {
+            runTask(task);
+            return result;
+        }
+
+        // Choose a worker in round-robin order.
+        const size_t workerIndex = nextWorker.fetch_add(1, std::memory_order_relaxed) % workers.getThreadCount();
+        WorkerThread& worker = workers[workerIndex];
 
         queuedTaskCount.fetch_add(1, std::memory_order_release);
         unfinishedTaskCount.fetch_add(1, std::memory_order_release);
+
+        // Push task.
+        worker.tasks.push(std::move(task));
 
         wake(worker);
         return result;
@@ -279,63 +298,19 @@ namespace Ecstasy::Threading
     inline std::vector<std::future<ResultType>> ThreadPool::enqueueFutureBulk(
         std::vector<std::function<ResultType()>> funcs, std::span<const uint32_t> targets)
     {
-
-        const size_t taskCount = funcs.size();
-        if (taskCount == 0) return {};
-
-        const size_t workerCount = workers.getThreadCount();
-        if (workerCount == 0)
-            throw std::runtime_error("enqueueFutureBulk on ThreadPool with no workers");
-
-        // Build packaged tasks first and harvest all futures before any moves occur.
-        std::vector<std::packaged_task<ResultType()>> packagedTasks;
+        std::vector<Task> tasks;
         std::vector<std::future<ResultType>> futures;
-        packagedTasks.reserve(taskCount);
-        futures.reserve(taskCount);
+        tasks.reserve(funcs.size());
+        futures.reserve(funcs.size());
+
         for (auto& func : funcs)
         {
-            packagedTasks.emplace_back(std::move(func));
-            futures.push_back(packagedTasks.back().get_future());
+            std::packaged_task<ResultType()> packaged(std::move(func));
+            futures.push_back(packaged.get_future());
+            tasks.emplace_back([packaged = std::move(packaged)]() mutable { packaged(); });
         }
 
-        // Distribute contiguous blocks to worker queues in round-robin order.
-        const size_t slotCount = targets.empty() ? workerCount : targets.size();
-        const size_t base = taskCount / slotCount;
-        const size_t remainder = taskCount % slotCount;
-
-        const size_t startOffset = nextWorker.fetch_add(remainder, std::memory_order_relaxed) % slotCount;
-
-        size_t taskOffset = 0;
-        for (size_t i = 0; i < slotCount; i++)
-        {
-            const size_t workerIdx = workerAt(targets, (startOffset + i) % slotCount);
-            const size_t count = base + (i < remainder ? 1 : 0);
-            if (count == 0) continue;
-
-            WorkerThread& worker = workers[workerIdx];
-            if (worker.stop.load(std::memory_order_relaxed))
-                throw std::runtime_error("enqueueFutureBulk on stopped ThreadPool");
-
-            // Wrap each packaged_task in a void Task by moving it into a lambda.
-            // The packaged_task is move-only, so it must be captured by move.
-            std::vector<Task> genericTasks;
-            genericTasks.reserve(count);
-            for (size_t t = 0; t < count; ++t)
-            {
-                genericTasks.emplace_back(
-                    [pkg = std::move(packagedTasks[taskOffset + t])]() mutable {
-                        pkg();
-                    });
-            }
-            worker.tasks.bulk_push(genericTasks.data(), count);
-
-            taskOffset += count;
-        }
-
-        queuedTaskCount.fetch_add(taskCount, std::memory_order_release);
-        unfinishedTaskCount.fetch_add(taskCount, std::memory_order_release);
-
-        wakeDistributed(targets, startOffset, base, remainder);
+        enqueueBulk(tasks, targets);
 
         return futures;
     }

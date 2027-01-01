@@ -1,6 +1,6 @@
 #include "CollisionSolver.h"
 
-#include "Common/Threading.h"
+#include "Common/Threading/BaseBackend.h"
 #include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"

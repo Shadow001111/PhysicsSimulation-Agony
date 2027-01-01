@@ -139,7 +139,6 @@
     <ClInclude Include="..\thirdparty\imgui\imstb_textedit.h" />
     <ClInclude Include="..\thirdparty\imgui\imstb_truetype.h" />
     <ClInclude Include="App.h" />
-    <ClInclude Include="EcstasyThreadingBackend.h" />
     <ClInclude Include="Editor\Editor.h" />
     <ClInclude Include="Editor\EditorBridge.h" />
     <ClInclude Include="Editor\Editor_Internal.h" />

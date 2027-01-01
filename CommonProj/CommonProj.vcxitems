@@ -57,7 +57,8 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Solving\SolvingPlanner.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Solving\WaveRunner.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\SymmetricMatrix.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Threading.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Threading\BaseBackend.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Common\Threading\EcstasyBackend.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\BodyAttachment.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Objects\ColliderShapeType.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Common\Types\CollisionCallback.h" />
@@ -85,7 +86,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Solving\SolverBase.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Solving\SolvingPlanner.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Solving\WaveRunner.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Threading.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Common\Threading\BaseBackend.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Video\FfmpegEncoder.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Video\RecorderPanel.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Common\Video\SaveDialog.cpp" />
