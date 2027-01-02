@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <tuple>
 #include <unordered_map>
 
@@ -9,8 +10,6 @@ namespace Game
 {
 	namespace
 	{
-		constexpr Real BLOCK_MASS = Real(1);
-
 		constexpr Real MOTOR_SPEED = Real(8);
 		constexpr Real MOTOR_MAX_TORQUE = Real(200);
 		constexpr Real JOINT_STIFFNESS = Real(1e6);
@@ -123,6 +122,24 @@ namespace Game
 		}
 	}
 
+	Preview makePreview(const Blueprint& blueprint)
+	{
+		Preview preview;
+		for (const BlueprintPart& part : blueprint.parts)
+		{
+			for (const CellBox& box : mergeCells(CellSet(part.cells.begin(), part.cells.end())))
+			{
+				const Vec3 center = (Vec3(box.minimum) + Vec3(box.size - 1) * Real(0.5)) * BLOCK_SIZE;
+				preview.boxes.push_back({ part.position + part.rotation * center, part.rotation, Vec3(box.size) * BLOCK_SIZE });
+			}
+			for (const BlueprintWheel& wheel : part.wheels)
+			{
+				preview.wheels.push_back({ part.position + part.rotation * toLocal(wheel.center), part.rotation, wheel.axis });
+			}
+		}
+		return preview;
+	}
+
 	Creation::Part* Creation::findPart(Handle body)
 	{
 		for (Part& part : parts)
@@ -173,7 +190,7 @@ namespace Game
 			{
 				const glm::ivec3 cell = base + glm::ivec3(corner & 1, (corner >> 1) & 1, corner >> 2);
 				const Vec3 delta = gridPoint - Vec3(cell);
-				if (glm::dot(delta, delta) < MIN_CELL_DISTANCE * MIN_CELL_DISTANCE && part.cells.contains(cell))
+				if (glm::dot(delta, delta) < MIN_CELL_DISTANCE * MIN_CELL_DISTANCE && isOccupied(part, cell))
 				{
 					return false;
 				}
@@ -211,6 +228,72 @@ namespace Game
 		return bodies;
 	}
 
+	const Creation::Wheel* Creation::findWheel(const Part& part, const glm::ivec3& cell)
+	{
+		for (const Wheel& wheel : part.wheels)
+		{
+			const glm::ivec3 offset = cell - wheel.center;
+			if (offset[wheel.axis] == 0 && std::abs(offset.x) <= 1 && std::abs(offset.y) <= 1 && std::abs(offset.z) <= 1)
+			{
+				return &wheel;
+			}
+		}
+		return nullptr;
+	}
+
+	bool Creation::isOccupied(const Part& part, const glm::ivec3& cell)
+	{
+		return part.cells.contains(cell) || findWheel(part, cell);
+	}
+
+	// Wheels hold on to other blocks only with their flat sides.
+	bool Creation::isLinked(const Part& part, const glm::ivec3& from, const glm::ivec3& step)
+	{
+		const Wheel* const first = findWheel(part, from);
+		const Wheel* const second = findWheel(part, from + step);
+		if (first == second)
+		{
+			return true;
+		}
+		return (!first || step[first->axis] != 0) && (!second || step[second->axis] != 0);
+	}
+
+	bool Creation::canAttach(const BlockHit& hit) const
+	{
+		const Part* const part = findPart(hit.body);
+		const Wheel* const wheel = part ? findWheel(*part, hit.cell) : nullptr;
+		return part && (!wheel || hit.face[wheel->axis] != 0);
+	}
+
+	std::optional<int> Creation::getRotorAxis(Handle body) const
+	{
+		const Part* const part = findPart(body);
+		if (!part || part->cells.size() != 1 || !part->wheels.empty())
+		{
+			return std::nullopt;
+		}
+
+		std::optional<int> axis;
+		for (const Bearing& bearing : bearings)
+		{
+			if (isSameBody(bearing.bodyA, body))
+			{
+				return std::nullopt;
+			}
+			if (isSameBody(bearing.bodyB, body))
+			{
+				axis = bearing.direction.x != 0 ? 0 : (bearing.direction.y != 0 ? 1 : 2);
+			}
+		}
+		return axis;
+	}
+
+	Real Creation::getMass(const Part& part)
+	{
+		return getDefinition(BlockType::Cube).mass * static_cast<Real>(part.cells.size())
+			+ getDefinition(BlockType::Wheel).mass * static_cast<Real>(part.wheels.size());
+	}
+
 	Vec3 Creation::getCenterOfMass(const Part& part)
 	{
 		Vec3 cellSum{ 0 };
@@ -218,7 +301,12 @@ namespace Game
 		{
 			cellSum += toLocal(cell);
 		}
-		return cellSum / static_cast<Real>(part.cells.size());
+		Vec3 weightedSum = cellSum * getDefinition(BlockType::Cube).mass;
+		for (const Wheel& wheel : part.wheels)
+		{
+			weightedSum += toLocal(wheel.center) * getDefinition(BlockType::Wheel).mass;
+		}
+		return weightedSum / getMass(part);
 	}
 
 	Real Creation::getMotorSpeed(const Bearing& bearing) const
@@ -226,18 +314,23 @@ namespace Game
 		return driveInput * (bearing.isReversed ? -MOTOR_SPEED : MOTOR_SPEED);
 	}
 
-	Handle Creation::createPart(Simulation& simulation, const Pose& pose, bool isAnchored, std::span<const glm::ivec3> cells)
+	Handle Creation::createPart(Simulation& simulation, const Pose& pose, bool isAnchored,
+		std::span<const glm::ivec3> cells, std::span<const BlueprintWheel> wheels)
 	{
 		auto& objects = simulation.objects();
 
 		Part part{ .isAnchored = isAnchored, .cells = CellSet(cells.begin(), cells.end()) };
+		for (const BlueprintWheel& wheel : wheels)
+		{
+			part.wheels.push_back({ wheel.center, wheel.axis });
+		}
 
 		const auto body = objects.createBodyH({
 			.position = pose.position,
 			.velocity = pose.velocity,
 			.rotation = pose.rotation,
 			.angularVelocity = pose.angularVelocity,
-			.mass = isAnchored ? Real(0) : BLOCK_MASS * static_cast<Real>(part.cells.size()),
+			.mass = isAnchored ? Real(0) : getMass(part),
 			.centerOfMass = getCenterOfMass(part)
 			});
 		if (!body)
@@ -247,6 +340,10 @@ namespace Game
 
 		part.body = *body;
 		updateColliders(simulation, part);
+		for (Wheel& wheel : part.wheels)
+		{
+			createWheelCollider(simulation, part.body, wheel);
+		}
 		objects.recomputeBodyInertia(*body);
 
 		parts.push_back(std::move(part));
@@ -284,7 +381,7 @@ namespace Game
 				.base = {
 					.bodyHandle = part.body,
 					.localOffset = (Vec3(box.minimum) + Vec3(box.size - 1) * Real(0.5)) * BLOCK_SIZE,
-					.materialIndex = materialIndex
+					.materialIndex = materialIndices[static_cast<size_t>(BlockType::Cube)]
 				},
 				.size = Vec3(box.size) * BLOCK_SIZE
 				});
@@ -299,6 +396,30 @@ namespace Game
 			objects.destroyCollider((previous++)->handle);
 		}
 		part.colliders = std::move(colliders);
+	}
+
+	void Creation::createWheelCollider(Simulation& simulation, Handle body, Wheel& wheel)
+	{
+		auto colliders = simulation.objects().createPolyhedronCollider({
+			.base = {
+				.bodyHandle = body,
+				.localOffset = toLocal(wheel.center),
+				.materialIndex = materialIndices[static_cast<size_t>(BlockType::Wheel)]
+			},
+			.localVertices = getWheelVertices(wheel.axis)
+			});
+		if (colliders)
+		{
+			wheel.colliders = std::move(*colliders);
+		}
+	}
+
+	void Creation::destroyWheel(Simulation& simulation, const Wheel& wheel)
+	{
+		for (const Handle collider : wheel.colliders)
+		{
+			simulation.objects().destroyCollider(collider);
+		}
 	}
 
 	// Updates colliders, mass properties and joint anchors after blocks change.
@@ -316,7 +437,7 @@ namespace Game
 
 		const Vec3 centerOfMass = getCenterOfMass(*part);
 		objects.setBodyLocalCenterOfMass(body, centerOfMass);
-		objects.setBodyMass(body, part->isAnchored ? Real(0) : BLOCK_MASS * static_cast<Real>(part->cells.size()));
+		objects.setBodyMass(body, part->isAnchored ? Real(0) : getMass(*part));
 		objects.recomputeBodyInertia(body);
 
 		for (const Bearing& bearing : bearings)
@@ -402,6 +523,33 @@ namespace Game
 		refreshPart(simulation, body);
 	}
 
+	void Creation::addWheel(Simulation& simulation, Handle body, const glm::ivec3& center, int axis)
+	{
+		if (Part* const part = findPart(body))
+		{
+			createWheelCollider(simulation, body, part->wheels.emplace_back(center, axis));
+			refreshPart(simulation, body);
+		}
+	}
+
+	void Creation::replaceWithWheel(Simulation& simulation, Handle body, int axis)
+	{
+		Part* const part = findPart(body);
+		if (!part || part->cells.empty())
+		{
+			return;
+		}
+		const glm::ivec3 center = *part->cells.begin();
+		part->cells.clear();
+		addWheel(simulation, body, center, axis);
+	}
+
+	void Creation::addWheelPart(Simulation& simulation, const Vec3& position, int axis)
+	{
+		const BlueprintWheel wheel{ glm::ivec3(0), axis };
+		createPart(simulation, { .position = position }, false, {}, { &wheel, 1 });
+	}
+
 	void Creation::addBearing(Simulation& simulation, const BlockHit& hit, bool isMotor)
 	{
 		const Part* const part = findPart(hit.body);
@@ -429,15 +577,20 @@ namespace Game
 			return;
 		}
 
-		if (part->cells.erase(cell) == 0)
+		if (const Wheel* const wheel = findWheel(*part, cell))
+		{
+			destroyWheel(simulation, *wheel);
+			part->wheels.erase(part->wheels.begin() + (wheel - part->wheels.data()));
+		}
+		else if (part->cells.erase(cell) == 0)
 		{
 			return;
 		}
 
 		std::erase_if(bearings, [&](Bearing& bearing)
 			{
-				const bool isHost = isSameBody(bearing.bodyA, body) && bearing.cellA == cell;
-				const bool isRotor = isSameBody(bearing.bodyB, body) && bearing.cellA + bearing.direction == cell;
+				const bool isHost = isSameBody(bearing.bodyA, body) && !isOccupied(*part, bearing.cellA);
+				const bool isRotor = isSameBody(bearing.bodyB, body) && !isOccupied(*part, bearing.cellA + bearing.direction);
 				if (!isHost && !isRotor)
 				{
 					return false;
@@ -446,7 +599,7 @@ namespace Game
 				return true;
 			});
 
-		if (part->cells.empty())
+		if (part->cells.empty() && part->wheels.empty())
 		{
 			std::erase_if(bearings, [&](Bearing& bearing)
 				{
@@ -477,6 +630,13 @@ namespace Game
 		}
 
 		CellSet unvisited = part->cells;
+		for (const Wheel& wheel : part->wheels)
+		{
+			for (int index = 0; index < WHEEL_CELL_COUNT; index++)
+			{
+				unvisited.insert(getWheelCell(wheel.center, wheel.axis, index));
+			}
+		}
 
 		std::vector<std::vector<glm::ivec3>> groups;
 		while (!unvisited.empty())
@@ -488,8 +648,9 @@ namespace Game
 				for (const glm::ivec3& step : NEIGHBORS)
 				{
 					const glm::ivec3 neighbor = group[next] + step;
-					if (unvisited.erase(neighbor) > 0)
+					if (unvisited.contains(neighbor) && isLinked(*part, group[next], step))
 					{
+						unvisited.erase(neighbor);
 						group.push_back(neighbor);
 					}
 				}
@@ -505,22 +666,45 @@ namespace Game
 		{
 			const std::vector<glm::ivec3>& group = groups[groupIndex];
 
-			Vec3 cellSum{ 0 };
+			const CellSet movedCells(group.begin(), group.end());
+			Part moved;
+			std::vector<BlueprintWheel> movedWheels;
+			part = findPart(body);
+			for (const Wheel& wheel : part->wheels)
+			{
+				if (movedCells.contains(wheel.center))
+				{
+					moved.wheels.push_back(wheel);
+					movedWheels.push_back({ wheel.center, wheel.axis });
+				}
+			}
 			for (const glm::ivec3& cell : group)
 			{
-				cellSum += toLocal(cell);
+				if (part->cells.contains(cell))
+				{
+					moved.cells.insert(cell);
+				}
 			}
-			const Vec3 velocity = getPointVelocity(*data, cellSum / static_cast<Real>(group.size()));
 
+			const std::vector<glm::ivec3> cubes(moved.cells.begin(), moved.cells.end());
+			const Vec3 velocity = getPointVelocity(*data, getCenterOfMass(moved));
 			const Pose pose{ data->position, data->rotation, velocity, data->angularVelocity };
-			const Handle newBody = createPart(simulation, pose, false, group);
+			const Handle newBody = createPart(simulation, pose, false, cubes, movedWheels);
 
-			const CellSet movedCells(group.begin(), group.end());
 			part = findPart(body);
-			for (const glm::ivec3& cell : group)
+			for (const glm::ivec3& cell : cubes)
 			{
 				part->cells.erase(cell);
 			}
+			std::erase_if(part->wheels, [&](const Wheel& wheel)
+				{
+					if (!movedCells.contains(wheel.center))
+					{
+						return false;
+					}
+					destroyWheel(simulation, wheel);
+					return true;
+				});
 
 			for (Bearing& bearing : bearings)
 			{
@@ -594,47 +778,41 @@ namespace Game
 		bearings.clear();
 	}
 
-	Blueprint Creation::capture(const Simulation& simulation) const
+	bool Creation::canSpawn(const Simulation& simulation, const Blueprint& blueprint, const Vec3& position, const Quat& rotation) const
 	{
-		Blueprint blueprint;
-		std::unordered_map<uint32_t, uint32_t> partIndices;
-
-		for (const Part& part : parts)
+		for (const BlueprintPart& part : blueprint.parts)
 		{
-			const auto data = simulation.objects().getBodyDataH(part.body);
-			if (!data)
+			const auto isFree = [&](const glm::ivec3& cell)
+				{
+					const Vec3 center = position + rotation * (part.position + part.rotation * toLocal(cell));
+					return center.y >= BLOCK_SIZE * Real(0.25) && isSpaceFree(simulation, center);
+				};
+			if (!std::all_of(part.cells.begin(), part.cells.end(), isFree))
 			{
-				continue;
+				return false;
 			}
-
-			BlueprintPart saved{ data->position, data->rotation, part.isAnchored, {} };
-			saved.cells.assign(part.cells.begin(), part.cells.end());
-			partIndices.emplace(part.body.slot, static_cast<uint32_t>(blueprint.parts.size()));
-			blueprint.parts.push_back(std::move(saved));
-		}
-
-		for (const Bearing& bearing : bearings)
-		{
-			const auto partA = partIndices.find(bearing.bodyA.slot);
-			const auto partB = partIndices.find(bearing.bodyB.slot);
-			if (partA != partIndices.end() && partB != partIndices.end())
+			for (const BlueprintWheel& wheel : part.wheels)
 			{
-				blueprint.bearings.push_back({
-					partA->second, partB->second, bearing.cellA, bearing.direction, bearing.isMotor, bearing.isReversed
-					});
+				for (int index = 0; index < WHEEL_CELL_COUNT; index++)
+				{
+					if (!isFree(getWheelCell(wheel.center, wheel.axis, index)))
+					{
+						return false;
+					}
+				}
 			}
 		}
-		return blueprint;
+		return true;
 	}
 
-	void Creation::spawn(Simulation& simulation, const Blueprint& blueprint)
+	void Creation::spawn(Simulation& simulation, const Blueprint& blueprint, const Vec3& position, const Quat& rotation)
 	{
 		std::vector<Handle> bodies;
 		bodies.reserve(blueprint.parts.size());
 		for (const BlueprintPart& part : blueprint.parts)
 		{
-			const Pose pose{ .position = part.position, .rotation = part.rotation };
-			bodies.push_back(createPart(simulation, pose, part.isAnchored, part.cells));
+			const Pose pose{ .position = position + rotation * part.position, .rotation = rotation * part.rotation };
+			bodies.push_back(createPart(simulation, pose, part.isAnchored, part.cells, part.wheels));
 		}
 
 		for (const BlueprintBearing& saved : blueprint.bearings)
@@ -650,4 +828,4 @@ namespace Game
 			createConstraints(simulation, bearings.back());
 		}
 	}
-}
+}

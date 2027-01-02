@@ -105,7 +105,6 @@
     <ClCompile Include="Editor\Editor_Overlay.cpp" />
     <ClCompile Include="Editor\Editor_Select.cpp" />
     <ClCompile Include="Editor\Editor_UI.cpp" />
-    <ClCompile Include="Game\BlueprintFile.cpp" />
     <ClCompile Include="Game\Creation.cpp" />
     <ClCompile Include="Game\Game.cpp" />
     <ClCompile Include="Gui.cpp" />
@@ -143,10 +142,13 @@
     <ClInclude Include="Editor\EditorBridge.h" />
     <ClInclude Include="Editor\Editor_Internal.h" />
     <ClInclude Include="Editor\Editor_Widgets.h" />
+    <ClInclude Include="Game\Blocks.h" />
     <ClInclude Include="Game\Blueprint.h" />
-    <ClInclude Include="Game\BlueprintFile.h" />
     <ClInclude Include="Game\Creation.h" />
     <ClInclude Include="Game\Game.h" />
+    <ClInclude Include="Game\Prefabs\Car.h" />
+    <ClInclude Include="Game\Prefabs\Prefabs.h" />
+    <ClInclude Include="Game\Prefabs\Spinner.h" />
     <ClInclude Include="Gui.h" />
     <ClInclude Include="Headless.h" />
     <ClInclude Include="LaunchConfig.h" />

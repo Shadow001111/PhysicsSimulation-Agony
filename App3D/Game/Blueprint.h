@@ -1,27 +1,27 @@
 #pragma once
 
-#include "PS_AGONY3D/Types/Camera3D.h"
-#include "PS_AGONY3D/Types/SymmetricMat3.h"
+#include "Blocks.h"
 
-#include <glm/vec3.hpp>
 #include <glm/gtc/quaternion.hpp>
 
-#include <cstdint>
 #include <vector>
 
 namespace Game
 {
-	using PS_AGONY3D::Real;
-	using PS_AGONY3D::Vec3;
-	using PS_AGONY3D::Quat;
-
 	// Cells are in the local grid of their part.
+	struct BlueprintWheel
+	{
+		glm::ivec3 center{ 0 };
+		int axis = 2;
+	};
+
 	struct BlueprintPart
 	{
 		Vec3 position{ 0 };
 		Quat rotation{ 1, 0, 0, 0 };
 		bool isAnchored = false;
 		std::vector<glm::ivec3> cells;
+		std::vector<BlueprintWheel> wheels;
 	};
 
 	// Joins cellA of part A with the cell next to it, which belongs to part B.

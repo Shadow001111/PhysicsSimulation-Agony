@@ -4,6 +4,7 @@
 
 #include "PS_AGONY3D/Simulation.h"
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -14,8 +15,6 @@ namespace Game
 {
 	using PS_AGONY3D::Handle;
 	using PS_AGONY3D::Simulation;
-
-	inline constexpr Real BLOCK_SIZE = Real(0.5);
 
 	struct BlockHit
 	{
@@ -36,7 +35,30 @@ namespace Game
 
 	using CellSet = std::unordered_set<glm::ivec3, CellHash>;
 
-	// Everything built in the world. Every part is one rigid body with merged box colliders.
+	// Shapes of a blueprint in its own space, for ghosts.
+	struct Preview
+	{
+		struct Box
+		{
+			Vec3 position{ 0 };
+			Quat rotation{ 1, 0, 0, 0 };
+			Vec3 size{ BLOCK_SIZE };
+		};
+
+		struct Wheel
+		{
+			Vec3 position{ 0 };
+			Quat rotation{ 1, 0, 0, 0 };
+			int axis = 2;
+		};
+
+		std::vector<Box> boxes;
+		std::vector<Wheel> wheels;
+	};
+
+	Preview makePreview(const Blueprint& blueprint);
+
+	// Everything built in the world. Every part is one rigid body of cubes and wheels.
 	// Parts are connected only by bearings.
 	class Creation
 	{
@@ -46,10 +68,18 @@ namespace Game
 		// Movable bodies connected to this one through bearings, itself included.
 		std::vector<Handle> getCreationBodies(Handle body) const;
 
-		void setMaterial(PS_AGONY3D::MaterialIndex index) { materialIndex = index; }
+		// False for the rim of a wheel.
+		bool canAttach(const BlockHit& hit) const;
+		// Axis of the bearing, if the body is a lone cube on one.
+		std::optional<int> getRotorAxis(Handle body) const;
+
+		void setMaterials(const std::array<PS_AGONY3D::MaterialIndex, BLOCK_TYPE_COUNT>& indices) { materialIndices = indices; }
 
 		void addPart(Simulation& simulation, const Vec3& position);
 		void addBlock(Simulation& simulation, Handle body, const glm::ivec3& cell);
+		void addWheel(Simulation& simulation, Handle body, const glm::ivec3& center, int axis);
+		void replaceWithWheel(Simulation& simulation, Handle body, int axis);
+		void addWheelPart(Simulation& simulation, const Vec3& position, int axis);
 		void addBearing(Simulation& simulation, const BlockHit& hit, bool isMotor);
 		void removeBlock(Simulation& simulation, Handle body, const glm::ivec3& cell);
 
@@ -58,8 +88,8 @@ namespace Game
 		void drive(Simulation& simulation, Real input);
 
 		void clear(Simulation& simulation);
-		Blueprint capture(const Simulation& simulation) const;
-		void spawn(Simulation& simulation, const Blueprint& blueprint);
+		bool canSpawn(const Simulation& simulation, const Blueprint& blueprint, const Vec3& position, const Quat& rotation) const;
+		void spawn(Simulation& simulation, const Blueprint& blueprint, const Vec3& position, const Quat& rotation);
 
 	private:
 		struct BoxCollider
@@ -69,11 +99,20 @@ namespace Game
 			Handle handle;
 		};
 
+		struct Wheel
+		{
+			glm::ivec3 center{ 0 };
+			int axis = 2;
+			std::vector<Handle> colliders;
+		};
+
 		struct Part
 		{
 			Handle body;
 			bool isAnchored = false;
+			// Cube cells. Wheels are kept separately.
 			CellSet cells;
+			std::vector<Wheel> wheels;
 			// Sorted like the merged boxes they come from.
 			std::vector<BoxCollider> colliders;
 		};
@@ -101,19 +140,26 @@ namespace Game
 		std::vector<Part> parts;
 		std::vector<Bearing> bearings;
 		Real driveInput = 0;
-		PS_AGONY3D::MaterialIndex materialIndex{};
+		std::array<PS_AGONY3D::MaterialIndex, BLOCK_TYPE_COUNT> materialIndices{};
 
 		Part* findPart(Handle body);
 		const Part* findPart(Handle body) const;
 
+		static const Wheel* findWheel(const Part& part, const glm::ivec3& cell);
+		static bool isOccupied(const Part& part, const glm::ivec3& cell);
+		static bool isLinked(const Part& part, const glm::ivec3& from, const glm::ivec3& step);
+		static Real getMass(const Part& part);
 		static Vec3 getCenterOfMass(const Part& part);
 		Real getMotorSpeed(const Bearing& bearing) const;
 
-		Handle createPart(Simulation& simulation, const Pose& pose, bool isAnchored, std::span<const glm::ivec3> cells);
+		Handle createPart(Simulation& simulation, const Pose& pose, bool isAnchored,
+			std::span<const glm::ivec3> cells, std::span<const BlueprintWheel> wheels = {});
+		void createWheelCollider(Simulation& simulation, Handle body, Wheel& wheel);
+		void destroyWheel(Simulation& simulation, const Wheel& wheel);
 		void updateColliders(Simulation& simulation, Part& part);
 		void refreshPart(Simulation& simulation, Handle body);
 		void createConstraints(Simulation& simulation, Bearing& bearing);
 		void destroyConstraints(Simulation& simulation, Bearing& bearing);
 		void splitPart(Simulation& simulation, Handle body);
 	};
-}
+}
