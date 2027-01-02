@@ -1,6 +1,7 @@
 #include "SolverBase.h"
 
 #include "Common/Threading/BaseBackend.h"
+#include "Common/LowLevel/ControlStatus.h"
 #include "Common/ContainerUtilities.h"
 
 #include "Common/Profiling/Profiler.h"
@@ -89,7 +90,11 @@ namespace PS_AGONY_COMMON
 		{
 			threadingBackend.launchPrivate(
 				launchCount,
-				[](void* context, size_t i) { (*static_cast<decltype(workerFunc)*>(context))(i + 1); },
+				[](void* context, size_t i)
+				{
+					const ControlStatus::RAII controlStatus{ ControlStatus::LIBRARY_STATE };
+					(*static_cast<decltype(workerFunc)*>(context))(i + 1);
+				},
 				&workerFunc,
 				Threading::WorkerRange{ 0u, uint32_t(launchCount) }
 			);

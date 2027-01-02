@@ -27,6 +27,8 @@ namespace PS_AGONY3D
 		CacheLineAlignedVector<DenseIndex>& resolvedTargets;
 	};
 
+	// Warning: updaters run with the control status of the library (see ControlStatus.h), not of the caller.
+	// TODO: Run custom updaters with the control status of the caller.
 	class UpdaterBase
 	{
 		friend class UpdaterManager;

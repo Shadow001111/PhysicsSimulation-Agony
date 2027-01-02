@@ -16,6 +16,7 @@ namespace PS_AGONY2D
 		UpdaterAPI& operator=(const UpdaterAPI&) = delete;
 
 		// Returns the handle immediately. The updater first runs after the next flush.
+		// Warning: updaters run with the control status of the library (see ControlStatus.h), not of the caller.
 		template<class T, class... Args>
 		Handle create(UpdaterPhase phase, int32_t priority, Args&&... args)
 		{

@@ -29,36 +29,9 @@ namespace PS_AGONY2D
 
 		if (deltaTime <= 0 && !stepRequested) return;
 
-		// Disable subnormals.
-		ControlStatus::RAII raiiCS = {
-			ControlStatus::State
-			{
-				.ftz = true,
-				.daz = true
-			}
-		};
-		// TODO: Remember and return control status of threads.
-		//       Or maybe set and return it directly in our functions? Because their thread pool still can do tasks between ours? Yes.
-		{
-			auto& threadingBackend = Threading::getThreadingBackend();
-			uint32_t workerCount = std::min<size_t>(threadingBackend.getThreadCount(), getExecutionPolicies().max());
-
-			threadingBackend.launchPrivate(
-				workerCount,
-				[](void* context, size_t)
-				{
-					ControlStatus::setState(
-						ControlStatus::State
-						{
-							.ftz = true,
-							.daz = true
-						}
-					);
-				},
-				nullptr,
-				Threading::WorkerRange{ 0u, workerCount }
-			);
-		}
+		// Apply the control status of the library.
+		const ControlStatus::RAII raiiCS{ ControlStatus::LIBRARY_STATE };
+		callerControlStatus = raiiCS.oldState;
 
 		// Apply queued modifications before anything reads the data.
 		flushCommands();
@@ -172,6 +145,9 @@ namespace PS_AGONY2D
 
 		std::span<const CollisionEvent> events = collisionSolver.getCollisionEvents();
 		auto apis_ = apis();
+
+		// Callbacks run with the control status of the caller.
+		const ControlStatus::RAII controlStatus{ callerControlStatus };
 		collisionCallbackManager.invoke(events, apis_);
 	}
 

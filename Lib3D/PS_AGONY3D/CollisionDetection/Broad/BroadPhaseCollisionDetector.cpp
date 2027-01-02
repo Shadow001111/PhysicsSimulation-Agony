@@ -4,6 +4,7 @@
 #include "Common/CollisionDetection/Broad/BvhPairTraversal.h"
 
 #include "Common/Threading/BaseBackend.h"
+#include "Common/LowLevel/ControlStatus.h"
 
 #include "Common/Profiling/Profiler.h"
 
@@ -480,7 +481,11 @@ namespace PS_AGONY3D
 			{
 				threadingBackend.launchPrivate(
 					launchCount - 1,
-					[](void* context, size_t) { (*static_cast<decltype(poolFunc)*>(context))(); },
+					[](void* context, size_t)
+					{
+						const ControlStatus::RAII controlStatus{ ControlStatus::LIBRARY_STATE };
+						(*static_cast<decltype(poolFunc)*>(context))();
+					},
 					&poolFunc,
 					Threading::WorkerRange{ 0u, uint32_t(launchCount) - 1 }
 				);

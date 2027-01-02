@@ -1,5 +1,6 @@
 #pragma once
 #include "Common/Constants.h"
+#include "Common/LowLevel/ControlStatus.h"
 #include "Common/MemoryUsageTracking.h"
 #include "Common/ScratchStorage/ScratchPool.h"
 
@@ -149,6 +150,9 @@ namespace PS_AGONY2D
 
 		// Render.
 		Real renderAlpha = 0;
+
+		// Control status of the thread that called update.
+		ControlStatus::State callerControlStatus{};
 
 		// Islands.
 		std::span<const DensePair> islandBodyCollisionEdges{};

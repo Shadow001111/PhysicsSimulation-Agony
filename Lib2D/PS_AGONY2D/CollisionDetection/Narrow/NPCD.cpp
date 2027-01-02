@@ -3,6 +3,7 @@
 #include "Constants.h"
 
 #include "Common/Threading/BaseBackend.h"
+#include "Common/LowLevel/ControlStatus.h"
 #include "Common/Profiling/Profiler.h"
 
 #include "Ecstasy/Core/Portability.h"
@@ -311,6 +312,7 @@ namespace PS_AGONY2D
 				launchCount,
 				[](void* context, size_t)
 				{
+					const ControlStatus::RAII controlStatus{ ControlStatus::LIBRARY_STATE };
 					(*static_cast<decltype(workerFunc)*>(context))(false);
 				},
 				&workerFunc,
