@@ -15,9 +15,9 @@ namespace PS_AGONY_COMMON
 			Real maxDeltaTimePerUpdateCall = Real(1) / Real(20);
 			Real timeScale = Real(1);
 		};
-	private:
-		Settings settings;
 
+		Settings settings;
+	private:
 		Real accumulator = Real(0);
 		Real totalSimulationTime = Real(0);
 		Real renderAlpha = Real(0);
@@ -71,7 +71,7 @@ namespace PS_AGONY_COMMON
 			currentStepCount = 0;
 		}
 
-		// Getters
+		// Getters.
 		[[nodiscard]] Real getFixedDeltaTime() const noexcept
 		{
 			return settings.updateInterval * settings.timeScale;
@@ -81,10 +81,5 @@ namespace PS_AGONY_COMMON
 		[[nodiscard]] Real getRenderAlpha() const noexcept { return renderAlpha; }
 		[[nodiscard]] Real getTotalSimulationTime() const noexcept { return totalSimulationTime; }
 		[[nodiscard]] Real getAccumulator() const noexcept { return accumulator; }
-
-		// Settings access
-		[[nodiscard]] Settings& getSettings() noexcept { return settings; }
-		[[nodiscard]] const Settings& getSettings() const noexcept { return settings; }
-		void setSettings(const Settings& settings) noexcept { this->settings = settings; }
 	};
 }

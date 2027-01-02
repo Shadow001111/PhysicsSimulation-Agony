@@ -48,7 +48,7 @@ namespace PS_AGONY3D
 		}
 
 		// Physics steps.
-		clock.setSettings(simulationSettings.clockSettings);
+		clock.settings = simulationSettings.clockSettings;
 		const uint32_t stepCount = clock.advance(paused ? simulationSettings.clockSettings.updateInterval : deltaTime);
 		if (stepCount > 0)
 		{

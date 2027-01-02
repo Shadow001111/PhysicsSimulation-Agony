@@ -45,7 +45,7 @@ namespace PS_AGONY2D
 		}
 
 		// Physics steps.
-		clock.setSettings(simulationSettings.clockSettings);
+		clock.settings = simulationSettings.clockSettings;
 		const uint32_t stepCount = clock.advance(paused ? simulationSettings.clockSettings.updateInterval : deltaTime);
 		if (stepCount > 0)
 		{
@@ -557,6 +557,7 @@ namespace PS_AGONY2D
 		islandBodyCollisionEdges = collisionSolver.fillCollidingBodyPairs(narrow);
 
 		// Collision resolution.
+		collisionSolver.settings = simulationSettings.collisionSolverSettings;
 		collisionSolver.solveCollisions(
 			scratchPool,
 			narrow,
