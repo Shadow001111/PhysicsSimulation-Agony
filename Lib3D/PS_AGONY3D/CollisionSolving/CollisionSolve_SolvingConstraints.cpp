@@ -55,8 +55,8 @@ namespace PS_AGONY3D
 		Vec3& accumulatedTangent = impulses.tangentImpulseAccumulator;
 		const Vec3 previousTangent = accumulatedTangent;
 
-		Real tangentImpulse1 = glm::dot(previousTangent, collisionData.tangent1) - glm::dot(relativeVelocity, collisionData.tangent1) * contactData.tangentMass1;
-		Real tangentImpulse2 = glm::dot(previousTangent, collisionData.tangent2) - glm::dot(relativeVelocity, collisionData.tangent2) * contactData.tangentMass2;
+		Real tangentImpulse1 = glm::dot(previousTangent - relativeVelocity * contactData.tangentMass1, collisionData.tangent1);
+		Real tangentImpulse2 = glm::dot(previousTangent - relativeVelocity * contactData.tangentMass1, collisionData.tangent2);
 
 		// Friction cone.
 		const Real normalImpulse = impulses.normalImpulseAccumulator;
