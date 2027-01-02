@@ -589,11 +589,10 @@ namespace PS_AGONY3D
 		islandBodyCollisionEdges = collisionSolver.fillCollidingBodyPairs(narrow);
 
 		// Collision resolution.
+		collisionSolver.settings = simulationSettings.collisionSolverSettings;
 		collisionSolver.solveCollisions(
 			scratchPool,
-			narrow,
-			simulationSettings.collisionVelocitySolvingIterations,
-			simulationSettings.collisionPositionSolvingIterations
+			narrow
 		);
 
 		// Updating persistent contact data.

@@ -50,6 +50,16 @@ static bool sliderReal(const char* label, PS_AGONY3D::Real& value, float min, fl
     return false;
 }
 
+template<typename Enum, int Count>
+static void enumCombo(const char* label, Enum& value, const char* const (&names)[Count])
+{
+    int index = static_cast<int>(value);
+    if (ImGui::Combo(label, &index, names, Count))
+    {
+        value = static_cast<Enum>(index);
+    }
+}
+
 template<typename Color>
 static void colorToggle(const char* label, bool& value, const char* colorId, Color& color)
 {
@@ -112,20 +122,31 @@ static void renderTimingSettings(PS_AGONY3D::Simulation::SimulationSettings& set
     }
 }
 
-static void renderSolverSettings(PS_AGONY3D::Simulation& simulation, PS_AGONY3D::Simulation::SimulationSettings& settings)
+static void renderCollisionSolverSettings(PS_AGONY3D::Simulation::SimulationSettings& settings)
 {
-    int velocityIterations = static_cast<int>(settings.collisionVelocitySolvingIterations);
+    auto& solverSettings = settings.collisionSolverSettings;
+    using SolverSettings = decltype(settings.collisionSolverSettings);
+
+    int velocityIterations = static_cast<int>(solverSettings.velocitySolvingIterations);
     if (ImGui::SliderInt("Velocity iterations", &velocityIterations, 1, 50))
     {
-        settings.collisionVelocitySolvingIterations = static_cast<uint32_t>(velocityIterations);
+        solverSettings.velocitySolvingIterations = static_cast<uint32_t>(velocityIterations);
     }
 
-    int positionIterations = static_cast<int>(settings.collisionPositionSolvingIterations);
+    int positionIterations = static_cast<int>(solverSettings.positionSolvingIterations);
     if (ImGui::SliderInt("Position iterations", &positionIterations, 1, 50))
     {
-        settings.collisionPositionSolvingIterations = static_cast<uint32_t>(positionIterations);
+        solverSettings.positionSolvingIterations = static_cast<uint32_t>(positionIterations);
     }
 
+    sliderReal("Position correction", solverSettings.positionCorrectionPercent, 0.0f, 1.0f, "%.2f");
+    helpMarker("Baumgarte stabilization: fraction of penetration corrected.");
+    sliderReal("Position slop", solverSettings.positionCorrectionSlop, 0.0f, 0.05f, "%.4f");
+    helpMarker("Penetration allowed before correction.");
+}
+
+static void renderConstraintSolverSettings(PS_AGONY3D::Simulation& simulation)
+{
     for (int index = 0; index < int(PS_AGONY3D::ConstraintType::COUNT); index++)
     {
         auto& system = simulation.getConstraintSystem(PS_AGONY3D::ConstraintType(index));
@@ -140,6 +161,15 @@ static void renderSolverSettings(PS_AGONY3D::Simulation& simulation, PS_AGONY3D:
             system.iterations = static_cast<uint32_t>(iterations);
         }
     }
+}
+
+static void renderSolversSettings(PS_AGONY3D::Simulation& simulation, PS_AGONY3D::Simulation::SimulationSettings& settings)
+{
+    ImGui::SeparatorText("Collision");
+    renderCollisionSolverSettings(settings);
+
+    ImGui::SeparatorText("Constraints");
+    renderConstraintSolverSettings(simulation);
 }
 
 template<typename CCDSettings>
@@ -229,7 +259,7 @@ static void renderSimulationSettings(PS_AGONY3D::Simulation& simulation)
     auto& settings = simulation.getSimulationSettings();
 
     settingsTab("Timing", [&] { renderTimingSettings(settings); });
-    settingsTab("Solver", [&] { renderSolverSettings(simulation, settings); });
+    settingsTab("Solvers", [&] { renderSolversSettings(simulation, settings); });
     settingsTab("Collision", [&] { renderCollisionSettings(settings); });
     settingsTab("Integrator", [&] { renderIntegratorSettings(settings); });
     settingsTab("Broad phase", [&] { renderBroadPhaseSettings(settings); });

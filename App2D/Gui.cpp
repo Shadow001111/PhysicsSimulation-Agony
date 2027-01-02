@@ -50,6 +50,16 @@ static bool sliderReal(const char* label, PS_AGONY2D::Real& value, float min, fl
     return false;
 }
 
+template<typename Enum, int Count>
+static void enumCombo(const char* label, Enum& value, const char* const (&names)[Count])
+{
+    int index = static_cast<int>(value);
+    if (ImGui::Combo(label, &index, names, Count))
+    {
+        value = static_cast<Enum>(index);
+    }
+}
+
 template<typename Color>
 static void colorToggle(const char* label, bool& value, const char* colorId, Color& color)
 {
@@ -112,20 +122,39 @@ static void renderTimingSettings(PS_AGONY2D::Simulation::SimulationSettings& set
     }
 }
 
-static void renderSolverSettings(PS_AGONY2D::Simulation& simulation, PS_AGONY2D::Simulation::SimulationSettings& settings)
+static void renderCollisionSolverSettings(PS_AGONY2D::Simulation::SimulationSettings& settings)
 {
-    int velIter = static_cast<int>(settings.collisionVelocitySolvingIterations);
-    if (ImGui::SliderInt("Velocity iterations", &velIter, 1, 50))
+    auto& solverSettings = settings.collisionSolverSettings;
+    using SolverSettings = decltype(settings.collisionSolverSettings);
+
+    int velocityIterations = static_cast<int>(solverSettings.velocitySolvingIterations);
+    if (ImGui::SliderInt("Velocity iterations", &velocityIterations, 1, 50))
     {
-        settings.collisionVelocitySolvingIterations = static_cast<uint32_t>(velIter);
+        solverSettings.velocitySolvingIterations = static_cast<uint32_t>(velocityIterations);
     }
 
-    int posIter = static_cast<int>(settings.collisionPositionSolvingIterations);
-    if (ImGui::SliderInt("Position iterations", &posIter, 1, 50))
+    int positionIterations = static_cast<int>(solverSettings.positionSolvingIterations);
+    if (ImGui::SliderInt("Position iterations", &positionIterations, 1, 50))
     {
-        settings.collisionPositionSolvingIterations = static_cast<uint32_t>(posIter);
+        solverSettings.positionSolvingIterations = static_cast<uint32_t>(positionIterations);
     }
 
+    static constexpr const char* normalSolverNames[] = { "Iterative", "Block" };
+    static_assert(static_cast<int>(SolverSettings::NormalSolverType::Block) == 1);
+    enumCombo("Normal solver", solverSettings.normalSolverType, normalSolverNames);
+
+    static constexpr const char* constraintOrderNames[] = { "Normal first", "Friction first" };
+    static_assert(static_cast<int>(SolverSettings::ConstraintOrder::FrictionFirst) == 1);
+    enumCombo("Constraint order", solverSettings.constraintOrder, constraintOrderNames);
+
+    sliderReal("Position correction", solverSettings.positionCorrectionPercent, 0.0f, 1.0f, "%.2f");
+    helpMarker("Baumgarte stabilization: fraction of penetration corrected.");
+    sliderReal("Position slop", solverSettings.positionCorrectionSlop, 0.0f, 0.05f, "%.4f");
+    helpMarker("Penetration allowed before correction.");
+}
+
+static void renderConstraintSolverSettings(PS_AGONY2D::Simulation& simulation)
+{
     for (int i = 0; i < int(PS_AGONY2D::ConstraintType::COUNT); i++)
     {
         auto& system = simulation.getConstraintSystem(PS_AGONY2D::ConstraintType(i));
@@ -140,6 +169,15 @@ static void renderSolverSettings(PS_AGONY2D::Simulation& simulation, PS_AGONY2D:
             system.iterations = static_cast<uint32_t>(iters);
         }
     }
+}
+
+static void renderSolversSettings(PS_AGONY2D::Simulation& simulation, PS_AGONY2D::Simulation::SimulationSettings& settings)
+{
+    ImGui::SeparatorText("Collision");
+    renderCollisionSolverSettings(settings);
+
+    ImGui::SeparatorText("Constraints");
+    renderConstraintSolverSettings(simulation);
 }
 
 template<typename CCDSettings>
@@ -229,7 +267,7 @@ static void renderSimulationSettings(PS_AGONY2D::Simulation& simulation)
     auto& settings = simulation.getSimulationSettings();
 
     settingsTab("Timing", [&] { renderTimingSettings(settings); });
-    settingsTab("Solver", [&] { renderSolverSettings(simulation, settings); });
+    settingsTab("Solvers", [&] { renderSolversSettings(simulation, settings); });
     settingsTab("Collision", [&] { renderCollisionSettings(settings); });
     settingsTab("Integrator", [&] { renderIntegratorSettings(settings); });
     settingsTab("Broad phase", [&] { renderBroadPhaseSettings(settings); });

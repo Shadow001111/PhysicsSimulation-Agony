@@ -24,6 +24,26 @@ namespace PS_AGONY_COMMON
 
 		static constexpr const char* LOG_PREFIX = "PS_AGONY2D";
 
+		struct Settings : CollisionSolverSettings
+		{
+			enum class NormalSolverType
+			{
+				Iterative,
+				Block
+			};
+
+			enum class ConstraintOrder
+			{
+				NormalFirst,
+				FrictionFirst
+			};
+
+			static constexpr Real MAX_CONDITION_NUMBER = 1000.0f;
+
+			NormalSolverType normalSolverType = NormalSolverType::Block;
+			ConstraintOrder constraintOrder = ConstraintOrder::NormalFirst;
+		};
+
 		struct VelocityConstraintData
 		{
 			struct ContactData
@@ -63,18 +83,6 @@ namespace PS_AGONY2D
 			Vec2 linearA, linearB;
 			Real angularA, angularB;
 		};
-
-		struct Settings : CollisionSolverBase::Settings
-		{
-			enum class SolverType
-			{
-				Iterative,
-				Block
-			};
-
-			static constexpr Real MAX_CONDITION_NUMBER = 1000.0f;
-			static constexpr SolverType NORMAL_SOLVER_TYPE = SolverType::Block;
-		};
 	private:
 		void buildConstraints(
 			std::span<CollisionData> source,
@@ -90,12 +98,14 @@ namespace PS_AGONY2D
 
 		void solveVelocityConstraints(SolvingPlan::Pass pass) override;
 	private:
+		template<Settings::ConstraintOrder Order, Settings::NormalSolverType SolverType>
+		void solveConstraintPass(SolvingPlan::Pass pass);
+
 		static void solveNormalIterative1P(
 			const VelocityConstraintData& velocityConstraintData,
 			VelocityHotData& collisionData,
 			BodyVelocities& velocities,
-			const Vec2& normal,
-			Real& outJn
+			const Vec2& normal
 		);
 
 		static void solveFrictionIterative1P(
@@ -104,16 +114,14 @@ namespace PS_AGONY2D
 			BodyVelocities& velocities,
 			const Vec2& tangent,
 			Real staticFriction,
-			Real dynamicFriction,
-			Real jn
+			Real dynamicFriction
 		);
 
 		static void solveNormalIterative2P(
 			const VelocityConstraintData& velocityConstraintData,
 			VelocityHotData& collisionData,
 			BodyVelocities& velocities,
-			const Vec2& normal,
-			std::array<Real, 2>& jnArray
+			const Vec2& normal
 		);
 
 		static bool trySolveBlock2P(
@@ -134,8 +142,7 @@ namespace PS_AGONY2D
 			VelocityHotData& collisionData,
 			BodyVelocities& velocities,
 			const Vec2& normal,
-			Real effectiveMass,
-			std::array<Real, 2>& jnArray
+			Real effectiveMass
 		);
 
 		static void solveFrictionIterative2P(
@@ -144,8 +151,7 @@ namespace PS_AGONY2D
 			BodyVelocities& velocities,
 			const Vec2& tangent,
 			Real staticFriction,
-			Real dynamicFriction,
-			const std::array<Real, 2>& jnArray
+			Real dynamicFriction
 		);
 	};
 }

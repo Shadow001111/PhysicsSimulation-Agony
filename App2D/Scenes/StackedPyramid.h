@@ -16,7 +16,7 @@ namespace Scenes
         //
         auto& objects = simulation.objects;
 
-        constexpr int pyramidRows = 60;
+        constexpr int pyramidRows = 100;
         constexpr float boxWidth = 0.5f;
         constexpr float boxHeight = 0.5f;
         constexpr float boxMass = 1.0f;

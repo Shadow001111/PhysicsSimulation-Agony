@@ -10,6 +10,19 @@
 
 namespace PS_AGONY_COMMON
 {
+	struct CollisionSolverSettings
+	{
+		static constexpr Real RESTITUTION_VELOCITY_THRESHOLD = 0.5;
+
+		// Iterations.
+		uint32_t velocitySolvingIterations = 6;
+		uint32_t positionSolvingIterations = 3;
+
+		// Baumgarte stabilization.
+		Real positionCorrectionPercent = 0.5;
+		Real positionCorrectionSlop = 0.001;
+	};
+
 	template<typename CollisionData>
 	struct CollisionSolverTypenames;
 
@@ -38,15 +51,6 @@ namespace PS_AGONY_COMMON
 			DenseIndex bodyA, bodyB;
 			Vector normal;
 			Real penetrationBase;
-		};
-
-		struct Settings
-		{
-			static constexpr Real RESTITUTION_VELOCITY_THRESHOLD = 0.5;
-
-			// Baumgarte stabilization.
-			const Real positionCorrectionPercent = 0.5;
-			const Real positionCorrectionSlop = 0.001;
 		};
 	private:
 		enum class SolvePhase
@@ -85,10 +89,12 @@ namespace PS_AGONY_COMMON
 		CacheLineAlignedVector<CollisionEvent> collisionEvents;
 		bool recordCollisionEvents = false;
 
-		Settings simulationSettings;
-
 		ExecutionPolicy executionPolicy{ UINT32_MAX };
 	public:
+		using Settings = typename CollisionSolverTypenames<CollisionData>::Settings;
+
+		Settings settings;
+
 		CollisionSolverBase() = default;
 		~CollisionSolverBase() override = default;
 		CollisionSolverBase(const CollisionSolverBase&) = delete;
@@ -108,9 +114,7 @@ namespace PS_AGONY_COMMON
 
 		void solveCollisions(
 			ScratchPool& scratchPool,
-			std::span<CollisionData> collisionData,
-			uint32_t velocityIterations,
-			uint32_t positionIterations
+			std::span<CollisionData> collisionData
 		);
 
 		void resetCollisionData();
@@ -171,11 +175,7 @@ namespace PS_AGONY_COMMON
 
 		void solvePositionConstraints(SolvingPlan::Pass pass);
 
-		void solveConstraintsThreaded(
-			std::span<CollisionData> collisionData,
-			uint32_t velocityIterations,
-			uint32_t positionIterations
-		);
+		void solveConstraintsThreaded(std::span<CollisionData> collisionData);
 	};
 }
 

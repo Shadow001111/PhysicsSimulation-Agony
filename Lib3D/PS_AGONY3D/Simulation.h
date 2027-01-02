@@ -68,9 +68,8 @@ namespace PS_AGONY3D
 			// Clock.
 			FixedClock::Settings clockSettings;
 
-			// Solving. Constraint iterations live in IConstraintSystem::iterations.
-			uint32_t collisionVelocitySolvingIterations = 6;
-			uint32_t collisionPositionSolvingIterations = 3;
+			// Collision solver.
+			CollisionSolver::Settings collisionSolverSettings;
 
 			// Collision events. Also requires at least one registered collision callback.
 			bool collisionEventsEnabled = true;

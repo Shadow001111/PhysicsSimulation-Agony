@@ -74,11 +74,10 @@ namespace PS_AGONY3D
 
 	void Simulation::solveBenchmarkContacts(std::span<CollisionData> contacts)
 	{
+		collisionSolver.settings = simulationSettings.collisionSolverSettings;
 		collisionSolver.solveCollisions(
 			scratchPool,
-			contacts,
-			simulationSettings.collisionVelocitySolvingIterations,
-			simulationSettings.collisionPositionSolvingIterations
+			contacts
 		);
 	}
 

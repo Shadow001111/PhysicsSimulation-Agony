@@ -12,8 +12,7 @@ namespace PS_AGONY2D
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
 		BodyVelocities& velocities,
-		const Vec2& normal,
-		Real& outJn
+		const Vec2& normal
 	)
 	{
 		const Real invMassA = collisionData.invMassA;
@@ -26,24 +25,18 @@ namespace PS_AGONY2D
 		const Real velocityAlongNormal = glm::dot(velocities.linearB - velocities.linearA, normal) +
 			contactData.rBn * velocities.angularB - contactData.rAn * velocities.angularA;
 
+		const Real jn = (contactData.velocityBias - velocityAlongNormal) * contactData.normalMass;
+
 		Real& accumulatedJn = collisionData.impulses[0].normalImpulseAccumulator;
-		outJn = 0;
+		const Real oldJn = accumulatedJn;
+		accumulatedJn = std::fmax(Real(0), oldJn + jn);
+		const Real deltaJn = accumulatedJn - oldJn;
 
-		if (!(velocityAlongNormal > 0 && accumulatedJn == 0))
-		{
-			const Real jn = (contactData.velocityBias - velocityAlongNormal) * contactData.normalMass;
-			const Real oldJn = accumulatedJn;
-			accumulatedJn = std::fmax(Real(0), oldJn + jn);
-			const Real deltaJn = accumulatedJn - oldJn;
-
-			outJn = accumulatedJn;
-
-			const Vec2 impulse = deltaJn * normal;
-			velocities.linearA -= impulse * invMassA;
-			velocities.angularA -= deltaJn * contactData.rAn * invInertiaA;
-			velocities.linearB += impulse * invMassB;
-			velocities.angularB += deltaJn * contactData.rBn * invInertiaB;
-		}
+		const Vec2 impulse = deltaJn * normal;
+		velocities.linearA -= impulse * invMassA;
+		velocities.angularA -= deltaJn * contactData.rAn * invInertiaA;
+		velocities.linearB += impulse * invMassB;
+		velocities.angularB += deltaJn * contactData.rBn * invInertiaB;
 	}
 
 	__forceinline void CollisionSolver::solveFrictionIterative1P(
@@ -52,8 +45,7 @@ namespace PS_AGONY2D
 		BodyVelocities& velocities,
 		const Vec2& tangent,
 		Real staticFriction,
-		Real dynamicFriction,
-		Real jn
+		Real dynamicFriction
 	)
 	{
 		const Real invMassA = collisionData.invMassA;
@@ -72,6 +64,7 @@ namespace PS_AGONY2D
 		const Real oldJt = accumulatedJt;
 		Real targetJt = oldJt + jt;
 
+		const Real jn = collisionData.impulses[0].normalImpulseAccumulator;
 		const Real maxStatic = jn * staticFriction;
 		const Real maxDynamic = jn * dynamicFriction;
 		const Real dynamicJt = glm::clamp(targetJt, -maxDynamic, maxDynamic);
@@ -90,8 +83,7 @@ namespace PS_AGONY2D
 		const VelocityConstraintData& velocityConstraintData,
 		VelocityHotData& collisionData,
 		BodyVelocities& velocities,
-		const Vec2& normal,
-		std::array<Real, 2>& jnArray
+		const Vec2& normal
 	)
 	{
 		const Real invMassA = collisionData.invMassA;
@@ -112,8 +104,6 @@ namespace PS_AGONY2D
 			const Real oldJn = accumulatedJn;
 			accumulatedJn = std::fmax(Real(0), oldJn + jn);
 			const Real deltaJn = accumulatedJn - oldJn;
-
-			jnArray[i] = accumulatedJn;
 
 			const Vec2 impulse = deltaJn * normal;
 
@@ -212,8 +202,7 @@ namespace PS_AGONY2D
 		VelocityHotData& collisionData,
 		BodyVelocities& velocities,
 		const Vec2& normal,
-		Real effectiveMass,
-		std::array<Real, 2>& jnArray
+		Real effectiveMass
 	)
 	{
 		const Real invMassA = collisionData.invMassA;
@@ -249,8 +238,7 @@ namespace PS_AGONY2D
 				velocityConstraintData,
 				collisionData,
 				velocities,
-				normal,
-				jnArray
+				normal
 			);
 		}
 		else
@@ -260,9 +248,6 @@ namespace PS_AGONY2D
 
 			accumulatedImpulse0 = x0;
 			accumulatedImpulse1 = x1;
-
-			jnArray[0] = x0;
-			jnArray[1] = x1;
 
 			const Real jnSum = deltaJn0 + deltaJn1;
 
@@ -279,8 +264,7 @@ namespace PS_AGONY2D
 		BodyVelocities& velocities,
 		const Vec2& tangent,
 		Real staticFriction,
-		Real dynamicFriction,
-		const std::array<Real, 2>& jnArray
+		Real dynamicFriction
 	)
 	{
 		const Real invMassA = collisionData.invMassA;
@@ -300,7 +284,7 @@ namespace PS_AGONY2D
 			Real& accumulatedJt = collisionData.impulses[i].tangentImpulseAccumulator;
 			const Real oldJt = accumulatedJt;
 			Real targetJt = oldJt + jt;
-			const Real jn = jnArray[i];
+			const Real jn = collisionData.impulses[i].normalImpulseAccumulator;
 
 			const Real maxStatic = jn * staticFriction;
 			const Real maxDynamic = jn * dynamicFriction;
@@ -317,10 +301,9 @@ namespace PS_AGONY2D
 		}
 	}
 
-	void CollisionSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
+	template<CollisionSolver::Settings::ConstraintOrder Order, CollisionSolver::Settings::NormalSolverType SolverType>
+	void CollisionSolver::solveConstraintPass(SolvingPlan::Pass pass)
 	{
-		PROFILE_SCOPE_NC("Solve collision velocity constraints", Profiling::Color::Violet);
-
 		VelocityHotData* ECSTASY_RESTRICT collisionDataPtr = velocityHotContainer.data();
 		const VelocityConstraintData* ECSTASY_RESTRICT constraintDataPtr = velocityConstraintContainer.data();
 		const auto* ECSTASY_RESTRICT frictionDataSpanPtr = frictionDataContainer.data();
@@ -353,62 +336,51 @@ namespace PS_AGONY2D
 			const Real staticFriction = frictionData.staticFriction;
 			const Real dynamicFriction = frictionData.dynamicFriction;
 
+			const auto solveInOrder = [](const auto& solveNormal, const auto& solveFriction)
+				{
+					if constexpr (Order == Settings::ConstraintOrder::FrictionFirst)
+					{
+						solveFriction();
+						solveNormal();
+					}
+					else
+					{
+						solveNormal();
+						solveFriction();
+					}
+				};
+
 			if (contactCount == 1)
 			{
-				Real jnSingle = 0;
-				solveNormalIterative1P(
-					velocityConstraintData,
-					collisionData,
-					velocities,
-					normal,
-					jnSingle
-				);
-
-				solveFrictionIterative1P(
-					velocityConstraintData,
-					collisionData,
-					velocities,
-					tangent,
-					staticFriction,
-					dynamicFriction,
-					jnSingle
+				solveInOrder(
+					[&]
+					{
+						solveNormalIterative1P(velocityConstraintData, collisionData, velocities, normal);
+					},
+					[&]
+					{
+						solveFrictionIterative1P(velocityConstraintData, collisionData, velocities, tangent, staticFriction, dynamicFriction);
+					}
 				);
 			}
 			else
 			{
-				const Real effectiveMass = invMassA + invMassB;
-				std::array<Real, 2> jnArray{};
-
-				if (Settings::NORMAL_SOLVER_TYPE == Settings::SolverType::Block)
-				{
-					solveNormalBlock2P(
-						velocityConstraintData,
-						collisionData,
-						velocities,
-						normal,
-						effectiveMass,
-						jnArray
-					);
-				}
-				else
-				{
-					solveNormalIterative2P(
-						velocityConstraintData,
-						collisionData,
-						velocities,
-						normal,
-						jnArray
-					);
-				}
-
-				solveFrictionIterative2P(
-					velocityConstraintData,
-					collisionData,
-					velocities,
-					tangent,
-					staticFriction,
-					dynamicFriction,
-					jnArray
+				solveInOrder(
+					[&]
+					{
+						if constexpr (SolverType == Settings::NormalSolverType::Block)
+						{
+							solveNormalBlock2P(velocityConstraintData, collisionData, velocities, normal, invMassA + invMassB);
+						}
+						else
+						{
+							solveNormalIterative2P(velocityConstraintData, collisionData, velocities, normal);
+						}
+					},
+					[&]
+					{
+						solveFrictionIterative2P(velocityConstraintData, collisionData, velocities, tangent, staticFriction, dynamicFriction);
+					}
 				);
 			}
 
@@ -422,6 +394,39 @@ namespace PS_AGONY2D
 			{
 				velocityPtr[bodyIndexB] = velocities.linearB;
 				angularVelocityPtr[bodyIndexB] = velocities.angularB;
+			}
+		}
+	}
+
+	void CollisionSolver::solveVelocityConstraints(SolvingPlan::Pass pass)
+	{
+		PROFILE_SCOPE_NC("Solve collision velocity constraints", Profiling::Color::Violet);
+
+		using Order = Settings::ConstraintOrder;
+		using SolverType = Settings::NormalSolverType;
+
+		const bool useBlockSolver = settings.normalSolverType == SolverType::Block;
+
+		if (settings.constraintOrder == Order::FrictionFirst)
+		{
+			if (useBlockSolver)
+			{
+				solveConstraintPass<Order::FrictionFirst, SolverType::Block>(pass);
+			}
+			else
+			{
+				solveConstraintPass<Order::FrictionFirst, SolverType::Iterative>(pass);
+			}
+		}
+		else
+		{
+			if (useBlockSolver)
+			{
+				solveConstraintPass<Order::NormalFirst, SolverType::Block>(pass);
+			}
+			else
+			{
+				solveConstraintPass<Order::NormalFirst, SolverType::Iterative>(pass);
 			}
 		}
 	}

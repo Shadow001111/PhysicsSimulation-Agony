@@ -560,9 +560,7 @@ namespace PS_AGONY2D
 		collisionSolver.settings = simulationSettings.collisionSolverSettings;
 		collisionSolver.solveCollisions(
 			scratchPool,
-			narrow,
-			simulationSettings.collisionVelocitySolvingIterations,
-			simulationSettings.collisionPositionSolvingIterations
+			narrow
 		);
 
 		// Updating persistent contact data.

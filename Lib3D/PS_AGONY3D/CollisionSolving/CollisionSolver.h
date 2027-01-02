@@ -21,6 +21,7 @@ namespace PS_AGONY_COMMON
 		using ColliderSoAViewer = PS_AGONY3D::ColliderSoAViewer;
 		using CollisionEvent = PS_AGONY3D::CollisionEvent;
 		using PlannerElement = PS_AGONY3D::Vec3;
+		using Settings = CollisionSolverSettings;
 
 		static constexpr const char* LOG_PREFIX = "PS_AGONY3D";
 

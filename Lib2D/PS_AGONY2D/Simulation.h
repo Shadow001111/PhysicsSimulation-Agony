@@ -68,9 +68,8 @@ namespace PS_AGONY2D
 			// Clock.
 			FixedClock::Settings clockSettings;
 
-			// Solving. Constraint iterations live in IConstraintSystem::iterations.
-			uint32_t collisionVelocitySolvingIterations = 6;
-			uint32_t collisionPositionSolvingIterations = 3;
+			// Collision solver.
+			CollisionSolver::Settings collisionSolverSettings;
 
 			// Collision events. Also requires at least one registered collision callback.
 			bool collisionEventsEnabled = true;
@@ -84,6 +83,7 @@ namespace PS_AGONY2D
 
 			// Sleep. Disabling wakes every sleeping body and skips island building.
 			bool sleepingEnabled = true;
+
 			// Compared against linear speed + angular speed * body bound radius.
 			Real sleepSpeedThreshold = 0.1f;
 			Real sleepTimeThreshold = 0.5f;

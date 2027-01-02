@@ -42,9 +42,7 @@ namespace PS_AGONY_COMMON
 	template<typename CollisionData>
 	void CollisionSolverBase<CollisionData>::solveCollisions(
 		ScratchPool& scratchPool,
-		std::span<CollisionData> collisionData,
-		uint32_t velocityIterations,
-		uint32_t positionIterations
+		std::span<CollisionData> collisionData
 	)
 	{
 		collisionEvents.clear();
@@ -81,11 +79,11 @@ namespace PS_AGONY_COMMON
 
 				applyWarmStarting(fullPass);
 
-				for (uint32_t i = 0; i < velocityIterations; i++)
+				for (uint32_t i = 0; i < settings.velocitySolvingIterations; i++)
 				{
 					solveVelocityConstraints(fullPass);
 				}
-				for (uint32_t i = 0; i < positionIterations; i++)
+				for (uint32_t i = 0; i < settings.positionSolvingIterations; i++)
 				{
 					solvePositionConstraints(fullPass);
 				}
@@ -128,7 +126,7 @@ namespace PS_AGONY_COMMON
 
 		{
 			PROFILE_SCOPE_N("Solve collision constraints (Multi-threaded)");
-			solveConstraintsThreaded(collisionData, velocityIterations, positionIterations);
+			solveConstraintsThreaded(collisionData);
 		}
 	}
 
@@ -275,7 +273,7 @@ namespace PS_AGONY_COMMON
 				positionHot.bodyA = bodyA;
 				positionHot.bodyB = bodyB;
 				positionHot.normal = data.normal;
-				positionHot.penetrationBase = data.penetration + glm::dot(comB - comA, data.normal) - simulationSettings.positionCorrectionSlop;
+				positionHot.penetrationBase = data.penetration + glm::dot(comB - comA, data.normal) - settings.positionCorrectionSlop;
 			}
 			Real elasticity;
 			{
@@ -400,7 +398,7 @@ namespace PS_AGONY_COMMON
 			const Real invMassA = invMassPtr[bodyIndexA];
 			const Real invMassB = invMassPtr[bodyIndexB];
 
-			const Real totalCorrection = currentPenetration / (invMassA + invMassB) * simulationSettings.positionCorrectionPercent;
+			const Real totalCorrection = currentPenetration / (invMassA + invMassB) * settings.positionCorrectionPercent;
 			const Real correctionA = invMassA * totalCorrection;
 			const Real correctionB = invMassB * totalCorrection;
 
@@ -420,11 +418,7 @@ namespace PS_AGONY_COMMON
 	}
 
 	template<typename CollisionData>
-	void CollisionSolverBase<CollisionData>::solveConstraintsThreaded(
-		std::span<CollisionData> collisionData,
-		uint32_t velocityIterations,
-		uint32_t positionIterations
-	)
+	void CollisionSolverBase<CollisionData>::solveConstraintsThreaded(std::span<CollisionData> collisionData)
 	{
 		const size_t workerCount = solvingPlan.getWorkerCount();
 
@@ -440,8 +434,8 @@ namespace PS_AGONY_COMMON
 		// Phases run in this order, each covering all waves once per iteration.
 		std::array schedule{
 			PhaseSchedule{ SolvePhase::WarmStarting, 1 },
-			PhaseSchedule{ SolvePhase::Velocity, velocityIterations },
-			PhaseSchedule{ SolvePhase::Position, positionIterations }
+			PhaseSchedule{ SolvePhase::Velocity, settings.velocitySolvingIterations },
+			PhaseSchedule{ SolvePhase::Position, settings.positionSolvingIterations }
 		};
 
 		uint32_t totalTicks = 0;
