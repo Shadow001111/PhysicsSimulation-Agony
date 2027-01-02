@@ -19,7 +19,7 @@
       <FloatingPointModel>Fast</FloatingPointModel>
       <FloatingPointExceptions>false</FloatingPointExceptions>
       <StringPooling>true</StringPooling>
-      <PreprocessorDefinitions>_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_CONSOLE;PS_AGONY_DISABLE_DENORMALS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(ProjectDir);$(SolutionDir)CommonProj;$(SolutionDir)Libraries\include;$(SolutionDir)thirdparty\imgui;$(SolutionDir)thirdparty\imgui\backends;$(TracyDir);$(DreamLib)Client;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/clang:-Wno-c99-designator %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
