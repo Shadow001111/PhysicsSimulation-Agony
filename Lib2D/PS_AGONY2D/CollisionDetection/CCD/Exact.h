@@ -206,6 +206,7 @@ namespace PS_AGONY2D::CcdDetail
 			staticRadius = shapes.capsuleRadius[shapeIndex];
 			break;
 		}
+		default: __builtin_unreachable();
 		}
 
 		const Real radius = moving.radius + staticRadius;

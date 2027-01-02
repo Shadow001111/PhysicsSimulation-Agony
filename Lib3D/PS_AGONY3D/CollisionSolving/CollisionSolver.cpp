@@ -70,6 +70,8 @@ namespace PS_AGONY3D
 				velocityHot.invInertiaA = invInertiaA;
 				velocityHot.invInertiaB = invInertiaB;
 
+				[[assume(data.contactCount >= 1 && data.contactCount <= 4)]];
+
 				// Copy impulses.
 				// +
 				// The normal may have rotated since the last step. Keep friction impulses tangential.

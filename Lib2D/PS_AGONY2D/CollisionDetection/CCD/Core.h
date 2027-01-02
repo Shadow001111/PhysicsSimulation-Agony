@@ -2,6 +2,7 @@
 #include "Common.h"
 
 #include <limits>
+#include <utility>
 
 namespace PS_AGONY2D::CcdDetail
 {
@@ -234,7 +235,9 @@ namespace PS_AGONY2D::CcdDetail
 		case ColliderShapeType::Capsule:
 			result = castCapsule(startLocal, deltaLocal, deltaSquaredLength, shapes.capsuleHalfLength[shapeIndex], shapes.capsuleRadius[shapeIndex], coreRadius, bestTime, skin);
 			break;
+		default: __builtin_unreachable();
 		}
+
 		return result;
 	}
 }

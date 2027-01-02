@@ -101,6 +101,8 @@ namespace PS_AGONY3D
 			velocities.angularB = angularVelocityPtr[bodyIndexB];
 
 			const uint32_t contactCount = collisionData.contactCount;
+			[[assume(contactCount >= 1 && contactCount <= 4)]];
+
 			const auto& points = velocityConstraintData.points;
 			auto& impulses = collisionData.impulses;
 

@@ -329,8 +329,10 @@ namespace PS_AGONY2D
 			velocities.angularA = angularVelocityPtr[bodyIndexA];
 			velocities.angularB = angularVelocityPtr[bodyIndexB];
 
-			const Vec2 normal = collisionData.normal;
 			const uint32_t contactCount = collisionData.contactCount;
+			[[assume(contactCount == 1 || contactCount == 2)]];
+
+			const Vec2 normal = collisionData.normal;
 			const Vec2 tangent = { -normal.y, normal.x };
 
 			const Real staticFriction = frictionData.staticFriction;

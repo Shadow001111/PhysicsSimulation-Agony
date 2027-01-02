@@ -49,6 +49,8 @@ namespace PS_AGONY2D
 				const Real angularVelocityA = angularVelocityPtr[bodyA];
 				const Real angularVelocityB = angularVelocityPtr[bodyB];
 
+				[[assume(data.contactCount == 1 || data.contactCount == 2)]];
+
 				// Initialize in case 'data.contactCount' is 1.
 				velocityConstraint.points[1] = {};
 				for (uint32_t i = 0; i < data.contactCount; i++)

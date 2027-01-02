@@ -125,7 +125,6 @@ static void renderTimingSettings(PS_AGONY3D::Simulation::SimulationSettings& set
 static void renderCollisionSolverSettings(PS_AGONY3D::Simulation::SimulationSettings& settings)
 {
     auto& solverSettings = settings.collisionSolverSettings;
-    using SolverSettings = decltype(settings.collisionSolverSettings);
 
     int velocityIterations = static_cast<int>(solverSettings.velocitySolvingIterations);
     if (ImGui::SliderInt("Velocity iterations", &velocityIterations, 1, 50))

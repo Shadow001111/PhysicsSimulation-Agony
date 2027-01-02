@@ -248,6 +248,7 @@ namespace PS_AGONY3D::CcdDetail
 			);
 			break;
 		}
+		default: __builtin_unreachable();
 		}
 		return result;
 	}

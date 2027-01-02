@@ -12,7 +12,6 @@ namespace Scenes
     void load_Gallery(PS_AGONY3D::SimulationAPIs simulation, Ecstasy::Random::Generator& randomGenerator)
     {
         auto& objects = simulation.objects;
-        auto& constraints = simulation.constraints;
         auto& updaters = simulation.updaters;
         auto& materials = simulation.materials;
 
