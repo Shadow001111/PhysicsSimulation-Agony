@@ -72,7 +72,7 @@ namespace PS_AGONY_COMMON
 		if (launchCount > 0)
 		{
 			// Backend index i is 0-based -> pool slots 1..launchCount.
-			threadingBackend.launch(
+			threadingBackend.launchPrivate(
 				launchCount,
 				[](void* ctx, size_t i) { (*static_cast<decltype(workerFunc)*>(ctx))(i + 1); },
 				&workerFunc

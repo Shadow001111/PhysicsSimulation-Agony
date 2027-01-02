@@ -87,17 +87,11 @@ namespace PS_AGONY_COMMON
 
 		if (launchCount > 0)
 		{
-			std::vector<uint32_t> threadIndices(launchCount);
-			for (uint32_t i = 0; i < launchCount; i++)
-			{
-				threadIndices[i] = i;
-			}
-
-			threadingBackend.launch(
+			threadingBackend.launchPrivate(
 				launchCount,
 				[](void* context, size_t i) { (*static_cast<decltype(workerFunc)*>(context))(i + 1); },
 				&workerFunc,
-				threadIndices
+				Threading::WorkerRange{ 0u, uint32_t(launchCount) }
 			);
 		}
 

@@ -478,17 +478,11 @@ namespace PS_AGONY2D
 
 			if (launchCount > 1)
 			{
-				std::vector<uint32_t> threadIndices(launchCount - 1);
-				for (uint32_t i = 0; i < launchCount - 1; i++)
-				{
-					threadIndices[i] = i;
-				}
-
-				threadingBackend.launch(
+				threadingBackend.launchPrivate(
 					launchCount - 1,
 					[](void* context, size_t) { (*static_cast<decltype(poolFunc)*>(context))(); },
 					&poolFunc,
-					threadIndices
+					Threading::WorkerRange{ 0u, uint32_t(launchCount) - 1 }
 				);
 			}
 		}

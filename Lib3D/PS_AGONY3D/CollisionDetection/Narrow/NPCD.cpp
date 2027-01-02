@@ -301,22 +301,16 @@ namespace PS_AGONY3D
 
 		auto& threadingBackend = Threading::getThreadingBackend();
 
-		const ScratchSpan<uint32_t> threadIndices = scratchPool.acquireSpan<uint32_t>(launchCount);
 		if (launchCount > 0)
 		{
-			for (uint32_t i = 0; i < launchCount; i++)
-			{
-				threadIndices[i] = i;
-			}
-
-			threadingBackend.launch(
+			threadingBackend.launchPrivate(
 				launchCount,
 				[](void* context, size_t)
 				{
 					(*static_cast<decltype(workerFunc)*>(context))(false);
 				},
 				&workerFunc,
-				threadIndices.view()
+				Threading::WorkerRange{ 0u, uint32_t(launchCount) }
 			);
 		}
 

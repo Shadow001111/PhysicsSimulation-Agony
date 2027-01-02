@@ -37,17 +37,13 @@ namespace PS_AGONY2D
 				.daz = true
 			}
 		};
+		// TODO: Remember and return control status of threads.
+		//       Or maybe set and return it directly in our functions? Because their thread pool still can do tasks between ours? Yes.
 		{
-			// TODO: Currently broken, because workers steal tasks.
-
 			auto& threadingBackend = Threading::getThreadingBackend();
-			size_t workerCount = std::min<size_t>(threadingBackend.getThreadCount(), getExecutionPolicies().max());
+			uint32_t workerCount = std::min<size_t>(threadingBackend.getThreadCount(), getExecutionPolicies().max());
 
-			std::vector<uint32_t> threadIndices;
-			threadIndices.resize(workerCount);
-			std::iota(threadIndices.begin(), threadIndices.end(), 0);
-
-			threadingBackend.launch(
+			threadingBackend.launchPrivate(
 				workerCount,
 				[](void* context, size_t)
 				{
@@ -60,7 +56,7 @@ namespace PS_AGONY2D
 					);
 				},
 				nullptr,
-				threadIndices
+				Threading::WorkerRange{ 0u, workerCount }
 			);
 		}
 
